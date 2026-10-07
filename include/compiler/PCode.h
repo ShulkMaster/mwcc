@@ -2,6 +2,7 @@
 #define COMPILER_PCODE_H
 
 #include <stddef.h>
+#include "version.h"
 #include "compiler/common.h"
 
 #ifdef __cplusplus
@@ -545,8 +546,15 @@ struct PCodeInstruction {
     struct PCodeBlock *block;
     int definitionStart;
     int useStart;
+#if VERSION >= VERSION_GC_2_7
+    unsigned int flags;
+    struct Alias *alias;
+    SInt32 sourceoffset;
+    short opcode;
+#else
     short opcode;
     unsigned int flags;
+#endif
     short operand_count;
     union {
         PCodeOperand operands[1];

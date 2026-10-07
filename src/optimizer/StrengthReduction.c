@@ -96,7 +96,7 @@ void fn_00527290(Loop *holder)
     }
 }
 
-int visit_code_motion_searches(Loop *p)
+void visit_code_motion_searches(Loop *p)
 {
     while (p) {
         if (p->children)
@@ -325,7 +325,7 @@ void rewrite_code_motion_candidates(CMRegisterNode *func)
     }
 }
 
-void hoist_child_code_motion_instructions(SInt16 operandIndex, int mode, void *destination, Loop *context)
+void hoist_child_code_motion_instructions(SInt16 operandIndex, int mode, PCodeInstruction *destination, Loop *context)
 {
     Loop *candidate;
     SInt32 index;
@@ -632,7 +632,7 @@ void collect_code_motion_candidates(Loop *context)
     return;
 }
 
-void add_code_motion_candidate(CMRegisterNode *list, PCodeInstruction *attributes, unsigned int argumentValue,
+void add_code_motion_candidate(CMRegisterNode *list, PCodeInstruction *attributes, SInt32 argumentValue,
                                short firstValue, short secondValue, Loop *thirdValue)
 {
     CodeMotionCandidate *record = (CodeMotionCandidate *)CompilerTools_AllocatePoolMemory(0x20);
@@ -752,15 +752,15 @@ SInt32 check_strength_reduction_use(CMRegisterNode *info, SInt32 useIndex, SInt3
     return 1;
 }
 
-int visit_loops_children_first(register Loop *loop)
+void visit_loops_children_first(Loop *loop)
 {
-    register Loop *child;
-    register Loop *grandchild;
-    register Loop *greatGrandchild;
-    register Loop *fourthLevelLoop;
-    register Loop *fifthLevelLoop;
-    register Loop *sixthLevelLoop;
-    register Loop *seventhLevelLoop;
+    Loop *child;
+    Loop *grandchild;
+    Loop *greatGrandchild;
+    Loop *fourthLevelLoop;
+    Loop *fifthLevelLoop;
+    Loop *sixthLevelLoop;
+    Loop *seventhLevelLoop;
 
     for (; loop != NULL; loop = loop->sibling) {
         if (loop->children != NULL) {

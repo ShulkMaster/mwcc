@@ -42,7 +42,7 @@ struct CodeMotionCandidate {
     struct PCodeInstruction *
         replacement_instruction; /* 0x0c: initialize_candidate_register stores the generated instruction; fn_00527290 inserts before it */
     struct Loop *lastLoop;
-    unsigned int scale;
+    SInt32 scale;
     SInt16 base_operand; /* 0x18: initialize_candidate_register indexes the base register operand */
     SInt16
         source_operand; /* 0x1a: rewrite_code_motion_candidates and initialize_candidate_register index the source operand */
@@ -82,19 +82,18 @@ extern void rewrite_and_relocate_addi_definition(Loop *obj, struct CMRegisterNod
                                                  struct CMRegisterNode *secondId, SInt32 offset);
 extern void StrengthReduction_RunLoopPasses(void);
 extern void rewrite_code_motion_candidates(struct CMRegisterNode *func);
-extern void hoist_child_code_motion_instructions(SInt16 operandIndex, int mode, void *destination,
+extern void hoist_child_code_motion_instructions(SInt16 operandIndex, int mode, PCodeInstruction *destination,
                                                  struct Loop *context);
 extern void insert_scaled_increment(CodeMotionCandidate *request);
-extern void add_code_motion_candidate(struct CMRegisterNode *list, PCodeInstruction *attributes,
-                                      unsigned int argumentValue, short firstValue, short secondValue,
-                                      Loop *thirdValue);
-extern int visit_code_motion_searches(Loop *p);
+extern void add_code_motion_candidate(struct CMRegisterNode *list, PCodeInstruction *attributes, SInt32 argumentValue,
+                                      short firstValue, short secondValue, Loop *thirdValue);
+extern void visit_code_motion_searches(Loop *p);
 extern void fn_00527290(Loop *holder);
 extern int matches_redundancy_without_prior_reg_use(struct CodeMotionCandidate *p, SInt32 a1, unsigned int a2,
                                                     unsigned int a3, struct Loop *q, struct Loop *r);
 extern void initialize_candidate_register(CodeMotionCandidate *state);
 extern void collect_code_motion_candidates(Loop *context);
-extern int visit_loops_children_first(register Loop *node);
+extern void visit_loops_children_first(Loop *node);
 extern void fn_005275a0(struct CMRegisterNode *input, ClassLookupResult *result);
 extern void fn_00527e80(Loop *node);
 extern void find_addi_code_motion_candidates(Loop *cm);
