@@ -1360,10 +1360,10 @@ void CInit_ExportConst(Object *obj)
             CMach_InitIntMem((Type *)&stunsignedlong, obj->u.data.u.intconst, buf);
             break;
         case TYPEFLOAT:
-            CMach_InitFloatMem(obj->type, *(Float *)obj->u.data.u.string, buf);
+            CMach_InitFloatMem(obj->type, *obj->u.data.u.floatconst, buf);
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2810);
 #else
             CError_FATAL(2735);
@@ -1554,9 +1554,9 @@ ENode *CInit_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset
                     case TYPEFLOAT:
                         if (result->type != EFLOATCONST)
                             continue;
-                        targetObject->u.data.u.string = (char *)galloc(sizeof(CInt64));
+                        targetObject->u.data.u.floatconst = galloc(sizeof(Float));
                         floatResult = result;
-                        *(Float *)targetObject->u.data.u.string =
+                        *targetObject->u.data.u.floatconst =
                             CMachine_RoundFloatToType(targetObject->type, floatResult->data.floatval);
                         break;
                     case TYPEPOINTER:

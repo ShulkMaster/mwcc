@@ -131,6 +131,7 @@ struct Object {
             union {
                 CInt64 intconst;
                 char *string;
+                Float *floatconst;
                 struct {
                     SInt32 *data;
                     SInt32 size;

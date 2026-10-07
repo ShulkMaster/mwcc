@@ -15537,9 +15537,10 @@
     "size": 150
   },
   {
-    "name": "fn_0050acc0",
+    "name": "CInit_ExportConst",
     "address": "0x0050acc0",
-    "size": 206
+    "size": 206,
+    "source": "src/frontend/CInit.c"
   },
   {
     "name": "fn_0050ad90",
