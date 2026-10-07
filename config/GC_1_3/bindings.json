@@ -1644,5 +1644,7 @@
   "_xor_keyword": "0x005b6ea4",
   "_s_xor_eq_0055df94": "0x005b6ea8",
   "_CMach_InitIntMem": "0x004c06d0",
-  "_CMach_InitFloatMem": "0x004c00d0"
+  "_CMach_InitFloatMem": "0x004c00d0",
+  "_CFunc_NewDeclBlock": "0x004f4af0",
+  "_CFunc_RestoreBlock": "0x004f4a60"
 }

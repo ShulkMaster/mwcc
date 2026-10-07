@@ -601,7 +601,7 @@ typedef struct SOMInfoEntry SOMInfoEntry;
 typedef struct SOMSlot SOMSlot;
 typedef struct SOMVTable SOMVTable;
 typedef struct STRING_T STRING_T;
-typedef struct SavedGlobalValues SavedGlobalValues;
+typedef struct DeclBlock DeclBlock;
 typedef struct SavedPrepToken SavedPrepToken;
 typedef struct SavedPrepTokenList SavedPrepTokenList;
 typedef struct ValueUpdate ValueUpdate;

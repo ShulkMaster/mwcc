@@ -837,7 +837,7 @@ void CExcept_ScanTryBlock(void *context, char rethrow)
     CLabel *endLabel;
     ExceptionHandlerRecord *handler;
     Statement *entry;
-    struct SavedGlobalValues *cleanup;
+    DeclBlock *cleanup;
     Statement *lastStatement;
     ENode *initializer;
     DeclInfo declaration;
@@ -919,7 +919,7 @@ void CExcept_ScanTryBlock(void *context, char rethrow)
             handler->exceptionType = declaration.dtype;
             handler->declarationData = declaration.qual;
             if (declaration.name != NULL) {
-                cleanup = fn_0047cb60();
+                cleanup = CFunc_NewDeclBlock();
                 initializer = create_catch_object_init(&declaration, handler);
                 lastStatement = CFunc_AppendStatement(4);
                 lastStatement->expr.expression = initializer;
@@ -942,7 +942,7 @@ void CExcept_ScanTryBlock(void *context, char rethrow)
         }
         handler->handlerEnd = lastStatement;
         if (cleanup != NULL)
-            PPCError_RestoreGlobalValues(cleanup);
+            CFunc_RestoreBlock(cleanup);
         if (tk != TK_CATCH)
             break;
         {

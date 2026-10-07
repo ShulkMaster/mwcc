@@ -578,7 +578,7 @@ void CFunc_Gen(Statement *context, Object *object, unsigned int options)
 NameSpace *CFunc_FuncGenSetup(Statement *stmt, Object *func)
 {
     NameSpace *scope;
-    struct SavedGlobalValues *node;
+    DeclBlock *node;
 
     scope = CScope_NewListNameSpace(NULL, 0);
     scope->parent = currentNameSpace;
@@ -595,10 +595,10 @@ NameSpace *CFunc_FuncGenSetup(Statement *stmt, Object *func)
     current_statement_number = 1;
     stmt->value = *(UInt16 *)&current_statement_number;
     data_00580878 = 0;
-    node = CompilerTools_AllocatePool(offsetof(struct SavedGlobalValues, index) + sizeof(node->index));
-    memclrw(node, offsetof(struct SavedGlobalValues, index) + sizeof(node->index));
+    node = CompilerTools_AllocatePool(sizeof(*node));
+    memclrw(node, sizeof(*node));
     node->index = data_00580878++;
-    node->savedNameSpace = currentNameSpace;
+    node->parent_nspace = currentNameSpace;
     saved_global_values_tail = PTR_00580870 = node;
     return scope;
 }
@@ -890,36 +890,40 @@ void create_local_object_copy(Object *func, TypeIntegral *type, Type *type2, Boo
     stmt->expr.expression = makediadicnode(create_objectnode(newfunc), expr, EASS);
 }
 
-/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
-
-static void *NewScope(void)
+DeclBlock *CFunc_NewDeclBlock(void)
 {
-    struct SavedGlobalValues *s = CompilerTools_AllocatePool(0xe);
-    NameSpace *ns;
-    if (PTR_00580870) {
-        saved_global_values_tail->next = s;
-        saved_global_values_tail = s;
+    DeclBlock *node;
+    DeclBlock *tail;
+    struct NameSpace *obj;
+
+    node = CompilerTools_AllocatePool(sizeof(*node));
+    if (PTR_00580870 != NULL) {
+        tail = saved_global_values_tail;
+        tail->next = node;
+        saved_global_values_tail = node;
     } else {
-        saved_global_values_tail = PTR_00580870 = s;
+        saved_global_values_tail = PTR_00580870 = node;
     }
-    s->index = data_00580878++;
-    s->savedNameSpace = currentNameSpace;
-    s->savedException = UINT_00587fc4;
-    ns = CScope_NewListNameSpace(NULL, 0);
-    ns->parent = (NameSpace *)currentNameSpace;
-    currentNameSpace = ns;
-    return s;
+    node->index = data_00580878++;
+    node->parent_nspace = currentNameSpace;
+    node->dobjstack = UINT_00587fc4;
+    obj = CScope_NewListNameSpace(NULL, 0);
+    obj->parent = currentNameSpace;
+    currentNameSpace = obj;
+    return node;
 }
 
-inline void RestoreBlock(void *block)
+#if VERSION < VERSION_GC_1_3
+void CFunc_RestoreBlock(DeclBlock *block)
 {
-    currentNameSpace = ((struct SavedGlobalValues *)block)->savedNameSpace;
-    UINT_00587fc4 = ((struct SavedGlobalValues *)block)->savedException;
+    currentNameSpace = block->parent_nspace;
+    UINT_00587fc4 = block->dobjstack;
 }
+#endif
 
 void CFunc_ParseScopedStatement(struct StatementContext *context)
 {
-    struct ScopeRec *scope = NewScope();
+    DeclBlock *scope = CFunc_NewDeclBlock();
 
     if (tk == '{') {
         tk = CPrepTokenizer_GetNextToken();
@@ -934,7 +938,7 @@ void CFunc_ParseScopedStatement(struct StatementContext *context)
     } else {
         parse_statement(context);
     }
-    RestoreBlock(scope);
+    CFunc_RestoreBlock(scope);
 }
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
@@ -972,7 +976,7 @@ static CLabel *FindLabel(void)
 
 inline void ScopedBody(StatementContext *ctx)
 {
-    void *s = NewScope();
+    DeclBlock *s = CFunc_NewDeclBlock();
     if (tk == '{') {
         tk = (short)CPrepTokenizer_GetNextToken();
         if ((copts.cplusplus == '\0') && (isdeclaration(0, 0, 0, 0) != '\0')) {
@@ -986,7 +990,7 @@ inline void ScopedBody(StatementContext *ctx)
     } else {
         parse_statement(ctx);
     }
-    RestoreBlock(s);
+    CFunc_RestoreBlock(s);
 }
 
 static Statement *AppendStmt(unsigned char kind)
@@ -1030,19 +1034,19 @@ static inline Boolean warn_empty_control_statement(void)
 
 void parse_statement(StatementContext *context)
 {
-    SavedGlobalValues *ifScope;
+    DeclBlock *ifScope;
     CLabel *endLabel;
-    SavedGlobalValues *whileScope;
+    DeclBlock *whileScope;
     HashNameNode *namespaceName;
     Statement *jumpStmt;
-    SavedGlobalValues *forScope;
+    DeclBlock *forScope;
     CLabel *conditionLabel;
     ENode *expr;
     ENode *conditionExpr;
-    SavedGlobalValues *bodyScope;
-    SavedGlobalValues *newScope;
+    DeclBlock *bodyScope;
+    DeclBlock *newScope;
     Statement *stmt;
-    SavedGlobalValues *switchScope;
+    DeclBlock *switchScope;
     CLabel *topLabel;
     ENode *stepExpr;
     ENode *testExpr;
@@ -1120,11 +1124,11 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = NewScope();
+                newScope = CFunc_NewDeclBlock();
                 switchScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(currentNameSpace)) {
-                    RestoreBlock(newScope);
+                    CFunc_RestoreBlock(newScope);
                     switchScope = NULL;
                 }
             } else {
@@ -1169,7 +1173,7 @@ void parse_statement(StatementContext *context)
             stmt->target.label = breakLabel;
             breakLabel->target.stmt = stmt;
             if (switchScope)
-                RestoreBlock(switchScope);
+                CFunc_RestoreBlock(switchScope);
             return;
         case 0x13f:
             tk = CPrepTokenizer_GetNextToken();
@@ -1226,10 +1230,10 @@ void parse_statement(StatementContext *context)
                     CExpr_CheckUnusedExpression(expr);
                 } else {
                     if (!use_legacy_condition_scope())
-                        forScope = NewScope();
+                        forScope = CFunc_NewDeclBlock();
                     expr = parse_declarations(0, 1, 1, 0);
                     if (forScope && CScope_IsEmptyNameSpace(currentNameSpace)) {
-                        RestoreBlock(forScope);
+                        CFunc_RestoreBlock(forScope);
                         forScope = NULL;
                     }
                 }
@@ -1247,10 +1251,10 @@ void parse_statement(StatementContext *context)
             if (tk != ';') {
                 if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
                     if (!forScope)
-                        forScope = NewScope();
+                        forScope = CFunc_NewDeclBlock();
                     conditionExpr = parse_declarations(0, 1, 0, 0);
                     if (CScope_IsEmptyNameSpace(currentNameSpace)) {
-                        RestoreBlock(forScope);
+                        CFunc_RestoreBlock(forScope);
                         forScope = NULL;
                     }
                 } else {
@@ -1314,9 +1318,9 @@ void parse_statement(StatementContext *context)
             bodyContext.continueLabel = continueLabel;
             bodyContext.breakLabel = breakLabel;
             if (tk != '{') {
-                bodyScope = NewScope();
+                bodyScope = CFunc_NewDeclBlock();
                 ScopedBody(&bodyContext);
-                RestoreBlock(bodyScope);
+                CFunc_RestoreBlock(bodyScope);
             } else
                 ScopedBody(&bodyContext);
             stmt = AppendStmt(2);
@@ -1343,7 +1347,7 @@ void parse_statement(StatementContext *context)
             stmt->target.label = breakLabel;
             breakLabel->target.stmt = stmt;
             if (forScope)
-                RestoreBlock(forScope);
+                CFunc_RestoreBlock(forScope);
             return;
         case 0x13d:
             if (current_statement_number >= 0x1000) {
@@ -1405,11 +1409,11 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = NewScope();
+                newScope = CFunc_NewDeclBlock();
                 whileScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(currentNameSpace)) {
-                    RestoreBlock(newScope);
+                    CFunc_RestoreBlock(newScope);
                     whileScope = NULL;
                 }
             } else {
@@ -1470,7 +1474,7 @@ void parse_statement(StatementContext *context)
             stmt->target.label = breakLabel;
             breakLabel->target.stmt = stmt;
             if (whileScope)
-                RestoreBlock(whileScope);
+                CFunc_RestoreBlock(whileScope);
             return;
         case TK_IF: {
             tk = CPrepTokenizer_GetNextToken();
@@ -1479,11 +1483,11 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = NewScope();
+                newScope = CFunc_NewDeclBlock();
                 ifScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(currentNameSpace)) {
-                    RestoreBlock(newScope);
+                    CFunc_RestoreBlock(newScope);
                     ifScope = NULL;
                 }
             } else {
@@ -1531,7 +1535,7 @@ void parse_statement(StatementContext *context)
             stmt->target.label = endLabel;
             endLabel->target.stmt = stmt;
             if (ifScope)
-                RestoreBlock(ifScope);
+                CFunc_RestoreBlock(ifScope);
             return;
         }
         case '{':

@@ -2,6 +2,7 @@
 #define COMPILER_CFUNC_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +31,12 @@ enum {
     ST_ENDLOOP
 };
 #pragma options align = mac68k
+struct DeclBlock {
+    DeclBlock *next;
+    struct CException *dobjstack;
+    NameSpace *parent_nspace;
+    SInt16 index;
+};
 struct Statement {
     Statement *next; /* 0x00: CodeGen traverses the statement list */
     UInt8 type;      /* 0x04: CodeGen selects the statement kind */
@@ -152,12 +159,14 @@ extern void InitExpr_Register(ENode *expr, Object *cls);
 extern ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list);
 extern void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr);
 extern UInt32 statement_sourceoffset;
-extern void *PTR_00580870;
-extern struct SavedGlobalValues *saved_global_values_tail;
+extern DeclBlock *PTR_00580870;
+extern DeclBlock *saved_global_values_tail;
 extern struct Statement *PTR_00587644;
 extern struct CLabel *clabels;
 extern struct CException *UINT_00587fc4;
-extern UInt16 data_00580878;
+extern SInt16 data_00580878;
+extern DeclBlock *CFunc_NewDeclBlock(void);
+extern void CFunc_RestoreBlock(DeclBlock *block);
 extern struct Object *localstatic_init_guard;
 extern unsigned char data_00580882;
 extern struct ENode *deferred_expression;

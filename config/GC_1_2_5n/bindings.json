@@ -4553,8 +4553,6 @@
   "_parse_old_style_parameter_names": "0x0047c9c0",
   "_fn_0047ca70": "0x0047ca70",
   "_CFunc_SetupLocalVarInfo": "0x0047cae0",
-  "_PPCError_RestoreGlobalValues": "0x0047cb40",
-  "_fn_0047cb60": "0x0047cb60",
   "_PPCError_FatalError": "0x0047cbd0",
   "_PPCError_UpdateClassTypeOperands": "0x0047ce40",
   "_PPCError_EmitClassTypeUpdate": "0x0047ce80",
@@ -6302,5 +6300,7 @@
   "_CDecl_AddDefaultConstructor": "0x004fc610",
   "_bitvectorunion": "0x00533de0",
   "_bitvectorinitialize": "0x00533e60",
-  "_bitvectorcopy": "0x00533ed0"
+  "_bitvectorcopy": "0x00533ed0",
+  "_CFunc_NewDeclBlock": "0x0047cb60",
+  "_CFunc_RestoreBlock": "0x0047cb40"
 }

@@ -14471,15 +14471,15 @@
     "size": 88
   },
   {
-    "name": "fn_004f4a60",
+    "name": "CFunc_RestoreBlock",
     "address": "0x004f4a60",
     "size": 133
   },
   {
-    "name": "fn_0047cb60",
+    "name": "CFunc_NewDeclBlock",
     "address": "0x004f4af0",
     "size": 109,
-    "source": "src/backend/PPCError.c"
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "fn_004f4b60",

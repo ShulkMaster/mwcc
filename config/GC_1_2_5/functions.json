@@ -10830,16 +10830,16 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "PPCError_RestoreGlobalValues",
+    "name": "CFunc_RestoreBlock",
     "address": "0x0047cb40",
     "size": 21,
-    "source": "src/backend/PPCError.c"
+    "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_0047cb60",
+    "name": "CFunc_NewDeclBlock",
     "address": "0x0047cb60",
     "size": 109,
-    "source": "src/backend/PPCError.c"
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "PPCError_FatalError",
