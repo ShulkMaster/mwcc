@@ -438,14 +438,18 @@ int classify_identifier_token(void)
     return TK_IDENTIFIER;
 }
 
-int classify_identifier_or_xor_token(void)
+SInt16 classify_identifier_or_xor_token(SInt16 character)
 {
     data_00588524 = 0;
     currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
     if ((data_00588531 != '\0') && (CPrep_ExpandMacro() != '\0')) {
         return 0;
     }
-    if (((copts.cplusplus != '\0') && (data_005884fd == '\0')) && (DAT_0058850f == '\0')) {
+    if (copts.cplusplus != '\0' &&
+#if VERSION >= VERSION_GC_1_3
+        character == 'x' &&
+#endif
+        data_005884fd == '\0' && DAT_0058850f == '\0') {
         if (memcmp(&xor_keyword, data_00587fa0->name, 4) == 0) {
             return '^';
         }
@@ -1701,13 +1705,44 @@ static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+#define SKIP_LINE_SPLICES_FROM_START(cursor, start)                                                        \
+    do {                                                                                                 \
+        if (copts.f6f != 0) {                                                                             \
+            while (*(cursor) == '\\' && !CompilerTools_IsByteInDBCSCharacter((start), (cursor)) &&         \
+                   (cursor)[1] == '\r') {                                                                \
+                CPrep_IncrementCountersAndUpdateTextOffset();                                             \
+                if ((cursor)[2] == '\n')                                                                  \
+                    (cursor) += 3;                                                                       \
+                else                                                                                     \
+                    (cursor) += 2;                                                                       \
+            }                                                                                            \
+        } else {                                                                                         \
+            while (*(cursor) == '\\' && (cursor)[1] == '\r') {                                             \
+                CPrep_IncrementCountersAndUpdateTextOffset();                                             \
+                if ((cursor)[2] == '\n')                                                                  \
+                    (cursor) += 3;                                                                       \
+                else                                                                                     \
+                    (cursor) += 2;                                                                       \
+            }                                                                                            \
+        }                                                                                                \
+    } while (0)
+#endif
+
 void CPrepTokenizer_SkipToEndOfLine(void)
 {
     unsigned short ch;
     unsigned char *cursor;
+#if VERSION >= VERSION_GC_1_3
+    unsigned char *start;
+#else
     unsigned char *spliceLineStart;
+#endif
 
     cursor = currentTextPosition;
+#if VERSION >= VERSION_GC_1_3
+    start = cursor;
+#endif
     for (;;) {
         switch (*cursor++) {
             case '\0':
@@ -1725,7 +1760,11 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 cursor = currentTextPosition;
                 break;
             case '/':
+#if VERSION >= VERSION_GC_1_3
+                SKIP_LINE_SPLICES_FROM_START(cursor, start);
+#else
                 CPrepTokenizer_SkipLineSplices(&cursor);
+#endif
                 if (*cursor == '/') {
                     if (copts.rejectZeroLengthArrayMembers == 0 || copts.cplusplus != 0) {
                         currentTextPosition = skip_line(cursor + 1);
@@ -1749,7 +1788,11 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                         cursor[-1] = ' ';
                     }
                     if (ch == '*') {
+#if VERSION >= VERSION_GC_1_3
+                        SKIP_LINE_SPLICES_FROM_START(cursor, start);
+#else
                         CPrepTokenizer_SkipLineSplices(&cursor);
+#endif
                         if (*cursor == '/') {
                             ++cursor;
                             break;
@@ -1761,10 +1804,15 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 break;
             case '\\':
                 if (copts.f6f != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (CompilerTools_IsByteInDBCSCharacter(start, cursor - 1))
+                        break;
+#else
                     spliceLineStart = findSpliceLineStart((char *)cursor - 1);
                     if (CompilerTools_IsByteInDBCSCharacter(spliceLineStart, (unsigned char *)((char *)cursor - 1)) !=
                         0)
                         break;
+#endif
                 }
                 if (*cursor != '\r')
                     break;
@@ -1789,6 +1837,10 @@ void CPrepTokenizer_SkipToEndOfLine(void)
         }
     }
 }
+
+#if VERSION >= VERSION_GC_1_3
+#undef SKIP_LINE_SPLICES_FROM_START
+#endif
 
 Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
 {

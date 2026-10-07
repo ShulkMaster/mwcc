@@ -12419,9 +12419,10 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d14b0",
+    "name": "classify_identifier_or_xor_token",
     "address": "0x004d14b0",
-    "size": 184
+    "size": 184,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "fn_004d1570",
@@ -12667,9 +12668,10 @@
     "size": 6
   },
   {
-    "name": "fn_004d3f40",
+    "name": "CPrepTokenizer_SkipToEndOfLine",
     "address": "0x004d3f40",
-    "size": 638
+    "size": 638,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "CPrepTokenizer_SkipQuotedLiteral",

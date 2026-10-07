@@ -1638,5 +1638,7 @@
   "_InlineAsm_gccmode": "0x005e7403",
   "_CompilerTools_IsByteInDBCSCharacter": "0x004422b0",
   "_CPrep_IncrementCountersAndUpdateTextOffset": "0x0043d350",
-  "_CParser_SetUniqueID": "0x004e7d60"
+  "_CParser_SetUniqueID": "0x004e7d60",
+  "_xor_keyword": "0x005b6ea4",
+  "_s_xor_eq_0055df94": "0x005b6ea8"
 }
