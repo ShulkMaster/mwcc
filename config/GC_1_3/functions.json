@@ -11349,14 +11349,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc320",
+    "name": "create_objectrefnode",
     "address": "0x004bc320",
-    "size": 217
+    "size": 217,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc400",
+    "name": "CExpr_MakeObjRefNode",
     "address": "0x004bc400",
-    "size": 154
+    "size": 154,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004bc4a0",

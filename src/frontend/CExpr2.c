@@ -1983,17 +1983,10 @@ ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr)
         node->data.objlist.templargs = expr->data.memberfunc->templargs;
         return node;
     }
-#if VERSION >= VERSION_GC_2_7
-    object = (Object *)expr->data.memberfunc->list->object;
-    if (object->otype != OT_OBJECT)
-        return NULL;
-    if (object->sclass == 260) {
-#else
     if (expr->data.memberfunc->list->object->otype != OT_OBJECT)
         return NULL;
-    object = (Object *)(char *)expr->data.memberfunc->list->object;
-    if (((Object *)expr->data.memberfunc->list->object)->sclass == 260) {
-#endif
+    object = (Object *)expr->data.memberfunc->list->object;
+    if (object->sclass == TK_TYPEDEF) {
         CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
         result = (ENode *)CompilerTools_AllocatePool(sizeof(ENode));
         memclrw(result, sizeof(ENode));
@@ -2007,10 +2000,10 @@ ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr)
         memclrw(result, sizeof(ENode));
         result->type = EOBJREF;
         result->data.objref = object;
-        result->rtype = (Type *)CDecl_NewPointerType(object->type);
+        result->rtype = CDecl_NewPointerType(object->type);
         if (object->type->type != TYPEFUNC)
             result->flags = object->qual & ENODE_FLAG_QUALS;
-        object->flags |= 1;
+        object->flags |= OBJECT_USED;
     }
     return result;
 }

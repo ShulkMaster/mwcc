@@ -11825,9 +11825,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b9840",
+    "name": "convert_memberfunc_to_setconst_or_objref",
     "address": "0x004b9840",
-    "size": 231
+    "size": 231,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004b9930",
@@ -12039,15 +12040,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "convert_memberfunc_to_setconst_or_objref",
+    "name": "create_objectrefnode",
     "address": "0x004bd4f0",
     "size": 217,
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bd5d0",
+    "name": "CExpr_MakeObjRefNode",
     "address": "0x004bd5d0",
-    "size": 154
+    "size": 154,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_LValue",
