@@ -4542,7 +4542,7 @@ ENode *create_objectnode(Object *object)
     ENode *expr;
 
     expr = CExpr_New_EINDIRECT_Node(object);
-    checkreference(expr);
+    return checkreference(expr);
 }
 
 static ENode *mknode0(Type *type)

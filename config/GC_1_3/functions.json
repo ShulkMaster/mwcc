@@ -11337,14 +11337,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc200",
+    "name": "create_objectnode",
     "address": "0x004bc200",
-    "size": 19
+    "size": 19,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc220",
+    "name": "CExpr_New_EINDIRECT_Node",
     "address": "0x004bc220",
-    "size": 255
+    "size": 255,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004bc320",
