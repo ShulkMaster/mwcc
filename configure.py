@@ -77,7 +77,14 @@ def main():
         " build/compilers/GC/1.3/mwcceppc.exe build/compilers/GC/2.7/mwcceppc.exe: download",
         "  tool = compilers",
     ]
-    out += ["build lib/ok: download", "  tool = lib"]
+    out += ["build lib/ok: download", "  tool = lib",
+            "rule runtime_headers",
+            "  command = $python tools/prepare_runtime_headers.py lib $out",
+            "  description = IMPORT MSL $out",
+            "  depfile = $out.d",
+            "  deps = gcc",
+            "  restat = 1",
+            "build build/runtime-headers/new: runtime_headers lib/ok | tools/prepare_runtime_headers.py"]
     # (a version built with other compilers maps the sources' to its own: config/<version>/config.json "compilers")
     host = lambda settings: config.get("compilers", {}).get(settings["compiler"], settings["compiler"])
     for compiler in sorted({host(s) for s in sources.values()}):
@@ -89,11 +96,14 @@ def main():
         args = ["-c", *settings["flags"], f"-DVERSION={VERSIONS.index(version)}",
                 *(f"-I{d}" for d in settings.get("include_dirs", [])), "-Iinclude", "-i-",
                 *(f"-I{d}" for d in settings.get("system_include_dirs", [])), "-Iinclude/libc"]
+        runtime_headers = (["build/runtime-headers/new", "include/version.h"]
+                           if "build/runtime-headers" in settings.get("system_include_dirs", []) else [])
+        prerequisites = " ".join(["$wibo", compiler, *runtime_headers])
         if host(settings) == "pro4":
-            out += [f"build {obj}: mwcc_pro4 {source} | $wibo {compiler} || lib/ok",
+            out += [f"build {obj}: mwcc_pro4 {source} | {prerequisites} || lib/ok",
                     f"  cflags = {shlex.join(pro4_arguments([*args, source, '-o', obj]))}"]
         else:
-            out += [f"build {obj}: mwcc {source} | $wibo {compiler} || lib/ok", f"  cflags = {shlex.join(args)}",
+            out += [f"build {obj}: mwcc {source} | {prerequisites} || lib/ok", f"  cflags = {shlex.join(args)}",
                     f"  stem = {Path(source).stem}"]
         out.append(f"  compiler = {compiler}")
         objects.append(obj)

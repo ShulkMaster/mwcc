@@ -5366,9 +5366,10 @@
     "source": "src/runtime/NewHand.cpp"
   },
   {
-    "name": "fn_00426fb0",
+    "name": "?what@bad_alloc@std@@UBEPBDXZ",
     "address": "0x00426fb0",
-    "size": 16
+    "size": 16,
+    "source": "src/runtime/NewHand.cpp"
   },
   {
     "name": "fn_00426fc0",
