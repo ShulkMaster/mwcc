@@ -120,7 +120,7 @@ extern unsigned char get_binary_operator_info(short token, unsigned char *operat
 extern ENode *CExpr_MemberPointerConversion(ENode *enode, Type *type, Boolean flag);
 extern ENode *classargument(ENode *node);
 extern CInt64 CExpr_IntegralConstExprType(Type **ptype);
-extern void convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type);
+extern ENode *convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type);
 extern ENode *getnodeaddress(ENode *node, Boolean flag);
 extern SInt32 scansizeof(void);
 extern ENode *checkreference(ENode *e);

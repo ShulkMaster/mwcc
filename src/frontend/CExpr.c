@@ -427,7 +427,12 @@ ENode *parse_arithmetic_binary_expression(ENode *left, char op, SInt16 token)
         parsedRight = CExpr_RewriteConst(pointer_generation(assignment_expression()));
         right = parsedRight;
         if (CExpr_CheckOperator(token, operand, parsedRight, &result)) {
-            CE_ASSERT(result.expression == 0, CError_FATAL(6166));
+            if (result.expression == NULL)
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(6760);
+#else
+                CError_FATAL(6166);
+#endif
             return result.expression;
         }
         if (operand->rtype->type != TYPEINT && (operand->rtype->type != TYPEFLOAT || op == 33)) {
@@ -454,7 +459,7 @@ ENode *parse_arithmetic_binary_expression(ENode *left, char op, SInt16 token)
         CError_ReportError(ERR_ILLEGAL_OPERAND);
         return nullnode();
     }
-    convert_right_and_make_diadic_node(promotedLeft, right, op);
+    return convert_right_and_make_diadic_node(promotedLeft, right, op);
 }
 
 ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, SInt16 operation)
@@ -528,7 +533,7 @@ ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, SInt16 
         CError_ReportError(ERR_ILLEGAL_OPERAND);
         return e;
     }
-    convert_right_and_make_diadic_node(e, right, operatorKind);
+    return convert_right_and_make_diadic_node(e, right, operatorKind);
 }
 
 static inline ENode *promote_assignment_operand(ENode *target, ENode *operand, Boolean *bitfieldPromotion)
@@ -598,8 +603,7 @@ ENode *parse_assignment_operator(ENode *expr, UInt8 assignmentKind, SInt16 overl
                 return expr;
             }
         }
-        convert_right_and_make_diadic_node(expr, right, assignmentKind);
-        return;
+        return convert_right_and_make_diadic_node(expr, right, assignmentKind);
     }
     if (expr->rtype->type == TYPECLASS && TYPE_CLASS(expr->rtype)->sominfo != NULL) {
         CError_ReportError(ERR_ASSIGNMENT_NOT_SUPPORTED_SOM_CLASSES);
@@ -4831,7 +4835,11 @@ unsigned int encode_kind(unsigned char kind)
         case 24:
             return 39U;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1976);
+#else
             CError_FATAL(1851);
+#endif
             return 0U;
     }
 }
@@ -5880,7 +5888,7 @@ CInt64 CExpr_IntegralConstExprType(Type **ptype)
     return qval_zero;
 }
 
-void convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type)
+ENode *convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type)
 {
     if (left->rtype != right->rtype) {
         switch ((SInt8)right->rtype->type) {
@@ -5907,7 +5915,7 @@ void convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type)
         }
     }
 
-    makediadicnode(left, right, type);
+    return makediadicnode(left, right, type);
 }
 
 ENode *getnodeaddress(ENode *node, Boolean flag)
