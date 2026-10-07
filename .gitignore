@@ -15,3 +15,7 @@ __pycache__/
 /HANDOVER.md
 /.idea/
 /.mcp.json
+/.claude/
+/.agents/
+/.codex/
+/audit.md
