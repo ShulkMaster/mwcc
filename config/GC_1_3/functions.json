@@ -13985,9 +13985,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7cd0",
+    "name": "CParser_GetUniqueName",
     "address": "0x004e7cd0",
-    "size": 130
+    "size": 130,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_SetUniqueID",
@@ -13996,9 +13997,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7d70",
+    "name": "CParser_GetUniqueID",
     "address": "0x004e7d70",
-    "size": 12
+    "size": 12,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "fn_004e7d80",

@@ -459,6 +459,7 @@
   "_COptimizer_CountExpressionObjectUses": "0x004fc3a0",
   "_COptimizer_GetFunctionObject": "0x004fcd60",
   "_CParser_GetUniqueName": "0x004e7cd0",
+  "_CParser_GetUniqueID": "0x004e7d70",
   "_CParser_GetWCharType": "0x004e67a0",
   "_CParser_HasInternalLinkage": "0x004e5ba0",
   "_CParser_NewCompilerDefDataObject": "0x004e76c0",

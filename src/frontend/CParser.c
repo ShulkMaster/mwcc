@@ -2538,10 +2538,7 @@ void CParser_PrintUniqueID(char *p)
 
 SInt32 CParser_GetUniqueID(void)
 {
-    SInt32 lift_value_0;
-    lift_value_0 = data_00580dc0;
-    data_00580dc0 += 1;
-    return lift_value_0;
+    return data_00580dc0++;
 }
 
 Type *CParser_GetWCharType(void)
