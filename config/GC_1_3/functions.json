@@ -11155,9 +11155,10 @@
     "size": 1167
   },
   {
-    "name": "fn_004b8670",
+    "name": "convert_memberfunc_to_setconst_or_objref",
     "address": "0x004b8670",
-    "size": 231
+    "size": 231,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004b8760",
