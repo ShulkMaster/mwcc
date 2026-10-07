@@ -20749,9 +20749,10 @@
     "size": 261
   },
   {
-    "name": "fn_005730d0",
+    "name": "LoopOptimization_AddMissingSuccessorPredecessors",
     "address": "0x005730d0",
-    "size": 104
+    "size": 104,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
     "name": "fn_00573140",

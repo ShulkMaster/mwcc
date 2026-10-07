@@ -1,4 +1,5 @@
 #define CERROR_FILE "LoopOptimization.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/BitVectors.h"
 #include "compiler/LoopOptimization.h"
@@ -1311,7 +1312,11 @@ void LoopOptimization_AddMissingSuccessorPredecessors(PCodeBlock *block)
     successor = block->successors;
     while (successor != NULL) {
         if (successor->payload.block == NULL) {
+#if VERSION >= VERSION_GC_1_3
+            CError_FATAL(496);
+#else
             CError_FATAL(426);
+#endif
         } else {
             predecessor = successor->payload.block->predecessors;
             while (predecessor != NULL) {
@@ -1320,7 +1325,7 @@ void LoopOptimization_AddMissingSuccessorPredecessors(PCodeBlock *block)
                 predecessor = predecessor->next;
             }
             if (predecessor == NULL) {
-                predecessor = (PCodeBlockLink *)CompilerTools_AllocatePool(8U);
+                predecessor = CompilerTools_AllocatePool(sizeof(*predecessor));
                 predecessor->payload.block = block;
                 predecessor->next = successor->payload.block->predecessors;
                 successor->payload.block->predecessors = predecessor;
