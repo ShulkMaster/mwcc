@@ -1761,5 +1761,6 @@
   "_CPrep_IncrementCountersAndUpdateTextOffset": "0x0043d2b0",
   "_CParser_SetUniqueID": "0x004e9590",
   "_xor_keyword": "0x005ba0cc",
-  "_s_xor_eq_0055df94": "0x005ba0d0"
+  "_s_xor_eq_0055df94": "0x005ba0d0",
+  "_fn_00504240": "0x0053c0e0"
 }

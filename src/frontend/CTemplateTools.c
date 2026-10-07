@@ -877,7 +877,11 @@ Boolean CTemplTool_TemplDepTypeCompare(TypeTemplDep *a, TypeTemplDep *b)
             return iscpp_typeequal(a->u.bitfield.type, b->u.bitfield.type) &&
                    CTemplateTools_00517a40(a->u.bitfield.size, b->u.bitfield.size);
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1286);
+#else
             CError_FATAL(1079);
+#endif
             return 0;
     }
 }
@@ -895,7 +899,11 @@ CTStateElem *CTemplateTools_CopyCTStateElemList(CTStateElem *p)
             res = cur = (CTStateElem *)galloc(sizeof(CTStateElem));
         }
         *cur = *p;
+#if VERSION >= VERSION_GC_2_7
+        if (cur->pid.type == 1 && cur->argument.expression != NULL)
+#else
         if (cur->pid.type == 0 && cur->argument.expression != NULL)
+#endif
             cur->argument.expression = fn_00513040(cur->argument.expression, 1);
         p = p->next;
     }
@@ -1001,10 +1009,18 @@ static FuncArg *CTemplateTools_FirstArg(TypeMemberFunc *f)
     FuncArg *a = f->args;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
+#if VERSION >= VERSION_GC_2_7
+        CError_ASSERT(502, a != NULL);
+#else
         CError_ASSERT(374, a != NULL);
+#endif
         a = a->next;
         if ((f->flags & FUNC_IS_CTOR) && (f->theclass->flags & CLASS_HAS_VBASES)) {
+#if VERSION >= VERSION_GC_2_7
+            CError_ASSERT(507, a != NULL);
+#else
             CError_ASSERT(379, a != NULL);
+#endif
             a = a->next;
         }
     }
@@ -1016,7 +1032,11 @@ static void CTemplateTools_SetFirstArgName(TypeMemberFunc *f)
     FuncArg *a;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
+#if VERSION >= VERSION_GC_2_7
+        CError_ASSERT(538, (a = f->args) != NULL);
+#else
         CError_ASSERT(410, (a = f->args) != NULL);
+#endif
         if (a->name == NULL)
             a->name = this_arg_name;
     }
@@ -1090,7 +1110,11 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
     FuncArg *destinationArg;
 
     if (destinationFunc->type != TYPEFUNC || sourceFunc->type != TYPEFUNC)
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(524);
+#else
         CError_FATAL(396);
+#endif
 
     sourceArg = CTemplateTools_FirstArg((TypeMemberFunc *)sourceFunc);
     destinationArg = CTemplateTools_FirstArg((TypeMemberFunc *)destinationFunc);
@@ -1098,7 +1122,11 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
     for (;;) {
         if (sourceArg == NULL || destinationArg == NULL || sourceArg == &data_00583098 ||
             destinationArg == &data_00583098) {
+#if VERSION >= VERSION_GC_2_7
+            CError_ASSERT(531, sourceArg == destinationArg);
+#else
             CError_ASSERT(403, sourceArg == destinationArg);
+#endif
             break;
         }
         destinationArg->name = sourceArg->name;
