@@ -2,11 +2,13 @@
 #define COMPILER_CDECL_H
 
 #include <setjmp.h>
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/types.h"
 #include "compiler/CInline.h"
 #include "compiler/CPrep.h"
 #include "compiler/CParser.h"
+#include "compiler/CMachine.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -43,6 +45,10 @@ struct DeclInfo {
     struct TemplateParameterRecord *
         templateParameters; /* 0x30: parse_function_template_declaration assigns its TemplateParameterRecord *params before CDecl_ParseDeclarator */
     struct TemplateScopeState *templateScope;
+#if VERSION >= VERSION_GC_1_3
+    TemplateFunction *templateFunction;
+    UInt8 templateNestLevel;
+#endif
     SInt16 operatorToken;
     SInt16 storage;
     SInt16 extraQualifiers;
@@ -56,17 +62,30 @@ struct DeclInfo {
     Boolean parserOption;
     Boolean isConstructor;
     Boolean allowForeignNamespace;
-    Boolean isFriendDeclaration; /* 0x48: parse_friend_declaration sets this flag before CDecl_ParseDeclarator */
+    Boolean isFriendDeclaration;
     UInt8 requireMangledName;
     UInt8 isNewTypeId;
-    UInt8 requireTemplateClassMember;
+#if VERSION < VERSION_GC_1_3
+    UInt8 templateNestLevel;
+#endif
     UInt8 isStructMemberDeclarator;
     Boolean allowTemplateArguments;
     Boolean hasTemplateArguments;
     UInt8 hasTypename;
+#if VERSION >= VERSION_GC_1_3
+    Boolean isConversionOperator;
+    Boolean requireTypename;
+    Boolean allowOutOfScopeTemplateClass;
+    Boolean hasOutOfScopeTemplateClass;
+#endif
     struct PFile *browseFile;
     struct PFile *sourceFile;
     SInt32 sourceLine;
+#if VERSION >= VERSION_GC_1_3
+    Boolean forcePrototypeWarning;
+    UInt8 interruptFlags;
+    struct ExplicitRegisterBinding registerBinding;
+#endif
 };
 #pragma options align = reset
 struct DefArg {
@@ -80,9 +99,9 @@ union FunctionTypeBuffer {
 #pragma pack(push, 1)
 struct MemberDecl {
     DeclInfo declarationSpecifiers; /* 0x00: CParser_GetDeclSpecs in CDecl.c */
-    DeclInfo declarator;            /* 0x5c: CDecl_ScanStructDeclarator */
-    UInt8 unused;                   /* 0xb8: CDecl.c clears the whole MemberDecl; no member reads or writes */
-    Boolean valid;                  /* 0xb9: CDecl_ScanStructDeclarator sets declaration validity */
+    DeclInfo declarator;
+    UInt8 unused;
+    Boolean valid;
 };
 #pragma pack(pop)
 #pragma pack(push, 1)

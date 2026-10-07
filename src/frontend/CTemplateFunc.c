@@ -76,7 +76,7 @@ Object *CTemplateFunc_FindSpecializationObject(DeclInfo *search, ObjectList *can
     struct TemplateSpecializationData *specialization;
     struct TemplateSpecializationData *selected;
     CTStateElem *context;
-    if (search->requireTemplateClassMember != 0 || search->hasTemplateArguments != 0) {
+    if (search->templateNestLevel != 0 || search->hasTemplateArguments != 0) {
         for (; candidates != NULL; candidates = candidates->next) {
             if (candidates->object.value->otype == OT_OBJECT && candidates->object.value->type->type == TYPEFUNC &&
                 (((TypeFunc *)candidates->object.value->type)->flags & 1024) != 0) {
@@ -88,11 +88,11 @@ Object *CTemplateFunc_FindSpecializationObject(DeclInfo *search, ObjectList *can
                     specialization = (selected = CTemplateFunc_FindOrCreateMatchedSpecialization(
                                           candidates->object.value, search->dtype, search->parsedData, NULL));
                     if (selected != NULL) {
-                        if (search->requireTemplateClassMember != 0) {
+                        if (search->templateNestLevel != 0) {
                             if (specialization->internalStorage == 0 && specialization->active != 0)
                                 CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_SPECIALIZATION);
                             specialization->internalStorage = 1;
-                            search->requireTemplateClassMember = 0;
+                            search->templateNestLevel = 0;
                         }
                         return specialization->object;
                     }

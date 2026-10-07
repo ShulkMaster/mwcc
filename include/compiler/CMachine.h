@@ -8,6 +8,11 @@
 extern "C" {
 #endif
 
+struct ExplicitRegisterBinding {
+    UInt8 bank;
+    UInt8 number;
+};
+
 struct FloatFormatBuffer {
     double value;
 };

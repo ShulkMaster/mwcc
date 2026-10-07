@@ -1670,6 +1670,9 @@ ObjMemberVar *add_member_var(ClassLayoutInput *declaration, TypeClass *cls, Type
 void parse_friend_declaration(TypeClassTemplate *cls)
 {
     DeclInfo decl;
+#if VERSION >= VERSION_GC_1_3
+    DeclInfo declarationSpecifiers;
+#endif
     Boolean isNewFunction;
     CScopeSave scopeSave;
     Boolean isTemplateClass;
@@ -1677,8 +1680,10 @@ void parse_friend_declaration(TypeClassTemplate *cls)
     SInt32 isStructOrClass;
     SInt32 declarationToken;
     Boolean isClassDeclaration;
+#if VERSION < VERSION_GC_1_3
     Type *baseType;
     UInt32 baseQualifiers;
+#endif
     Object *function;
 
     isTemplateClass = (cls->base.flags & CLASS_IS_TEMPL) != 0;
@@ -1729,12 +1734,20 @@ void parse_friend_declaration(TypeClassTemplate *cls)
         return;
     } else {
         globalNamespace = CScope_FindGlobalNS(currentNameSpace);
+#if VERSION >= VERSION_GC_1_3
+        declarationSpecifiers = decl;
+#else
         baseType = decl.dtype;
         baseQualifiers = decl.qual;
+#endif
         for (;;) {
+#if VERSION >= VERSION_GC_1_3
+            decl = declarationSpecifiers;
+#else
             memclrw(&decl, sizeof(decl));
             decl.dtype = baseType;
             decl.qual = baseQualifiers;
+#endif
             decl.isFriendDeclaration = 1;
             decl.allowTemplateArguments = 1;
             CDecl_ParseDeclarator(&decl);
@@ -3465,8 +3478,13 @@ Boolean CDecl_FunctionDeclarator(DeclInfo *decl, NameSpace *mode, Boolean allow_
                 (copts.rejectZeroLengthArrayMembers && TYPE_FUNC(object->type)->functype != (Type *)&stsignedint))
                 CError_ReportError(ERR_MAIN_NOT_DEFINED_AS_EXTERNAL_INT);
         } else {
-            if (copts.f60 && needsPrototype && object->sclass != TK_STATIC && (object->qual & Q_INLINE) == 0 &&
-                !object->nspace->is_unnamed)
+            if (copts.f60 &&
+                (needsPrototype
+#if VERSION >= VERSION_GC_1_3
+                 || decl->forcePrototypeWarning
+#endif
+                 ) &&
+                object->sclass != TK_STATIC && (object->qual & Q_INLINE) == 0 && !object->nspace->is_unnamed)
                 CError_Warning(ERR_FUNCTION_NO_PROTOTYPE);
         }
 
@@ -3626,9 +3644,9 @@ void declare_object(DeclInfo *d, UInt8 b, Boolean c)
             BE_elf_SaveAndSetScope(d->nspace, &save);
             CInit_InitializeData(found);
             CScope_RestoreScope(&save);
-            if (d->requireTemplateClassMember != 0 && found->nspace->theclass != NULL &&
+            if (d->templateNestLevel != 0 && found->nspace->theclass != NULL &&
                 (TYPE_CLASS(found->nspace->theclass)->flags & CLASS_IS_TEMPL_INST) != 0)
-                d->requireTemplateClassMember = 0;
+                d->templateNestLevel = 0;
         } else {
             CInit_InitializeData(found);
         }
@@ -3833,9 +3851,9 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
         MergeDefaultArgs(TYPE_FUNC(object->type)->args, TYPE_FUNC(decl->dtype)->args);
         if (!decl->oldStyleParameters)
             TYPE_FUNC(object->type)->args = TYPE_FUNC(decl->dtype)->args;
-        if (decl->requireTemplateClassMember && object->nspace->theclass &&
+        if (decl->templateNestLevel && object->nspace->theclass &&
             (object->nspace->theclass->flags & CLASS_IS_TEMPL_INST))
-            decl->requireTemplateClassMember = 0;
+            decl->templateNestLevel = 0;
     } else {
         if (decl->operatorToken && !check_operator_declaration(decl, 0))
             return NULL;

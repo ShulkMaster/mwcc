@@ -538,7 +538,7 @@ void parse_explicit_template_specialization(void)
     TypeClassExt800 *templateClass;
 
     memclrw(&ctx, sizeof(ctx));
-    ctx.requireTemplateClassMember = 1;
+    ctx.templateNestLevel = 1;
     ctx.allowTemplateArguments = 1;
     CParser_GetDeclSpecs(&ctx, 1);
     if (tk == ';') {
@@ -550,7 +550,7 @@ void parse_explicit_template_specialization(void)
         }
     } else {
         CDecl_ScanDeclarator(&ctx);
-        if ((tk != ';' && tk != '}') || ctx.requireTemplateClassMember != 0)
+        if ((tk != ';' && tk != '}') || ctx.templateNestLevel != 0)
             CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_SPECIALIZATION);
     }
 }
