@@ -15743,7 +15743,7 @@
     "source": "src/frontend/CInit.c"
   },
   {
-    "name": "evaluate_int_or_relocation",
+    "name": "CInit_RelocInitCheck",
     "address": "0x0050dad0",
     "size": 569,
     "source": "src/frontend/CInit.c"

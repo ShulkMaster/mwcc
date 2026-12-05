@@ -5,125 +5,23 @@
 #include "compiler/enode.h"
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
-<<<<<<< ours
 #include "compiler/CABI.h"
-||||||| base
-#include "compiler/BE_symbol.h"
-=======
-#include "compiler/types.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CClass.h"
-||||||| base
-#include "compiler/CABI.h"
-=======
-#include "compiler/BE_symbol.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CDecl.h"
-||||||| base
-#include "compiler/CClass.h"
-=======
-#include "compiler/CABI.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CError.h"
-||||||| base
-#include "compiler/CDecl.h"
-=======
-#include "compiler/CClass.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CExpr.h"
-||||||| base
-#include "compiler/CError.h"
-=======
-#include "compiler/CDecl.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CFunc.h"
-||||||| base
-#include "compiler/ExceptionAction.h"
-=======
-#include "compiler/CError.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CInit.h"
-||||||| base
-#include "compiler/CExpr.h"
-=======
-#include "compiler/ExceptionAction.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CInt64.h"
-||||||| base
-#include "compiler/CFunc.h"
-=======
-#include "compiler/CExpr.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CMachine.h"
-||||||| base
-#include "compiler/CInit.h"
-=======
-#include "compiler/CFunc.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CMangler.h"
-||||||| base
-#include "compiler/CInline.h"
-=======
-#include "compiler/CInit.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CObjC.h"
-||||||| base
-#include "compiler/CInt64.h"
-=======
-#include "compiler/CInline.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CObjCModern.h"
-||||||| base
-#include "compiler/CMachine.h"
-=======
-#include "compiler/CInt64.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CPrepTokenizer.h"
-||||||| base
-#include "compiler/CMangler.h"
-=======
-#include "compiler/CMachine.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CTemplateFunc.h"
-||||||| base
-#include "compiler/CObjC.h"
-=======
-#include "compiler/CMangler.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CodeGen.h"
-||||||| base
-#include "compiler/CObjCModern.h"
-=======
-#include "compiler/CObjC.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CompilerTools.h"
-||||||| base
-#include "compiler/CParser.h"
-=======
-#include "compiler/CObjCModern.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/PPCError.h"
-||||||| base
-#include "compiler/CPrec.h"
-=======
-#include "compiler/CParser.h"
->>>>>>> theirs
 
 #include "Compiler/Types.h"
 

@@ -1083,6 +1083,22 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
 }
 
 
+static inline void CInit_InitTypeBitfield(InitializerData *data, ENode *expr, TypeBitfield *bitfield, UInt32 qualifiers)
+{
+    Type *baseType = bitfield->bitfieldtype;
+    if (baseType->type == TYPEENUM)
+        baseType = TYPE_ENUM(baseType)->enumtype;
+    expr = CInit_AssignmentPromotion(expr, baseType, qualifiers & Q_CV, 1);
+    if (expr->rtype->type == TYPEINT) {
+        if (expr->type == EINTCONST)
+            fn_004d3620(bitfield, data->buffer + data->size, expr->data.intval);
+        else
+            append_initializer_entry(data, (Type *)bitfield, expr);
+    } else {
+        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
+    }
+}
+
 void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual,
 #if VERSION >= VERSION_GC_2_7
                                        Boolean flag
@@ -1293,23 +1309,9 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
                         append_initializer_entry(data, type, expr);
                     break;
                 }
-                case TYPEBITFIELD: {
-                    Type *baseType = TYPE_BITFIELD(type)->bitfieldtype;
-                    ENode *expr;
-                    ENode *initializerExpr = init->expr;
-                    if (baseType->type == TYPEENUM)
-                        baseType = TYPE_ENUM(baseType)->enumtype;
-                    expr = CInit_AssignmentPromotion(initializerExpr, baseType, qualifiers & Q_CV, 1);
-                    if (expr->rtype->type == TYPEINT) {
-                        if (expr->type == EINTCONST)
-                            fn_004d3620(TYPE_BITFIELD(type), data->buffer + data->size, expr->data.intval);
-                        else
-                            append_initializer_entry(data, type, expr);
-                    } else {
-                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-                    }
+                case TYPEBITFIELD:
+                    CInit_InitTypeBitfield(data, init->expr, TYPE_BITFIELD(type), qualifiers);
                     break;
-                }
                 default:
 #if VERSION >= VERSION_GC_2_7
                     CError_FATAL(1542);

@@ -1458,5 +1458,6 @@
   "_CMach_InitIntMem": "0x004c06d0",
   "_CMach_InitFloatMem": "0x004c00d0",
   "_CFunc_NewDeclBlock": "0x004f4af0",
-  "_CFunc_RestoreBlock": "0x004f4a60"
+  "_CFunc_RestoreBlock": "0x004f4a60",
+  "_stwchar": "0x005adc88"
 }

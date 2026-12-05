@@ -12,6 +12,8 @@
 #include "compiler/CFunc.h"
 #include "compiler/CObjC.h"
 #include "compiler/CPrepTokenizer.h"
+#include "compiler/CTemplateNew.h"
+#include "compiler/CTemplateTools.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
 #include <string.h>
@@ -1453,15 +1455,12 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
 NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode *key)
 {
     NameSpaceObjectList *result;
-    NameSpace *scope;
-    NameSpaceLookupList *scopeRecord;
 
-    if ((scopeRecord = ctx->lookup) != NULL) {
-        NameSpace *namespace;
-        if (scopeRecord->namespaces != NULL)
-            return fn_0049a000(scopeRecord, key, NULL);
-        if ((namespace = scopeRecord->nspace)->theclass != NULL) {
-            if (find_and_append_class_member_path(ctx->result, namespace, key, 0) != 0) {
+    if (ctx->lookup) {
+        if (ctx->lookup->namespaces)
+            return fn_0049a000(ctx->lookup, key, NULL);
+        if (ctx->lookup->nspace->theclass) {
+            if (find_and_append_class_member_path(ctx->result, ctx->lookup->nspace, key, 0)) {
                 result = ctx->result->objects;
                 ctx->result->objects = NULL;
                 return result;
@@ -1469,14 +1468,14 @@ NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode 
             return NULL;
         }
 #if VERSION >= VERSION_GC_2_7
-        if ((result = CScope_FindName(namespace, key)) != NULL)
+        if ((result = CScope_FindName(ctx->lookup->nspace, key)))
 #else
-        if ((result = ListSearch(namespace, key)) != NULL)
+        if ((result = ListSearch(ctx->lookup->nspace, key)))
 #endif
             return result;
     } else {
-        if ((scope = ctx->nspace)->theclass != NULL) {
-            if (find_and_append_class_member_path(ctx->result, scope, key, 0) != 0) {
+        if (ctx->nspace->theclass) {
+            if (find_and_append_class_member_path(ctx->result, ctx->nspace, key, 0)) {
                 result = ctx->result->objects;
                 ctx->result->objects = NULL;
                 return result;
@@ -1484,9 +1483,9 @@ NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode 
             return NULL;
         }
 #if VERSION >= VERSION_GC_2_7
-        if ((result = CScope_FindName(scope, key)) != NULL)
+        if ((result = CScope_FindName(ctx->nspace, key)))
 #else
-        if ((result = ListSearch(scope, key)) != NULL)
+        if ((result = ListSearch(ctx->nspace, key)))
 #endif
             return result;
     }
@@ -1596,7 +1595,9 @@ NameSpaceObjectList *find_namespace_object(NameResult *state, NameSpace *nspace,
                                            NameSpace **foundSpace)
 {
     NameSpaceObjectList *result;
+#if VERSION < VERSION_GC_2_7
     NameSpaceObjectList *lookupResult;
+#endif
     NameSpaceLookupList *usingSpace;
     NameSpaceObjectList *usingResult;
     NameSpaceObjectList *classResult;
@@ -1609,8 +1610,12 @@ NameSpaceObjectList *find_namespace_object(NameResult *state, NameSpace *nspace,
         }
         return NULL;
     }
+#if VERSION >= VERSION_GC_2_7
+    if ((result = FindInScope(nspace, name)) != NULL) {
+#else
     lookupResult = (result = (NameSpaceObjectList *)lookup(nspace, name));
     if (lookupResult != NULL) {
+#endif
         *foundSpace = nspace;
         return result;
     }
@@ -1658,9 +1663,15 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
         offset = 0;
         for (nl = CScope_BuildNameSpaceLookupList(scope); nl != NULL; nl = nl->next) {
             for (ol = nl->namespaces; ol != NULL; ol = ol->next) {
+#if VERSION >= VERSION_GC_2_7
+                for (p = FindInScope(ol->nspace, name); p != NULL; p = p->next) {
+                    if (p->object->otype == OT_TYPETAG) {
+                        obj = ol->nspace;
+#else
                 obj = ol->nspace;
                 for (p = FindInScope((NameSpace *)(void *)obj, name); p != NULL; p = p->next) {
                     if (p->object->otype == OT_TYPETAG) {
+#endif
                         if (offset != 0 && offset != (SInt32)((ObjType *)p->object)->type) {
                             if (!(name == NULL || obj == lastobj)) {
                                 CError_ReportError(ERR_AMBIGUOUS_ACCESS_NAME_FOUND,
