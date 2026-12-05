@@ -32,8 +32,6 @@
     "src/msl/char_io.c",
     "src/msl/direct_io.c",
     "src/msl/fcntl.win32.c",
-    "src/msl/file_io.c",
-    "src/msl/file_io.win32.c",
     "src/msl/file_pos.c",
     "src/msl/mbstring.c",
     "src/msl/mem.c",

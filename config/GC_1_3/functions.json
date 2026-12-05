@@ -11428,7 +11428,7 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "CExpr_New_EINDIRECT_Node",
+    "name": "create_objectnode2",
     "address": "0x004bc220",
     "size": 255,
     "source": "src/frontend/CExpr2.c"

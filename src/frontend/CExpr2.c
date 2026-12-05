@@ -38,8 +38,6 @@
 #define FUNC_IS_TEMPL 0x400
 #endif
 
-#define IS_TEMPL_FUNC(ty) ((ty)->type == TYPEFUNC && (TYPE_FUNC(ty)->flags & FUNC_IS_TEMPL) != 0)
-
 FuncArg elipsis;
 struct Object *array_allocation_runtime_function;
 struct ENode *converted_expr;
@@ -303,42 +301,6 @@ static inline UInt32 CExpr_FunctionFlags(Type *type)
 {
     TypeFunc *functionType = (TypeFunc *)type;
     return functionType->flags;
-}
-
-static inline ENode *CExpr2_0046f260_inline1(ENode *a0)
-{
-    ENode *v5;
-    ENode *v4;
-    v4 = (ENode *)(int)a0;
-    if ((char)a0->rtype->type != 1) {
-        if ((char)a0->rtype->type != 3) {
-            CError_ReportError(ERR_ILLEGAL_OPERAND);
-            v4 = (ENode *)lalloc(ENODE_ALLOC_SIZE);
-            memclrw(v4, ENODE_ALLOC_SIZE);
-            v4->type = EINTCONST;
-            v4->rtype = (Type *)&stsignedlong;
-        } else {
-            v4 = (ENode *)(int)a0;
-            a0->rtype = ((TypeEnum *)a0->rtype)->enumtype;
-        }
-    }
-    if (((TypeIntegral *)v4->rtype)->integral < 7) {
-        if (v4->type != 50) {
-            v5 = (ENode *)lalloc(ENODE_ALLOC_SIZE);
-            v5->type = ETYPCON;
-            v5->cost = v4->cost;
-            if (v5->cost == 0) {
-                v5->cost = 1;
-            }
-            v5->flags = (short)(v4->flags & 3);
-            v5->rtype = v4->rtype;
-            v5->data.monadic = v4;
-            v4 = v5;
-        }
-        v4->rtype = (Type *)&stsignedint;
-        return v4;
-    }
-    return v4;
 }
 
 static inline ENode *enumOperand(ENode *expr, UInt8 type)
@@ -3242,7 +3204,7 @@ ENode *get_address_of_temp_copy(ENode *expr, char materialize)
             }
             CInit_DeclareData(object, buffer, NULL, object->type->size);
 #if VERSION >= VERSION_GC_2_7
-            return create_objectrefnode(object);
+            result = create_objectrefnode(object);
 #else
             if (data_00587fd8 != NULL && data_00587fd8(0, object) == 0) {
                 result = (ENode *)lalloc(sizeof(ENode));
@@ -3271,8 +3233,8 @@ ENode *get_address_of_temp_copy(ENode *expr, char materialize)
                     result->flags = object->qual & Q_CV;
                 object->flags |= OBJECT_USED;
             }
-            return result;
 #endif
+            return result;
         }
         address = CExpr2_0046fde0_inline1(expr);
         indirect = (ENode *)lalloc(sizeof(ENode));
@@ -4901,7 +4863,6 @@ ENode *CExpr_ConstructObject(Type *type, ENode *ptr, ENodeList *arguments, Boole
     constructors = CClass_Constructor(TYPE_CLASS(type));
 #if VERSION >= VERSION_GC_2_7
     if (constructors != NULL && arguments != NULL && arguments->next == NULL && arguments->node->rtype == type) {
-        /* Copy construction considers only the non-template constructors. */
         NameSpaceObjectList *scan;
         NameSpaceObjectList *filtered;
         NameSpaceObjectList *entry;

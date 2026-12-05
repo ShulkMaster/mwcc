@@ -1401,7 +1401,7 @@
   "__imp__TlsGetValue@4": "0x5d517c",
   "__imp__TlsSetValue@8": "0x5d5178",
   "_LoopOptimization_AddMissingSuccessorPredecessors": "0x005730d0",
-  "_DAT_00587fd8": "0x005e695c",
+  "_data_00587fd8": "0x005e695c",
   "_data_005805ee": "0x005dc1b8",
   "_CWGetAccessPathListInfo@8": "0x0041f010",
   "_CParser_GetUniqueID": "0x004e7d70",
