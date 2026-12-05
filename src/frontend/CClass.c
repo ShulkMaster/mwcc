@@ -532,26 +532,6 @@ void fn_004eb810(void)
     return;
 }
 
-void CClass_CheckBaseAccess(BClassList *bases,
-#if VERSION >= VERSION_GC_2_7
-                            Object *object,
-#endif
-
-                            char access)
-{
-    Boolean result;
-
-    result = check_base_path_access(bases, access);
-    if (result == '\0') {
-#if VERSION >= VERSION_GC_2_7
-        if (bases && object)
-            CError_ReportError(381, bases->type, 0, object);
-        else
-#endif
-            CError_ReportError(ERR_ILLEGAL_ACCESS_PROTECTED_PRIVATE_MEMBER);
-    }
-}
-
 UInt8 CClass_FindBasePath(TypeClass *sourceClass, TypeClass *targetClass, char option1, char option2)
 {
     UInt8 result;
@@ -1783,6 +1763,25 @@ Boolean check_base_path_access(BClassList *cl, UInt8 acc)
     return 0;
 }
 
+
+void CClass_CheckBaseAccess(BClassList *bases,
+#if VERSION >= VERSION_GC_2_7
+                            Object *object,
+#endif
+                            char access)
+{
+    Boolean result;
+
+    result = check_base_path_access(bases, access);
+    if (result == '\0') {
+#if VERSION >= VERSION_GC_2_7
+        if (bases && object)
+            CError_ReportError(381, bases->type, 0, object);
+        else
+#endif
+            CError_ReportError(ERR_ILLEGAL_ACCESS_PROTECTED_PRIVATE_MEMBER);
+    }
+}
 
 BClassList *deduplicate_and_select_base_path_suffix(BClassList *p, TypeClass *base)
 {

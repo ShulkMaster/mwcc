@@ -13910,7 +13910,7 @@
     "size": 31
   },
   {
-    "name": "Type_IsUnsigned",
+    "name": "is_unsigned",
     "address": "0x004e6610",
     "size": 20,
     "source": "src/frontend/CParser.c"

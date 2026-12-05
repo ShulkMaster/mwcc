@@ -121,11 +121,11 @@ void __stdcall fn_00413a40(struct StorageHandle *handle)
 }
 
 #if VERSION >= VERSION_GC_2_7
-void __stdcall fn_00413a50(void *entry)
+void __stdcall fn_00413a50(StorageHandle *handle)
 {
-    if (entry) {
+    if (handle) {
         memory_error = 0;
-        OS_UnlockHandle(&((StorageHandle *)entry)->buffer);
+        OS_UnlockHandle(&handle->buffer);
     } else {
         memory_error = -109;
     }

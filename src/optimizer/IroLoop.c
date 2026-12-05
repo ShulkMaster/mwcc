@@ -2904,14 +2904,8 @@ int compute_loop_count(IROLoop *loop, CInt64 *count)
     limitTerms = IroVars_CreateAddrRecord(limit);
     if (start->type == IROLinearOp2Arg && start->nodetype == EADD) {
         IroVars_CollectAddrRecordElements(start, startTerms);
-<<<<<<< ours
 #if VERSION >= VERSION_GC_1_2_5
-    } else if (IroDump_IsType1NodeType50(start) != 0) {
-||||||| base
-    } else if (IroDump_IsType1NodeType50(start) != 0) {
-=======
     } else if (IRO_IsIntConstant(start) != 0) {
->>>>>>> theirs
         startTerms->numInts += 1;
         IroVars_PrependElmList(start, &startTerms->ints);
         startTerms->numObjRefs = 0;
@@ -2925,14 +2919,8 @@ int compute_loop_count(IROLoop *loop, CInt64 *count)
     }
     if (limit->type == IROLinearOp2Arg && limit->nodetype == EADD) {
         IroVars_CollectAddrRecordElements(limit, limitTerms);
-<<<<<<< ours
 #if VERSION >= VERSION_GC_1_2_5
-    } else if (IroDump_IsType1NodeType50(limit) != 0) {
-||||||| base
-    } else if (IroDump_IsType1NodeType50(limit) != 0) {
-=======
     } else if (IRO_IsIntConstant(limit) != 0) {
->>>>>>> theirs
         limitTerms->numInts += 1;
         IroVars_PrependElmList(limit, &limitTerms->ints);
         limitTerms->numObjRefs = 0;

@@ -1,6 +1,7 @@
 #ifndef COMPILER_CSCOPE_H
 #define COMPILER_CSCOPE_H
 
+#include "version.h"
 #include "compiler/common.h"
 
 #ifdef __cplusplus
@@ -64,11 +65,19 @@ extern int CScope_InitObjectIterator(CScopeObjectIterator *save, NameSpace *obj)
 extern Boolean CScope_PossibleTypeName(HashNameNode *arg);
 extern NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNode *arg);
 extern Boolean CScope_ParseElaborateName(NameResult *s);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean CScope_ParseQualifiedNameSpace(NameResult *result, Boolean flag1, Boolean flag2);
+#else
 extern Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag);
+#endif
 extern Boolean CScope_ParseDeclName(NameResult *lookup);
 extern Boolean CScope_ParseExprName(NameResult *scope);
 extern Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean flag1, Boolean flag2);
+#else
 extern Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean allowToken328);
+#endif
 extern Type *CScope_GetTagType(NameSpace *nspace, HashNameNode *name);
 extern Type *CScope_GetType(NameSpace *nspace, HashNameNode *name, UInt32 *qual);
 extern Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode *name);

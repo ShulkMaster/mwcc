@@ -289,7 +289,6 @@ typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
         (macro_).isExpanding = 0;                                                                                      \
     } while (0)
 
-<<<<<<< ours
 #define CPrep_ERROR(line)                                                                                              \
     do {                                                                                                               \
         UInt8 saved_ = data_005884fd;                                                                                  \
@@ -317,46 +316,6 @@ typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
     } while (0)
 
 static void LogName(const unsigned char *name);
-||||||| base
-VarInfo *CPrep_AllocateVarInfo(void)
-{
-    VarInfo *info;
-    info = (VarInfo *)lalloc(sizeof(VarInfo));
-    memclrw(info, sizeof(VarInfo));
-    info->usage = 0;
-    info->deftoken = *CPrep_GetLastBufferedToken();
-    info->varnumber = next_varnumber;
-    next_varnumber++;
-    info->noregister = 0;
-    info->used = 0;
-    info->reg = 0;
-    info->regHi = 0;
-    info->in_param_area = 0;
-    return info;
-}
-=======
-/* TODO: [near miss] CPrep_AllocateVarInfo GC_2_7 ~99.93%: allocation and clear await the 42-byte VarInfo layout. */
-VarInfo *CPrep_AllocateVarInfo(void)
-{
-    VarInfo *info;
-    info = (VarInfo *)lalloc(sizeof(VarInfo));
-    memclrw(info, sizeof(VarInfo));
-#if VERSION < VERSION_GC_2_7
-    info->usage = 0;
-#endif
-    info->deftoken = *CPrep_GetLastBufferedToken();
-    info->varnumber = next_varnumber;
-    next_varnumber++;
-#if VERSION < VERSION_GC_2_7
-    info->noregister = 0;
-    info->used = 0;
-    info->reg = 0;
-    info->regHi = 0;
-    info->in_param_area = 0;
-#endif
-    return info;
-}
->>>>>>> theirs
 static void pop_macro_expansion_state(void);
 static void pop_macro_state(void);
 static void CPrep_PushState(void *obj);
@@ -1046,16 +1005,10 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
         }
         if ((skip != 0 || data_0057f9d3 != 0) && input.callbackState != 0)
             return 1;
-<<<<<<< ours
         node.textfile = input.output;
-||||||| base
-        node.header = input.output;
-=======
-        node.header = input.output;
 #if VERSION >= VERSION_GC_2_7
         node.nameNode = fn_00441850(&input.output, &node.fileModDate);
 #endif
->>>>>>> theirs
         if (input.fileReference != NULL) {
             if ((int)input.referenceKind == 1) {
                 node.textbuffer = (char *)input.fileReference;
@@ -1735,18 +1688,18 @@ void CPrep_PopFile(void)
 {
     if (current_file_index < 0)
         return;
-    fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textstart);
-    currentPFile->textstart = NULL;
-    if (data_005df25c != NULL && data_005df25c->textstart != NULL) {
-        fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textstart);
-        data_005df25c->textstart = NULL;
+    fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
+    currentPFile->textbuffer = NULL;
+    if (data_005df25c != NULL && data_005df25c->textbuffer != NULL) {
+        fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textbuffer);
+        data_005df25c->textbuffer = NULL;
         data_005df25c = NULL;
     }
     --current_file_index;
     if (current_file_index >= 0) {
         currentPFile = data_0057f94a[current_file_index];
-        data_00587fb0 = currentPFile->textstart;
-        textend = (UInt8 *)currentPFile->textstart + currentPFile->textlength;
+        data_00587fb0 = currentPFile->textbuffer;
+        textend = (UInt8 *)currentPFile->textbuffer + currentPFile->textlength;
         currentTextPosition = (UInt8 *)data_00587fb0 + currentPFile->pos;
         data_00587ef0 = currentPFile->linenumber;
         data_0057f9dd = currentPFile->hasprepline;
@@ -1862,7 +1815,7 @@ void fn_0043f1f0(FileOffsetInfo *name)
     newEntry->next = data_0057f9ca;
     data_0057f9ca = newEntry;
     newEntry->name = name->file;
-    value = fn_00441850(&newEntry->name->header, &newEntry->auxiliaryValue);
+    value = fn_00441850(&newEntry->name->textfile, &newEntry->auxiliaryValue);
     newEntry->value = value;
     if (*(cprep_cu + 0xe0) != '\x01') {
         fn_0048b160(newEntry->value, newEntry->auxiliaryValue, 1);
@@ -4524,7 +4477,7 @@ void parse_line_directive(void)
     HashNameNode *oldFile;
     HashNameNode *newFile;
 
-    oldFile = fn_00441850(&data_0057f94a[current_file_index]->header, NULL);
+    oldFile = fn_00441850(&data_0057f94a[current_file_index]->textfile, NULL);
 #endif
     data_0057f9dd = 1;
     if (CPrep_ScanMacroExpandedChar() == 0) {
@@ -4549,7 +4502,7 @@ void parse_line_directive(void)
 #if VERSION >= VERSION_GC_2_7
         fileName = data_0057f94a[current_file_index]->nameNode;
         if (fileName == NULL)
-            fileName = fn_00441850(&data_0057f94a[current_file_index]->header, NULL);
+            fileName = fn_00441850(&data_0057f94a[current_file_index]->textfile, NULL);
         strncpy(filename, fileName->name, 255);
         filename[255] = 0;
 #else
@@ -4586,7 +4539,7 @@ void parse_line_directive(void)
         CTool_CtoPstr(filename);
         COS_FileSetFSSpec(data_0057f94a[current_file_index], filename);
         if (copts.filesyminfo != 0 && cprep_cu[0xe0] == 0) {
-            newFile = fn_00441850(&data_0057f94a[current_file_index]->header, NULL);
+            newFile = fn_00441850(&data_0057f94a[current_file_index]->textfile, NULL);
             if (oldFile != newFile) {
                 oldFile = !current_file_index ? NULL : oldFile;
                 fn_0048b090(oldFile, newFile);
@@ -5514,15 +5467,19 @@ VarInfo *CPrep_AllocateVarInfo(void)
     VarInfo *info;
     info = (VarInfo *)lalloc(sizeof(VarInfo));
     memclrw(info, sizeof(VarInfo));
+#if VERSION < VERSION_GC_2_7
     info->usage = 0;
+#endif
     info->deftoken = *CPrep_GetLastBufferedToken();
     info->varnumber = next_varnumber;
     next_varnumber++;
+#if VERSION < VERSION_GC_2_7
     info->noregister = 0;
     info->used = 0;
     info->reg = 0;
     info->regHi = 0;
     info->in_param_area = 0;
+#endif
     return info;
 }
 

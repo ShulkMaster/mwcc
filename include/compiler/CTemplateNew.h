@@ -2,6 +2,7 @@
 #define COMPILER_CTEMPLATENEW_H
 
 #include <setjmp.h>
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/templates.h"
 #include "compiler/objects.h"
@@ -51,6 +52,9 @@ extern void skip_balanced_angle_tokens(void);
 extern SInt32 source_line;
 extern char template_recordbrowseinfo;
 extern TemplArg *parse_template_arguments(struct TemplClass **classType, TemplArg **result);
+#if VERSION >= VERSION_GC_2_7
+extern Type *CTempl_ParseTemplTemplParam(struct TypeTemplDep *param);
+#endif
 
 #ifdef __cplusplus
 }

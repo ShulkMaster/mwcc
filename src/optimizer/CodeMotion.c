@@ -1036,44 +1036,17 @@ void unswitch_loop(Loop *loop)
         newLoop->inductionUpdate = NULL;
         newLoop->execution_weight = loop->execution_weight;
 
-<<<<<<< ours
-        CRTTI_FillWords(newLoop->memberblocks = lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->memberblocks)),
-                        data_005871a4, 0);
-        CRTTI_FillWords(newLoop->exitblocks = lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->exitblocks)),
-                        data_005871a4, 0);
-        CRTTI_FillWords(newLoop->block_membership =
-                            lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->block_membership)),
-                        data_005871a4, 0);
-        CRTTI_FillWords(newLoop->backedge_dominators =
-                            lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->backedge_dominators)),
-                        data_005871a4, 0);
-||||||| base
-        CRTTI_FillWords(newLoop->memberblocks =
-                            lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->memberblocks)),
-                        data_005871a4, 0);
-        CRTTI_FillWords(newLoop->exitblocks =
-                            lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->exitblocks)),
-                        data_005871a4, 0);
-        CRTTI_FillWords(newLoop->block_membership = lalloc(((data_005871a4 + 31) >> 5) *
-                                                                               sizeof(*newLoop->block_membership)),
-                        data_005871a4, 0);
-        CRTTI_FillWords(newLoop->backedge_dominators = lalloc(
-                            ((data_005871a4 + 31) >> 5) * sizeof(*newLoop->backedge_dominators)),
-                        data_005871a4, 0);
-=======
-        bitvectorinitialize(newLoop->memberblocks = lalloc(((data_005871a4 + 31) >> 5) *
-                                                                               sizeof(*newLoop->memberblocks)),
+        bitvectorinitialize(newLoop->memberblocks =
+                                lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->memberblocks)),
                             data_005871a4, 0);
-        bitvectorinitialize(newLoop->exitblocks =
-                                lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->exitblocks)),
+        bitvectorinitialize(newLoop->exitblocks = lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->exitblocks)),
                             data_005871a4, 0);
-        bitvectorinitialize(newLoop->block_membership = lalloc(((data_005871a4 + 31) >> 5) *
-                                                                                   sizeof(*newLoop->block_membership)),
+        bitvectorinitialize(newLoop->block_membership =
+                                lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->block_membership)),
                             data_005871a4, 0);
-        bitvectorinitialize(newLoop->backedge_dominators = lalloc(
-                                ((data_005871a4 + 31) >> 5) * sizeof(*newLoop->backedge_dominators)),
+        bitvectorinitialize(newLoop->backedge_dominators =
+                                lalloc(((data_005871a4 + 31) >> 5) * sizeof(*newLoop->backedge_dominators)),
                             data_005871a4, 0);
->>>>>>> theirs
 
         remove_block(loop, newLoop->body);
 

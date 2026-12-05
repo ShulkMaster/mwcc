@@ -1,3 +1,4 @@
+#include "version.h"
 #include "compiler/common.h"
 #include "driver/ParserFace.h"
 #include "driver/Arguments.h"
@@ -11,6 +12,7 @@
 #include "driver/Option.h"
 #include "driver/ParserErrors.h"
 #include "driver/ParserGlue-eabi-ppc-cc.h"
+#include "driver/StringExtras.h"
 #include "driver/Projects.h"
 #include "driver/ToolHelpers.h"
 #include "driver/cc-eabi-ppc-mw.h"
@@ -149,7 +151,11 @@ void **copy_resource_by_name(char *name)
     int index;
     struct StorageHandle *handle;
     for (index = 0; index < pTool->numPrefDataPanels; index++) {
+#if VERSION >= VERSION_GC_2_7
+        if (!ustrcmp(name, pTool->prefDataPanels[index].name)) {
+#else
         if (!ClientGlue_CompareLowercaseStrings(name, pTool->prefDataPanels[index].name)) {
+#endif
             handle = (struct StorageHandle *)Memory_NewHandle(pTool->prefDataPanels[index].size);
             if (!handle)
                 return NULL;

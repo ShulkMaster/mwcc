@@ -81,7 +81,7 @@ void CPreprocess_EmitLineDirective(char emitNewline)
                 AppendGListData(&data_00586da8.list, currentPFile->nameNode->name,
                                               strlen(currentPFile->nameNode->name));
             } else {
-                COS_FileGetPathName(buffer, currentPFile, &fileValue);
+                COS_FileGetPathName(buffer, &currentPFile->textfile, &fileValue);
                 AppendGListData(&data_00586da8.list, buffer, strlen(buffer));
             }
         } else {
@@ -125,7 +125,7 @@ void CPreprocess_EmitLineDirective(void)
         AppendGListData(&data_00586da8.list, buffer, length);
 
         if (copts.fullpath_prepdump != 0) {
-            COS_FileGetPathName(buffer, currentPFile, &fileValue);
+            COS_FileGetPathName(buffer, &currentPFile->textfile, &fileValue);
             AppendGListData(&data_00586da8.list, buffer, strlen(buffer));
         } else {
             COS_FileGetFSSpecInfo(&currentPFile->textfile, &fileTag, &fileValue, &fileName.len);

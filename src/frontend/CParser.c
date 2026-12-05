@@ -2524,8 +2524,7 @@ unsigned char CParser_CheckTemplateClassScope(Type *type)
 #endif
 {
     NameSpace *space;
-    TemplClass *classType = (TemplClass *)type;
-    if (classType->templ__params != NULL) {
+    if (((TemplClass *)type)->templ__params != NULL) {
         space = cscope_current;
         for (;;) {
             if (space == NULL) {

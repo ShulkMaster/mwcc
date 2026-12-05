@@ -12,11 +12,10 @@
 #include "compiler/LoopDetection.h"
 #include "compiler/LoopOptimization.h"
 #include "compiler/PCodeListing.h"
+#include "compiler/Peephole.h"
 #include "compiler/StrengthReduction.h"
 #include "compiler/ValueNumbering.h"
 #include "compiler/VectorArraysToRegs.h"
-
-#include "compiler/ValueNumbering.h"
 
 int gCodeMotionChanged;
 SInt32 gValueNumberingChanged;
@@ -37,7 +36,7 @@ static inline void COptimizer_DumpIfChanged(Object *function, int changed, const
     }
 }
 
-static void COptimizer_ValueNumbering(Object *function, int mode)
+static inline void COptimizer_ValueNumbering(Object *function, int mode)
 {
 #if VERSION >= VERSION_GC_2_7
     ValueNumbering_PerformValueNumbering(function, mode);
@@ -46,7 +45,7 @@ static void COptimizer_ValueNumbering(Object *function, int mode)
 #endif
 }
 
-static void COptimizer_CopyPropagation(Object *function, int mode)
+static inline void COptimizer_CopyPropagation(Object *function, int mode)
 {
 #if VERSION >= VERSION_GC_2_7
     COpt_CopyPropagation(function, mode);
@@ -55,7 +54,7 @@ static void COptimizer_CopyPropagation(Object *function, int mode)
 #endif
 }
 
-static void COptimizer_AddPropagation(Object *function)
+static inline void COptimizer_AddPropagation(Object *function)
 {
 #if VERSION >= VERSION_GC_2_7
     COpt_AddPropagation(function);
@@ -64,7 +63,7 @@ static void COptimizer_AddPropagation(Object *function)
 #endif
 }
 
-static void COptimizer_LoadDeletion(Object *function)
+static inline void COptimizer_LoadDeletion(Object *function)
 {
 #if VERSION >= VERSION_GC_2_7
     COpt_LoadDeletion(function);
@@ -90,7 +89,7 @@ static inline void COptimizer_RunAddPropagation(Object *function)
 }
 
 #if VERSION >= VERSION_GC_2_7
-static void COptimizer_RunPeepholeForward(Object *function, const char *stage)
+static inline void COptimizer_RunPeepholeForward(Object *function, const char *stage)
 {
     if (copts.peephole) {
         if (copts.instructionSchedulingMode == 0 && copts.deleteDeadInstructions > 1) {
@@ -103,43 +102,6 @@ static void COptimizer_RunPeepholeForward(Object *function, const char *stage)
     }
 }
 #endif
-
-<<<<<<< ours (theirs deleted fn:COptimizer_RunLoopPasses#1)
-static inline void COptimizer_RunLoopPasses(Object *function)
-{
-    LoopDetection_DetectLoops();
-    if (data_0058763c != NULL) {
-        COpt_SetLoopCodeMotionMode(1);
-        LoopDetection_ComputeLoopPropertiesRecursive();
-        CodeMotion_VisitLoops();
-        COpt_SetLoopCodeMotionMode(0);
-        LoopDetection_TraverseLoopsPostorder(data_0058763c);
-        COptimizer_DumpIfChanged(function, gCodeMotionChanged, "AFTER CODE MOTION");
-
-        StrengthReduction_RunLoopPasses();
-        if (gStrengthReductionChanged) {
-            COpt_CopyPropagation(1);
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER STRENGTH REDUCTION");
-            }
-        }
-
-        fn_005289b0();
-        if (gLoopTransformChanged) {
-            COpt_CopyPropagation(1);
-            COpt_AddPropagation();
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER LOOP TRANSFORMATIONS");
-            }
-        }
-    }
-
-    if (!gCopyPropagationChanged) {
-        COptimizer_RunCopyPropagation(function, 1);
-    }
-}
-=======
->>>>>>> theirs
 
 void COptimizer_Level3(Object *function)
 {
