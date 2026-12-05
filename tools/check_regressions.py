@@ -16,7 +16,7 @@ import struct
 import sys
 import time
 
-VERSIONS = ("GC_1_2_5", "GC_1_2_5n", "GC_1_3", "GC_2_7")
+VERSIONS = ("GC_1_0", "GC_1_3", "GC_2_7")
 SCHEMA = 2
 
 
