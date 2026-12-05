@@ -102,8 +102,6 @@ def main():
         "rule mwcc_pro4",
         "  command = MWCIncludes=include/libc $wibo $compiler $cflags",
         "  description = MWCC $in",
-        "rule progress",
-        "  command = $python tools/progress.py $version",
         "  description = PROGRESS $version",
         "rule configure",
         f"  command = $python configure.py --version {version}",
@@ -199,7 +197,7 @@ def main():
         ]
     out += [
         f"build all_source: phony {' '.join(objects)}",
-        f"build progress: progress | build/{version}/report.json tools/progress.py",
+        f"build progress: phony build/{version}/report.json",
         f"build build.ninja: configure | configure.py config/sources.json config/{version}/config.json"
         + (f" {splits}" if splits.exists() else ""),
         f"default build/{version}/ok all_source",

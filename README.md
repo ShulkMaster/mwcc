@@ -1,14 +1,8 @@
 MWCC
 ====
 
-<<<<<<< ours
 [![Build Status]][actions] [![1.0]][progress] [![1.1]][progress] [![1.1p1]][progress] [![1.2.5]][progress]
-[![1.2.5n]][progress] [![1.3]][progress]
-||||||| base
-[![Build Status]][actions] [![1.2.5]][progress] [![1.2.5n]][progress] [![1.3]][progress]
-=======
-[![Build Status]][actions] [![1.2.5]][progress] [![1.2.5n]][progress] [![1.3]][progress] [![2.7]][progress]
->>>>>>> theirs
+[![1.2.5n]][progress] [![1.3]][progress] [![2.7]][progress]
 
 [Build Status]: https://github.com/rayanht/mwcc/actions/workflows/build.yml/badge.svg
 [actions]: https://github.com/rayanht/mwcc/actions/workflows/build.yml
@@ -73,10 +67,10 @@ each compiled function is compared with the original's; `ninja` fails when a fun
 
 `python tools/verify.py` builds and checks every version, and that every function of a source matches.
 
-`ninja progress` prints how much of the configured version is matched (byte-exact code), linked (in Matching
-sources) and recovered as functions, overall and per subsystem (frontend, backend, optimizer, driver, runtime, MSL,
-and code no source claims yet), and writes `build/<version>/report.json` and `build/<version>/progress.json`.
-`python tools/progress.py --all` prints every version that has been built.
+`ninja progress` writes `build/<version>/report.json`. For 1.0, 1.3 and 2.7, `python tools/progress.py VERSION`
+prints how much of that version is matched (byte-exact code), linked (in Matching sources) and recovered as
+functions, overall and per subsystem (frontend, backend, optimizer, driver, runtime, MSL, and code no source claims
+yet), and writes `build/<version>/progress.json`.
 
 Diffing
 =======
@@ -95,7 +89,7 @@ After rebuilding the changed sources for the same version, run:
 python tools/check_regressions.py check local/before-GC_2_7.json GC_2_7
 ```
 
-Repeat for all four versions before landing changes. The gate rejects lost matching instructions, opcodes or
+Repeat for 1.2.5, 1.2.5n, 1.3 and 2.7 before landing changes. The gate rejects lost matching instructions, opcodes or
 arguments, new inserted rows, lost mappings, and changed exact code bytes. It checks the original's row addresses
 instead of aggregate percentages, and verifies external call destinations even when objdiff normalizes their
 labels, so gains elsewhere cannot hide a regression. Missing or stale comparison
@@ -105,19 +99,11 @@ Project structure
 =================
 
 - `config/sources.json`: each source's compiler, flags and status (Matching or NonMatching)
-<<<<<<< ours
 - `config/<version>/config.json`: the original executable and its SHA-1; for the versions other than 1.2.5, the
-  sources Matching in that version; for 1.3, the compilers that replace Pro 5 and 5.3, and for 1.0, the options that
-  replace the sources' (it does not auto-inline)
+  sources Matching in that version; for 1.3 and 2.7, the compilers that replace the sources', and for 1.0, the
+  options that replace the sources' (it does not auto-inline); for 2.7, the sources it builds with other settings
 - `config/<version>/symbols.txt`, `splits.txt` (1.1, 1.1p1, 1.2.5, 1.2.5n): the original's symbols and its
   translation units, in decomp-toolkit's formats
-||||||| base
-- `config/<version>/config.json`: the original executable and its SHA-1; for 1.3, the compiler that replaces Pro 5.3
-  and the sources Matching in that version
-=======
-- `config/<version>/config.json`: the original executable and its SHA-1; for 1.3 and 2.7, the compiler that replaces
-  Pro 5.3 and the sources Matching in that version
->>>>>>> theirs
 - `config/<version>/functions.json`: each function's address, size and source (none yet for a function not
   decompiled)
 - `config/<version>/bindings.json`: the addresses of the data and functions the sources reference

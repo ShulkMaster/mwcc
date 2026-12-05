@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSIONS = ["GC_1_2_5", "GC_1_2_5n", "GC_1_3", "GC_2_7"]
+VERSIONS = ["GC_1_0", "GC_1_1", "GC_1_1p1", "GC_1_2_5", "GC_1_2_5n", "GC_1_3", "GC_2_7"]
 NAMES = {"frontend": "Frontend (lexer, preprocessor, parser)", "backend": "Backend (code generation)",
          "optimizer": "Optimizer", "driver": "Driver and plugin API", "runtime": "Runtime", "msl": "MSL",
          "unattributed": "Unattributed"}
