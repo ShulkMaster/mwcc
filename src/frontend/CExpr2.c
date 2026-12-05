@@ -369,8 +369,8 @@ static inline ENode *CExpr_ArithmeticError(void)
     ENode *node;
 
     CError_ReportError(ERR_ILLEGAL_OPERAND);
-    node = (ENode *)lalloc(ENODE_ALLOC_SIZE);
-    memclrw(node, ENODE_ALLOC_SIZE);
+    node = (ENode *)lalloc(sizeof(ENode));
+    memclrw(node, sizeof(ENode));
     node->type = EINTCONST;
     node->rtype = (Type *)&stsignedlong;
     return node;
@@ -411,7 +411,7 @@ static inline ENode *CExpr_IntegralPromotion(ENode *expr)
     if (TYPE_INTEGRAL(expr->rtype)->integral >= IT_INT)
         return expr;
     if (expr->type != EINTCONST) {
-        conv = (ENode *)lalloc(ENODE_ALLOC_SIZE);
+        conv = (ENode *)lalloc(sizeof(ENode));
         conv->type = ETYPCON;
         conv->cost = expr->cost;
         if (!conv->cost)
@@ -737,8 +737,8 @@ ENode *forceintegral(ENode *expr)
     TypeEnum *enumType;
     if (expr->rtype->type != TYPEENUM) {
         CError_ReportError(144U);
-        error = (ENode *)lalloc(ENODE_ALLOC_SIZE);
-        memclrw(error, ENODE_ALLOC_SIZE);
+        error = (ENode *)lalloc(sizeof(ENode));
+        memclrw(error, sizeof(ENode));
         result = error;
         error->type = 50U;
         error->rtype = (Type *)&stsignedlong;
@@ -754,7 +754,7 @@ ENode *makemonadicnode(ENode *expr, UInt8 type)
 {
     ENode *node;
 
-    node = (ENode *)lalloc(ENODE_ALLOC_SIZE);
+    node = (ENode *)lalloc(sizeof(ENode));
     node->type = type;
     node->cost = expr->cost;
     if (node->cost == 0) {
@@ -3323,7 +3323,7 @@ static ENode *CExpr2_0046fde0_inline1(ENode *expr)
         node->rtype = (Type *)CDecl_NewPointerType(type);
         node->data.temp.type = type;
         node->data.temp.uniqueid = CParser_GetUniqueID();
-        *((char *)node + 18) = 0;
+        node->data.temp.needs_dtor = 0;
         return node;
     }
     return data_0058757c(expr->rtype, 0);

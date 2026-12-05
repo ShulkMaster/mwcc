@@ -1315,6 +1315,9 @@ BClassList *find_base_class_path(TypeClass *theclass, TypeClass *target, unsigne
 
 NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *name, NameSpace **outscope)
 {
+#if VERSION >= VERSION_GC_2_7
+    NameSpaceObjectList *entry;
+#endif
     NameSpaceObjectList *matches;
     NameSpace *scope;
     NameSpaceObjectList *candidate;
@@ -1322,7 +1325,6 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
     NameSpaceList *namespaceEntry;
     NameSpaceObjectList *result;
 #if VERSION >= VERSION_GC_2_7
-    NameSpaceObjectList *entry;
     NameSpaceName *scanname;
 #else
     long index;
