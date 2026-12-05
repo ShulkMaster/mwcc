@@ -1,3 +1,4 @@
+#include "version.h"
 #define CERROR_FILE "unknown.c"
 #include "compiler/common.h"
 #include "driver/Projects.h"
@@ -184,7 +185,11 @@ SInt32 ToolHelpers_cc_AddProjectEntry(OSSpec *path, SInt16 mode, char *name, Boo
     return result;
 }
 
+#if VERSION >= VERSION_GC_2_7
+int ToolHelpers_cc_AddAccessPath(OSPathSpec *path, SInt16 use_first, int value, unsigned char option)
+#else
 int ToolHelpers_cc_AddAccessPath(OSPathSpec *path, char use_first, int value, unsigned char option)
+#endif
 {
     int status;
     int result;
@@ -195,17 +200,21 @@ int ToolHelpers_cc_AddAccessPath(OSPathSpec *path, char use_first, int value, un
     FileOperationInfo info;
     OSSpec spec;
     struct QueryValues values;
+#if VERSION >= VERSION_GC_2_7
+    if ((status = OS_MakeSpecWithPath(path, NULL, 0, &spec)) || (status = OS_OSSpec_To_FSSpec(&spec, &info.pathSpec))) {
+#else
     OS_MakeSpecWithPath(path, NULL, 0, &spec);
-    status = OS_OSSpec_To_FSSpec(&spec, &info.file.fileReference);
+    status = OS_OSSpec_To_FSSpec(&spec, &info.pathSpec);
     if (status != 0) {
+#endif
         Targets_ReportOperatingSystemError(45, status, OS_PathSpecToString(&spec.path, data_005880e0, 260));
         result = 0;
     } else {
         if (value == -2) {
             selected_value = 0;
-            info.file.selection.value = selected_value;
+            info.position = selected_value;
         } else if ((unsigned int)(value + 1) <= 1) {
-            info.file.selection.value = -1;
+            info.position = -1;
         } else if (value == -1) {
             query_status =
                 ((unsigned int(__stdcall *)(CWPluginPrivateContext *, struct QueryValues *))get_opcode_descriptor)(
@@ -214,22 +223,31 @@ int ToolHelpers_cc_AddAccessPath(OSPathSpec *path, char use_first, int value, un
                 data_00543380 = "CWGetAccessPathListInfo";
                 longjmp(plugin_request_jmp_buf, query_status);
             }
+#if VERSION >= VERSION_GC_2_7
+            if ((use_first & 1) == 1) {
+#else
             if (use_first != 0) {
+#endif
                 selected_value = values.firstValue;
             } else {
                 selected_value = values.secondValue;
             }
-            info.file.selection.value = selected_value;
+            info.position = selected_value;
         } else {
-            info.file.selection.value = value;
+            info.position = value;
         }
+#if VERSION >= VERSION_GC_2_7
+        info.type = (use_first & 1) ? 0 : 1;
+        info.type = info.type | (UInt8)((use_first & 2) ? 2 : 0);
+#else
         if (use_first != 0) {
             option_b = 0;
         } else {
             option_b = 1;
         }
-        info.useSecondValue = option_b;
-        info.option_a = option;
+        info.type = option_b;
+#endif
+        info.recursive = option;
         update_status = CWParserPluginsPrivate_CallFileOperationCallback(pluginPrivateContext, &info);
         if (update_status != 0) {
             data_00543380 = "CWParserAddAccessPath";

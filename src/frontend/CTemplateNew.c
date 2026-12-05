@@ -261,7 +261,7 @@ TemplParam *parse_template_parameter(NameSpace *owner, TemplParam *value, short 
     declaration->pid.index = memberValue;
     switch (declaration->pid.nindex = memberByte, tk) {
         case 0x112:
-        case 0x120:
+        case TK_TYPENAME:
             tk = CPrepTokenizer_GetNextToken();
             if (tk == TK_IDENTIFIER) {
                 declaration->name = data_00587fa0;
@@ -730,6 +730,9 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
             CError_ReportIllegalFlags(di.qual & ~(Q_INLINE | Q_EXPLICIT));
             di.thetype = (Type *)&void_ptr;
             di.isConstructor = 1;
+#if VERSION >= VERSION_GC_1_3
+            tk = CPrepTokenizer_GetNextToken();
+#endif
             CDecl_ParseDirectFuncDecl(&di);
             if (di.thetype->type == TYPEFUNC) {
                 FuncArg *args;
@@ -739,7 +742,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                 }
                 if (tclass->flags & CLASS_HAS_VBASES)
                     CDecl_PrependFuncArg(TYPE_FUNC(di.thetype), &stsignedshort);
-                TYPE_FUNC(di.thetype)->flags |= FUNC_IS_DTOR;
+                TYPE_FUNC(di.thetype)->flags |= FUNC_IS_CTOR;
                 di.name = constructor_name;
                 cscope_current = stack->scope->parent;
                 goto declare;
@@ -756,12 +759,15 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                 di.thetype = (Type *)&void_ptr;
                 di.isConstructor = 1;
                 CTempl_PushScope(stack, &templclass->theclass);
+#if VERSION >= VERSION_GC_1_3
+                tk = CPrepTokenizer_GetNextToken();
+#endif
                 CDecl_ParseDirectFuncDecl(&di);
                 if (di.thetype->type == TYPEFUNC) {
                     di.name = constructor_name;
                     if (templclass->theclass.flags & CLASS_HAS_VBASES)
                         CDecl_PrependFuncArg(TYPE_FUNC(di.thetype), &stsignedshort);
-                    TYPE_FUNC(di.thetype)->flags |= FUNC_IS_DTOR;
+                    TYPE_FUNC(di.thetype)->flags |= FUNC_IS_CTOR;
                     parse_template_member_definition(params, &templclass->theclass, &di, startOffset);
                     return;
                 }
@@ -796,6 +802,9 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                     }
                     di.thetype = (Type *)&void_ptr;
                     CTempl_PushScope(stack, &templclass->theclass);
+#if VERSION >= VERSION_GC_1_3
+                    tk = CPrepTokenizer_GetNextToken();
+#endif
                     CDecl_ParseDirectFuncDecl(&di);
                     if (di.thetype->type == TYPEFUNC) {
                         if (templclass->theclass.sominfo)
@@ -803,7 +812,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                         else
                             CDecl_PrependFuncArg(TYPE_FUNC(di.thetype), &stsignedshort);
                         di.name = destructor_name;
-                        TYPE_FUNC(di.thetype)->flags |= 0x4000;
+                        TYPE_FUNC(di.thetype)->flags |= FUNC_IS_DTOR;
                         parse_template_member_definition(params, &templclass->theclass, &di, startOffset);
                         return;
                     }
@@ -819,6 +828,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                     }
                     CError_ReportIllegalFlags(di.qual & ~(Q_INLINE | Q_VIRTUAL));
                     conversion_type_name(&di);
+#if VERSION < VERSION_GC_1_3
                     if (tk != '(')
                         CError_ReportError(ERR_LPAREN_EXPECTED);
                     else
@@ -829,6 +839,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                         CError_ReportError(ERR_RPAREN_EXPECTED);
                     else
                         tk = CPrepTokenizer_GetNextToken();
+#endif
                     conversionType = di.thetype;
                     conversionQual = di.qual;
                     CDecl_NewConvFuncType(&di);
@@ -1012,7 +1023,11 @@ void parse_explicit_template_instantiation(void)
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return;
         }
+#if VERSION >= VERSION_GC_2_7
+        if (!CParser_ParseOperatorName(NULL, 1, 1))
+#else
         if (!CParser_ParseOperatorName(NULL, 1))
+#endif
             return;
         hasQualifiedName = 1;
     } else
@@ -1039,6 +1054,9 @@ void parse_explicit_template_instantiation(void)
         CError_ReportError(ERR_LPAREN_EXPECTED);
         return;
     }
+#if VERSION >= VERSION_GC_1_3
+    tk = CPrepTokenizer_GetNextToken();
+#endif
     CDecl_ParseDirectFuncDecl(&declaration);
     if (declaration.thetype->type != TYPEFUNC) {
         CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_INSTANTIATION);
@@ -1217,7 +1235,7 @@ void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass)
                     case 58:
                     case 59:
                     case 123:
-                    case 292:
+                    case TK_UU_DECLSPEC:
                     case 335:
                         CPrep_SetPosition(tokenState);
                         if (isSpecialization != 0)

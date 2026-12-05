@@ -2,6 +2,7 @@
 #define COMPILER_TYPES_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -51,8 +52,17 @@ enum {
     FUNC_CONVERSION = 0x40,
     FUNC_AUTO_GENERATED = 0x100,
     FUNC_INTRINSIC = 0x200,
+#if VERSION >= VERSION_GC_1_3
+    FUNC_AUTO_INLINE = 0x800,
     FUNC_IS_CTOR = 0x1000,
-    FUNC_IS_DTOR = 0x2000
+    FUNC_IS_DTOR = 0x2000,
+    FUNC_CONST = 0x8000,
+    FUNC_VOLATILE = 0x10000
+#else
+    FUNC_AUTO_INLINE = 0x1000,
+    FUNC_IS_CTOR = 0x2000,
+    FUNC_IS_DTOR = 0x4000
+#endif
 };
 #define IS_TYPEFUNC_METHOD(ty) ((ty)->flags & FUNC_METHOD)
 #define IS_TYPE_POINTER(ty) ((ty)->type == TYPEPOINTER || (ty)->type == TYPEARRAY)
@@ -80,7 +90,8 @@ enum {
     IT_FLOAT,
     IT_SHORTDOUBLE,
     IT_DOUBLE,
-    IT_LONGDOUBLE
+    IT_LONGDOUBLE,
+    IT_19 = 19
 };
 enum {
     CLASS_HANDLEOBJECT = 1,
@@ -273,8 +284,8 @@ struct TypeMemberPointer {
     UInt32 qual;
 };
 #pragma options align = reset
-/* TypeTemplDep dtype: which arm of u */
 enum { TEMPLDEP_ARGUMENT, TEMPLDEP_QUALNAME, TEMPLDEP_TEMPLATE, TEMPLDEP_ARRAY, TEMPLDEP_QUALTEMPL, TEMPLDEP_BITFIELD };
+#define TPT_TEMPLATE 2
 #pragma options align = mac68k
 struct TypeTemplDep {
     UInt8 type;

@@ -1,6 +1,7 @@
 #ifndef DRIVER_PROJECTS_H
 #define DRIVER_PROJECTS_H
 
+#include "version.h"
 #include <setjmp.h>
 #include "compiler/common.h"
 #include "driver/OS.h"
@@ -29,7 +30,11 @@ extern SInt32 ToolHelpers_cc_AddProjectEntry(OSSpec *path, SInt16 mode, char *na
 extern UInt8 data_00587e26;
 extern UInt8 data_00587e27;
 extern UInt8 data_00587e28;
+#if VERSION >= VERSION_GC_2_7
+extern int ToolHelpers_cc_AddAccessPath(OSPathSpec *path, SInt16 use_first, int value, unsigned char option);
+#else
 extern int ToolHelpers_cc_AddAccessPath(OSPathSpec *path, char use_first, int value, unsigned char option);
+#endif
 extern void ToolHelpers_cc_PassVirtualFileValuePair(char *fileData, struct StorageHandle **virtualFile);
 extern void ToolHelpers_cc_GetOutputFileDirectory(CWFileSpec *directory);
 extern void ToolHelpers_cc_CallFileInfoForDirectory(OSSpec *input);

@@ -1,6 +1,7 @@
 #ifndef COMPILER_CPARSER_H
 #define COMPILER_CPARSER_H
 
+#include "version.h"
 #include <setjmp.h>
 #include "compiler/common.h"
 
@@ -78,6 +79,22 @@ extern TypeFunc data_0055d5e8;
 #define TK_ENUM 273
 #define TK_CLASS 274
 #define TK_UU_VECTOR 283
+#if VERSION >= VERSION_GC_1_3
+#define TK_UNK_115 277
+#define TK_UU_TYPEOF_UU 284
+#define TK_BOOL 285
+#define TK_WCHAR_T 286
+#define TK__COMPLEX 287
+#define TK__IMAGINARY 288
+#define TK_TYPENAME 289
+#define TK_CONST 290
+#define TK_VOLATILE 291
+#define TK_PASCAL 292
+#define TK_UU_DECLSPEC 293
+#define TK_UU_STDCALL 294
+#define TK_UU_CDECL 295
+#define TK_UU_FASTCALL 296
+#else
 #define TK_BOOL 284
 #define TK_WCHAR_T 285
 #define TK__COMPLEX 286
@@ -91,6 +108,7 @@ extern TypeFunc data_0055d5e8;
 #define TK_UU_CDECL 294
 #define TK_UU_FASTCALL 295
 #define TK_UU_FLOATCALL 296
+#endif
 #define TK_UU_FAR 297
 #define TK_EXPLICIT 298
 #define TK_MUTABLE 299
@@ -171,8 +189,14 @@ extern TypeFunc data_0055d5e8;
 #define TK_AT_SELECTOR 381
 #define TK_AT_ENCODE 382
 #define TK_AT_DEFS 383
+#if VERSION >= VERSION_GC_1_3
+#define TK_UU_ALIGNOF_UU 388
+#define TK_RESTRICT 389
+#define TK_UU_ATTRIBUTE 390
+#else
 #define TK_RESTRICT 388
 #define TK_UU_ATTRIBUTE 389
+#endif
 extern SInt16 tk;
 extern NameSpaceName *runtime_operator_namespace_name;
 extern NameSpaceName *data_00588008;
@@ -180,7 +204,11 @@ extern void CParser_CheckAnonymousUnion(DeclInfo *context, char flag);
 extern Boolean CParser_IsAnonymousUnion(Type **ptype, Boolean flag);
 extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
+#if VERSION >= VERSION_GC_2_7
+extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
+#else
 extern unsigned char CParser_CheckTemplateClassScope(Type *type);
+#endif
 extern int parse_dtype_specifiers(DeclInfo *state);
 extern void CParser_ParseDeclSpec(DeclInfo *st, int arg2);
 extern void CParser_ParseAttribute(Type *type, DeclInfo *function);
@@ -206,13 +234,17 @@ extern Object *CParser_NewLocalDataObject(DeclInfo *declaration, unsigned int ad
 extern HashNameNode *CParser_AppendUniqueNameFile(char *prefix);
 extern HashNameNode *CParser_AppendUniqueName(char *name);
 extern HashNameNode *CParser_GetUniqueName(void);
-extern unsigned int CParser_SetUniqueID(unsigned int value);
+extern void CParser_SetUniqueID(SInt32 value);
 extern void CParser_PrintUniqueID(char *p);
 extern SInt32 CParser_GetUniqueID(void);
 extern Type *CParser_GetWCharType(void);
 extern Type *CParser_GetBoolType(void);
 extern FuncArg *CParser_NewFuncArg(void);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType);
+#else
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion);
+#endif
 extern void CParser_Cleanup(void);
 extern unsigned int CParser_NewClassAction(TypeClass *type);
 extern void CParser_NewCallBackAction(Object *object, TypeClass *theclass);

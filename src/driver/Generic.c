@@ -3,6 +3,7 @@
 #include "driver/ClientGlue.h"
 #include "driver/MsDos.h"
 #include "driver/StringExtras.h"
+#include "version.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -314,7 +315,11 @@ int __stdcall OS_FindProgram(char *name, void *param2)
 
     strncpy(buf, name, 0x104);
     buf[0x103] = 0;
+#if VERSION >= VERSION_GC_2_7
+    if ((UInt32)strlen(buf) < 4 || ustrcmp(buf + strlen(buf) - 4, ".exe") != 0)
+#else
     if ((UInt32)strlen(buf) < 4 || ClientGlue_CompareLowercaseStrings(buf + strlen(buf) - 4, ".exe") != 0)
+#endif
         CLProj_AppendString(buf, ".exe", 0x104);
 
     if (strchr(buf, '\\') == 0) {

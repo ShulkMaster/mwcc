@@ -2,6 +2,7 @@
 #define COMPILER_INTRINSICS_H
 
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/InlineAsmPPC.h"
 
 #ifdef __cplusplus
@@ -85,7 +86,11 @@ extern Type *check_binary_intrinsic_args(UInt16 op, ENodeList *args, HashNameNod
 extern SInt32 select_altivec_mangle_result(UInt16 code, ENodeList *arg2, HashNameNode *nm);
 extern short intrinsic_opcodes[];
 extern struct Object *data_00587fc0;
+#if VERSION >= VERSION_GC_2_7
+extern int gUsedVirtualRegistersVR;
+#else
 extern SInt16 gUsedVirtualRegistersVR;
+#endif
 union IntrinsicTableEntry {
     void *table;
     struct SimpleEntry *simple;

@@ -319,8 +319,13 @@ static char *data_00545f68[] = {
     "local data >32k",
     "illegal jump past initializer",
     "illegal ctor initializer",
+#if VERSION >= VERSION_GC_2_7
+    "cannot construct %t's base class '%t'",
+    "cannot construct %t's direct member '%u'",
+#else
     "cannot construct base class '%u'",
     "cannot construct direct member '%u'",
+#endif
     "#if nesting overflow",
     "illegal empty declaration",
     "illegal implicit enum conversion from '%t' to\n'%t'",
@@ -478,6 +483,29 @@ static char *data_00545f68[] = {
     "expression has no side effect",
     "result of function call is not used",
     "illegal non-type template argument",
+#if VERSION >= VERSION_GC_2_7
+    "illegal use of abstract class ('%t')",
+    "illegal use of 'template' prefix",
+    "template parameter/argument list mismatch",
+    "cannot find matching deallocation function for '%t'",
+    "illegal operand '%t'",
+    "illegal operands '%t' %u '%t'",
+    "illegal use of default template-argument",
+    "illegal UUID syntax",
+    "__uuidof() is not supported for SOM classes",
+    "illegal access from '%t' to protected/private member '%o'",
+    "integral type is not large enough to hold pointer",
+    "unknown x86 assembler instruction mnemonic",
+    "illegal use of const/volatile function qualifier sequence",
+    "illegal optimization level for this limited version of CodeWarrior",
+    "no UUID defined for type '%t'",
+    "using implicit copy assigment for class with const or reference member ('%t')",
+    "unimplemented assembler instruction/directive",
+    "override of dllimport function '%u' only has application scope",
+    "illegal combination of operands in inline statement at line %i",
+    "illegal operand in inline statement at line %i",
+    "function call '*' is ambiguous",
+#endif
     NULL,
 };
 
@@ -574,7 +602,53 @@ static char *data_00547a34[] = {
     "PCode cannot access the global variable %o, because it has been stored in the TOC.",
     "PCode cannot use long long.",
     "PCode function cannot take a variable argument list.",
+#if VERSION >= VERSION_GC_2_7
+    "illegal use of label or object in a absolute branch.",
+    "AltiVec PIM requires warning for volatile parameter to %u.",
+    "Mach-O can't load a float constant directly. Use addis rX,picbase,ha16(float_const_var); lfd fX,lo16(float_const_var)(rX)",
+    "Illegal addressing mode (32 bit). Try constructing an address using addis rX,rPIC,ha16(var); lwz rX,lo16(var)(rX)",
+    "%o cannot be an interrupt function with variable argument list",
+    "incoming parameter area > 32K",
+    "outgoing parameter area > 32K",
+    "N/A",
+    "when there is a frame, it is best to have frfree just before the %u",
+    "when there is a frame, it is best to have only one explicit exit\n(try branching to a label just before the frfree)",
+    "when there is a frame, it is generally best to have a %u just after the frfree",
+    "frfree directive is only allowed at the end of a function. To exit from the middle of a function, branch to a frfree at the end.",
+    "Mach-O 'pic' model is only supported if 'dynamic' is on.",
+#endif
     "Function '%u' contains no instructions.",
+#if VERSION >= VERSION_GC_2_7
+    "pragma min_struct_alignment expected an integer (4, 8, 16, 32, 64 or 128).",
+    "correct syntax is __declspec(section \"sect_name\") where sect_name is a quoted string.",
+    "global register variable declarations are ignored when they occur within a function.",
+    "global register variable declarations must be variables of storage class static, extern or register.",
+    "global register variable declaration syntax is storage_class type var_name asm (\"xn\");\nstorage_class is extern, static or register, \"xn\" is quoted, 'x' should be r,f or v,\nand 'n' should be a nonvolatile register number.",
+    "global register variable declaration supports %i registers beginning with %u%i for this register class.",
+    "global register variable assigned to '%u%i' can not be reassigned to '%u%i'.",
+    "global register variable '%n' already is assigned to '%u%i'.",
+    "gaps between assigned global register variables (nothing at '%u%i') are not permitted.",
+    "global register variable is assigned to register class '%u' but should be '%u'.",
+    "global register variables can only use single registers (cannot be long longs or software fp doubles).",
+    "global register variable '%o' cannot be assigned %u%i because that register has already been assigned to something else.",
+    "global and static register variables cannot have the same name: '%n'.",
+    "global register variables must be variables; '%n' isn't a variable.",
+    "type cannot be made into a global register variable;\nonly scalers, doubles, floats and vectors are supported.",
+    "cannot declare global register variables after code has been generated.",
+    "correct syntax is __declspec(interrupt flags) where optional flags can be 1 or more of following space separated list:\nenable SRR DAR DSISR fprs vrs nowarn.",
+    "pragma processor expected an integer, such as 603, or a string (no quotes), such as 603e.",
+    "pragma prepare_compress is ignored if an appropriate processor is not passed to pragma processor.",
+    "intrinsic %u argument %i is not constant",
+    "intrinsic %u argument %i constant value value %i is not in range %i..%i using %i",
+    "inline asm instruction '%u', defines reserved register r%i.\nMixing assembler and C code depends on the inline assembler not modifying the reserved registers directly.\nUse function level assembler if you need to directly modify the reserved registers.",
+    "out of range shift value (%i) will be masked to (%i).",
+    "function prototype requires an ellipsis for variable argument macro va_start.",
+    "illegal use of frame pointer (r%i) in statement level assembler",
+    "use pragma %u after pragma prepare_compress",
+    "branch instruction needs to branch %i but range is %i ... %i",
+    "currently cannot mix compressed and uncompressed executable sections in the same process image",
+    "function consumes too many registers; use global optimization level >= 1 and/or reduce inlining",
+#endif
     NULL,
 };
 
@@ -628,7 +702,11 @@ static char *data_00549c44[] = {
     "The project and the file %c %c do not have the same Class Identifier.\nCannot mix 32 bit and 64 bit code.",
     "The project and the file %c %c do not have the same endianness.\nCannot mix little and big endian.",
     "The TEXT sections are larger than the %nKB limit of the limited linker.\nPlease contact your sales representative for upgrade information.",
+#if VERSION >= VERSION_GC_2_7
+    "Small data relocation (%n) in function '%s'\nin referencing file '%c'%c%c%c\nrequires that symbol '%s'\nin symbol definition file '%c'%c%c%c\nbe in a small data section but is in %c;",
+#else
     "Relocation (%n) in function '%s'\nin '%c'%c%c%c\nis incompatible with section for symbol '%s'\nin '%c'%c%c%c.",
+#endif
     "internal linker error: File: '%c' Line: %n.",
     "internal disassembler error: File: '%c' Line: %n.",
     "internal importer error: File: '%c' Line: %n.",
@@ -715,6 +793,15 @@ static char *data_00549c44[] = {
     "Overlap of the ROM image address of %s section with executable address of %s section.",
     "Related small data sections must be contiguous in memory.\nMust have '%c' and then '%c'.",
     "Ptr %h of '%s'\ndoesn't fit within the start of DWARF info (%h) and its end (%h).  Line %n of %s.",
+#if VERSION >= VERSION_GC_2_7
+    "linker command file '%c' is missing from project.",
+    "linker command file '%c(%c)' is missing from project.",
+    "Can not mix compressed and uncompressed sections in linker command file ('%c' and '%c').",
+    "In the .lcf file, please specify an uncompressed TEXT section with the same name as the section of your entry point.",
+    "In the .lcf file, please specify an uncompressed TEXT section in ROM with the same name as the section of your entry point.",
+    "referencing file may have been compiled with different small data thresholds than the symbol definition file\nor the extern declaration for symbol is inconsistent with the symbol's definition.",
+    "Section '%s' in '%c'%c%c%c\nhas alignment which isn't a power of 2 (%n).  Alignment of 4 is assumed.",
+#endif
     NULL,
 };
 

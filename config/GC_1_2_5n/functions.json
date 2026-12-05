@@ -8301,7 +8301,7 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00449d60",
+    "name": "CError_ResetErrorSkip",
     "address": "0x00449d60",
     "size": 11,
     "source": "src/frontend/CError.c"
@@ -8697,7 +8697,7 @@
     "source": "src/optimizer/IroUtil.c"
   },
   {
-    "name": "IroDump_IsType1NodeType50",
+    "name": "IRO_IsIntConstant",
     "address": "0x0044d4b0",
     "size": 26,
     "source": "src/optimizer/IroDump.c"
@@ -8793,7 +8793,7 @@
     "source": "src/optimizer/IroCSE.c"
   },
   {
-    "name": "IroCSE_CreateTemp",
+    "name": "IRO_GetTemp",
     "address": "0x0044e530",
     "size": 39,
     "source": "src/optimizer/IroCSE.c"
@@ -9219,13 +9219,13 @@
     "source": "src/optimizer/IROUseDef.c"
   },
   {
-    "name": "fn_00459940",
+    "name": "GetAssigned",
     "address": "0x00459940",
     "size": 120,
     "source": "src/optimizer/IROUseDef.c"
   },
   {
-    "name": "find_type_one_linear",
+    "name": "GetOperand",
     "address": "0x004599c0",
     "size": 359,
     "source": "src/optimizer/IROUseDef.c"
@@ -17368,13 +17368,13 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "CClass_HasTypeFuncFlag16384",
+    "name": "CClass_IsDestructor",
     "address": "0x004ebc40",
     "size": 47,
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "CClass_IsDestructor",
+    "name": "CClass_IsConstructor",
     "address": "0x004ebc70",
     "size": 47,
     "source": "src/frontend/CClass.c"
@@ -18340,13 +18340,13 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "CDecl_MakeDefaultDtorType",
+    "name": "CDecl_MakeCopyCtorType",
     "address": "0x004fc550",
     "size": 190,
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "make_auto_generated_dtor",
+    "name": "CDecl_AddDefaultConstructor",
     "address": "0x004fc610",
     "size": 502,
     "source": "src/frontend/CDecl.c"
@@ -18881,7 +18881,7 @@
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_005082b0",
+    "name": "CObjC_ParseDefs",
     "address": "0x005082b0",
     "size": 223,
     "source": "src/frontend/CObjC.c"
@@ -19253,7 +19253,7 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "CInline_ReturnZero",
+    "name": "CABI_GetStructResultArgumentIndex",
     "address": "0x0050e840",
     "size": 3,
     "source": "src/frontend/CInline.c"
@@ -21419,7 +21419,7 @@
     "source": "src/frontend/CRTTI.c"
   },
   {
-    "name": "CRTTI_OrBitVector",
+    "name": "bitvectorunion",
     "address": "0x00533de0",
     "size": 49,
     "source": "src/frontend/CRTTI.c"
@@ -21431,7 +21431,7 @@
     "source": "src/frontend/CRTTI.c"
   },
   {
-    "name": "CRTTI_FillWords",
+    "name": "bitvectorinitialize",
     "address": "0x00533e60",
     "size": 44,
     "source": "src/frontend/CRTTI.c"
@@ -21443,7 +21443,7 @@
     "source": "src/backend/BitVectors.c"
   },
   {
-    "name": "CodeMotion_AllocateBits",
+    "name": "bitvectorcopy",
     "address": "0x00533ed0",
     "size": 49,
     "source": "src/backend/BitVectors.c"

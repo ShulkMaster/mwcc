@@ -1,5 +1,6 @@
 #define CERROR_FILE "IroCSE.c"
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/IroCSE.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -23,13 +24,26 @@
 
 CInt64 data_005834f8;
 unsigned int expression_count;
+#if VERSION >= VERSION_GC_1_3
+Boolean data_005870f8;
+#else
 unsigned int data_005870f8;
+#endif
 int data_005871b8;
+#if VERSION >= VERSION_GC_1_3
+Boolean data_00587630;
+#else
 unsigned int data_00587630;
+#endif
 struct IROExpr *expr_tail;
 struct IROExpr *expr_list;
+#if VERSION >= VERSION_GC_1_3
+Boolean data_00587e58;
+Boolean data_005880a4;
+#else
 int data_00587e58;
 SInt32 data_005880a4;
+#endif
 ENode *data_005881ec;
 BitVector *killed_exprs;
 char nested_bitwise_expressions_rewritten;
@@ -362,7 +376,7 @@ void fn_0044f6a0(IROLinear *e, SInt32 flag)
                 return;
             }
             if ((UInt8)(e->nodetype - 0x0B) <= 1) {
-                if (IroDump_IsType1NodeType50(e->u.diadic.right) == 0 ||
+                if (IRO_IsIntConstant(e->u.diadic.right) == 0 ||
                     CInt64_Equal(e->u.diadic.right->u.node->data.intval, cint64_zero) != 0) {
                     data_00587e58 = 1;
                 }
@@ -444,7 +458,7 @@ void collect_expression_var_refs_and_flags(IROLinear *e, SInt32 flag)
             if (data_00551d6c[e->nodetype] != 0)
                 data_00587630 = 1;
             if (e->nodetype == EDIV || e->nodetype == EMODULO) {
-                if (IroDump_IsType1NodeType50(e->u.diadic.right) == 0 ||
+                if (IRO_IsIntConstant(e->u.diadic.right) == 0 ||
                     CInt64_Equal(e->u.diadic.right->u.node->data.intval, cint64_zero) != 0) {
                     data_00587e58 = 1;
                 }
@@ -901,19 +915,9 @@ void fn_0044e560(IROLinear *from, IROLinear *to)
 }
 
 /* Makes EXPRESSION's temporary. */
-void IroCSE_CreateTemp(IROExpr *mapping)
-{
-    IROLinear *original;
-    Type *type;
-    Object *replacement;
-    Object *mappedObject;
-    original = mapping->linear;
-    type = original->rtype;
-    replacement = create_temp_object(type);
-    mapping->temp = replacement;
-    mappedObject = mapping->temp;
-    fn_0044ba70(mappedObject, 1U, 1U);
-}
+#if VERSION < VERSION_GC_1_3
+#include "IroGetTemp.inc"
+#endif
 
 /* The assignment of PAIR's temporary to PAIR's expression, inserted before the expression. */
 IROLinear *IroCSE_CreateTempAssignment(IROExpr *pair)
@@ -957,8 +961,12 @@ void create_replacement_temp_assignment(IROExpr *replacement)
     IROLinear *conversion;
     IROLinear *assignment;
 
+#if VERSION >= VERSION_GC_1_3
+    IRO_GetTemp(replacement);
+#else
     replacement->temp = create_temp_object(replacement->linear->rtype);
     fn_0044ba70(replacement->temp, 1, 1);
+#endif
     reference = IrOptimizer_NewLinear(IROLinearOperand);
     reference->u.node = create_objectrefnode(replacement->temp);
     reference->rtype = reference->u.node->data.objref->type;
@@ -1056,8 +1064,12 @@ void move_common_sub(IROExpr *group)
     } else {
         IroDump_Print("Moving common sub from node %d to %d\n", group->linear->index, nodes[splitIndex]->index);
         splitNode = IroUtil_GetLinearRangeStart(nodes[splitIndex]);
+#if VERSION >= VERSION_GC_1_3
+        IRO_GetTemp(group);
+#else
         group->temp = create_temp_object(group->linear->rtype);
         fn_0044ba70(group->temp, 1, 1);
+#endif
         IroCSE_ReplaceReference(group->linear, group->temp, group->linear);
         IroUtil_MoveExprBefore(group, splitNode);
         node = IrOptimizer_NewLinear(IROLinearOp2Arg);

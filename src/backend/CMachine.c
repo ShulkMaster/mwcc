@@ -1,4 +1,5 @@
 #define CERROR_FILE "CMachine.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/CMachine.h"
 #include "compiler/enode.h"
@@ -234,6 +235,33 @@ int CMach_GetQUALalign(int qualifiers)
 
 #define ISZERO64(v) ((Boolean)(((v).hi == 0) && ((v).lo == 0)))
 
+#if VERSION >= VERSION_GC_1_3
+Boolean fn_004bff30(Type *type)
+{
+    switch (type->type) {
+        case TYPEINT:
+            switch (TYPE_INTEGRAL(type)->integral) {
+                case IT_BOOL:
+                case IT_UCHAR:
+                case IT_WCHAR_T:
+                case IT_USHORT:
+                case IT_UINT:
+                case IT_ULONG:
+                case IT_ULONGLONG:
+                    return 1;
+                case IT_CHAR:
+                    return copts.unsigned_char;
+                default:
+                    return 0;
+            }
+        case TYPEPOINTER:
+            return 1;
+        default:
+            return 0;
+    }
+}
+#endif
+
 CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b)
 {
     if (is_unsigned(type)) {
@@ -253,7 +281,13 @@ CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b)
             case 8:
                 break;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(331);
+#elif VERSION >= VERSION_GC_1_3
+                CError_FATAL(327);
+#else
                 CError_FATAL(243);
+#endif
         }
         switch (op) {
             case '*':
@@ -371,7 +405,13 @@ CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b)
             case 8:
                 break;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(393);
+#elif VERSION >= VERSION_GC_1_3
+                CError_FATAL(389);
+#else
                 CError_FATAL(305);
+#endif
         }
         switch (op) {
             case '*':
@@ -611,15 +651,27 @@ void CMach_InitIntMem(Type *type, CInt64 val, void *mem)
                     CTool_EndianConvertWord64(val, mem);
                     break;
                 default:
+#if VERSION >= VERSION_GC_2_7
+                    CError_FATAL(570);
+#else
                     CError_FATAL(482);
+#endif
             }
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(574);
+#else
             CError_FATAL(486);
+#endif
     }
 }
 
+#if VERSION >= VERSION_GC_2_7
+void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem, Boolean convertEndian)
+#else
 void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem)
+#endif
 {
     UInt8 uc[16];
     UInt16 us[8];
@@ -646,10 +698,19 @@ void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem)
                 case STRUCT_VECTOR_BSHORT:
                 case STRUCT_VECTOR_PIXEL:
                     for (i = 0; i < 8; i++) {
+#if VERSION >= VERSION_GC_2_7
+                        if (!copts.littleendian)
+                            us[i] = val.us[i];
+                        else
+                            us[i] = val.us[7 - i];
+                        if (convertEndian)
+                            us[i] = CTool_EndianConvertWord16(us[i]);
+#else
                         if (!copts.littleendian)
                             us[i] = CTool_EndianConvertWord16(val.us[i]);
                         else
                             us[i] = CTool_EndianConvertWord16(val.us[7 - i]);
+#endif
                     }
                     memcpy(mem, us, 16);
                     break;
@@ -657,10 +718,19 @@ void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem)
                 case STRUCT_VECTOR_SINT:
                 case STRUCT_VECTOR_BINT:
                     for (i = 0; i < 4; i++) {
+#if VERSION >= VERSION_GC_2_7
+                        if (!copts.littleendian)
+                            ul[i] = val.ul[i];
+                        else
+                            ul[i] = val.ul[3 - i];
+                        if (convertEndian)
+                            ul[i] = CTool_EndianConvertWord32(ul[i]);
+#else
                         if (!copts.littleendian)
                             ul[i] = CTool_EndianConvertWord32(val.ul[i]);
                         else
                             ul[i] = CTool_EndianConvertWord32(val.ul[3 - i]);
+#endif
                     }
                     memcpy(mem, ul, 16);
                     break;
@@ -670,16 +740,26 @@ void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem)
                             f[i] = val.f[i];
                         else
                             f[i] = val.f[3 - i];
+#if VERSION < VERSION_GC_2_7
                         CTool_EndianConvertMem(&f[i], 4);
+#endif
                     }
                     memcpy(mem, f, 16);
                     break;
                 default:
+#if VERSION >= VERSION_GC_2_7
+                    CError_FATAL(659);
+#else
                     CError_FATAL(568);
+#endif
             }
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(663);
+#else
             CError_FATAL(572);
+#endif
     }
 }
 
@@ -812,7 +892,11 @@ Float CMachine_RoundFloatToType(Type *type, Float value)
         case 12:
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_Internal("CMachine.c", 805);
+#else
             CError_Internal("CMachine.c", 714);
+#endif
     }
     return value;
 }
@@ -1066,7 +1150,11 @@ SInt16 CMach_GetTypeAlign(Type *type)
 
 SInt16 CMach_MemberAlignValue(Type *type, SInt32 offset)
 {
+#if VERSION >= VERSION_GC_1_3
+    SInt16 alignment = CMach_GetMemberAlignment(type, 0, 1);
+#else
     SInt16 alignment = CMach_GetTypeAlign(type);
+#endif
     if ((SInt32)alignment <= 1)
         return 0;
     return (alignment - (offset & (alignment - 1U))) & (alignment - 1U);
@@ -1282,6 +1370,17 @@ Boolean Type_RequiresMemoryReturn(Type *type)
             return 0;
     }
 }
+
+#if VERSION >= VERSION_GC_2_7
+CInt64 fn_004bfeb0(Type *type, Type *otherType, CInt64 value)
+{
+    CInt64 result;
+
+    result.lo = 0;
+    result.hi = 0;
+    return result;
+}
+#endif
 
 Boolean CMach_PassResultInHiddenArg(Type *type)
 {

@@ -118,7 +118,7 @@ static inline Boolean CheckVectorKeyword(void)
         case 0x10b:
         case 0x10d:
         case 0x10e:
-        case 0x11c:
+        case TK_BOOL:
             bVar3 = 1;
             break;
         case -3:
@@ -424,7 +424,11 @@ SInt16 GetPrec(short token)
     return 0;
 }
 
+#if VERSION >= VERSION_GC_2_7
+Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType)
+#else
 Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion)
+#endif
 {
     HashNameNode *name;
     DeclInfo nameData;
@@ -466,9 +470,17 @@ Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion
         return 1;
     }
     if (allowConversion) {
+#if VERSION >= VERSION_GC_2_7
+        if (parseConversionType) {
+            memclrw(&nameData, sizeof(nameData));
+            conversion_type_name(&nameData);
+            data_00587fa0 = CMangler_ConversionFuncName(nameData.thetype, nameData.qual);
+        }
+#else
         memclrw(&nameData, sizeof(nameData));
         conversion_type_name(&nameData);
         data_00587fa0 = CMangler_ConversionFuncName(nameData.thetype, nameData.qual);
+#endif
         if (operatorToken != NULL)
             *operatorToken = 0;
         return 1;
@@ -479,10 +491,7 @@ Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion
 
 SInt32 CParser_GetUniqueID(void)
 {
-    SInt32 lift_value_0;
-    lift_value_0 = data_00580dc0;
-    data_00580dc0 += 1;
-    return lift_value_0;
+    return data_00580dc0++;
 }
 
 #pragma auto_inline off
@@ -506,10 +515,9 @@ void CParser_PrintUniqueID(char *p)
 }
 #pragma auto_inline reset
 
-unsigned int CParser_SetUniqueID(unsigned int value)
+void CParser_SetUniqueID(SInt32 value)
 {
     data_00580dc0 = value;
-    return value;
 }
 
 HashNameNode *CParser_GetUniqueName(void)
@@ -1349,6 +1357,11 @@ SInt32 CParser_GetOperator(UInt8 kind)
 
 Boolean is_unsigned(Type *type)
 {
+#if VERSION >= VERSION_GC_1_3
+    if (IS_TYPE_ENUM(type))
+        type = TYPE_ENUM(type)->enumtype;
+    return fn_004bff30(type);
+#else
     if (IS_TYPE_ENUM(type))
         type = TYPE_ENUM(type)->enumtype;
 
@@ -1358,6 +1371,7 @@ Boolean is_unsigned(Type *type)
         (copts.unsigned_char && type == (Type *)&stchar) || type->type == TYPEPOINTER)
         return 1;
     return 0;
+#endif
 }
 
 StructMember *ismember(Type *type, HashNameNode *name)
@@ -1415,8 +1429,8 @@ unsigned char test_declaration(Boolean parseDeclaration, Boolean requireValue, B
         case 280:
         case 281:
         case 282:
-        case 284:
-        case 285:
+        case TK_BOOL:
+        case TK_WCHAR_T:
             if (CPrepTokenizer_GetNextTokenAndRestorePosition() == 40) {
                 break;
             }
@@ -1786,9 +1800,9 @@ TypeIntegral *select_builtin_type(SInt16 token, SInt16 lengthModifier, SInt16 si
                 default:
                     return &stsignedint;
             }
-        case 0x11c:
+        case TK_BOOL:
             return &stbool;
-        case 0x11d:
+        case TK_WCHAR_T:
             return &stwchar;
         case 0x107:
             switch (signModifier) {
@@ -2503,15 +2517,21 @@ int parse_dtype_specifiers(DeclInfo *state)
     return 0;
 }
 
+#if VERSION >= VERSION_GC_2_7
+unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError)
+#else
 unsigned char CParser_CheckTemplateClassScope(Type *type)
+#endif
 {
     NameSpace *space;
-    TemplClass *classType = (TemplClass *)type;
-    if (classType->templ__params != NULL) {
+    if (((TemplClass *)type)->templ__params != NULL) {
         space = cscope_current;
         for (;;) {
             if (space == NULL) {
-                CError_ReportError(230U);
+#if VERSION >= VERSION_GC_2_7
+                if (reportError)
+#endif
+                    CError_ReportError(230U);
                 return 0;
             }
             if (space->theclass == TYPE_CLASS(type))
@@ -2712,7 +2732,7 @@ void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject)
                 if (tk == TK_UU_ATTRIBUTE)
                     CParser_ParseAttribute(state->thetype, NULL);
                 if ((tokenValue = tk) == TK_CONST || tokenValue == TK_VOLATILE || tokenValue == TK_UU_FAR ||
-                    tokenValue == 0x124) {
+                    tokenValue == TK_UU_DECLSPEC) {
                     typeToken = -1;
                     continue;
                 }
@@ -2725,7 +2745,7 @@ void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject)
                 if (tk == TK_UU_ATTRIBUTE)
                     CParser_ParseAttribute(state->thetype, NULL);
                 if ((tokenValue = tk) == TK_CONST || tokenValue == TK_VOLATILE || tokenValue == TK_UU_FAR ||
-                    tokenValue == 0x124) {
+                    tokenValue == TK_UU_DECLSPEC) {
                     typeToken = -1;
                     continue;
                 }
@@ -2738,7 +2758,7 @@ void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject)
                 if (tk == TK_UU_ATTRIBUTE)
                     CParser_ParseAttribute(state->thetype, NULL);
                 if ((tokenValue = tk) == TK_CONST || tokenValue == TK_VOLATILE || tokenValue == TK_UU_FAR ||
-                    tokenValue == 0x124) {
+                    tokenValue == TK_UU_DECLSPEC) {
                     typeToken = -1;
                     continue;
                 }
@@ -2751,7 +2771,7 @@ void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject)
                 if (tk == TK_UU_ATTRIBUTE)
                     CParser_ParseAttribute(state->thetype, NULL);
                 if ((tokenValue = tk) == TK_CONST || tokenValue == TK_VOLATILE || tokenValue == TK_UU_FAR ||
-                    tokenValue == 0x124) {
+                    tokenValue == TK_UU_DECLSPEC) {
                     typeToken = -1;
                     continue;
                 }
@@ -2858,8 +2878,8 @@ void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject)
                                         ((TYPE_FUNC(
                                               ((Object *)((NameSpaceObjectList *)state->resolvedObjects)->object)->type)
                                               ->flags &
-                                          0x2000) |
-                                         0x4000) != 0) {
+                                          FUNC_IS_CTOR) |
+                                         FUNC_IS_DTOR) != 0) {
                                         requireType = 0;
                                     }
                                 } else {
@@ -2875,8 +2895,8 @@ void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject)
                                             state->resolvedObject = scope.object;
                                             if (((Object *)state->resolvedObject)->type->type == TYPEFUNC &&
                                                 ((TYPE_FUNC(((Object *)state->resolvedObject)->type)->flags &
-                                                  FUNC_IS_DTOR) |
-                                                 0x4000) != 0) {
+                                                  FUNC_IS_CTOR) |
+                                                 FUNC_IS_DTOR) != 0) {
                                                 requireType = 0;
                                             }
                                         } else {

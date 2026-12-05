@@ -1,5 +1,7 @@
 #define CERROR_FILE "LoopOptimization.c"
+#include "version.h"
 #include "compiler/common.h"
+#include "compiler/BitVectors.h"
 #include "compiler/LoopOptimization.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -128,15 +130,15 @@ void mark_registers_used_outside_loop(Loop *state)
     PCodeBlockLink *objectUse;
     SInt32 registerNumber;
 
-    CRTTI_FillWords(useMap = (UInt32 *)oalloc(((data_00587e38 + 31) >> 5) << 2), data_00587e38, 0);
+    bitvectorinitialize(useMap = (UInt32 *)oalloc(((data_00587e38 + 31) >> 5) << 2), data_00587e38, 0);
 
     for (objectUse = state->blocks; objectUse != NULL; objectUse = objectUse->next) {
         SInt32 objectRegister = objectUse->payload.block->index;
         if (state->exitblocks[objectRegister >> 5] & (1 << objectRegister))
-            CRTTI_OrBitVector(useMap, data_00587fe4[objectRegister].use_sets[3], data_00587e38);
+            bitvectorunion(useMap, data_00587fe4[objectRegister].use_sets[3], data_00587e38);
     }
 
-    CRTTI_FillWords(registers_used_outside_loop, data_00582c70, 0);
+    bitvectorinitialize(registers_used_outside_loop, data_00582c70, 0);
 
     for (registerNumber = 32; registerNumber < data_00582c70; registerNumber++) {
         CodeMotionEntryLink *use;
@@ -171,7 +173,7 @@ void remove_unused_self_addi(Loop *loop)
     int candidateReg;
     PCodeBlockLink *scan;
 
-    CRTTI_FillWords(self_addi_candidate_regs, data_00582c70, -1);
+    bitvectorinitialize(self_addi_candidate_regs, data_00582c70, -1);
     scan = loop->blocks;
     while (scan != NULL) {
         instruction = scan->payload.block->instructions;
@@ -337,7 +339,11 @@ void LoopOptimization_AddMissingSuccessorPredecessors(PCodeBlock *block)
     successor = block->successors;
     while (successor != NULL) {
         if (successor->payload.block == NULL) {
+#if VERSION >= VERSION_GC_1_3
+            CError_FATAL(496);
+#else
             CError_FATAL(426);
+#endif
         } else {
             predecessor = successor->payload.block->predecessors;
             while (predecessor != NULL) {
@@ -346,7 +352,7 @@ void LoopOptimization_AddMissingSuccessorPredecessors(PCodeBlock *block)
                 predecessor = predecessor->next;
             }
             if (predecessor == NULL) {
-                predecessor = (PCodeBlockLink *)lalloc(8U);
+                predecessor = lalloc(sizeof(*predecessor));
                 predecessor->payload.block = block;
                 predecessor->next = successor->payload.block->predecessors;
                 successor->payload.block->predecessors = predecessor;

@@ -1,9 +1,29 @@
 #include "compiler/common.h"
 #include "compiler/BitVectors.h"
 
-/* Copies bit_count bits rounded up to a whole word count. */
+#if VERSION >= VERSION_GC_1_3
+void bitvectorunion(UInt32 *destination, const UInt32 *source, int bitCount)
+{
+    int wordCount = (bitCount + 31) >> 5;
 
-void CodeMotion_AllocateBits(UInt32 *destination, const UInt32 *source, SInt32 bit_count)
+    while (wordCount != 0) {
+        *destination++ |= *source++;
+        wordCount--;
+    }
+}
+
+void bitvectorinitialize(UInt32 *words, int bitCount, UInt32 value)
+{
+    int wordCount = (bitCount + 31) >> 5;
+
+    while (wordCount != 0) {
+        *words++ = value;
+        wordCount--;
+    }
+}
+#endif
+
+void bitvectorcopy(UInt32 *destination, const UInt32 *source, int bit_count)
 {
     int count = (bit_count + 31) >> 5;
 
@@ -48,9 +68,6 @@ SInt32 BitVectors_CopyAndCheckChanged(UInt32 *destination, UInt32 *source, SInt3
     }
     return changed;
 }
-
-#ifdef __MWERKS__
-#endif
 
 #ifdef __MWERKS__
 #endif

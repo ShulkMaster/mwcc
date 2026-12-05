@@ -85,9 +85,7 @@ static Boolean dispatching_deferred_node;
 static char data_005824c3;
 #pragma options align = reset
 
-#pragma auto_inline off
 
-#pragma auto_inline reset
 
 static ENode *adjust(ENode *f, ENode *e);
 static ENode *get_input(SInt32 index);
@@ -414,7 +412,7 @@ static inline void inline_local_index(Object *object, int *index)
     *index = -1;
 }
 
-static inline int FindInlineObjectIndex(void *object)
+static inline int FindInlineObjectIndex(Object *object)
 {
     ObjectList *candidate;
     int index;
@@ -758,7 +756,7 @@ ENode *fold_constants(ENode *node)
     }
 }
 
-unsigned int CInline_GetObjectIndex(void *object)
+unsigned int CInline_GetObjectIndex(Object *object)
 {
     ObjectList *entry;
     int index;
@@ -774,7 +772,11 @@ unsigned int CInline_GetObjectIndex(void *object)
 
         index = FindInlineObjectIndex(object);
         if (index < 0)
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(465);
+#else
             CError_FATAL(455);
+#endif
         data_00582462[index].used = 1;
         return index + 1;
     }
@@ -1403,7 +1405,7 @@ ENode *copy_result_reference(ENode *e)
             if (e->rtype->type != TYPEPOINTER || TPTR_TARGET(e->rtype)->type != TYPECLASS)
                 break;
             if (e->data.funccall.funcref->type == EOBJREF &&
-                CClass_IsDestructor(e->data.funccall.funcref->data.addr.objref) &&
+                CClass_IsConstructor(e->data.funccall.funcref->data.addr.objref) &&
                 (args = e->data.funccall.args) != NULL)
                 return CInline_CopyConst(args->node);
             if (TPTR_TARGET(e->rtype) != e->data.funccall.functype->functype)
@@ -1412,7 +1414,7 @@ ENode *copy_result_reference(ENode *e)
                 break;
             if ((args = e->data.funccall.args) == NULL)
                 break;
-            switch (CInline_ReturnZero((Type *)e->data.funccall.functype)) {
+            switch (CABI_GetStructResultArgumentIndex(e->data.funccall.functype)) {
                 case 0:
                     break;
                 case 1:
@@ -1578,7 +1580,7 @@ ENode *inline_call_expression(ENode *expr)
                     if (result != NULL) {
                         statementExpr = makecommaexpression(result, statementExpr);
                     }
-                    argumentIndex = CInline_ReturnZero(object->type);
+                    argumentIndex = CABI_GetStructResultArgumentIndex(TYPE_FUNC(object->type));
                     if (data_0058245a[argumentIndex].var == NULL) {
                         argument = InlineArgument(data_0058245a[argumentIndex].expr);
                     } else {
@@ -1628,7 +1630,7 @@ Boolean can_inline(ENode *node)
     CInlineInfo *inlineInfo;
 
     if (function->type->type == TYPEFUNC &&
-        ((function->qual & Q_INLINE) || (TYPE_METHOD(function->type)->flags & FUNC_IS_CTOR)) &&
+        ((function->qual & Q_INLINE) || (TYPE_METHOD(function->type)->flags & FUNC_AUTO_INLINE)) &&
         (function->datatype == DFUNC || (function->datatype == DVFUNC && (node->flags & ENODE_FLAG_80)))) {
         if (copts.alwaysinline == 0 && data_00582468 > 0 && copts.inlineLimit == 0) {
             inlineInfo = function->u.func.u;
@@ -2009,7 +2011,7 @@ Statement *generate_inline_statements(Object *function, Statement *tail, CInline
                 if (entry->data.operand != NULL) {
                     node->expr = gen_expr(entry->data.operand);
                     if (convertReturn) {
-                        SInt32 index = CInline_ReturnZero(function->type);
+                        SInt32 index = CABI_GetStructResultArgumentIndex(TYPE_FUNC(function->type));
                         ENode *conversion;
 
                         if (data_0058245a[index].var == NULL)
@@ -3026,7 +3028,12 @@ void add_undefined_function_object(Object *object)
     InlineObjectEntry *entry;
     InlineObjectEntry *newEntry;
     if (!(((object->datatype == DFUNC) || (object->datatype == DVFUNC)) && ((object->flags & OBJECT_DEFINED) == 0) &&
-          ((object->type->type != TYPEFUNC) || ((((TypeFunc *)object->type)->flags & 0x400) == 0)))) {
+          ((object->type->type != TYPEFUNC) ||
+#if VERSION >= VERSION_GC_2_7
+           ((TYPE_FUNC(object->type)->flags & 0x100000) == 0)))) {
+#else
+           ((TYPE_FUNC(object->type)->flags & 0x400) == 0)))) {
+#endif
         return;
     }
     entry = undefined_function_objects;
@@ -3062,30 +3069,30 @@ void add_undefined_exception_function_objects(ExceptionAction *entry)
                     add_undefined_function_object(entry->data.local.dtor);
                     break;
                 case EAT_DESTROYLOCALPOINTER:
-                    add_undefined_function_object((Object *)entry->data.slots[1]);
+                    add_undefined_function_object(entry->data.local_pointer.dtor);
                     break;
                 case EAT_DESTROYLOCALARRAY:
-                    add_undefined_function_object((Object *)entry->data.slots[1]);
+                    add_undefined_function_object(entry->data.member_array.dtor);
                     break;
                 case 6:
-                    add_undefined_function_object((Object *)entry->data.slots[2]);
+                    add_undefined_function_object(entry->data.operands[2].object);
                     break;
                 case EAT_DESTROYMEMBER:
                 case EAT_DESTROYBASE:
-                    add_undefined_function_object((Object *)entry->data.slots[1]);
+                    add_undefined_function_object(entry->data.member.dtor);
                     break;
                 case EAT_DESTROYMEMBERCOND:
-                    add_undefined_function_object((Object *)entry->data.slots[2]);
+                    add_undefined_function_object(entry->data.member_cond.dtor);
                     break;
                 case EAT_DESTROYMEMBERARRAY:
-                    add_undefined_function_object((Object *)entry->data.slots[1]);
+                    add_undefined_function_object(entry->data.member_array.dtor);
                     break;
                 case EAT_DELETEPOINTER:
                 case EAT_DELETELOCALPOINTER:
-                    add_undefined_function_object((Object *)entry->data.slots[1]);
+                    add_undefined_function_object(entry->data.delete_pointer.deletefunc);
                     break;
                 case EAT_DELETEPOINTERCOND:
-                    add_undefined_function_object((Object *)entry->data.slots[1]);
+                    add_undefined_function_object(entry->data.delete_pointer_cond.deletefunc);
                     break;
                 case EAT_CATCHBLOCK:
                 case EAT_ACTIVECATCHBLOCK:
@@ -3093,7 +3100,11 @@ void add_undefined_exception_function_objects(ExceptionAction *entry)
                 case EAT_TERMINATE:
                     break;
                 default:
+#if VERSION >= VERSION_GC_2_7
+                    CError_FATAL(4307);
+#else
                     CError_FATAL(3597);
+#endif
             }
             entry = entry->next;
         } while (entry != NULL);
@@ -3342,7 +3353,7 @@ void fn_0050ee60(Statement *stmt, Object *func, Boolean flag)
         if (copts.auto_inline && !copts.dontinline && fn_00511180(func, stmt->next) &&
             check_statement_count_and_locals_size(func, stmt->next)) {
             isInline = autoInline = 1;
-            TYPE_FUNC(func->type)->flags |= FUNC_IS_CTOR;
+            TYPE_FUNC(func->type)->flags |= FUNC_AUTO_INLINE;
         }
     } else {
         isInline = 1;
@@ -3757,10 +3768,9 @@ void CInline_GeneratePendingFunctionBody(void)
 }
 
 #pragma auto_inline off
-SInt16 CInline_ReturnZero(Type *type)
+SInt16 CABI_GetStructResultArgumentIndex(TypeFunc *type)
 {
     return 0;
 }
 
 #pragma auto_inline reset
-

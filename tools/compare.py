@@ -21,13 +21,44 @@ sys.path.insert(0, str(Path(__file__).parent))
 from pe import PEFile
 
 
+class ComparisonImage(PEFile):
+    """Read-only retail image with the shared runtime linker-boundary validator."""
+
+    def __init__(self, path):
+        super().__init__(path)
+        self.path = path
+        self.runtime_image = None
+        self.literal_fixups = None
+
+    def data_fixup(self, address):
+        if self.literal_fixups is None:
+            self.literal_fixups = set(base_relocations(self))
+        return address in self.literal_fixups
+
+    def exception_boundary(self, name):
+        if name not in ("__PcToActionStart", "__PcToActionEnd"):
+            return None
+        # Import lazily: hybrid's exact-selection path imports this module.
+        from hybrid import PE, Unresolved
+        if self.runtime_image is None:
+            self.runtime_image = PE(self.path)
+        try:
+            return self.runtime_image.exception_boundary(name)
+        except Unresolved as error:
+            raise ValueError(str(error)) from error
+
+
+GRAPH_NODE_LIMIT = 1024
+GRAPH_BYTE_LIMIT = 262144
+
+
 def original(version):
     """The original executable, checked against its published SHA-1."""
     config = json.loads(Path(f"config/{version}/config.json").read_text())
     path = Path(config["original"])
     if hashlib.sha1(path.read_bytes()).hexdigest() != config["sha1"]:
         raise SystemExit(f"{path}: SHA-1 is not {config['sha1']}")
-    return config, PEFile(path)
+    return config, ComparisonImage(path)
 
 
 @cache
@@ -198,7 +229,8 @@ def function_section(symbols, sections, symbol_name):
     return sec, begin, end
 
 
-def resolve_function(symbols, sections, symbol_name, target_address, addresses, pe, target_size=None):
+def resolve_function(symbols, sections, symbol_name, target_address, addresses, pe, target_size=None,
+                     content_literals=False, fail_closed=True):
     sec, begin, end = function_section(symbols, sections, symbol_name)
     # Immediates the original function itself uses: an ambiguous literal
     # (a short string that occurs many times) is resolved to one of these.
@@ -216,6 +248,93 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
             if len(narrowed) == 1:
                 return narrowed
         return found
+    def validate_data_graph(root, root_address):
+        """Validate local COFF data against the original pointer, including nested references."""
+        active, validated = set(), set()
+        budget = [0, 0]
+
+        def visit(index, address, depth):
+            key = (index, address)
+            if key in active or key in validated:
+                return
+            if depth > 32 or budget[0] >= GRAPH_NODE_LIMIT:
+                raise ValueError("literal graph exceeds validation limit")
+            symbol = symbols[index]
+            if symbol["section"] <= 0:
+                raise ValueError(f"unbound graph symbol: {symbol['name']}")
+            section = sections[symbol["section"] - 1]
+            if section.get("code"):
+                raise ValueError(f"unbound graph function: {symbol['name']}")
+            start = symbol["value"]
+            stop = min((other['value'] for other in symbols.values()
+                        if other['section'] == symbol['section'] and other['value'] > start
+                        and not other['name'].startswith('.')), default=len(section['data']))
+            payload = section['data'][start:stop]
+            if not payload or start < 0 or stop > len(section['data']):
+                raise ValueError(f"empty or invalid graph payload: {symbol['name']}")
+            budget[0] += 1
+            budget[1] += len(payload)
+            if budget[1] > GRAPH_BYTE_LIMIT:
+                raise ValueError("literal graph exceeds validation limit")
+            native_section = pe.section_for_address(address)
+            relative = address - native_section.virtual_address
+            if relative + len(payload) > native_section.file_size:
+                raise ValueError("literal graph crosses native section boundary")
+            native = pe.read(address, len(payload))
+            if len(native) != len(payload):
+                raise ValueError("short native literal graph payload")
+            mask = bytearray(len(payload))
+            entries = []
+            for offset, reference_index, relocation_kind in section['relocs']:
+                if offset + 4 <= start or offset >= stop:
+                    continue
+                local = offset - start
+                if local < 0 or local + 4 > len(payload) or relocation_kind not in (6, 7):
+                    raise ValueError("invalid literal graph relocation")
+                if any(mask[local:local + 4]):
+                    raise ValueError("overlapping literal graph relocations")
+                mask[local:local + 4] = b'\x01' * 4
+                if pe.data_fixup(address + local) != (relocation_kind == 6):
+                    raise ValueError("literal graph native fixup mismatch")
+                entries.append((local, reference_index, relocation_kind))
+            starts = {local for local, _, kind in entries if kind == 6}
+            if {i for i in range(-3, len(payload)) if pe.data_fixup(address + i)} != starts:
+                raise ValueError("unexpected native literal graph fixup")
+            if any(a != b for i, (a, b) in enumerate(zip(payload, native)) if not mask[i]):
+                raise ValueError("literal graph contents differ")
+            active.add(key)
+            for local, reference_index, relocation_kind in entries:
+                reference = symbols[reference_index]
+                addend = struct.unpack_from('<I', payload, local)[0]
+                raw = struct.unpack_from('<I', native, local)[0]
+                target = (raw + pe.image_base if relocation_kind == 7 else raw) - addend
+                target &= 0xffffffff
+                name = reference['name']
+                generated = (content_literals and re.fullmatch(r'_?@\d+', name) is not None
+                             and reference['section'] > 0
+                             and not sections[reference['section'] - 1].get('code'))
+                if not generated and name in addresses:
+                    expected = addresses[name]
+                elif not generated and c_symbol(name) in addresses:
+                    expected = addresses[c_symbol(name)]
+                elif reference['section'] == section_index and begin <= reference['value'] < end:
+                    expected = target_address + reference['value'] - begin
+                elif reference['section'] == -1:
+                    expected = reference['value']
+                elif (boundary := pe.exception_boundary(name)) is not None:
+                    expected = boundary
+                elif reference['section'] > 0 and not sections[reference['section'] - 1].get('code'):
+                    visit(reference_index, target, depth + 1)
+                    continue
+                else:
+                    raise ValueError(f"unbound graph reference: {name}")
+                if target != expected:
+                    raise ValueError(f"literal graph reference differs: {name}")
+            active.remove(key)
+            validated.add(key)
+
+        visit(root, root_address, 0)
+
     section_index = next(i + 1 for i, section in enumerate(sections) if section is sec)
     body = bytearray(sec["data"][begin:end])
     resolutions = []
@@ -251,11 +370,14 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
             there = (struct.unpack_from("<I", original, local)[0] - addend) & 0xFFFFFFFF
             if text and all(c in (8, 9, 10, 13) or 32 <= c < 127 for c in text) and pe.contains(there, text + b"\0"):
                 referred = there
+        generated_literal = (content_literals and re.fullmatch(r"_?@\d+", dest["name"]) is not None
+                             and dest["section"] > 0
+                             and not sections[dest["section"] - 1].get("code"))
         if referred is not None:
             address = referred
-        elif dest["name"] in addresses and not own:
+        elif not generated_literal and dest["name"] in addresses and not own:
             address = addresses[dest["name"]]
-        elif c_symbol(dest["name"]) in addresses and not own:
+        elif not generated_literal and c_symbol(dest["name"]) in addresses and not own:
             address = addresses[c_symbol(dest["name"])]
         elif dest["section"] == section_index and begin <= dest["value"] < end:
             address = target_address + dest["value"] - begin
@@ -270,12 +392,29 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                  and not other['name'].startswith('.')),
                 default=len(literal['data']),
             )
+            if target_size and local + 4 <= len(original) and kind in (6, 20) and any(
+                    dest['value'] <= off < literal_end for off, _, _ in literal['relocs']):
+                raw = struct.unpack_from('<I', original, local)[0]
+                address = ((raw - addend) if kind == 6
+                           else raw + target_address + local + 4 - addend) & 0xffffffff
+                try:
+                    validate_data_graph(index, address)
+                except ValueError:
+                    if fail_closed:
+                        raise
+                else:
+                    struct.pack_into('<I', body, local, raw)
+                    resolutions.append(dict(offset=local, symbol=dest['name'], address=address,
+                                            kind=kind, addend=addend))
+                    continue
             payload = bytearray(literal["data"][dest["value"] : literal_end])
             for table_offset, table_index, table_kind in literal['relocs']:
                 if table_offset + 4 <= dest['value'] or table_offset >= literal_end:
                     continue
                 position = table_offset - dest['value']
                 if position < 0 or position + 4 > len(payload) or table_kind not in (6, 7):
+                    if fail_closed:
+                        raise ValueError(f"invalid nested literal relocation: {dest['name']}")
                     payload = bytearray()
                     break
                 reference = symbols[table_index]
@@ -289,7 +428,11 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                     resolved = target_address + reference['value'] + table_addend - begin
                 elif reference['section'] == -1:
                     resolved = reference['value'] + table_addend
+                elif (boundary := pe.exception_boundary(reference_name)) is not None:
+                    resolved = boundary + table_addend
                 else:
+                    if fail_closed:
+                        raise ValueError(f"unbound nested literal relocation: {reference_name}")
                     payload = bytearray()
                     break
                 if table_kind == 7:
@@ -327,7 +470,7 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                     )
                     else []
                 )
-                if len(hits) != 1 and target_size and local + 4 <= len(original):
+                if (payload or not fail_closed) and len(hits) != 1 and target_size and local + 4 <= len(original):
                     # Ambiguous or bss literal: take the original's own reference and
                     # accept it only when the literal's contents are found there.
                     raw = struct.unpack_from("<I", original, local)[0]
@@ -338,6 +481,11 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                         try:
                             there = pe.read(derived, len(payload)) if payload else b""
                         except ValueError:
+                            section = pe.section_for_address(derived)
+                            relative = derived - section.virtual_address
+                            if (relative < section.file_size
+                                    or relative + len(payload) > section.virtual_size):
+                                raise ValueError(f"literal outside zero-filled virtual tail: {dest['name']}")
                             there = bytes(len(payload))
                         if there == bytes(payload):
                             hits = [derived + addend]
@@ -427,6 +575,8 @@ def check(version):
     for r in rows:
         if "symbol" in r:
             own.setdefault(r.get("source"), {})[r["symbol"]] = r["address"]
+    content_literal_sources = set(version_config(version).get("content_literal_sources", []))
+    fail_closed = version_config(version).get("fail_closed_literals", False)
     objects, results = {}, {}
     for row in rows:
         if "source" not in row:
@@ -435,7 +585,8 @@ def check(version):
             objects[row["source"]] = read_object(Path(f"build/{version}/compiled/{row['source']}.obj"))
         try:
             body, resolutions = resolve_function(*objects[row["source"]], row["symbol"], row["address"],
-                                                 {**addresses, **own[row["source"]]}, pe, row["size"])
+                                                 {**addresses, **own[row["source"]]}, pe, row["size"],
+                                                 row["source"] in content_literal_sources, fail_closed)
         except ValueError:
             results[row["name"]] = (None, False)
             continue

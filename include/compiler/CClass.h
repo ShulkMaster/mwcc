@@ -1,6 +1,7 @@
 #ifndef COMPILER_CCLASS_H
 #define COMPILER_CCLASS_H
 
+#include "version.h"
 #include "compiler/common.h"
 
 #ifdef __cplusplus
@@ -99,7 +100,11 @@ extern BClassList *CClass_GetBasePath(TypeClass *type, TypeClass *target, SInt16
 extern BClassList *find_target_base_path(TypeClass *cls, TypeClass *target, SInt32 offset, SInt16 level);
 extern SInt16 CClass_GetBasePathLevel(void);
 extern void fn_004eb810(void);
-extern void CClass_CheckBaseAccess(BClassList *bases, char access);
+extern void CClass_CheckBaseAccess(BClassList *bases,
+#if VERSION >= VERSION_GC_2_7
+                                   Object *object,
+#endif
+                                   char access);
 extern Object *create_root_class_layout(TypeClass *type);
 extern void build_class_layout(TypeClass *type);
 extern Object *CClass_CheckPures(TypeClass *type);
@@ -118,8 +123,8 @@ extern BClassList *CClass_AppendPath(BClassList *list, BClassList *tail);
 extern BClassList *CClass_GetPathCopy(BClassList *list, Boolean global);
 extern void fn_004ebae0(TypeClass *type);
 extern Boolean CClass_ReferenceArgument(TypeClass *cls);
-extern Boolean CClass_HasTypeFuncFlag16384(Object *object);
 extern Boolean CClass_IsDestructor(Object *obj);
+extern Boolean CClass_IsConstructor(Object *obj);
 extern Object *CClass_Destructor(TypeClass *cls);
 extern NameSpaceObjectList *CClass_Constructor(TypeClass *type);
 extern NameSpaceObjectList *CClass_MemberObject(TypeClass *type, HashNameNode *name);
@@ -127,6 +132,9 @@ extern void select_layout_member_overrides(OverrideClass *node);
 extern Object *CClass_CopyConstructor(TypeClass *cls);
 extern Object *CClass_AssignmentOperator(TypeClass *theclass);
 extern Object *CClass_DefaultConstructor(TypeClass *cls);
+#if VERSION >= VERSION_GC_2_7
+extern Object *CClass_DummyDefaultConstructor(TypeClass *cls);
+#endif
 extern Boolean CClass_IsEmpty(register TypeClass *type);
 extern UInt8 CClass_GetOverrideKind(TypeFunc *a, TypeFunc *b, Boolean errorflag);
 extern void mark_vbases_has_override(OverrideClass *root, OverrideClass *node, unsigned char mark);

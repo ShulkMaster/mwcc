@@ -1,6 +1,7 @@
 #ifndef COMPILER_CPREP_H
 #define COMPILER_CPREP_H
 
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/tokens.h"
 #include "driver/Files.h"
@@ -37,6 +38,230 @@ struct CNameRef {
 #pragma options align = reset
 #pragma options align = mac68k
 struct CompilerLinkerOptions {
+#if VERSION >= VERSION_GC_1_3
+    UInt8 littleendian;
+    UInt8 field_0x01;
+    SInt16 processor;
+    SInt8 processorModel;
+    UInt8 instructionSchedulingMode;
+    unsigned char debug_listing;
+    UInt8 profile;
+    char emitExtraAssemblyData;
+    Boolean disable_registers;
+    char fp_contract;
+    UInt8 no_register_save_helpers;
+    Boolean unroll_speculative;
+    UInt8 field_0x0d;
+    SInt16 unroll_instr_limit;
+    SInt16 unroll_factor_limit;
+    UInt8 altivec_model;
+    UInt8 altivec_vrsave;
+    UInt8 codeAlignment;
+    char catssupport;
+    char forcecatssupport;
+    UInt8 field_0x17;
+    SInt32 nonconstsmalldatathreshold;
+    int constsmalldatathreshold;
+    UInt8 usedatapool;
+    UInt8 commonblocks;
+    char debugEnabled;
+    Boolean operandsDebug;
+    UInt8 f25;
+    UInt8 f26;
+    char f27;
+    SInt8 rel109_offset;
+    struct ObjGenSection *textSection;
+    struct ObjGenSection *dataSection;
+    struct ObjGenSection *bssSection;
+    struct ObjGenSection *smallDataSection;
+    struct ObjGenSection *smallBSSSection;
+    SInt32 sectionHeaderTableSize;
+    struct SectionSymbolAttributes **sectionHeaderTable;
+    struct InterruptList *interruptList;
+    struct InterruptGenerationRecord *interruptOptions;
+    UInt8 incompatible_return_small_structs;
+    Boolean create_file_object;
+    UInt8 incompatible_sfpe_double_params;
+    UInt8 ibm_stackframe;
+    UInt8 field_0x50;
+    UInt8 field_0x51;
+    UInt8 gecko_float_typecons;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 disable_vector_frame;
+#endif
+    UInt8 ppc_opt_bclr_bcctr;
+    UInt8 use_lmw_stmw;
+    UInt8 field_0x56;
+    UInt8 misaligned_mem_access;
+    UInt8 switch_tables;
+    UInt8 prepare_compress;
+    UInt8 field_0x5a;
+    UInt8 unsafe_global_reg_vars;
+    UInt8 ignore_global_reg_vars;
+    UInt32 field_0x5e;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 gprfloatcopy;
+#endif
+#if VERSION >= VERSION_GC_2_7
+    UInt8 old_style_bitfields;
+#endif
+    UInt8 asmsemicolcomment;
+    UInt8 asmpoundcomment;
+    UInt8 field_0x66;
+    UInt8 field_0x67;
+    char *f54;
+    SInt16 inlineLimit;
+    SInt32 inlineMaxSize;
+    SInt32 inlineMaxTotalSize;
+    UInt8 inline_bottom_up;
+    UInt8 cplusplus;
+    UInt8 ecplusplus;
+    UInt8 objective_c;
+    SInt8 objc_strict;
+    char ARM_conform;
+    char ARMscoping;
+    Boolean checkprotos;
+    char trigraphs;
+    UInt8 onlystdkeywords;
+    UInt8 enumsalwaysint;
+    UInt8 ANSIstrict;
+    UInt8 mpwc_relax;
+    UInt8 mpwc_newline;
+    Boolean ignore_oldstyle;
+    Boolean cpp_extensions;
+    UInt8 pointercast_lvalue;
+    char RTTI;
+    UInt8 delete_exception;
+    UInt8 field_0x89;
+    UInt8 oldalignment;
+    UInt8 unsigned_char;
+    char multibyteaware;
+    UInt8 auto_inline;
+    UInt8 defer_codegen;
+    UInt8 direct_to_som;
+    UInt8 SOMCheckEnvironment;
+    UInt8 SOMCallOptimization;
+    UInt8 booltruefalse;
+    UInt8 old_enum_mangler;
+    UInt8 longlong;
+    UInt8 longlong_enums;
+    UInt8 no_tfuncinline;
+    UInt8 f7a;
+    char flat_include;
+    char syspath_once;
+    char always_import;
+    UInt8 simple_class_byval;
+    char wchar_type;
+    UInt8 vbase_ctor_offset;
+    char vbase_abi_v2;
+    char def_inherited;
+    UInt8 template_patch;
+    UInt8 template_friends;
+    Boolean faster_pch_gen;
+    UInt8 array_new_delete;
+    UInt8 dollar_identifiers;
+    UInt8 def_inline_tfuncs;
+    UInt8 arg_dep_lookup;
+    char simple_prepdump;
+    char line_prepdump;
+    UInt8 fullpath_prepdump;
+    UInt8 old_mtemplparser;
+    UInt8 suppress_init_code;
+    Boolean reverse_bitfields;
+    UInt8 c9x;
+    Boolean float_constants;
+    Boolean no_static_dtors;
+    Boolean longlong_prepeval;
+    UInt8 const_strings;
+    UInt8 dumpir;
+    UInt8 experimental;
+    UInt8 gcc_extensions;
+    UInt8 stdc_fp_contract;
+    UInt8 stdc_fenv_access;
+    UInt8 stdc_cx_limitedr;
+    UInt8 old_argmatch;
+    UInt8 optEH;
+    UInt8 optEH2;
+    UInt8 new_mangler;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 fullpath_file;
+#endif
+    UInt8 microsoft_exceptions;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 stdc_libfuncname_redefined;
+#endif
+    char warningerrors;
+    char extended_errorcheck;
+    UInt8 check_header_flags;
+    UInt8 supress_warnings;
+    Boolean warn_illpragma;
+    UInt8 warn_emptydecl;
+    Boolean warn_possunwant;
+    char warn_unusedvar;
+    char warn_unusedarg;
+    UInt8 warn_extracomma;
+    Boolean warn_hidevirtual;
+    char warn_largeargs;
+    Boolean warn_implicitconv;
+    UInt8 warn_notinlined;
+    SInt8 warn_structclass;
+    Boolean warn_padding;
+    Boolean warn_no_side_effect;
+    Boolean warn_resultnotused;
+    UInt8 warn_ptr_int_conv;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 warn_uninitializedvar;
+#endif
+    signed char structalignment;
+    UInt8 alignarraymembers;
+    SInt8 dont_reuse_strings;
+    UInt8 poolstrings;
+    UInt8 explicit_zero_data;
+    UInt8 readonly_strings;
+    UInt8 exceptions;
+    UInt8 field_0xda;
+    UInt8 dontinline;
+    UInt8 alwaysinline;
+    char peephole;
+    Boolean globaloptimizer;
+    unsigned char sideeffects;
+    UInt8 cfm_internal;
+    UInt8 cfm_import;
+    UInt8 cfm_export;
+    UInt8 cfm_lib_export;
+    char nosyminline;
+    char force_active;
+    UInt8 block_assign;
+    UInt8 has8bytebitfields;
+    SInt8 deleteDeadInstructions;
+    UInt8 optimizesize;
+    UInt8 fc3;
+    UInt8 limit_optimization_level;
+    UInt8 commonsubs;
+    UInt8 loopinvariants;
+    UInt8 propagation;
+    UInt8 deadstore;
+    UInt8 strengthreduction;
+    UInt8 strengthreductionstrict;
+    UInt8 deadcode;
+    UInt8 lifetimes;
+    UInt8 field_0xf4;
+    UInt8 unrolling;
+    Boolean vectorizeloops;
+    UInt8 irSecondOptimizationPass;
+    UInt8 opt_pointer_analysis;
+    UInt8 field_0xf9;
+    signed char unrollOption;
+    SInt8 fd1;
+    UInt8 filesyminfo;
+    UInt8 field_0xfd;
+    char fd4;
+    UInt8 fd5;
+    Boolean fd6;
+    int precompiledHeaderCreator;
+    UInt32 precompiledHeaderFileTypes[2];
+    HashNameNode *fe4;
+#else
     UInt8 littleendian;
     UInt8 pad01[1];
     SInt16 processor;
@@ -76,7 +301,7 @@ struct CompilerLinkerOptions {
     struct ObjGenSection *smallDataSection;
     struct ObjGenSection *smallBSSSection;
     SInt32 sectionHeaderTableSize;
-    SInt32 *sectionHeaderTable;
+    struct SectionSymbolAttributes **sectionHeaderTable;
     struct InterruptList *interruptList;
     struct InterruptGenerationRecord *interruptOptions;
     UInt8 incompatible_return_small_structs;
@@ -214,7 +439,8 @@ struct CompilerLinkerOptions {
     UInt8 padd7[1];
     int precompiledHeaderCreator;
     UInt32 precompiledHeaderFileTypes[2];
-    SInt32 fe4;
+    HashNameNode *fe4;
+#endif
 };
 #pragma options align = reset
 #pragma options align = mac68k
@@ -250,6 +476,9 @@ struct CPrepCU {
     UInt16 mainFileAttributes;
     SInt32 platformCode1;
     SInt32 platformCode0;
+#if VERSION >= VERSION_GC_2_7
+    char *targetName;
+#endif
 };
 #pragma options align = reset
 #pragma options align = mac68k
@@ -316,6 +545,11 @@ struct OptionEntry {
 #pragma options align = mac68k
 struct CPrepFileInfo {
     CWFileSpec textfile;
+#if VERSION >= VERSION_GC_2_7
+    HashNameNode *nameNode;
+    SInt32 fileModDate;
+    SInt32 lineOffset;
+#endif
     char *textbuffer;
     SInt32 textlength;
     SInt32 linenumber;
@@ -343,8 +577,10 @@ struct PragmaSettings {
 struct PrepNameCacheEntry {
     struct PrepNameCacheEntry *next;
     struct CPrepFileInfo *name;
+#if VERSION < VERSION_GC_2_7
     HashNameNode *value;
     SInt32 auxiliaryValue;
+#endif
 };
 #pragma options align = reset
 extern VarInfo *CPrep_AllocateVarInfo(void);
@@ -433,6 +669,9 @@ extern SInt32 line_count;
 extern struct TStreamElement *bufferedTokenPosition;
 extern UInt8 *token_start;
 extern struct CPrepFileInfo *currentPFile;
+#if VERSION >= VERSION_GC_2_7
+extern CPrepFileInfo *data_005df25c;
+#endif
 extern UInt8 *cprep_cu;
 extern char *macro_text_start;
 extern short current_file_index;
@@ -463,20 +702,20 @@ extern unsigned int *CPrep_RemoveFlaggedMacros(void);
 extern CWPluginPrivateContext *validate_context_signature(CWPluginPrivateContext *record);
 extern int CPrep_AppendStringBounded(char *dst, char *src, int size);
 extern void __stdcall CPrep_RegisterPredefinedMacros(void);
-extern int __stdcall CPrep_GetEnabled(int key, unsigned char *value);
-extern unsigned int __stdcall CPrep_GetActive(int selector, unsigned char *value);
-extern unsigned int __stdcall CPrep_GetOperation(int key, unsigned char *value);
+extern int __stdcall CPrep_GetEnabled(CWPluginPrivateContext *key, unsigned char *value);
+extern unsigned int __stdcall CPrep_GetActive(CWPluginPrivateContext *selector, unsigned char *value);
+extern unsigned int __stdcall CPrep_GetOperation(CWPluginPrivateContext *key, unsigned char *value);
 extern unsigned int __stdcall CPrep_GetSetting(CWPluginPrivateContext *key, unsigned char *value);
-extern unsigned int __stdcall CPrep_GetReserved15d(int handle, unsigned char *value);
+extern unsigned int __stdcall CPrep_GetReserved15d(CWPluginPrivateContext *handle, unsigned char *value);
 extern unsigned int __stdcall CPrep_GetDependencyState(CWPluginPrivateContext *context, BrowseOptions *state);
 extern unsigned int __stdcall CPrep_GetFileIndex(CWPluginPrivateContext *key, unsigned int *value);
-extern unsigned int __stdcall CPrep_GetDependencyOption(int lookupKey, unsigned short *value);
+extern unsigned int __stdcall CPrep_GetDependencyOption(CWPluginPrivateContext *lookupKey, unsigned short *value);
 extern int __stdcall CPrep_GetContextPayload(CWPluginPrivateContext *handle, CWFileSpec *destination);
 extern unsigned int __stdcall CPrep_GetResultValues(CWPluginPrivateContext *handle, UInt32 *first_value,
                                                     UInt32 *second_value);
 extern unsigned int __stdcall CPrep_InvokeCompilerCallback(CWPluginPrivateContext *instance_id,
                                                            struct FileProcessingInfo *argument, const char *value);
-extern HashNameNode *fn_00441850(CPrepFileInfo *file, SInt32 *position);
+extern HashNameNode *fn_00441850(CWFileSpec *file, SInt32 *fileModDate);
 
 #ifdef __cplusplus
 }

@@ -1,6 +1,7 @@
 #define CERROR_FILE "unknown.c"
 #include "compiler/common.h"
 #include "compiler/CRTTI.h"
+#include "compiler/BitVectors.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
@@ -51,7 +52,8 @@ static inline Boolean IsZero(CInt64 *v)
     return v->hi == 0 && v->lo == 0;
 }
 
-void CRTTI_FillWords(UInt32 *words, int bitCount, unsigned int value)
+#if VERSION < VERSION_GC_1_3
+void bitvectorinitialize(UInt32 *words, int bitCount, UInt32 value)
 {
     int wordCount;
 
@@ -60,6 +62,7 @@ void CRTTI_FillWords(UInt32 *words, int bitCount, unsigned int value)
         ++words;
     }
 }
+#endif
 
 void CRTTI_IntersectBitVectors(UInt32 *dst, UInt32 *src, SInt32 nbits)
 {
@@ -71,7 +74,8 @@ void CRTTI_IntersectBitVectors(UInt32 *dst, UInt32 *src, SInt32 nbits)
     }
 }
 
-void CRTTI_OrBitVector(UInt32 *destination, const UInt32 *source, unsigned int bitCount)
+#if VERSION < VERSION_GC_1_3
+void bitvectorunion(UInt32 *destination, const UInt32 *source, int bitCount)
 {
     UInt32 word;
     const UInt32 *sourceWord;
@@ -93,6 +97,7 @@ void CRTTI_OrBitVector(UInt32 *destination, const UInt32 *source, unsigned int b
         } while (--wordCount);
     }
 }
+#endif
 
 struct VBasePath *build_vbase_path_list(TypeClass *from, TypeClass *cls, struct VBasePath *list, SInt32 offset,
                                         Boolean isPrivate)

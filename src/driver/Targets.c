@@ -1,4 +1,5 @@
 #include "compiler/common.h"
+#include "version.h"
 #include "driver/Targets.h"
 #include "compiler/objects.h"
 #include "driver/AssertionFailure.h"
@@ -6,6 +7,7 @@
 #include "driver/Option.h"
 #include "driver/ParserErrors.h"
 #include "driver/ParserFace.h"
+#include "driver/StringExtras.h"
 
 int Targets_SetTool(ParserTool *tool)
 {
@@ -41,7 +43,11 @@ Boolean Targets_MatchCommandLineOptions(int argc, char **argv)
 
     for (i = 0; i < argc; i++) {
         for (j = 0; j < pTool->numPrefPanels; j++) {
+#if VERSION >= VERSION_GC_2_7
+            if (ustrcmp(pTool->prefPanels[j], argv[i]) == 0)
+#else
             if (ClientGlue_CompareLowercaseStrings(pTool->prefPanels[j], argv[i]) == 0)
+#endif
                 break;
         }
         if (j >= pTool->numPrefPanels)
@@ -58,11 +64,18 @@ Boolean Targets_MatchCommandLineOptions(int argc, char **argv)
 #undef CERROR_FILE
 #define CERROR_FILE __FILE__
 
+#if VERSION >= VERSION_GC_2_7
+Boolean Targets_RegisterOptionLists(void)
+#else
 int Targets_RegisterOptionLists(void)
+#endif
 {
     int index;
     Option_ResetOptionLists();
     for (index = 0; index < pTool->numOptionLists; index++)
         Option_RegisterOptionList(pTool->optionLists[index]);
+#if VERSION >= VERSION_GC_2_7
+    fn_0041cd95();
+#endif
     return 1;
 }

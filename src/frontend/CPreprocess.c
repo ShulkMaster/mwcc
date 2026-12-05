@@ -55,6 +55,57 @@ void fn_004d6ed0(void)
     }
 }
 
+#if VERSION >= VERSION_GC_2_7
+void CPreprocess_EmitLineDirective(char emitNewline)
+{
+    char buffer[512];
+    SInt32 fileValue;
+    NameBuf fileName;
+    UInt16 fileTag;
+    int length;
+
+    if (data_00586da8.handle != NULL && current_file_index >= 0) {
+        if (data_00586da8.list.size > 0 &&
+            ((data_00588470 != 0 && emitNewline) ||
+             (*data_00586da8.list.data)[data_00586da8.list.size - 1] != "\r\n"[1]))
+            AppendGListName(&data_00586da8.list, "\r\n");
+
+        if (CPreprocess_ShouldEmitLineDirectives())
+            length = sprintf(buffer, "#line %ld\t\"", data_00587ef0);
+        else
+            length = sprintf(buffer, "/* #line %ld\t\"", data_00587ef0);
+        AppendGListData(&data_00586da8.list, buffer, length);
+
+        if (copts.fullpath_prepdump != 0) {
+            if (currentPFile->nameNode != NULL) {
+                AppendGListData(&data_00586da8.list, currentPFile->nameNode->name,
+                                              strlen(currentPFile->nameNode->name));
+            } else {
+                COS_FileGetPathName(buffer, &currentPFile->textfile, &fileValue);
+                AppendGListData(&data_00586da8.list, buffer, strlen(buffer));
+            }
+        } else {
+            if (currentPFile->nameNode != NULL) {
+                char *name = currentPFile->nameNode->name + strlen(currentPFile->nameNode->name);
+                while (name > currentPFile->nameNode->name && !strchr("/\\:", name[-1]))
+                    name--;
+                AppendGListData(&data_00586da8.list, name, strlen(name));
+            } else {
+                COS_FileGetFSSpecInfo(&currentPFile->textfile, &fileTag, &fileValue, &fileName.len);
+                AppendGListData(&data_00586da8.list, fileName.name, fileName.len);
+            }
+        }
+
+        length = sprintf(buffer, "\"\t/* stack depth %ld */", current_file_index);
+        AppendGListData(&data_00586da8.list, buffer, length);
+
+        if (CPreprocess_ShouldEmitLineDirectives() && emitNewline)
+            CPreprocess_AppendLineBreak();
+
+        data_00588470 = 1;
+    }
+}
+#else
 void CPreprocess_EmitLineDirective(void)
 {
     char buffer[512];
@@ -74,7 +125,7 @@ void CPreprocess_EmitLineDirective(void)
         AppendGListData(&data_00586da8.list, buffer, length);
 
         if (copts.fullpath_prepdump != 0) {
-            COS_FileGetPathName(buffer, currentPFile, &fileValue);
+            COS_FileGetPathName(buffer, &currentPFile->textfile, &fileValue);
             AppendGListData(&data_00586da8.list, buffer, strlen(buffer));
         } else {
             COS_FileGetFSSpecInfo(&currentPFile->textfile, &fileTag, &fileValue, &fileName.len);
@@ -90,10 +141,10 @@ void CPreprocess_EmitLineDirective(void)
         data_00588470 = 1;
     }
 }
+#endif
 
-void output_escaped_wide_chars(char *data, SInt16 count)
+void output_escaped_wide_chars(UInt16 *p, SInt16 count)
 {
-    UInt16 *p = (UInt16 *)data;
     SInt32 j, i;
 
     while (count--) {
@@ -137,8 +188,8 @@ void output_escaped_wide_chars(char *data, SInt16 count)
             i = 0;
             do {
                 outchar("0123456789ABCDEF"[(*p / j) % 16]);
-                i++;
                 j /= 16;
+                i++;
             } while (i < 4);
         } else {
             switch (*p) {
@@ -153,9 +204,8 @@ void output_escaped_wide_chars(char *data, SInt16 count)
     }
 }
 
-void append_escaped_text(const char *text, UInt16 n)
+void append_escaped_text(const UInt8 *p, UInt16 n)
 {
-    const UInt8 *p = (const UInt8 *)text;
     while (n--) {
         if (*p < 0x20) {
             AppendGListByte(&data_00586da8.list, '\\');
@@ -607,16 +657,16 @@ void CPreprocess_OutputPreprocessedText(void)
             case -4:
                 if (data_005882de != 0) {
                     AppendGListData(&data_00586da8.list, "\"\\p", 3);
-                    append_escaped_text(string_token_data + 1, token_value_kind_or_string_length - 1);
+                    append_escaped_text((const UInt8 *)string_token_data + 1, token_value_kind_or_string_length - 1);
                 } else {
                     AppendGListByte(&data_00586da8.list, '"');
-                    append_escaped_text(string_token_data, token_value_kind_or_string_length - 1);
+                    append_escaped_text((const UInt8 *)string_token_data, token_value_kind_or_string_length - 1);
                 }
                 AppendGListByte(&data_00586da8.list, '"');
                 break;
             case -5:
                 AppendGListData(&data_00586da8.list, "L\"", 2);
-                output_escaped_wide_chars(string_token_data, token_value_kind_or_string_length / stwchar.size - 1);
+                output_escaped_wide_chars((UInt16 *)string_token_data, token_value_kind_or_string_length / stwchar.size - 1);
                 AppendGListByte(&data_00586da8.list, '"');
                 break;
             default:

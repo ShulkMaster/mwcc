@@ -3,6 +3,7 @@
 
 #include <setjmp.h>
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,8 +27,8 @@ struct MessageContext {
 struct StrBuf {
     char *start;
     char *cursor;
-    SInt32 size;
-    SInt32 avail;
+    UInt32 size;
+    UInt32 avail;
 };
 /* The compiler's messages, by the numbers its message table (and every report) uses. */
 enum {
@@ -324,6 +325,18 @@ enum {
     ERR_EXPRESSION_NO_SIDE_EFFECT = 369,          /* expression has no side effect */
     ERR_RESULT_FUNCTION_CALL_NOT_USED = 370,      /* result of function call is not used */
     ERR_ILLEGAL_NON_TYPE_TEMPLATE_ARGUMENT = 371, /* illegal non-type template argument */
+#if VERSION >= VERSION_GC_2_7
+    ERR_ILLEGAL_USE_ABSTRACT_CLASS_TYPE = 372,
+    ERR_ILLEGAL_USE_TEMPLATE_PREFIX = 373,
+    ERR_TEMPLATE_ARGUMENT_LIST_MISMATCH = 374,
+    ERR_NO_MATCHING_DEALLOCATION_FUNCTION = 375,
+    ERR_ILLEGAL_OPERAND_TYPE = 376,
+    ERR_ILLEGAL_OPERANDS_TYPES = 377,
+    ERR_ILLEGAL_USE_DEFAULT_TEMPLATE_ARGUMENT = 378,
+    ERR_ILLEGAL_UUID_SYNTAX = 379,
+    ERR_UUIDOF_NOT_SUPPORTED_FOR_SOM = 380,
+    ERR_ILLEGAL_ACCESS_TO_PROTECTED_PRIVATE_MEMBER = 381,
+#endif
 };
 
 extern void CError_Warning(SInt32 code, ...);
@@ -366,7 +379,7 @@ extern void CError_ReportIllegalFlags(UInt32 flags);
 extern void CError_DispatchAndLongJump(void);
 extern void CError_Longjmp(void);
 extern void CError_LongJump(void);
-extern void fn_00449d60(void);
+extern void CError_ResetErrorSkip(void);
 extern void CError_SetWrittenEntry(TStreamElement **entry);
 extern void CError_SaveAndSetWrittenEntry(TStreamElement *entry, TStreamElement **savedEntry);
 extern void CError_SetBufferedToken(TStreamElement *entry);

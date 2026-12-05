@@ -75,7 +75,11 @@ static char *data_005374c4[79] = {
     "'%s' is a filename, not a directory; not accepted",
     "'%s' is a directory, not a filename; not accepted",
     "Library search found shared library '%s' instead of export library '%s.LIB'",
+#if VERSION >= VERSION_GC_2_7
+    "No library file found matching 'lib%s{%s}' or '%s'",
+#else
     "Library file 'lib%s{%s}' not found",
+#endif
     "Redudant use of '%c%s%s'; linker always searches library paths;\ntypically one finds, e.g., libXXX.a with '%c%sXXX'",
     "Empty filename in library list ignored",
     "Environment variable '%s' not found",
@@ -100,7 +104,11 @@ static char *data_005374c4[79] = {
     "Contents of %s:",
     "Overlays not supported on this target",
     "Segments not supported on this target",
+#if VERSION >= VERSION_GC_2_7
+    "Cannot open %s file '%s'",
+#else
     "Cannot open response file '%s'",
+#endif
     "",
     "The file '%s' may be ignored unless it has one of the following\nextensions: \"%s\"",
     "Not using non-text file '%s' as optional argument",

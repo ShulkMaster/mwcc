@@ -358,11 +358,13 @@ struct DeclBlock *CFunc_NewDeclBlock(void)
     return node;
 }
 
+#if VERSION < VERSION_GC_1_3
 void CFunc_RestoreBlock(const struct DeclBlock *values)
 {
     cscope_current = (NameSpace *)values->parent_nspace;
     cexcept_dobjstack = (struct ExceptionAction *)values->dobjstack;
 }
+#endif
 
 #pragma auto_inline off
 void CFunc_SetupLocalVarInfo(Object *object)
@@ -1832,15 +1834,15 @@ void parse_statement(StatementContext *context)
     switch (tk) {
         case TK_RETURN:
             tk = CPrepTokenizer_GetNextToken();
-            if (((context->thetype == &stvoid && !copts.cplusplus) || CClass_IsDestructor(cscope_currentfunc)) ||
-                CClass_HasTypeFuncFlag16384(cscope_currentfunc)) {
+            if (((context->thetype == &stvoid && !copts.cplusplus) || CClass_IsConstructor(cscope_currentfunc)) ||
+                CClass_IsDestructor(cscope_currentfunc)) {
                 if (tk != ';') {
                     CError_ReportError(ERR_ILLEGAL_RETURN_VALUE_VOID_CONSTRUCTOR_DESTRUCTOR);
                     s_expression();
                 }
                 stmt = AppendStmt(8);
                 stmt->expr = NULL;
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 tk = CPrepTokenizer_GetNextToken();
                 return;
             }
@@ -1849,7 +1851,7 @@ void parse_statement(StatementContext *context)
                     CError_Warning(ERR_RETURN_VALUE_EXPECTED);
                 stmt = AppendStmt(8);
                 stmt->expr = NULL;
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 tk = CPrepTokenizer_GetNextToken();
                 return;
             }
@@ -1909,11 +1911,16 @@ void parse_statement(StatementContext *context)
                 conditionExpr = s_expression();
                 switchScope = NULL;
             }
+#if VERSION >= VERSION_GC_1_3
+            stmt = AppendStmt(5);
+            stmt->expr = CExpr_ConvertToIntegral(conditionExpr);
+#else
             expr = CExpr2_ConvertScalarOperand(conditionExpr, 1, 0);
             if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
             stmt = AppendStmt(5);
             stmt->expr = integralpromote(expr);
+#endif
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else
@@ -2013,9 +2020,9 @@ void parse_statement(StatementContext *context)
                 if (tk != ';')
                     CError_ReportError(ERR_SEMICOLON_EXPECTED);
                 else
-                    fn_00449d60();
+                    CError_ResetErrorSkip();
             } else
-                fn_00449d60();
+                CError_ResetErrorSkip();
             tk = CPrepTokenizer_GetNextToken();
             if (tk != ';') {
                 if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
@@ -2030,16 +2037,20 @@ void parse_statement(StatementContext *context)
                     conditionExpr = s_expression();
                     CExpr_CheckUnwantedAssignment(conditionExpr);
                 }
+#if VERSION >= VERSION_GC_1_3
+                testExpr = CExpr_ConvertToCondition(conditionExpr);
+#else
                 testExpr = CExpr2_ConvertScalarOperand(conditionExpr, 0, 1);
                 if (testExpr->rtype->type != TYPEINT && testExpr->rtype->type != TYPEFLOAT &&
                     testExpr->rtype->type != TYPEPOINTER)
                     CError_ReportError(ERR_ILLEGAL_OPERAND);
+#endif
                 if (tk == ';')
-                    fn_00449d60();
+                    CError_ResetErrorSkip();
                 else
                     CError_ReportError(ERR_SEMICOLON_EXPECTED);
             } else {
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 testExpr = NULL;
             }
             tk = CPrepTokenizer_GetNextToken();
@@ -2047,11 +2058,11 @@ void parse_statement(StatementContext *context)
                 stepExpr = s_expression();
                 CExpr_CheckUnusedExpression(stepExpr);
                 if (tk == ')')
-                    fn_00449d60();
+                    CError_ResetErrorSkip();
                 else
                     CError_ReportError(ERR_RPAREN_EXPECTED);
             } else {
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 stepExpr = NULL;
             }
             if (warn_empty_control_statement()) {
@@ -2141,9 +2152,13 @@ void parse_statement(StatementContext *context)
                 CError_ReportErrorAndUpdateToken(ERR_LPAREN_EXPECTED);
             else
                 tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+            expr = CExpr_ConvertToCondition(s_expression());
+#else
             expr = CExpr2_ConvertScalarOperand(s_expression(), 0, 1);
             if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
+#endif
             CExpr_CheckUnwantedAssignment(expr);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
@@ -2182,9 +2197,13 @@ void parse_statement(StatementContext *context)
                 whileScope = NULL;
                 CExpr_CheckUnwantedAssignment(conditionExpr);
             }
+#if VERSION >= VERSION_GC_1_3
+            expr = CExpr_ConvertToCondition(conditionExpr);
+#else
             expr = CExpr2_ConvertScalarOperand(conditionExpr, 0, 1);
             if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
+#endif
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else {
@@ -2252,9 +2271,13 @@ void parse_statement(StatementContext *context)
                 ifScope = NULL;
                 CExpr_CheckUnwantedAssignment(conditionExpr);
             }
+#if VERSION >= VERSION_GC_1_3
+            expr = CExpr_ConvertToCondition(conditionExpr);
+#else
             expr = CExpr2_ConvertScalarOperand(conditionExpr, 0, 1);
             if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
+#endif
             CondJump(expr, endLabel = continueLabel = NewLabel(), 0, 0);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
@@ -2317,7 +2340,7 @@ void parse_statement(StatementContext *context)
                     tk = CPrepTokenizer_GetNextToken();
                     if (tk == ';')
                         tk = CPrepTokenizer_GetNextToken();
-                    fn_00449d60();
+                    CError_ResetErrorSkip();
                     return;
                 }
                 CError_ReportError(ERR_LPAREN_EXPECTED);
@@ -2385,7 +2408,7 @@ void parse_statement(StatementContext *context)
     if (tk == ';') {
         CPrep_ResetBufferedTokenPosition();
         tk = CPrepTokenizer_GetNextToken();
-        fn_00449d60();
+        CError_ResetErrorSkip();
     } else
         CError_ReportErrorAndUpdateToken(ERR_SEMICOLON_EXPECTED);
 }
@@ -2747,7 +2770,7 @@ void setup_function_arguments(Object *function, DeclInfo *body, Statement *state
         }
         newEntry = (ObjectList *)lalloc(sizeof(ObjectList));
         newEntry->object = result;
-        if (CInline_ReturnZero(function->type) != 0) {
+        if (CABI_GetStructResultArgumentIndex(TYPE_FUNC(function->type)) != 0) {
             if (arguments == NULL)
                 CError_FATAL(2846);
             newEntry->next = (arguments)->next;
@@ -3080,7 +3103,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
     } else {
         functionTryBlock = 0;
     }
-    if (CClass_IsDestructor(func)) {
+    if (CClass_IsConstructor(func)) {
         if (cscope_currentclass == NULL)
             CError_FATAL(3466);
         parse_ctor_initializers();
@@ -3103,7 +3126,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
         gen.thetype = TYPE_FUNC(func->type)->functype;
         gen.qual = TYPE_FUNC(func->type)->qual;
         if (functionTryBlock) {
-            isSpecialMember = CClass_IsDestructor(func) || CClass_HasTypeFuncFlag16384(func);
+            isSpecialMember = CClass_IsConstructor(func) || CClass_IsDestructor(func);
             CExcept_ScanTryBlock(&gen, isSpecialMember);
             if (tk != 0)
                 CPrep_UngetToken();
@@ -3144,9 +3167,9 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
                 CError_ReportError(ERR_UNDEFINED_LABEL, label->name->name);
         }
         if (!func_errors) {
-            if (CClass_IsDestructor(func))
+            if (CClass_IsConstructor(func))
                 CABI_InsertConstructorInitialization(func, &state, cscope_currentclass, NULL, functionTryBlock);
-            if (CClass_HasTypeFuncFlag16384(func))
+            if (CClass_IsDestructor(func))
                 CABI_TransDestructor(func, func, &state, cscope_currentclass, 0);
             CFunc_DestructorCleanup(&state);
             if (cscope_currentclass != NULL && cscope_currentclass->sominfo != NULL)

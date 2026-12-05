@@ -3,6 +3,10 @@
 
 #include "compiler/common.h"
 #include "compiler/CPrep.h"
+#include "version.h"
+#if VERSION >= VERSION_GC_2_7
+#include "compiler/Coloring.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,6 +28,64 @@ struct VarInfo {
     UInt8 alignmentPadding;
 };
 #pragma options align = reset
+#if VERSION >= VERSION_GC_2_7
+enum VarInfoFlags { VarInfoFlag_HasRegister = 0x02, VarInfoFlag_RegisterPair = 0x04 };
+#pragma options align = mac68k
+struct VarInfoGC27 {
+    struct Object *func;
+    SInt32 usage;
+    struct TStreamElement deftoken;
+    SInt16 varnumber;
+    UInt8 noregister;
+    UInt8 used;
+    UInt8 flags;
+    UInt8 rclass;
+    SInt16 reg;
+    SInt16 regHi;
+};
+#pragma options align = reset
+#pragma pack(push, 2)
+struct GlobalRegisterVariable {
+    struct GlobalRegisterVariable *next;
+    struct Object *object;
+    struct HashNameNode *name;
+    SInt8 rclass;
+    SInt8 reg;
+    struct NameSpace *nspace;
+    UInt8 is_static;
+};
+#pragma pack(pop)
+extern VarInfoGC27 *Registers_GetInfoGC27(Object *object);
+extern int n_real_registers[RegClassMax];
+extern GlobalRegisterVariable *gGlobalRegisterVariables;
+#define RegisterMax 32
+#define RegState_Free 0
+#define RegState_Used 1
+#define RegState_Reserved 2
+extern int used_virtual_registers[RegClassMax];
+extern int used_nonvolatile_registers[RegClassMax];
+extern int assignable_registers[RegClassMax];
+extern int n_scratch_registers[RegClassMax];
+extern int scratch_registers[RegClassMax][RegisterMax];
+extern int n_nonvolatile_registers[RegClassMax];
+extern int nonvolatile_registers[RegClassMax][RegisterMax];
+extern UInt8 reg_state[RegClassMax][RegisterMax];
+extern int first_temporary_register[RegClassMax];
+extern int last_temporary_register[RegClassMax];
+extern char *register_class_name[RegClassMax];
+extern char *register_class_format[RegClassMax];
+extern int coloring;
+extern int gGlobalRegisterVariableLimit[RegClassMax];
+extern UInt8 gGlobalRegisterVariablesAllowed;
+extern int optimizing;
+extern void assign_register_to_variable(Object *obj, enum RegisterClass rclass);
+extern int available_registers(enum RegisterClass rclass);
+extern UInt32 volatile_registers(enum RegisterClass rclass);
+extern short obtain_nonvolatile_register(enum RegisterClass rclass);
+extern void open_temp_registers(void);
+extern void check_temp_registers(void);
+extern void close_temp_registers(void);
+#endif
 extern void Registers_BindVR(Object *obj, short vr);
 extern void Registers_BindFPR(Object *obj, SInt16 regnum);
 extern void Registers_BindGPR(Object *obj, SInt16 reg);

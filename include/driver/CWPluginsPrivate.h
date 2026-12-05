@@ -90,6 +90,16 @@ struct CWPluginPrivateContext {
 };
 typedef struct CWPluginPrivateContext *CWPluginContext;
 #pragma options align = reset
+#pragma pack(push, 1)
+struct CWAccessPathListInfo {
+    SInt32 systemPathCount;
+    SInt32 userPathCount;
+    Boolean alwaysSearchUserPaths;
+    Boolean convertPaths;
+};
+#pragma pack(pop)
+extern unsigned int __stdcall CWGetAccessPathListInfo(CWPluginPrivateContext *context,
+                                                      struct CWAccessPathListInfo *pathListInfo);
 struct CachedOpcodeMetadata {
     const char *operand_format;
     unsigned int unknown_04;
@@ -120,6 +130,7 @@ extern unsigned int __stdcall CWPluginsPrivate_GetRequest(CWPluginPrivateContext
 extern unsigned int __stdcall CWPluginsPrivate_GetAPIVersion(CWPluginPrivateContext *input, long *result);
 extern int __stdcall CWPluginsPrivate_GetSourceFile(CWPluginPrivateContext *p, CWFileSpec *q);
 extern int __stdcall CWPluginsPrivate_GetOutputFileDirectory(CWPluginPrivateContext *context, CWFileSpec *directory);
+extern unsigned int __stdcall CWPluginsPrivate_GetTargetName(CWPluginPrivateContext *context, char *name, int size);
 extern unsigned int ensure_callback_cache(struct CWPluginPrivateContext *object);
 extern unsigned int __stdcall get_opcode_descriptor(CWPluginPrivateContext *input, PCodeOpcodeDescriptor *descriptor);
 extern unsigned int __stdcall CWPluginsPrivate_ValidateAndCallCallback(CWPluginPrivateContext *context, int argument2,

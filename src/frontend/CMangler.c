@@ -10,10 +10,14 @@
 #include "compiler/CExpr2.h"
 #include "compiler/CInt64.h"
 #include "compiler/CObjC.h"
+#include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
+#include "compiler/CTemplateTools.h"
 #include "driver/COSToolsCLT.h"
 #include <string.h>
 #include <stdio.h>
+
+#include "compiler/Objects.h"
 
 GList data_00583548;
 struct HashNameNode *assignment_operator_name;
@@ -59,19 +63,20 @@ static inline HashNameNode *CMangler_LinkName(Object *obj)
         case DUNUSED:
             return obj->name;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1110);
+#else
             CError_FATAL(1012);
+#endif
             return NULL;
     }
 }
 
 void CMangler_Setup(void)
-
 {
-    typedef UInt8 *NameString;
     constructor_name = GetHashNameNode("__ct");
     destructor_name = GetHashNameNode("__dt");
     assignment_operator_name = GetHashNameNode("__as");
-    return;
 }
 
 HashNameNode *CMangler_BasicDtorName(void)
@@ -106,7 +111,7 @@ char *CMangler_GetOperator(HashNameNode *name)
         return "operator=";
     }
     operatorCode = name->name;
-    if (memcmp(name->name, "__nw", 5) == 0) {
+    if (memcmp(operatorCode, "__nw", 5) == 0) {
         return "operator new";
     }
     if (memcmp(operatorCode, "__dl", 5) == 0) {
@@ -369,30 +374,34 @@ HashNameNode *CMangler_ThunkName(Object *input, int offset, int adjustment, int 
     char **nameBuffer;
     HashNameNode *result;
     HashNameNode *name;
-    while ((type = object->datatype) == 6)
+    while ((type = object->datatype) == DALIAS)
         object = object->u.alias.object;
     switch (type) {
-        case 3:
-        case 4:
+        case DFUNC:
+        case DVFUNC:
             if (!object->u.func.linkname)
                 object->u.func.linkname = CMangler_GetLinkName(object);
             name = object->u.func.linkname;
             break;
-        case 0:
+        case DDATA:
             if (!object->u.data.linkname)
                 object->u.data.linkname = get_object_link_name(object);
             name = object->u.data.linkname;
             break;
-        case 5:
+        case DINLINEFUNC:
             name = CMangler_GetLinkName(object);
             break;
-        case 1:
-        case 2:
-        case 8:
+        case DLOCAL:
+        case DABSOLUTE:
+        case DUNUSED:
             name = object->name;
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1110);
+#else
             CError_FATAL(1012);
+#endif
             name = NULL;
             break;
     }
@@ -414,15 +423,46 @@ HashNameNode *CMangler_ThunkName(Object *input, int offset, int adjustment, int 
     return result;
 }
 
+#if VERSION >= VERSION_GC_2_7
+static void CMangler_AppendTemplateArgumentList(TemplArg *list);
+static void CMangler_CheckTemplateArguments(TemplArg *list)
+{
+    ENode *expression;
+
+    for (; list != NULL; list = list->next) {
+        if (list->pid.type == 1) {
+            if ((expression = list->data.paramdecl.expr) == NULL)
+                CError_FATAL(360);
+            if (expression->rtype->type != TYPETEMPLDEPEXPR) {
+                switch (expression->type) {
+                    case EINTCONST:
+                        break;
+                    case EOBJREF:
+                        (void)COptimizer_GetFunctionObject(expression->data.objref);
+                        break;
+                    default:
+                        CError_FATAL(383);
+                }
+            }
+        }
+    }
+}
+#endif
+
 HashNameNode *CMangler_TemplateInstanceName(HashNameNode *name, TemplArg *list)
 {
+#if VERSION < VERSION_GC_2_7
     TemplArg *argument;
     ENode *expression;
     HashNameNode *link;
     char decimal[32];
+#endif
     HashNameNode *result;
     char **buffer;
 
+#if VERSION >= VERSION_GC_2_7
+    CMangler_CheckTemplateArguments(list);
+#else
     for (argument = list; argument != NULL; argument = argument->next) {
         if (argument->pid.type == 0) {
             if ((expression = argument->data.paramdecl.expr) == NULL)
@@ -441,8 +481,13 @@ HashNameNode *CMangler_TemplateInstanceName(HashNameNode *name, TemplArg *list)
         }
     }
 
+#endif
+
     data_00583548.size = 0;
     AppendGListName(&data_00583548, name->name);
+#if VERSION >= VERSION_GC_2_7
+    CMangler_AppendTemplateArgumentList(list);
+#else
     AppendGListByte(&data_00583548, '<');
 
     for (argument = list; argument != NULL; argument = argument->next) {
@@ -474,6 +519,7 @@ HashNameNode *CMangler_TemplateInstanceName(HashNameNode *name, TemplArg *list)
     }
 
     AppendGListByte(&data_00583548, '>');
+#endif
     AppendGListByte(&data_00583548, 0);
     COS_LockHandle(data_00583548.data);
     buffer = data_00583548.data;
@@ -481,6 +527,53 @@ HashNameNode *CMangler_TemplateInstanceName(HashNameNode *name, TemplArg *list)
     COS_UnlockHandle(data_00583548.data);
     return result;
 }
+
+#if VERSION >= VERSION_GC_2_7
+static void CMangler_AppendTemplateArgumentList(TemplArg *list)
+{
+    ENode *expression;
+    HashNameNode *link;
+    char decimal[32];
+
+    AppendGListByte(&data_00583548, '<');
+
+    for (; list != NULL; list = list->next) {
+        if (list->pid.type == 1) {
+            if ((expression = list->data.paramdecl.expr) == NULL)
+                CError_FATAL(409);
+            if (expression->rtype->type != TYPETEMPLDEPEXPR) {
+                switch (expression->type) {
+                    case EINTCONST:
+                        CInt64_PrintDec(decimal, expression->data.intval);
+                        AppendGListName(&data_00583548, decimal);
+                        break;
+                    case EOBJREF:
+                        AppendGListByte(&data_00583548, '&');
+                        link = CMangler_LinkName(expression->data.objref);
+                        AppendGListName(&data_00583548, link->name);
+                        break;
+                    default:
+                        CError_FATAL(452);
+                }
+            } else {
+                AppendGListByte(&data_00583548, 'T');
+            }
+        } else {
+            if (list->pid.type == 0)
+                CMangler_MangleType(list->data.typeparam.type, list->data.typeparam.qual);
+            else {
+                if (list->pid.type != 2)
+                    CError_FATAL(467);
+                CMangler_MangleType(list->data.typeparam.type, 0);
+            }
+        }
+        if (list->next != NULL)
+            AppendGListByte(&data_00583548, ',');
+    }
+
+    AppendGListByte(&data_00583548, '>');
+}
+#endif
 
 void mangle_qualified_name(NameSpace *nameSpace, const char *name)
 {
@@ -492,8 +585,8 @@ void mangle_qualified_name(NameSpace *nameSpace, const char *name)
     const char *part;
 
     parts[0] = name;
-    count = 1;
     scope = nameSpace;
+    count = 1;
     if (nameSpace != NULL) {
         do {
             if (scope->name != NULL) {
@@ -583,8 +676,37 @@ void CMangler_MangleType(Type *type, UInt32 flags)
                 case IT_LONGDOUBLE:
                     AppendGListByte(&data_00583548, 'r');
                     return;
+#if VERSION >= VERSION_GC_2_7
+                case 17:
+                    AppendGListByte(&data_00583548, '0');
+                    return;
+                case 18:
+                    AppendGListByte(&data_00583548, '1');
+                    return;
+                case 19:
+                    AppendGListByte(&data_00583548, '2');
+                    return;
+                case 20:
+                    AppendGListByte(&data_00583548, '3');
+                    return;
+                case 21:
+                    AppendGListByte(&data_00583548, '4');
+                    return;
+                case 22:
+                    AppendGListByte(&data_00583548, '5');
+                    return;
+                case 23:
+                    AppendGListByte(&data_00583548, '6');
+                    return;
+                case 24:
+                    AppendGListByte(&data_00583548, '7');
+                    return;
+                default:
+                    CError_FATAL(619);
+#else
                 default:
                     CError_FATAL(544);
+#endif
             }
         case TYPEENUM:
             MangleQualifiers(flags);
@@ -690,7 +812,11 @@ void CMangler_MangleType(Type *type, UInt32 flags)
                         AppendGListName(&data_00583548, "class");
                         return;
                     default:
+#if VERSION >= VERSION_GC_2_7
+                        CError_FATAL(701);
+#else
                         CError_FATAL(626);
+#endif
                 }
             }
             return;
@@ -706,7 +832,11 @@ void CMangler_MangleType(Type *type, UInt32 flags)
             AppendGListName(&data_00583548, "1T");
             return;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(716);
+#else
             CError_FATAL(641);
+#endif
             return;
     }
 }
@@ -758,6 +888,58 @@ void mangle_args(FuncArg *args)
     }
 }
 
+#if VERSION >= VERSION_GC_2_7
+void mangle_function_name(Object *obj, NameSpace *chain)
+{
+    TypeFunc *func = TYPE_FUNC(obj->type);
+    TypeClass *cls;
+    FuncArg *arg = func->args;
+    UInt32 qual;
+
+    AppendGListName(&data_00583548, obj->name->name);
+    if (obj->u.func.inst != NULL) {
+        if ((func->flags & FUNC_CONVERSION) != 0)
+            CMangler_MangleType(func->functype, func->qual);
+        CMangler_AppendTemplateArgumentList(obj->u.func.inst->args);
+    }
+    AppendGListName(&data_00583548, "__");
+
+    while (chain != NULL && chain->name == NULL)
+        chain = chain->parent;
+
+    if (chain != NULL) {
+        mangle_qualified_name(chain->parent, chain->name->name);
+        if ((cls = chain->theclass) != NULL) {
+            if (obj->name == destructor_name) {
+                AppendGListName(&data_00583548, "Fv");
+                return;
+            }
+
+            if (arg != NULL) {
+                if (obj->name == constructor_name) {
+                    arg = arg->next;
+                    if (arg != NULL && (cls->flags & CLASS_HAS_VBASES) != 0)
+                        arg = arg->next;
+                } else if ((func->flags & FUNC_METHOD) != 0 && !TYPE_METHOD(func)->is_static) {
+                    qual = arg->qual;
+                    if (qual & Q_CONST)
+                        AppendGListByte(&data_00583548, 'C');
+                    if (qual & Q_VOLATILE)
+                        AppendGListByte(&data_00583548, 'V');
+                    arg = arg->next;
+                }
+            }
+        }
+    }
+
+    AppendGListByte(&data_00583548, 'F');
+    mangle_args(arg);
+    if (obj->u.func.inst != NULL && copts.new_mangler) {
+        AppendGListByte(&data_00583548, '_');
+        CMangler_MangleType(func->functype, func->qual);
+    }
+}
+#else
 void mangle_function_name(HashNameNode *name, NameSpace *chain, Type *func)
 {
     TypeClass *cls;
@@ -801,11 +983,16 @@ void mangle_function_name(HashNameNode *name, NameSpace *chain, Type *func)
     AppendGListByte(&data_00583548, 'F');
     mangle_args(TYPE_FUNC(func)->args);
 }
+#endif
 
 HashNameNode *CMangler_ConversionFuncName(Type *type, UInt32 qual)
 {
     char **buffer;
     HashNameNode *name;
+#if VERSION >= VERSION_GC_1_3
+    if (CTemplTool_IsTemplateArgumentDependentType(type))
+        return GetHashNameNode("__op");
+#endif
     data_00583548.size = 0;
     AppendGListName(&data_00583548, "__op");
     CMangler_MangleType(type, qual);
@@ -822,14 +1009,28 @@ HashNameNode *CMangler_GetLinkName(Object *obj)
     NameSpace *nspace;
     HashNameNode *result;
 
+#if VERSION >= VERSION_GC_2_7
+    if (obj->u.func.inst != NULL)
+        CMangler_CheckTemplateArguments(obj->u.func.inst->args);
+    for (nspace = obj->nspace; nspace != NULL; nspace = nspace->parent) {
+        if (nspace->name != NULL)
+            break;
+    }
+#else
     nspace = obj->nspace;
     while (nspace != NULL && nspace->name == NULL)
         nspace = nspace->parent;
+#endif
     data_00583548.size = 0;
     if (is_pascal_object(obj) && (nspace == NULL || nspace->theclass == NULL))
         return obj->name;
-    if ((obj->qual & Q_MANGLE_NAME) != 0 && (memcmp("main", obj->name->name, 5) != 0 || obj->nspace != cscope_root)) {
+    if ((obj->qual & Q_MANGLE_NAME) != 0 &&
+        (memcmp("main", obj->name->name, 5) != 0 || obj->nspace != cscope_root)) {
+#if VERSION >= VERSION_GC_2_7
+        mangle_function_name(obj, nspace);
+#else
         mangle_function_name(obj->name, nspace, obj->type);
+#endif
         AppendGListByte(&data_00583548, 0);
     } else {
         return obj->name;
@@ -869,7 +1070,11 @@ HashNameNode *CMangler_GetCovariantFunctionName(Object *object, Type *type)
             result = target->name;
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1110);
+#else
             CError_FATAL(1012);
+#endif
             result = NULL;
             break;
     }
@@ -934,7 +1139,12 @@ HashNameNode *COptimizer_GetFunctionObject(Object *obj)
         case DUNUSED:
             return obj->name;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1110);
+#else
             CError_FATAL(1012);
+#endif
             return NULL;
     }
 }
+

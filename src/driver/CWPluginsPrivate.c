@@ -1,4 +1,5 @@
 #define CERROR_FILE "unknown.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "driver/CWPluginsPrivate.h"
 #include "compiler/InlineAsmPPC.h"
@@ -119,6 +120,19 @@ int __stdcall CWPluginsPrivate_GetOutputFileDirectory(CWPluginPrivateContext *co
     *directory = context->targetfile;
     return 0;
 }
+
+#if VERSION >= VERSION_GC_2_7
+unsigned int __stdcall CWPluginsPrivate_GetTargetName(CWPluginPrivateContext *context, char *name, int size)
+{
+    typedef unsigned int(__stdcall * TargetNameCallback)(CWPluginPrivateContext *, char *, int);
+
+    if (is_valid_context(context) || !is_valid_plugin_context(context))
+        return 3;
+    if (context->apiVersion >= 8)
+        return ((TargetNameCallback)context->callbacks[34])(context, name, size);
+    return 2;
+}
+#endif
 
 unsigned int __stdcall CWPluginsPrivate_GetNumFiles(CWPluginPrivateContext *state, long *count)
 {

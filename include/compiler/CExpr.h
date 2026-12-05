@@ -3,6 +3,7 @@
 
 #include <setjmp.h>
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -51,6 +52,9 @@ extern ENode *CExpr_New_EXOR_Node(ENode *e1, ENode *e2);
 extern ENode *CExpr_New_EAND_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_ENOTEQU_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_EEQU_Node(ENode *left, ENode *right);
+#if VERSION >= VERSION_GC_1_3
+extern ENode *CExpr_Convert(ENode *expr, Type *type, UInt32 qual, Boolean isExplicit, Boolean checkAccess);
+#endif
 extern ENode *memberpointercompare(UInt8 op, ENode *e1, ENode *e2);
 extern ENode *CExpr_New_EGREATEREQU_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_EGREATER_Node(ENode *left, ENode *right);
@@ -92,6 +96,10 @@ extern ENode *make_member_function_esetconst(NameResult *candidates);
 extern ENode *scan_explicit_conversion(Type *type, SInt32 qualifiers);
 extern ENode *CExpr_DoExplicitConversion(Type *classType, unsigned long qualifiers, ENodeList *arguments);
 extern ENode *argumentpromotion(ENode *expression, Type *type, unsigned short qualifiers, int mode);
+#if VERSION >= VERSION_GC_2_7
+extern ENode *CExpr_AssignmentPromotion(ENode *expression, Type *type, UInt32 qualifiers, Boolean flag);
+extern Boolean CExpr_CanImplicitlyConvert(ENode *expr, Type *type, UInt32 qualifiers);
+#endif
 extern ENode *oldassignmentpromotion(ENode *e, Type *t, SInt16 sz, SInt32 flag);
 extern void check_implicit_pointer_qual_conversion(ENode *a, Type *b, SInt16 c);
 extern ENode *CExpr_GeneratePointerAndRewriteConst(ENode *expr);
@@ -125,7 +133,7 @@ extern unsigned char get_binary_operator_info(short token, unsigned char *operat
 extern ENode *CExpr_MemberPointerConversion(ENode *enode, Type *type, Boolean flag);
 extern ENode *classargument(ENode *node);
 extern CInt64 CExpr_IntegralConstExprType(Type **ptype);
-extern void convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type);
+extern ENode *convert_right_and_make_diadic_node(ENode *left, ENode *right, UInt8 type);
 extern ENode *getnodeaddress(ENode *node, Boolean flag);
 extern SInt32 scansizeof(void);
 extern ENode *checkreference(ENode *e);

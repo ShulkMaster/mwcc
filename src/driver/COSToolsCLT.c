@@ -235,21 +235,21 @@ void resolve_file_name_to_pascal_string(short category, int recordId, void *inpu
     }
 }
 
-void COS_FileGetPathName(void *destination, CPrepFileInfo *record, SInt32 *result)
+void COS_FileGetPathName(void *destination, CWFileSpec *record, SInt32 *result)
 {
     RecordQuery query;
     if (result) {
-        query.name = record->textfile.name;
-        query.kind = record->textfile.vRefNum;
-        query.value = record->textfile.parID;
+        query.name = record->name;
+        query.kind = record->vRefNum;
+        query.value = record->parID;
         query.flags = 0;
         if (Files_UpdateRecordQuery(&query) == 0)
             *result = query.result;
         else
             *result = 0;
     }
-    copy_pstring(destination, record->textfile.name);
-    resolve_file_name_to_pascal_string(record->textfile.vRefNum, record->textfile.parID, destination);
+    copy_pstring(destination, record->name);
+    resolve_file_name_to_pascal_string(record->vRefNum, record->parID, destination);
     CLIO_ConvertPascalToCString(destination);
 }
 

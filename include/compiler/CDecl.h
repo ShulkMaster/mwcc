@@ -2,11 +2,13 @@
 #define COMPILER_CDECL_H
 
 #include <setjmp.h>
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/types.h"
 #include "compiler/CInline.h"
 #include "compiler/CPrep.h"
 #include "compiler/CParser.h"
+#include "compiler/CMachine.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,6 +41,10 @@ struct DeclInfo {
     struct TemplArg *expltargs;
     struct TemplParam *templateParameters;
     struct TemplateScopeState *templateScope;
+#if VERSION >= VERSION_GC_1_3
+    TemplateFunction *templateFunction;
+    UInt8 requireTemplateClassMember;
+#endif
     SInt16 operator_token;
     SInt16 storageclass;
     SInt16 section;
@@ -55,14 +61,27 @@ struct DeclInfo {
     Boolean in_friend_decl;
     UInt8 requireMangledName;
     UInt8 isNewTypeId;
+#if VERSION < VERSION_GC_1_3
     UInt8 requireTemplateClassMember;
+#endif
     UInt8 isStructMemberDeclarator;
     Boolean allowTemplateArguments;
     Boolean has_expltargs;
     UInt8 hasTypename;
+#if VERSION >= VERSION_GC_1_3
+    Boolean isConversionOperator;
+    Boolean requireTypename;
+    Boolean allowOutOfScopeTemplateClass;
+    Boolean hasOutOfScopeTemplateClass;
+#endif
     struct CPrepFileInfo *file;
     struct CPrepFileInfo *file2;
     SInt32 sourceoffset;
+#if VERSION >= VERSION_GC_1_3
+    Boolean forcePrototypeWarning;
+    UInt8 interruptFlags;
+    struct ExplicitRegisterBinding registerBinding;
+#endif
 };
 #pragma options align = reset
 struct DefArgCtorInfo {
@@ -90,8 +109,8 @@ extern void fill_class_layout_entries(ClassLayout *table, TypeClass *type, ObjBa
 extern void declare_auto_generated_destructor(ClassLayout *type, TypeClass *cls);
 extern void generate_copy_constructor(ClassLayout *type, TypeClass *cls);
 extern void declare_default_copy_constructor(ClassLayout *decl, TypeClass *type);
-extern TypeMemberFunc *CDecl_MakeDefaultDtorType(TypeClass *theclass, char is_const);
-extern void make_auto_generated_dtor(ClassLayout *context, TypeClass *cls);
+extern TypeMemberFunc *CDecl_MakeCopyCtorType(TypeClass *theclass, char is_const);
+extern void CDecl_AddDefaultConstructor(ClassLayout *context, TypeClass *cls);
 extern void make_defarg_function(TypeClass *cls);
 extern void parse_class_bases(struct TemplClass *classType, short mode, char allowDependent);
 extern Boolean CDecl_CheckNewBase(TypeClass *cls, TypeClass *base, Boolean flag);
@@ -165,6 +184,9 @@ extern TypeTemplDep *CDecl_NewTemplDepType(UInt8 templateKind);
 extern Type *CDecl_NewPointerType(Type *targetType);
 extern Type *CDecl_NewArrayType(Type *elementType, SInt32 size);
 extern Type *CDecl_NewStructType(SInt32 size, SInt16 align);
+#if VERSION >= VERSION_GC_2_7
+extern void CDecl_SetFuncFlags(TypeFunc *function, UInt32 flags);
+#endif
 extern ENode *CDecl_ParseSelectorExpression(void);
 extern ENode *CDecl_ParseProtocolExpression(void);
 extern TypeIntegral stsignedlonglong;

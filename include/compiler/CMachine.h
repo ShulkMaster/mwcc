@@ -2,10 +2,16 @@
 #define COMPILER_CMACHINE_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+struct ExplicitRegisterBinding {
+    UInt8 bank;
+    UInt8 number;
+};
 
 struct FloatFormatBuffer {
     double value;
@@ -17,6 +23,9 @@ extern void CMachine_ResetMaximumAlignment(void);
 extern SInt16 CMachine_GetTypeAlignment(Type *type);
 extern UInt16 CMach_GetStructAlign(TypeStruct *str);
 extern SInt16 CMach_MemberAlignValue(Type *type, SInt32 offset);
+#if VERSION >= VERSION_GC_1_3
+extern SInt16 CMach_GetMemberAlignment(Type *type, SInt32 minimumAlignment, Boolean flag);
+#endif
 extern int CMach_StructLayoutGetCurSize(void);
 extern SInt16 CMach_GetTypeAlign(Type *type);
 extern short CMach_GetClassAlign(TypeClass *list);
@@ -32,16 +41,28 @@ extern unsigned char CMach_CalcVectorDiadicBool(unsigned int context, const unio
 extern Boolean CMach_CalcFloatDiadicBool(Type *self, volatile double a, SInt16 op, volatile double b);
 extern Float CMach_CalcFloatMonadic(Type *type, short op, double value);
 extern Float CMach_CalcFloatDiadic(Type *type, Float left, short op, Float right);
+#if VERSION >= VERSION_GC_2_7
+extern void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem, Boolean convertEndian);
+#else
 extern void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem);
+#endif
 extern void CMach_InitIntMem(Type *type, CInt64 val, void *mem);
 extern CInt64 CMach_CalcIntConvertFromFloat(Type *type, double value);
 extern CInt64 CMach_CalcIntMonadic(Type *type, SInt16 op, CInt64 val);
 extern CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean fn_004bff30(Type *type);
+#endif
 extern int CMach_GetQUALalign(int qualifiers);
 extern void CMach_PrintFloat(char *output, Float value);
 extern Float CMachine_RoundFloatToType(Type *type, Float value);
 extern void CMach_ReInitRuntimeObjects(void);
 extern Float CMach_FloatReciprocal(Float value);
+#if VERSION >= VERSION_GC_2_7
+extern CInt64 fn_004bfeb0(Type *type, Type *otherType, CInt64 value);
+#elif VERSION >= VERSION_GC_1_3
+extern CInt64 fn_004bece0(Type *type, Type *otherType, CInt64 value);
+#endif
 extern Boolean CMach_FloatIsPowerOf2(Float f);
 extern double data_0055fd18;
 extern double double_four;

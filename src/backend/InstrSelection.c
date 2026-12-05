@@ -24,8 +24,10 @@
 
 struct FunctionCallFrame *function_call_frames;
 struct ObjectList *switch_tables;
+#if VERSION < VERSION_GC_2_7
 short gUsedVirtualRegistersFPR;
 SInt16 gUsedVirtualRegistersGPR;
+#endif
 
 typedef void (*DispatchHandler)(unsigned char *input, int argument2, int argument3, struct DispatchResult *output);
 typedef void (*OperandGenFunc)(ENode *node, int a, int b, Operand *out);

@@ -79,12 +79,12 @@ CInt64 CInt64_MulU(CInt64 lhs, CInt64 rhs)
     UInt32 dddd;
     UInt32 eeee;
 
-    eeee = dddd = rhs.lo;
+    eeee = rhs.lo;
     result.lo = 0;
     result.hi = 0;
     bbbb = lhs.lo;
     cccc = rhs.hi;
-    while (bbbb != 0) {
+    for (dddd = eeee; bbbb != 0; dddd <<= 1, bbbb >>= 1) {
         if (bbbb & 1) {
             work1.hi = cccc;
             work1.lo = dddd;
@@ -93,8 +93,6 @@ CInt64 CInt64_MulU(CInt64 lhs, CInt64 rhs)
         cccc <<= 1;
         if (dddd & 0x80000000)
             cccc |= 1;
-        bbbb >>= 1;
-        dddd <<= 1;
     }
     aaaa = lhs.hi;
     while (aaaa != 0 && eeee != 0) {
@@ -139,10 +137,10 @@ void CInt64_DivMod(const CInt64 *lhs, const CInt64 *rhs, CInt64 *pDiv, CInt64 *p
         return;
 
     workF = 0;
+    workE = 0;
     workB = lhs->hi;
     workA = lhs->lo;
     workC = rhs->hi;
-    workE = 0;
     workD = rhs->lo;
     workG = 0;
     workH = 0;

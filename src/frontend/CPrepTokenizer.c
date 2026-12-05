@@ -11,6 +11,7 @@
 #include "compiler/CMachine.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
+#include "compiler/InlineAsmPPC.h"
 #include "driver/COSToolsCLT.h"
 #include "driver/Memory.h"
 /* Buffered lexical item and its associated value. */
@@ -418,10 +419,18 @@ static inline UInt8 CPrepTokenizer_ObjectiveCEnabled(void)
     return copts.objective_c;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position, unsigned char *start)
+#else
 static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position)
+#endif
 {
     if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+        while (**position == '\\' && COS_IsMultiByte(start, *position) == 0 &&
+#else
         while (**position == '\\' && COS_IsMultiByte(findSpliceLineStart((char *)*position), *position) == 0 &&
+#endif
                (*position)[1] == '\r') {
             CPrep_IncrementCountersAndUpdateTextOffset();
             if ((*position)[2] == '\n')
@@ -1379,9 +1388,13 @@ void CPrepTokenizer_SkipToDelimiter(SInt16 delimiter)
 
 unsigned char *skip_line(unsigned char *p)
 {
+#if VERSION >= VERSION_GC_1_3
+    unsigned char *commentStart = p;
+#else
     unsigned char *q;
     unsigned char *start;
     unsigned char *back;
+#endif
 
     for (;;) {
         switch (*p++) {
@@ -1397,6 +1410,10 @@ unsigned char *skip_line(unsigned char *p)
                 return p;
             case '\\':
                 if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (COS_IsMultiByte(commentStart, p - 1))
+                        break;
+#else
                     start = p;
                     back = start;
                     q = --back;
@@ -1410,12 +1427,25 @@ unsigned char *skip_line(unsigned char *p)
                     }
                     if (COS_IsMultiByte(q, start))
                         break;
+#endif
                 }
-                if (*p == '\r')
+                if (*p == '\r') {
                     p++;
+#if VERSION >= VERSION_GC_1_3
+                    CPrep_IncrementCountersAndUpdateTextOffset();
+#endif
+                }
                 if (*p == '\n')
                     p++;
                 break;
+#if VERSION >= VERSION_GC_1_3
+            case '"':
+                if (InlineAsm_gccmode) {
+                    data_0058851a = '\r';
+                    return p - 1;
+                }
+                break;
+#endif
         }
     }
 }
@@ -1424,9 +1454,15 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
 {
     UInt8 c;
     UInt8 *q;
+#if VERSION >= VERSION_GC_1_3
+    UInt8 *start = p - 1;
+
+    currentTextPosition = start;
+#else
     UInt8 *f;
 
     currentTextPosition = (p - 1);
+#endif
     for (;;) {
         q = p++;
         c = *q;
@@ -1449,6 +1485,10 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
                 break;
             case '\\':
                 if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (COS_IsMultiByte(start, p - 1))
+                        break;
+#else
                     f = q = p - 1;
                     if (macro_expansion_depth == 0) {
                         while (*f != '\r' && f > (UInt8 *)data_00587fb0)
@@ -1459,6 +1499,7 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
                     }
                     if (COS_IsMultiByte(f, q))
                         break;
+#endif
                 }
                 q = p++;
                 c = *q;
@@ -1487,9 +1528,16 @@ void CPrepTokenizer_SkipToEndOfLine(void)
 {
     unsigned short ch;
     unsigned char *cursor;
+#if VERSION >= VERSION_GC_1_3
+    unsigned char *start;
+#else
     unsigned char *spliceLineStart;
+#endif
 
     cursor = currentTextPosition;
+#if VERSION >= VERSION_GC_1_3
+    start = cursor;
+#endif
     for (;;) {
         switch (*cursor++) {
             case '\0':
@@ -1507,7 +1555,11 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 cursor = currentTextPosition;
                 break;
             case '/':
+#if VERSION >= VERSION_GC_1_3
+                CPrepTokenizer_SkipLineSplices(&cursor, start);
+#else
                 CPrepTokenizer_SkipLineSplices(&cursor);
+#endif
                 if (*cursor == '/') {
                     if (copts.ANSIstrict == 0 || copts.cplusplus != 0) {
                         currentTextPosition = skip_line(cursor + 1);
@@ -1531,7 +1583,11 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                         cursor[-1] = ' ';
                     }
                     if (ch == '*') {
+#if VERSION >= VERSION_GC_1_3
+                        CPrepTokenizer_SkipLineSplices(&cursor, start);
+#else
                         CPrepTokenizer_SkipLineSplices(&cursor);
+#endif
                         if (*cursor == '/') {
                             ++cursor;
                             break;
@@ -1543,9 +1599,14 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 break;
             case '\\':
                 if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (COS_IsMultiByte(start, cursor - 1))
+                        break;
+#else
                     spliceLineStart = findSpliceLineStart((char *)cursor - 1);
                     if (COS_IsMultiByte(spliceLineStart, (unsigned char *)((char *)cursor - 1)) != 0)
                         break;
+#endif
                 }
                 if (*cursor != '\r')
                     break;
@@ -2685,14 +2746,18 @@ int classify_w_keyword(void)
     return TK_IDENTIFIER;
 }
 
-int classify_identifier_or_xor_token(void)
+SInt16 classify_identifier_or_xor_token(SInt16 character)
 {
     data_00588524 = 0;
     currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
     if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
         return 0;
     }
-    if (((copts.cplusplus != '\0') && (data_005884fd == '\0')) && (data_0058850f == '\0')) {
+    if (copts.cplusplus != '\0' &&
+#if VERSION >= VERSION_GC_1_3
+        character == 'x' &&
+#endif
+        data_005884fd == '\0' && data_0058850f == '\0') {
         if (memcmp("xor", data_00587fa0->name, 4) == 0) {
             return '^';
         }
@@ -2719,9 +2784,11 @@ int classify_identifier_token(void)
     if (memcmp("__fastcall", data_00587fa0->name, 11) == 0) {
         return TK_UU_FASTCALL;
     }
+#if VERSION < VERSION_GC_1_3
     if (memcmp("__floatcall", data_00587fa0->name, 12) == 0) {
         return TK_UU_FLOATCALL;
     }
+#endif
     if (memcmp("__declspec", data_00587fa0->name, 11) == 0) {
         return TK_UU_DECLSPEC;
     }
@@ -2740,12 +2807,25 @@ int classify_identifier_token(void)
     if (memcmp("__restrict", data_00587fa0->name, 11) == 0) {
         return TK_RESTRICT;
     }
+#if VERSION >= VERSION_GC_1_3
+    if (memcmp("__restrict__", data_00587fa0->name, 13) == 0) {
+        return TK_RESTRICT;
+    }
+#endif
     if (memcmp("__attribute__", data_00587fa0->name, 14) == 0) {
         return TK_UU_ATTRIBUTE;
     }
     if (memcmp("__far", data_00587fa0->name, 6) == 0) {
         return TK_UU_FAR;
     }
+#if VERSION >= VERSION_GC_1_3
+    if (memcmp("__alignof__", data_00587fa0->name, 12) == 0) {
+        return TK_UU_ALIGNOF_UU;
+    }
+    if (memcmp("__typeof__", data_00587fa0->name, 11) == 0) {
+        return TK_UU_TYPEOF_UU;
+    }
+#endif
     if (copts.c9x != '\0') {
         if (memcmp("_Bool", data_00587fa0->name, 6) == 0) {
             return TK_BOOL;
@@ -2757,6 +2837,11 @@ int classify_identifier_token(void)
             return TK__IMAGINARY;
         }
     }
+#if VERSION >= VERSION_GC_1_3
+    if (memcmp("__vec2x32float__", data_00587fa0->name, 17) == 0) {
+        return TK_UNK_115;
+    }
+#endif
     if (copts.altivec_model != '\0') {
         if (memcmp("__vector", data_00587fa0->name, 9) == 0) {
             return TK_UU_VECTOR;

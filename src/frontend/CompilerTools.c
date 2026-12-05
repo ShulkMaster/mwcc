@@ -641,7 +641,11 @@ void *galloc(SInt32 size)
     return result;
 }
 
+#if VERSION >= VERSION_GC_2_7
+void *lalloc(SInt32 size)
+#else
 void *lalloc(unsigned int size)
+#endif
 {
     char *allocation;
     size = (size & ~7U) + 8U;

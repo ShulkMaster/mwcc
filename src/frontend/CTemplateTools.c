@@ -330,14 +330,23 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
     FuncArg *destinationArg;
 
     if (destinationFunc->type != TYPEFUNC || sourceFunc->type != TYPEFUNC)
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(524);
+#else
         CError_FATAL(396);
+#endif
 
     sourceArg = CTemplateTools_FirstArg((TypeMemberFunc *)sourceFunc);
     destinationArg = CTemplateTools_FirstArg((TypeMemberFunc *)destinationFunc);
 
     for (;;) {
-        if (sourceArg == NULL || destinationArg == NULL || sourceArg == &elipsis || destinationArg == &elipsis) {
+        if (sourceArg == NULL || destinationArg == NULL || sourceArg == &elipsis ||
+            destinationArg == &elipsis) {
+#if VERSION >= VERSION_GC_2_7
+            CError_ASSERT(531, sourceArg == destinationArg);
+#else
             CError_ASSERT(403, sourceArg == destinationArg);
+#endif
             break;
         }
         destinationArg->name = sourceArg->name;
@@ -802,7 +811,11 @@ TemplArg *CTemplTool_MakeGlobalTemplArgCopy(TemplArg *p)
             res = cur = (TemplArg *)galloc(sizeof(TemplArg));
         }
         *cur = *p;
+#if VERSION >= VERSION_GC_2_7
+        if (cur->pid.type == 1 && cur->data.paramdecl.expr != NULL)
+#else
         if (cur->pid.type == 0 && cur->data.paramdecl.expr != NULL)
+#endif
             cur->data.paramdecl.expr = fn_00513040(cur->data.paramdecl.expr, 1);
         p = p->next;
     }
@@ -832,7 +845,11 @@ Boolean CTemplTool_TemplDepTypeCompare(TypeTemplDep *a, TypeTemplDep *b)
             return iscpp_typeequal(a->u.bitfield.type, b->u.bitfield.type) &&
                    CTemplTool_EqualExprTypes(a->u.bitfield.size, b->u.bitfield.size);
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1286);
+#else
             CError_FATAL(1079);
+#endif
             return 0;
     }
 }
@@ -1420,7 +1437,10 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                         base = (Type *)&stsignedchar;
                     base = CDecl_NewArrayType(base, base->size * (SInt32)resolvedSize->data.intval.lo);
                 } else {
-                    CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
+#if VERSION >= VERSION_GC_1_3
+                    if (!ctx->suppressDependentDiagnostics)
+#endif
+                        CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
                 }
                 return base;
             }
@@ -1478,7 +1498,11 @@ static void CTemplateTools_SetFirstArgName(TypeMemberFunc *f)
     FuncArg *a;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
+#if VERSION >= VERSION_GC_2_7
+        CError_ASSERT(538, (a = f->args) != NULL);
+#else
         CError_ASSERT(410, (a = f->args) != NULL);
+#endif
         if (a->name == NULL)
             a->name = this_arg_name;
     }
@@ -1489,10 +1513,18 @@ static FuncArg *CTemplateTools_FirstArg(TypeMemberFunc *f)
     FuncArg *a = f->args;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
+#if VERSION >= VERSION_GC_2_7
+        CError_ASSERT(502, a != NULL);
+#else
         CError_ASSERT(374, a != NULL);
+#endif
         a = a->next;
-        if ((f->flags & FUNC_IS_DTOR) && (f->theclass->flags & CLASS_HAS_VBASES)) {
+        if ((f->flags & FUNC_IS_CTOR) && (f->theclass->flags & CLASS_HAS_VBASES)) {
+#if VERSION >= VERSION_GC_2_7
+            CError_ASSERT(507, a != NULL);
+#else
             CError_ASSERT(379, a != NULL);
+#endif
             a = a->next;
         }
     }
@@ -1667,7 +1699,11 @@ Type *CTemplTool_DeduceTypeCopy(TypeDeduce *ctx, Type *type, UInt32 *qual)
             memberPointer->ty1 = CTemplTool_DeduceTypeCopy(ctx, original->ty1, qual);
             memberPointer->ty2 = CTemplTool_DeduceTypeCopy(ctx, original->ty2, qual);
             if (memberPointer->ty2->type != TYPECLASS && ctx->processingClassTypes == 0 &&
-                ctx->processingArgument == 0) {
+                ctx->processingArgument == 0
+#if VERSION >= VERSION_GC_1_3
+                && !ctx->suppressDependentDiagnostics
+#endif
+            ) {
                 CError_ReportError(ERR_ILLEGAL_TEMPLATE_ARGUMENTS);
                 return memberPointer->ty1;
             }

@@ -33,7 +33,7 @@ extern void COS_FileClose(short handleIndex);
 extern void COS_FileSetFSSpec(void *result, unsigned char *name);
 extern void COS_FileGetFSSpecInfo(CWFileSpec *record, unsigned short *tag, SInt32 *value, void *data);
 extern void resolve_file_name_to_pascal_string(short category, int recordId, void *inputName);
-extern void COS_FileGetPathName(void *destination, CPrepFileInfo *record, SInt32 *result);
+extern void COS_FileGetPathName(void *destination, CWFileSpec *record, SInt32 *result);
 extern unsigned int CompilerTools_GetTicks(void);
 
 #ifdef __cplusplus

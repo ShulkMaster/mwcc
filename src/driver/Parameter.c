@@ -14,7 +14,9 @@
 #include "driver/ParserErrors.h"
 #include "driver/ParserFace.h"
 #include "driver/ParserGlue-eabi-ppc-cc.h"
+#include "driver/StringExtras.h"
 #include "driver/StringUtils.h"
+#include "version.h"
 #include "driver/Targets.h"
 #include "driver/TextUtils.h"
 #include "driver/Utils.h"
@@ -420,9 +422,17 @@ unsigned int fn_004297bf(void)
 int parse_on_off(ONOFF_T *opt, char *arg, int flags)
 {
     unsigned char on = (flags & 8) == 0;
+#if VERSION >= VERSION_GC_2_7
+    if (!ustrcmp(arg, "on"))
+#else
     if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
+#endif
         *opt->var = on;
+#if VERSION >= VERSION_GC_2_7
+    else if (!ustrcmp(arg, "off"))
+#else
     else if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
+#endif
         *opt->var = !on;
     else {
         Parameter_ForwardVarArgs(12, arg);
@@ -459,9 +469,17 @@ unsigned int fn_00429896(void)
 int set_on_off(OFFON_T *opt, char *arg, int flags)
 {
     unsigned char on = (flags & 8) == 0;
+#if VERSION >= VERSION_GC_2_7
+    if (!ustrcmp(arg, "off"))
+#else
     if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
+#endif
         *opt->var = on;
+#if VERSION >= VERSION_GC_2_7
+    else if (!ustrcmp(arg, "on"))
+#else
     else if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
+#endif
         *opt->var = !on;
     else {
         Parameter_ForwardVarArgs(12, arg);

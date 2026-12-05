@@ -2,6 +2,7 @@
 #define COMPILER_ENODE_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -75,6 +76,9 @@ typedef enum ENodeType {
     ELABEL,
     ESETCONST,
     ENEWEXCEPTION,
+#if VERSION >= VERSION_GC_1_3
+    EUNKNOWN66,
+#endif
     ENEWEXCEPTIONARRAY,
     EOBJLIST,
     EMEMBER,
@@ -219,6 +223,9 @@ struct ENode {
     Boolean ignored;
     Boolean hascall;
     Type *rtype;
+#if VERSION >= VERSION_GC_1_3
+    void *unk0A;
+#endif
     ENodeUnion data;
 };
 #pragma options align = reset

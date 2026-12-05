@@ -1,6 +1,7 @@
 #ifndef COMPILER_CPREPROCESS_H
 #define COMPILER_CPREPROCESS_H
 
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/CompilerTools.h"
 
@@ -13,9 +14,13 @@ struct NameBuf {
     char name[256];
 };
 extern void CPreprocess_OutputPreprocessedText(void);
-extern void append_escaped_text(const char *text, UInt16 n);
-extern void output_escaped_wide_chars(char *data, SInt16 count);
+extern void append_escaped_text(const UInt8 *text, UInt16 n);
+extern void output_escaped_wide_chars(UInt16 *data, SInt16 count);
+#if VERSION >= VERSION_GC_2_7
+extern void CPreprocess_EmitLineDirective(char emitNewline);
+#else
 extern void CPreprocess_EmitLineDirective(void);
+#endif
 extern void fn_004d6ed0(void);
 extern union PreprocessedText {
     GList list;

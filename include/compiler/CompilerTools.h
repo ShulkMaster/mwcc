@@ -2,6 +2,7 @@
 #define COMPILER_COMPILERTOOLS_H
 
 #include <setjmp.h>
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/win32.h"
 
@@ -62,7 +63,11 @@ extern void CToLowercase(char *src, char *dst);
 extern char *ScanDec(char *src, SInt32 *value, Boolean *flag);
 extern void *oalloc(UInt32 requestedSize);
 extern void *aalloc(SInt32 size);
+#if VERSION >= VERSION_GC_2_7
+extern void *lalloc(SInt32 size);
+#else
 extern void *lalloc(unsigned int size);
+#endif
 extern void releasegheap(void);
 extern void releaseheaps(void);
 extern SInt16 initheaps(void (*param)());

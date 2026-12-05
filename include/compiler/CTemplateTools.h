@@ -1,6 +1,7 @@
 #ifndef COMPILER_CTEMPLATETOOLS_H
 #define COMPILER_CTEMPLATETOOLS_H
 
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/templates.h"
 #include "compiler/types.h"
@@ -70,6 +71,10 @@ extern struct TemplClass *fn_00516b50(TemplateLookupContext *context, struct Tem
 extern Boolean CTemplateTools_MatchTypeAndCheckBoundSlots(Object *obj, Type *name, void *arg3);
 extern Boolean CTemplTool_IsSameTemplateType(TypeClass *type, TypeTemplDep *templateType);
 extern Type *CTemplTool_ResolveMemberSelfRefs(struct TemplClass *tclass, Type *type, UInt32 *qualifiers);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean IsTemplDep(ENode *expr);
+extern ENode *CTemplTool_DeduceDefaultArg(Object *function, ENode *expression);
+#endif
 extern SInt16 ctempl_instdepth;
 struct TemplArg;
 

@@ -1,5 +1,6 @@
 #define CERROR_FILE "unknown.c"
 #include "compiler/common.h"
+#include "driver/StringExtras.h"
 #include "driver/CLPrefs.h"
 #include "driver/AssertionFailure.h"
 #include "driver/CLErrors.h"
@@ -85,7 +86,11 @@ NameTableEntry *CLPrefs_FindNameTableEntry(char *name)
 {
     NameTableEntry *entry = name_table_entries;
     while (entry != NULL) {
+#if VERSION >= VERSION_GC_2_7
+        if (ustrcmp(entry->name, name) == 0) {
+#else
         if (CLIO_CompareStringsIgnoreCase(entry->name, name) == 0) {
+#endif
             break;
         }
         entry = entry->next;
