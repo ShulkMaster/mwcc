@@ -53,7 +53,7 @@ static SInt32 data_00580da4;
 static SInt32 data_00580da8;
 static int data_00580dac;
 static struct ObjGenSection *data_00580db0;
-static SInt32 *data_00580db4;
+static struct SectionSymbolAttributes **data_00580db4;
 static struct BufferUpdate *pending_buffer_updates;
 static struct BufferUpdate *pending_data_tail;
 #pragma options align = reset
@@ -72,13 +72,13 @@ static inline void fill_section_table(void)
         section_table_dirty = 0;
         count = sectionHeaderCount;
         copts.sectionHeaderTableSize = count;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         index = 0;
         lp = head = section_list;
         if (head != NULL) {
             do {
-                copts.sectionHeaderTable[index] = (SInt32)lp->header;
+                copts.sectionHeaderTable[index] = lp->header;
                 lp = lp->next;
                 index++;
             } while (lp != NULL);
@@ -156,13 +156,13 @@ static inline void initialize_section_table(void)
     if (section_table_dirty) {
         section_table_dirty = 0;
         copts.sectionHeaderTableSize = count = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         index = 0;
         lp = head = section_list;
         if (head != NULL) {
             do {
-                copts.sectionHeaderTable[index] = (SInt32)lp->header;
+                copts.sectionHeaderTable[index] = lp->header;
                 lp = lp->next;
                 index++;
             } while (lp != NULL);
@@ -179,12 +179,12 @@ static inline void fill_section_table_for_code(void)
 
     if (section_table_dirty) {
         section_table_dirty = 0, copts.sectionHeaderTableSize = count = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         entry = first = section_list, index = 0;
         if (first)
             do {
-                copts.sectionHeaderTable[index] = (SInt32)entry->header;
+                copts.sectionHeaderTable[index] = entry->header;
                 entry = entry->next, index++;
             } while (entry);
     }
@@ -268,13 +268,13 @@ static inline void fill_section_header_table(void)
     section_table_dirty = 0;
     count = sectionHeaderCount;
     copts.sectionHeaderTableSize = count;
-    data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+    data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
     lp = head = section_list;
     index = 0;
     if (head != NULL) {
         do {
-            copts.sectionHeaderTable[index] = (SInt32)lp->header;
+            copts.sectionHeaderTable[index] = lp->header;
             index++;
             lp = lp->next;
         } while (lp != NULL);
@@ -289,13 +289,13 @@ static inline void build_section_table(UInt16 sectionCount)
     SInt32 index;
 
     copts.sectionHeaderTableSize = count;
-    data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+    data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
     record = head = section_list;
     index = 0;
     if (head != NULL) {
         do {
-            copts.sectionHeaderTable[index] = (SInt32)record->header;
+            copts.sectionHeaderTable[index] = record->header;
             index++;
             record = record->next;
         } while (record != NULL);
@@ -337,13 +337,13 @@ static inline void rebuild_section_header_table(void)
         section_table_dirty = 0;
         count = sectionHeaderCount;
         copts.sectionHeaderTableSize = count;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         lp = head = section_list;
         index = 0;
         if (head != NULL) {
             do {
-                copts.sectionHeaderTable[index] = (SInt32)lp->header;
+                copts.sectionHeaderTable[index] = lp->header;
                 index++;
                 lp = lp->next;
             } while (lp != NULL);
@@ -362,13 +362,13 @@ static inline void ensure_section_table_ac10(void)
         return;
     section_table_dirty = 0;
     copts.sectionHeaderTableSize = count = sectionHeaderCount;
-    data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+    data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
     entry = head = section_list;
     index = 0;
     if (head) {
         do {
-            copts.sectionHeaderTable[index] = (SInt32)entry->header;
+            copts.sectionHeaderTable[index] = entry->header;
             index++;
             entry = entry->next;
         } while (entry);
@@ -385,13 +385,13 @@ static inline void fill_section_table_0048ad10(void)
     if (section_table_dirty) {
         section_table_dirty = 0;
         copts.sectionHeaderTableSize = count = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         lp = head = section_list;
         index = 0;
         if (head != NULL) {
             do {
-                copts.sectionHeaderTable[index] = (SInt32)lp->header;
+                copts.sectionHeaderTable[index] = lp->header;
                 index++;
                 lp = lp->next;
             } while (lp != NULL);
@@ -438,13 +438,13 @@ static inline void build_section_header_table(void)
         section_table_dirty = 0;
         count = sectionHeaderCount;
         copts.sectionHeaderTableSize = count;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         lp = head = section_list;
         index = 0;
         if (head != NULL) {
             do {
-                copts.sectionHeaderTable[index] = (SInt32)lp->header;
+                copts.sectionHeaderTable[index] = lp->header;
                 index++;
                 lp = lp->next;
             } while (lp != NULL);
@@ -461,13 +461,13 @@ static inline void build_section_index(void)
     if (section_table_dirty) {
         section_table_dirty = 0;
         copts.sectionHeaderTableSize = count = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         entry = head = section_list;
         index = 0;
         if (head != NULL) {
             do {
-                copts.sectionHeaderTable[index] = (SInt32)entry->header;
+                copts.sectionHeaderTable[index] = entry->header;
                 index++;
                 entry = entry->next;
             } while (entry != NULL);
@@ -587,7 +587,7 @@ void fn_0048b3f0(void)
     data_005870e8 = p;
     data_00587ff8 = p;
     memset(p, 0, 16);
-    data_00587ff8->key = fn_00441850((CPrepFileInfo *)(cprep_cu + 0x92), NULL);
+    data_00587ff8->key = fn_00441850(&((CPrepCU *)cprep_cu)->mainFile, NULL);
     data_00587ff8->flags = -1;
     data_00580d80 = 0;
     output_buffer_length = object_storage_size = object_data_size = data_00580da4 = 0;
@@ -815,7 +815,11 @@ char *ObjGen_PPC_EABI_GetSectionName(struct ObjGenSection *descriptor)
         }
         entry = entry->next;
     }
+#if VERSION >= VERSION_GC_2_7
+    CError_FATAL(667);
+#else
     CError_FATAL(630);
+#endif
     return NULL;
 }
 
@@ -996,13 +1000,13 @@ void ObjGen_PPC_EABI_BuildSectionHeaderTable(void)
     if (section_table_dirty) {
         section_table_dirty = 0;
         copts.sectionHeaderTableSize = n = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(n * 4);
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * 4);
+        data_00580db4 = copts.sectionHeaderTable = galloc(n * sizeof(*copts.sectionHeaderTable));
+        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
         p = head = section_list;
         i = 0;
         if (head)
             do {
-                copts.sectionHeaderTable[i++] = (SInt32)p->header;
+                copts.sectionHeaderTable[i++] = p->header;
                 p = p->next;
             } while (p);
     }
@@ -1024,7 +1028,7 @@ void ObjGen_PPC_EABI_UpdateSectionHeaders(void)
     index = 0;
     if (head != NULL) {
         do {
-            section->header = (struct SectionSymbolAttributes *)copts.sectionHeaderTable[index];
+            section->header = copts.sectionHeaderTable[index];
             index++;
             section = section->next;
         } while (section != NULL);
@@ -1254,7 +1258,11 @@ short ObjGen_PPC_EABI_GetHeaderIndex(short kind)
             value = copts.smallDataSection->header->index;
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1117);
+#else
             CError_FATAL(1103);
+#endif
     }
     return value;
 }
@@ -1991,13 +1999,13 @@ InterruptGenerationRecord *fn_00488750(Object *object, BE_SymNode *linkage)
         if (section_table_dirty != 0 && section_table_dirty != 0) {
             section_table_dirty = 0;
             copts.sectionHeaderTableSize = (tableSize = sectionHeaderCount),
-            data_00580db4 = copts.sectionHeaderTable = (SInt32 *)galloc(tableSize << 2);
-            memset(copts.sectionHeaderTable, 0, sectionHeaderCount << 2);
+            data_00580db4 = copts.sectionHeaderTable = galloc(tableSize * sizeof(*copts.sectionHeaderTable));
+            memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
             count = 0;
             entry = entryHead = section_list;
             if (entryHead != NULL) {
                 do {
-                    copts.sectionHeaderTable[count] = (SInt32)entry->header;
+                    copts.sectionHeaderTable[count] = entry->header;
                     count = count + 1;
                     entry = entry->next;
                 } while (entry != NULL);
@@ -2125,16 +2133,20 @@ void ObjGen_PPC_EABI_AppendOutputEntry(ObjGenSection *context, unsigned int valu
     SerializedFormat *entries = context->output->sectionData.serialized->format;
     if (!entries->kind) {
         if (!entries->last) {
-            entries->last = (SerializedValueList *)galloc(8U);
+            entries->last = galloc(sizeof(*entries->last));
             entries->values = entries->last;
         } else {
-            entries->last->next = (SerializedValueList *)galloc(8U);
+            entries->last->next = galloc(sizeof(*entries->last));
             entries->last = entries->last->next;
         }
-        memset(entries->last, 0, 8U);
+        memset(entries->last, 0, sizeof(*entries->last));
         entries->last->value = value;
         if (entries->count > 32767)
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(2528);
+#else
             CError_FATAL(2466);
+#endif
         entries->count += 1;
     }
 }

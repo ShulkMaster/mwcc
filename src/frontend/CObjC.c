@@ -488,7 +488,7 @@ static inline HashEntry *FindHashNode(HashNameNode *name)
     return (HashEntry *)rec;
 }
 
-static inline Boolean SamePtr(void *x, void *y)
+static inline Boolean SamePtr(Type *x, Type *y)
 {
     if (copts.objc_strict == 0) {
         if (CObjC_IsIdCompatiblePointerPair(x, y))
@@ -732,7 +732,11 @@ Object *CObjCModern_GetSelectorReference(HashEntry *p)
         else
             CScope_AddGlobalObject(obj);
         p->obj = obj;
+#if VERSION >= VERSION_GC_2_7
+        memclrw(local14, obj->type->size);
+#else
         memclrw(local14, 4);
+#endif
         block[0] = 0;
         block[1] = (SInt32)id;
         block[2] = 0;
@@ -786,7 +790,7 @@ void CObjCModern_GenerateSymbolTableAndModule(void)
     int count2;
     int index;
     int count1;
-    int size;
+    SInt32 size;
     ObjCSymbolTable *symbols;
     OLinkList *references;
     Object *object;
@@ -799,14 +803,14 @@ void CObjCModern_GenerateSymbolTableAndModule(void)
         definition = class_type_entries;
         count1 = 0;
         while (definition != NULL) {
-            definition = definition->next;
             count1++;
+            definition = definition->next;
         }
         categoryDefinition = category_definitions;
         count2 = 0;
         while (categoryDefinition != NULL) {
-            categoryDefinition = categoryDefinition->next;
             count2++;
+            categoryDefinition = categoryDefinition->next;
         }
         size = (count1 + count2 - 1) * 4 + 16;
         symbols = (ObjCSymbolTable *)lalloc(size);
@@ -1305,7 +1309,7 @@ void copy_ivars_to_struct(TypeStruct *type, TypeClass *cls)
     }
 }
 
-void fn_005082b0(TypeStruct *classInfo)
+void CObjC_ParseDefs(TypeStruct *classInfo)
 {
     TypeClass *baseClass;
 

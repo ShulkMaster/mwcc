@@ -1,6 +1,7 @@
 #ifndef COMPILER_OBJECTS_H
 #define COMPILER_OBJECTS_H
 
+#include "version.h"
 #include "compiler/common.h"
 
 #ifdef __cplusplus
@@ -114,6 +115,9 @@ struct Object {
     UInt16 sclass;
     UInt8 flags;
     UInt8 unk19;
+#if VERSION >= VERSION_GC_1_3
+    UInt8 field_0x1a[4];
+#endif
     union {
         struct Object *toc;
         struct DwarfNode *pendingEntry;
@@ -131,6 +135,7 @@ struct Object {
             union {
                 CInt64 intconst;
                 char *string;
+                Float *floatconst;
                 struct {
                     SInt32 *data;
                     SInt32 size;
@@ -140,12 +145,24 @@ struct Object {
                 VarInfo *info;
                 struct InterruptGenerationRecord *interruptInfo;
             };
+#if VERSION >= VERSION_GC_1_3 && VERSION < VERSION_GC_2_7
+            UInt16 field_0x36; /* CParser_NewFunctionObject copies DeclInfo+0x68 for DDATA */
+#endif
             HashNameNode *linkname;
+#if VERSION >= VERSION_GC_2_7
+            UInt16 field_0x3a; /* CParser_NewFunctionObject copies DeclInfo+0x68 when datatype is DDATA */
+#endif
         } data;
         struct {
             struct CInlineInfo *u;
             struct DefArgCtorInfo *defargdata;
             HashNameNode *linkname;
+#if VERSION >= VERSION_GC_1_3
+            TemplFuncInstance *inst;
+            UInt8 field_0x3a[8];                     /* no supported member identity for 0x3a..0x41 */
+            UInt8 field_0x42; /* CParser_NewFunctionObject copies DeclInfo+0x67 for DFUNC/DVFUNC */
+            UInt8 field_0x43; /* remaining byte of the proven 0x44-byte allocation */
+#endif
         } func;
         struct {
             VarInfo *info;

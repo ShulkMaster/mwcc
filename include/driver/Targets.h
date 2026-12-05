@@ -2,6 +2,7 @@
 #define DRIVER_TARGETS_H
 
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/win32.h"
 
 #ifdef __cplusplus
@@ -24,7 +25,11 @@ struct PtrList {
 extern int Targets_SetTool(ParserTool *tool);
 extern Boolean Targets_MatchTool(UInt32 type, UInt32 lang, UInt32 cpu, UInt32 os);
 extern Boolean Targets_MatchCommandLineOptions(int argc, char **argv);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean Targets_RegisterOptionLists(void);
+#else
 extern int Targets_RegisterOptionLists(void);
+#endif
 extern int data_005876ac;
 extern char *data_00587eb0;
 extern char *data_00587eec;

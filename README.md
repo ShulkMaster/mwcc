@@ -1,8 +1,14 @@
 MWCC
 ====
 
+<<<<<<< ours
 [![Build Status]][actions] [![1.0]][progress] [![1.1]][progress] [![1.1p1]][progress] [![1.2.5]][progress]
 [![1.2.5n]][progress] [![1.3]][progress]
+||||||| base
+[![Build Status]][actions] [![1.2.5]][progress] [![1.2.5n]][progress] [![1.3]][progress]
+=======
+[![Build Status]][actions] [![1.2.5]][progress] [![1.2.5n]][progress] [![1.3]][progress] [![2.7]][progress]
+>>>>>>> theirs
 
 [Build Status]: https://github.com/rayanht/mwcc/actions/workflows/build.yml/badge.svg
 [actions]: https://github.com/rayanht/mwcc/actions/workflows/build.yml
@@ -12,6 +18,7 @@ MWCC
 [1.2.5]: https://decomp.dev/rayanht/mwcc/GC_1_2_5.svg?mode=shield&measure=code&label=1.2.5
 [1.2.5n]: https://decomp.dev/rayanht/mwcc/GC_1_2_5n.svg?mode=shield&measure=code&label=1.2.5n
 [1.3]: https://decomp.dev/rayanht/mwcc/GC_1_3.svg?mode=shield&measure=code&label=1.3
+[2.7]: https://decomp.dev/rayanht/mwcc/GC_2_7.svg?mode=shield&measure=code&label=2.7
 [progress]: https://decomp.dev/rayanht/mwcc
 
 A matching decompilation of `mwcceppc.exe`, the Windows/x86 CodeWarrior compiler for GameCube.
@@ -24,6 +31,7 @@ Supported versions:
 - `GC_1_2_5`: GameCube 1.2.5
 - `GC_1_2_5n`: GameCube 1.2.5n (1.2.5 with Ninji's patch)
 - `GC_1_3`: GameCube 1.3
+- `GC_2_7`: GameCube 2.7 (Version 2.4.7 build 108)
 
 Dependencies
 ============
@@ -44,7 +52,7 @@ python configure.py
 ninja
 ```
 
-For another version, `python configure.py --version GC_1_2_5n` (or `GC_1_3`).
+For another version, `python configure.py --version GC_1_2_5n` (or `GC_1_3`, `GC_2_7`).
 
 The build downloads what it needs but this repository does not contain:
 
@@ -65,20 +73,51 @@ each compiled function is compared with the original's; `ninja` fails when a fun
 
 `python tools/verify.py` builds and checks every version, and that every function of a source matches.
 
+`ninja progress` prints how much of the configured version is matched (byte-exact code), linked (in Matching
+sources) and recovered as functions, overall and per subsystem (frontend, backend, optimizer, driver, runtime, MSL,
+and code no source claims yet), and writes `build/<version>/report.json` and `build/<version>/progress.json`.
+`python tools/progress.py --all` prints every version that has been built.
+
 Diffing
 =======
 
 Open the project in [objdiff](https://github.com/encounter/objdiff) after building.
 
+Before changing compiler sources, capture an instruction-row baseline after building each supported version:
+
+```sh
+python tools/check_regressions.py snapshot local/before-GC_2_7.json GC_2_7
+```
+
+After rebuilding the changed sources for the same version, run:
+
+```sh
+python tools/check_regressions.py check local/before-GC_2_7.json GC_2_7
+```
+
+Repeat for all four versions before landing changes. The gate rejects lost matching instructions, opcodes or
+arguments, new inserted rows, lost mappings, and changed exact code bytes. It checks the original's row addresses
+instead of aggregate percentages, and verifies external call destinations even when objdiff normalizes their
+labels, so gains elsewhere cannot hide a regression. Missing or stale comparison
+evidence fails the check. Run `python tools/test_check_regressions.py` to test the gate itself.
+
 Project structure
 =================
 
 - `config/sources.json`: each source's compiler, flags and status (Matching or NonMatching)
+<<<<<<< ours
 - `config/<version>/config.json`: the original executable and its SHA-1; for the versions other than 1.2.5, the
   sources Matching in that version; for 1.3, the compilers that replace Pro 5 and 5.3, and for 1.0, the options that
   replace the sources' (it does not auto-inline)
 - `config/<version>/symbols.txt`, `splits.txt` (1.1, 1.1p1, 1.2.5, 1.2.5n): the original's symbols and its
   translation units, in decomp-toolkit's formats
+||||||| base
+- `config/<version>/config.json`: the original executable and its SHA-1; for 1.3, the compiler that replaces Pro 5.3
+  and the sources Matching in that version
+=======
+- `config/<version>/config.json`: the original executable and its SHA-1; for 1.3 and 2.7, the compiler that replaces
+  Pro 5.3 and the sources Matching in that version
+>>>>>>> theirs
 - `config/<version>/functions.json`: each function's address, size and source (none yet for a function not
   decompiled)
 - `config/<version>/bindings.json`: the addresses of the data and functions the sources reference

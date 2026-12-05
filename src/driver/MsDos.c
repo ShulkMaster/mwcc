@@ -1,4 +1,5 @@
 #define CERROR_FILE "unknown.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "driver/MsDos.h"
 #include "driver/AssertionFailure.h"
@@ -781,7 +782,11 @@ char *__stdcall OS_NameSpecToString(const OSNameSpec *spec, char *buffer, unsign
     int length;
 
     if (capacity == 0) {
+#if VERSION >= VERSION_GC_2_7
+        capacity = 0x100;
+#else
         capacity = 0x40;
+#endif
     }
     if (buffer == NULL) {
         buffer = malloc(capacity);

@@ -28,13 +28,63 @@ SInt8 cexcept_magic;
 UInt8 exception_cleanup_registered;
 
 #pragma options align = mac68k
+<<<<<<< ours
 static UInt8 data_00581c30;
+||||||| base
+=======
+    Statement *node)
+{
+    data_00581c30 = 0;
+    while (node != NULL) {
+        switch (node->type) {
+            case ST_NOP:
+            case ST_LABEL:
+            case ST_GOTO:
+            case ST_ASM:
+                break;
+            case ST_RETURN:
+                if (node->expr.expression == NULL) {
+                    break;
+                }
+            case ST_EXPRESSION:
+            case ST_SWITCH:
+            case ST_IFGOTO:
+            case ST_IFNGOTO:
+            case ST_BEGINCATCH:
+            case ST_ENDCATCH:
+            case ST_ENDCATCHDTOR:
+            case ST_GOTOEXPR:
+                CExpr_SearchExprTree(node->expr.expression, fn_004e0b20, 2U, 54U, 55U);
+#if VERSION < VERSION_GC_2_7
+                if (data_00581c30 != 0)
+                    return 1;
+#endif
+                break;
+            default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(2698);
+#else
+                CError_FATAL(2414);
+#endif
+                break;
+        }
+        node = node->next;
+    }
+#if VERSION >= VERSION_GC_2_7
+    if (data_00581c30 != 0)
+        return 1;
+    TYPE_FUNC(cscope_currentfunc->type)->flags |= 0x400;
+#endif
+    return 0;
+}
+>>>>>>> theirs
 static struct TemporaryObject *temporary_object_list;
 static struct Statement *data_00581c36;
 static struct ExceptionAction *currentDobjstack;
 static struct ExceptionAction *current_dobjstack;
 #pragma options align = reset
 
+#if VERSION < VERSION_GC_2_7
 static inline Boolean CException_HasThrow(Statement *s)
 {
     data_00581c30 = 0;
@@ -67,6 +117,8 @@ static inline Boolean CException_HasThrow(Statement *s)
     }
     return 0;
 }
+
+#endif
 
 static inline void reverse_one(ENodeList **arr, SInt32 i, ENodeList *found)
 {
@@ -221,6 +273,9 @@ static Object *CException_StdType(void *name)
 void CExcept_Setup(void)
 {
     cexcept_dobjstack = NULL;
+#if VERSION >= VERSION_GC_2_7
+    cexcept_uniqueobjs = NULL;
+#endif
     exception_cleanup_registered = 0U;
     cexcept_magic = 0U;
     return;
@@ -271,7 +326,11 @@ void CExcept_CheckStackRefs(ExceptionAction *node)
             case EAT_TERMINATE:
                 break;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(192);
+#else
                 CError_FATAL(131);
+#endif
                 break;
         }
         node = node->next;
@@ -392,7 +451,11 @@ unsigned char CExcept_ActionNeedsDestruction(ExceptionAction *entry)
         case EAT_DESTROYBASE:
             break;
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(363);
+#else
             CError_FATAL(302);
+#endif
             break;
     }
     result = 0;
@@ -561,8 +624,18 @@ void CExcept_RegisterMember(Statement *statement, Object *objectptr, SInt32 offs
         node->data.member.objectptr = objectptr;
         node->data.member.offset = offset;
     } else {
+#if VERSION >= VERSION_GC_2_7
+        CError_ASSERT(632, condition->type == TYPE(&stsignedshort));
+#else
         CError_ASSERT(554, &condition->type->type == &stsignedshort.type);
+<<<<<<< ours
         node->kind = EAT_DESTROYMEMBERCOND;
+||||||| base
+        node->kind = 8;
+=======
+#endif
+        node->kind = 8;
+>>>>>>> theirs
         node->data.member_cond.objectptr = objectptr;
         node->data.member_cond.cond = condition;
         node->data.member_cond.dtor = CABI_GetDestructorObject(destructor, 1);
@@ -1119,7 +1192,13 @@ void CExcept_ScanTryBlock(void *context, char rethrow)
     CLabel *endLabel;
     ExceptionHandlerRecord *handler;
     Statement *entry;
+<<<<<<< ours
     struct DeclBlock *cleanup;
+||||||| base
+    struct SavedGlobalValues *cleanup;
+=======
+    DeclBlock *cleanup;
+>>>>>>> theirs
     Statement *lastStatement;
     ENode *initializer;
     DeclInfo declaration;
@@ -1772,9 +1851,19 @@ void update_statement_dobjstacks(Statement *node)
                 e = e->data.monadic;
             if (e->type == EFUNCCALL) {
                 if (e->data.funccall.funcref->type == EOBJREF &&
+<<<<<<< ours
                     CClass_IsDestructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
                     info->kind == EAT_DESTROYLOCAL && (args = e->data.funccall.args) != NULL &&
                     args->node->type == EOBJREF && args->node->data.objref == info->data.local.object) {
+||||||| base
+                    CClass_IsDestructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
+                    info->kind == 1 && (args = e->data.funccall.args) != NULL && args->node->type == EOBJREF &&
+                    args->node->data.objref == info->data.local.object) {
+=======
+                    CClass_IsConstructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
+                    info->kind == 1 && (args = e->data.funccall.args) != NULL && args->node->type == EOBJREF &&
+                    args->node->data.objref == info->data.local.object) {
+>>>>>>> theirs
                     currentDobjstack = currentDobjstack->next;
                 }
             }
@@ -1897,10 +1986,21 @@ void setup_exception_specification(struct Statement *statements, struct ExceptSp
 
 void fn_004e0b20(ENode *expr)
 {
+#if VERSION >= VERSION_GC_2_7
+    ENode *funcref = expr->data.funccall.funcref;
+    if (ENODE_IS(funcref, EOBJREF)) {
+        Object *func = funcref->data.objref;
+        if (CExcept_CanThrowException(func, func->datatype == DVFUNC && (expr->flags & ENODE_FLAG_80) == 0))
+            data_00581c30 = 1;
+    } else {
+        data_00581c30 = 1;
+    }
+#else
     data_00581c30 = 1U;
-    return;
+#endif
 }
 
+<<<<<<< ours (theirs deleted fn:fn_004e0ab0#1)
 unsigned char fn_004e0ab0(Statement *node)
 {
     data_00581c30 = 0;
@@ -1936,13 +2036,31 @@ unsigned char fn_004e0ab0(Statement *node)
     }
     return 0;
 }
+=======
+>>>>>>> theirs
 
 void CExcept_ExceptionTansform(Statement *stmt)
 {
+#if VERSION >= VERSION_GC_2_7
+    cexcept_uniqueobjs = NULL;
+#endif
     update_statement_dobjstacks(stmt);
+#if VERSION >= VERSION_GC_2_7
+    if (cscope_currentfunc != NULL && fn_004e0ab0(cscope_currentfunc, stmt)) {
+        CError_ASSERT(2727, IS_TYPE_FUNC(cscope_currentfunc->type));
+        if (TYPE_FUNC(cscope_currentfunc->type)->exspecs != NULL && copts.exceptions != 0)
+            setup_exception_specification(stmt, TYPE_FUNC(cscope_currentfunc->type)->exspecs);
+    }
+#else
     if (cscope_currentfunc != NULL && copts.exceptions != 0 && TYPE_FUNC(cscope_currentfunc->type)->exspecs != NULL) {
         if (CException_HasThrow(stmt)) {
             setup_exception_specification(stmt, TYPE_FUNC(cscope_currentfunc->type)->exspecs);
         }
     }
+#endif
 }
+
+unsigned char fn_004e0ab0(
+#if VERSION >= VERSION_GC_2_7
+    Object *func,
+#endif

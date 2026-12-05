@@ -1,4 +1,5 @@
 #define CERROR_FILE "unknown.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "driver/Memory.h"
 #include "driver/CLFileOps.h"
@@ -33,6 +34,16 @@ StorageHandle *Memory_CreateStorageHandle(OSHandle *input)
     return record;
 }
 
+#if VERSION >= VERSION_GC_2_7
+void Memory_ExtractMemBuffer(void *input, OSHandle *result)
+{
+    OSHandle *buffer;
+
+    buffer = Memory_GetSizeAddress(input);
+    *result = *buffer;
+    free(input);
+}
+#else
 void Memory_ExtractMemBuffer(void *input, OSHandle *result)
 {
     OSHandle *buffer;
@@ -51,6 +62,7 @@ void Memory_ExtractMemBuffer(void *input, OSHandle *result)
     argument = handle;
     free(argument);
 }
+#endif
 
 unsigned short Memory_GetError(void)
 {
@@ -108,6 +120,17 @@ void __stdcall fn_00413a40(struct StorageHandle *handle)
     fn_00413a00(handle);
 }
 
+#if VERSION >= VERSION_GC_2_7
+void __stdcall fn_00413a50(void *entry)
+{
+    if (entry) {
+        memory_error = 0;
+        OS_UnlockHandle(&((StorageHandle *)entry)->buffer);
+    } else {
+        memory_error = -109;
+    }
+}
+#else
 void __stdcall fn_00413a50(void *entry)
 {
     StorageHandle *record = entry;
@@ -118,6 +141,7 @@ void __stdcall fn_00413a50(void *entry)
         memory_error = -109;
     }
 }
+#endif
 
 SInt32 __stdcall Memory_GetHandleSize(struct StorageHandle *handle)
 {

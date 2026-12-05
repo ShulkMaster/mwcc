@@ -33,78 +33,59 @@ static char *CScope_ScopeSeparator(void)
     return "::";
 }
 
-static inline Boolean CScope_ResolveLookupContext(NameResult *result, Object *def)
+
+
+
+static NameSpaceObjectList *CScope_CopyList(NameSpaceObjectList *list)
 {
-    result->basePath = (BClassList *)CScope_GetClassAccessPath(result->basePath, (TypeClass *)def);
-    if (result->basePath == NULL) {
-        if (result->name != NULL)
-            CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS_MEMBER, result->name->name);
-        else
-            CError_ReportError(ERR_ILLEGAL_CLASS_MEMBER_ACCESS);
-        return 0;
-    }
-    return 1;
-}
+    NameSpaceObjectList *first;
+    NameSpaceObjectList *current;
 
-static NameSpaceObjectList *Scope_Find(NameSpace *scope, HashNameNode *name)
-{
-    NameSpaceName *nn;
-
-    if (!scope->is_hash)
-        nn = (NameSpaceName *)scope->data.hash;
-    else
-        nn = scope->data.hash[name->hashval & 0x3ff];
-
-    while (nn != NULL) {
-        if (nn->name == name)
-            return &nn->first;
-        nn = nn->next;
-    }
-    return NULL;
-}
-
-static NameSpaceObjectList *ScopeFindName(NameSpace *nspace, HashNameNode *name)
-{
-    NameSpaceName *np;
-
-    if (!nspace->is_hash)
-        np = nspace->data.list;
-    else
-        np = nspace->data.hash[name->hashval & 0x3FF];
-    while (np) {
-        if (np->name == name)
-            return &np->first;
-        np = np->next;
-    }
-    return NULL;
-}
-
-static ObjectList *CScope_CopyList(ObjectList *list)
-{
-    ObjectList *newlist;
-    ObjectList *p;
-
+<<<<<<< ours
     p = lalloc(sizeof(ObjectList));
     newlist = p;
     for (;;) {
         p->object = list->object;
+||||||| base
+    p = lalloc(sizeof(ObjectList));
+    newlist = p;
+    for (;;) {
+        p->object.value = list->object.value;
+=======
+    first = current = lalloc(sizeof(NameSpaceObjectList));
+    do {
+        current->object = list->object;
+>>>>>>> theirs
         list = list->next;
-        if (list == NULL) {
-            p->next = NULL;
+        if (!list) {
+            current->next = NULL;
             break;
+        } else {
+            current->next = lalloc(sizeof(NameSpaceObjectList));
+            current = current->next;
         }
-        p->next = lalloc(sizeof(ObjectList));
-        p = p->next;
-    }
-    return newlist;
+    } while (1);
+
+    return first;
 }
 
 static void CScope_NSIteratorInit(CScopeNSIterator *iterator, NameSpace *nspace, NameResult *result)
 {
-    memclrw(result, 0x22);
+#if VERSION >= VERSION_GC_2_7
+    if (nspace->usings) {
+#else
     if (nspace->usings && !result->is_qualified) {
+<<<<<<< ours
         iterator->nspace = NULL;
         iterator->lookup = build_namespace_scope_rec(nspace);
+||||||| base
+        iterator->namespaceCursor = NULL;
+        iterator->scopeChain = build_namespace_scope_rec(nspace);
+=======
+#endif
+        iterator->namespaceCursor = NULL;
+        iterator->scopeChain = build_namespace_scope_rec(nspace);
+>>>>>>> theirs
     } else {
         iterator->nspace = nspace;
         iterator->lookup = NULL;
@@ -114,12 +95,32 @@ static void CScope_NSIteratorInit(CScopeNSIterator *iterator, NameSpace *nspace,
 
 static Boolean CScope_NSIteratorNext(CScopeNSIterator *iterator)
 {
+<<<<<<< ours
     if (iterator->lookup)
         return (iterator->lookup = iterator->lookup->next) != NULL;
     if ((iterator->nspace = iterator->nspace->parent)) {
         if (iterator->nspace->usings && !iterator->result->is_qualified) {
             iterator->lookup = build_namespace_scope_rec(iterator->nspace);
             iterator->nspace = NULL;
+||||||| base
+    if (iterator->scopeChain)
+        return (iterator->scopeChain = iterator->scopeChain->outer) != NULL;
+    if ((iterator->namespaceCursor = iterator->namespaceCursor->parent)) {
+        if (iterator->namespaceCursor->usings && !iterator->lookupState->is_qualified) {
+            iterator->scopeChain = build_namespace_scope_rec(iterator->namespaceCursor);
+            iterator->namespaceCursor = NULL;
+=======
+    if (iterator->scopeChain)
+        return (iterator->scopeChain = iterator->scopeChain->outer) != NULL;
+#if VERSION >= VERSION_GC_2_7
+    if (iterator->lookupState->is_qualified)
+        return 0;
+#endif
+    if ((iterator->namespaceCursor = iterator->namespaceCursor->parent)) {
+        if (iterator->namespaceCursor->usings && !iterator->lookupState->is_qualified) {
+            iterator->scopeChain = build_namespace_scope_rec(iterator->namespaceCursor);
+            iterator->namespaceCursor = NULL;
+>>>>>>> theirs
         }
         return 1;
     }
@@ -146,6 +147,7 @@ static NameSpaceObjectList *CScope_NSIteratorFind(CScopeNSIterator *iterator, Ha
     return NULL;
 }
 
+<<<<<<< ours (theirs deleted fn:NextNameSpace#1)
 static Boolean NextNameSpace(CScopeNSIterator *ctx)
 {
     if (ctx->lookup != NULL) {
@@ -162,130 +164,21 @@ static Boolean NextNameSpace(CScopeNSIterator *ctx)
     }
     return 0;
 }
+=======
+>>>>>>> theirs
 
-static int lookup(struct NameSpace *a1, HashNameNode *a2)
+
+
+
+
+
+
+
+
+
+
+static void AmbiguousError(NameSpace *scope, NameSpace *ns, HashNameNode *name)
 {
-    NameSpaceName *v5;
-    if (a1->is_hash == 0) {
-        v5 = a1->data.list;
-    } else {
-        v5 = (NameSpaceName *)((int *)a1->data.hash)[a2->hashval & 1023];
-    }
-    while ((int)v5 != 0) {
-        if (v5->name == a2) {
-            return (int)v5 + 8;
-        }
-        v5 = v5->next;
-    }
-    return 0;
-}
-
-static NameSpaceObjectList *FindInScope(NameSpace *scope, HashNameNode *name)
-{
-    NameSpaceName *e;
-    NameSpace *s;
-
-    s = scope;
-    if (scope->is_hash == 0)
-        e = s->data.list;
-    else
-        e = s->data.hash[name->hashval & 0x3ff];
-    for (; e != NULL; e = e->next) {
-        if (e->name == name)
-            return &e->first;
-    }
-    return NULL;
-}
-
-static ObjectList *Scope_FindList(NameSpace *sc, HashNameNode *nm)
-{
-    NameSpaceName *nn;
-    if (sc->is_hash == 0)
-        nn = sc->data.list;
-    else
-        nn = sc->data.hash[nm->hashval & 0x3ff];
-    while (nn != NULL) {
-        if (nn->name == nm)
-            return (ObjectList *)&nn->first;
-        nn = nn->next;
-    }
-    return NULL;
-}
-
-static NameSpaceObjectList *ListSearch(NameSpace *scope, HashNameNode *key)
-{
-    NameSpaceName *n;
-
-    if (scope->is_hash == 0)
-        n = (NameSpaceName *)scope->data.hash;
-    else
-        n = ((NameSpaceName **)scope->data.hash)[key->hashval & 0x3ff];
-    for (; n != NULL; n = n->next)
-        if (n->name == key)
-            return &n->first;
-    return NULL;
-}
-
-#define OBJ(o) ((Object *)(o))
-
-static inline NameSpaceObjectList *LookupInScope(HashNameNode *name, NameSpace *ns, NameSpaceObjectList **q, long *h)
-{
-    NameSpaceName *entry;
-    if (!ns->is_hash)
-        entry = ns->data.list;
-    else {
-        *h = name->hashval;
-        *h &= 0x3ff;
-        *h = (long)ns->data.hash[*h];
-        entry = (NameSpaceName *)*h;
-    }
-    for (; entry; entry = entry->next)
-        if (entry->name == name) {
-            *q = &entry->first;
-            return *q;
-        }
-    *q = NULL;
-    return *q;
-}
-
-static inline NameSpaceObjectList *FindName(NameSpaceName **q, HashNameNode *name)
-{
-    goto test;
-loop:
-    if ((*q)->name == name)
-        return &(*q)->first;
-    *q = (*q)->next;
-test:
-    if (*q)
-        goto loop;
-    return NULL;
-}
-
-static inline NameSpaceObjectList *LookupInScope3(HashNameNode *name, NameSpace *ns)
-{
-    NameSpaceName *p;
-    if (!ns->is_hash)
-        p = ns->data.list;
-    else
-        p = ns->data.hash[name->hashval & 0x3ff];
-    return FindName(&p, name);
-}
-
-static inline NameSpaceObjectList *LookupWrap(HashNameNode *name, NameSpace *ns, NameSpaceObjectList **q, long *h)
-{
-    return LookupInScope(name, ns, q, h);
-}
-
-static Boolean IsFunc(Object *o)
-{
-    Object *p = o;
-    return p->otype == OT_OBJECT && p->type->type == TYPEFUNC;
-}
-
-static void AmbiguousError(NameSpace *scope, NameSpaceList *it, HashNameNode *name)
-{
-    NameSpace *ns = it->nspace;
-
     if (name != NULL && scope != ns)
         CError_ReportError(ERR_AMBIGUOUS_ACCESS_NAME_FOUND, CError_GetQualifiedHashName(scope, name),
                            CError_GetQualifiedHashName(ns, name));
@@ -293,6 +186,7 @@ static void AmbiguousError(NameSpace *scope, NameSpaceList *it, HashNameNode *na
         CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
 }
 
+<<<<<<< ours (theirs deleted fn:CScope_FindMemberName#1)
 static NameSpaceObjectList *CScope_FindMemberName(HashNameNode *name, NameSpace *nspace)
 {
     NameSpaceName *entry;
@@ -308,15 +202,9 @@ static NameSpaceObjectList *CScope_FindMemberName(HashNameNode *name, NameSpace 
     }
     return NULL;
 }
+=======
+>>>>>>> theirs
 
-static BClassList *CScope_NewPath(TypeClass *tclass, BClassList *next)
-{
-    BClassList *path = lalloc(8);
-
-    path->next = next;
-    path->type = (Type *)tclass;
-    return path;
-}
 
 static void CScope_AmbigNameError(NameSpace *nspace1, NameSpace *nspace2, HashNameNode *name)
 {
@@ -346,7 +234,11 @@ static inline NameSpaceLookupList *CScope_FindUsingScope(NameSpaceLookupList *sc
             if (scope->nspace == ancestor)
                 return scope;
     }
+#if VERSION >= VERSION_GC_2_7
+    CError_FATAL(853);
+#else
     CError_FATAL(835);
+#endif
     return scope;
 }
 
@@ -376,23 +268,6 @@ static void ScAdd(NameSpaceLookupList *node, NameSpaceList *item)
     node->next->namespaces = it;
 }
 
-static inline int CScope_0049b0e0_inline1(NameSpace *v2, HashNameNode *a1)
-{
-    NameSpaceName *v3;
-    int v4;
-    if (v2->is_hash == 0) {
-        v3 = v2->data.list;
-    } else {
-        v3 = v2->data.hash[(int)a1->hashval & 1023];
-    }
-    while ((int)v3 != 0) {
-        if (v3->name == a1) {
-            return (int)v3 + 8;
-        }
-        v3 = v3->next;
-    }
-    return 0;
-}
 
 void CScope_Setup(void)
 {
@@ -414,12 +289,22 @@ void CScope_GetScope(CScopeSave *save)
     save->is_member_func = cscope_is_member_func;
 }
 
+<<<<<<< ours
 void CScope_SetNameSpaceScope(NameSpace *nspace, CScopeSave *save)
 {
     save->current = cscope_current;
     save->currentclass = cscope_currentclass;
     save->currentfunc = cscope_currentfunc;
     save->is_member_func = cscope_is_member_func;
+||||||| base
+=======
+static inline void CScope_SetNameSpaceScope(NameSpace *nspace, CScopeSave *save)
+{
+    save->nspace = cscope_current;
+    save->theclass = cscope_currentclass;
+    save->function = cscope_currentfunc;
+    save->member_context = cscope_is_member_func;
+>>>>>>> theirs
 
     cscope_current = nspace;
     cscope_currentclass = nspace->theclass;
@@ -524,38 +409,51 @@ UInt8 CScope_IsInLocalNameSpace(NameSpace *scope)
     return 0;
 }
 
-NameSpaceObjectList *CScope_FindName(NameSpace *space, HashNameNode *name)
+NameSpaceObjectList *CScope_FindName(NameSpace *nspace, HashNameNode *name)
 {
-    NameSpaceName *entry;
+    NameSpaceName *scan;
 
-    if (space->is_hash == 0) {
-        entry = space->data.list;
-    } else {
-        entry = space->data.hash[name->hashval & 0x3ff];
+#if VERSION >= VERSION_GC_2_7
+    for (scan = nspace->tparams; scan; scan = scan->next) {
+        if (scan->name == name)
+            return &scan->first;
+    }
+#endif
+
+    if (!nspace->is_hash)
+        scan = nspace->data.list;
+    else
+        scan = nspace->data.hash[name->hashval & 0x3ff];
+
+    for (; scan; scan = scan->next) {
+        if (scan->name == name)
+            return &scan->first;
     }
 
-    while (entry != NULL) {
-        if (entry->name == name) {
-            return &entry->first;
-        }
-        entry = entry->next;
-    }
     return NULL;
 }
 
-NameSpaceName *CScope_FindNameSpaceName(NameSpace *nameSpace, HashNameNode *name)
+NameSpaceName *CScope_FindNameSpaceName(NameSpace *nspace, HashNameNode *name)
 {
-    NameSpaceName *node;
-    if (nameSpace->is_hash == 0) {
-        node = nameSpace->data.list;
-    } else {
-        node = nameSpace->data.hash[name->hashval & 0x3ff];
+    NameSpaceName *scan;
+
+#if VERSION >= VERSION_GC_2_7
+    for (scan = nspace->tparams; scan; scan = scan->next) {
+        if (scan->name == name)
+            return scan;
     }
-    while (node != NULL) {
-        if (node->name == name)
-            return node;
-        node = node->next;
+#endif
+
+    if (!nspace->is_hash)
+        scan = nspace->data.list;
+    else
+        scan = nspace->data.hash[name->hashval & 0x3ff];
+
+    for (; scan; scan = scan->next) {
+        if (scan->name == name)
+            return scan;
     }
+
     return NULL;
 }
 
@@ -588,12 +486,16 @@ NameSpaceObjectList *CScope_InsertName(NameSpace *scope, HashNameNode *name)
     NameSpaceName *tail;
     target = scope;
     if (target->is_hash != 0) {
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(387);
+#else
         CError_FATAL(369);
+#endif
     }
     if (target->is_global != 0) {
-        entry = (NameSpaceName *)galloc(16U);
+        entry = (NameSpaceName *)galloc(sizeof(NameSpaceName));
     } else {
-        entry = (NameSpaceName *)lalloc(16U);
+        entry = (NameSpaceName *)lalloc(sizeof(NameSpaceName));
     }
     entry->next = NULL;
     entry->name = name;
@@ -674,7 +576,11 @@ NameSpaceList *collect_type_namespaces(NameSpaceList *acc, Type *type)
             case TYPETEMPLDEPEXPR:
                 break;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(494);
+#else
                 CError_FATAL(476);
+#endif
                 break;
         }
         break;
@@ -682,60 +588,39 @@ NameSpaceList *collect_type_namespaces(NameSpaceList *acc, Type *type)
     return acc;
 }
 
-NameSpaceObjectList *CScope_ArgumentDependentNameLookup(NameSpaceObjectList *results, HashNameNode *name,
-                                                        ENodeList *objects, char excludeMethods)
+NameSpaceObjectList *CScope_ArgumentDependentNameLookup(NameSpaceObjectList *list, HashNameNode *name,
+                                                        ENodeList *argNodes, char flag)
 {
-    NameSpaceList *namespaces;
-    char matches;
-    NameSpaceObjectList *found;
-    ENodeList *entry;
-    Object *candidate;
-    Object *existing;
-    NameSpaceObjectList *scan;
-    NameSpaceObjectList *link;
-    NameSpaceObjectList *member;
-    NameSpaceList *scope;
+    NameSpaceList *scan;
+    NameSpaceObjectList *iscan;
+    NameSpaceObjectList *iiscan;
+    NameSpaceObjectList *newlist;
 
-    entry = objects;
-    namespaces = NULL;
-    if (entry != NULL) {
-        do {
-            namespaces = collect_type_namespaces(namespaces, entry->node->rtype);
-            entry = entry->next;
-        } while (entry != NULL);
-    }
+    for (scan = CScope_BuildAssociatedNameSpaceList(argNodes); scan; scan = scan->next) {
+        for (iscan = CScope_FindQualName(scan->nspace, name); iscan; iscan = iscan->next) {
+            if (iscan->object->otype != OT_OBJECT)
+                continue;
+            if (((Object *)iscan->object)->type->type != TYPEFUNC)
+                continue;
+            if (flag && (((TypeFunc *)((Object *)iscan->object)->type)->flags & FUNC_METHOD))
+                continue;
 
-    for (scope = namespaces; scope != NULL; scope = scope->next) {
-        found = (NameSpaceObjectList *)CScope_0049b0e0_inline1(scope->nspace, name);
-        for (member = found; member != NULL; member = member->next) {
-            if (member->object->otype == OT_OBJECT && ((Object *)member->object)->type->type == TYPEFUNC &&
-                (excludeMethods == 0 || (((TypeFunc *)((Object *)member->object)->type)->flags & FUNC_METHOD) == 0)) {
-                scan = results;
-                while (scan != NULL) {
-                    if (scan->object->otype == OT_OBJECT) {
-                        existing = (Object *)member->object;
-                        candidate = (Object *)scan->object;
-                        if (candidate == existing) {
-                            matches = 1;
-                        } else {
-                            matches = candidate->nspace == existing->nspace && candidate->name == existing->name &&
-                                      iscpp_typeequal(candidate->type, existing->type) != 0;
-                        }
-                        if (matches != 0)
-                            break;
-                    }
-                    scan = scan->next;
-                }
-                if (scan == NULL) {
-                    link = (NameSpaceObjectList *)lalloc(sizeof(NameSpaceObjectList));
-                    link->object = member->object;
-                    link->next = results;
-                    results = link;
-                }
+            for (iiscan = list; iiscan; iiscan = iiscan->next) {
+                if (iiscan->object->otype == OT_OBJECT &&
+                    CScope_IsSameObject((Object *)iiscan->object, (Object *)iscan->object))
+                    break;
+            }
+
+            if (!iiscan) {
+                newlist = lalloc(sizeof(NameSpaceObjectList));
+                newlist->object = iscan->object;
+                newlist->next = list;
+                list = newlist;
             }
         }
     }
-    return results;
+
+    return list;
 }
 
 NameSpace *CScope_NewHashNameSpace(HashNameNode *name)
@@ -770,6 +655,24 @@ NameSpace *CScope_NewListNameSpace(HashNameNode *name, Boolean is_global)
     return ns;
 }
 
+static inline NameSpaceList *CScope_BuildAssociatedNameSpaceList(ENodeList *enodeList)
+{
+    NameSpaceList *nslist = NULL;
+
+    while (enodeList) {
+        nslist = collect_type_namespaces(nslist, enodeList->node->rtype);
+        enodeList = enodeList->next;
+    }
+    return nslist;
+}
+
+static inline Boolean CScope_IsSameObject(Object *a, Object *b)
+{
+    if (a == b)
+        return 1;
+    return (a->nspace == b->nspace) && (a->name == b->name) && iscpp_typeequal(a->type, b->type);
+}
+
 NameSpace *CScope_FindNonClassNonFunctionNS(NameSpace *nspace)
 {
     while (nspace != NULL) {
@@ -802,7 +705,11 @@ Boolean CScope_IsStdNameSpace(NameSpace *nspace)
 UInt8 CScope_IsEmptyNameSpace(NameSpace *nameSpace)
 {
     if (nameSpace->is_hash != '\0') {
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(664);
+#else
         CError_FATAL(646);
+#endif
     }
     return nameSpace->data.list == NULL;
 }
@@ -811,7 +718,11 @@ void CScope_MergeNameSpace(NameSpace *dest, NameSpace *source)
 {
     NameSpaceName *last;
     if (dest->is_hash != 0 || source->is_hash != 0) {
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(678);
+#else
         CError_FATAL(660);
+#endif
     }
     if (dest->data.list != NULL) {
         last = dest->data.list;
@@ -888,8 +799,13 @@ found:;
                 CError_ReportError(ERR_TYPENAME_REDEFINED);
                 return;
             }
+#if VERSION >= VERSION_GC_2_7
+            if (first->next)
+                CError_FATAL(739);
+#else
             if (first->next)
                 CError_FATAL(721);
+#endif
             newItem->object = first->object;
             newItem->next = NULL;
             first->object = object;
@@ -905,7 +821,11 @@ found:;
         CError_ReportError(ERR_ILLEGAL_NAME_OVERLOADING);
         return;
     functions:
+#if VERSION >= VERSION_GC_2_7
+        if (current->object->otype != OT_TYPETAG)
+#else
         if ((kind = current->object->otype) != 2)
+#endif
             goto checkFunction;
         current->next = (NameSpaceObjectList *)galloc(sizeof(NameSpaceObjectList));
         current->next->next = NULL;
@@ -913,7 +833,11 @@ found:;
         current->object = object;
         return;
     checkFunction:
+#if VERSION >= VERSION_GC_2_7
+        isExistingFunction = current->object->otype == OT_OBJECT && ((Object *)current->object)->type->type == TYPEFUNC;
+#else
         isExistingFunction = kind == 5 && ((Object *)current->object)->type->type == TYPEFUNC;
+#endif
         if (isExistingFunction)
             goto appendFunction;
         CError_ReportError(ERR_ILLEGAL_NAME_OVERLOADING);
@@ -977,8 +901,8 @@ struct NameSpaceLookupList *build_namespace_scope_rec(NameSpace *nspace)
     if (nspace->parent)
         rec->next = build_namespace_scope_rec(nspace->parent);
     if (nspace->usings) {
-        head.next = NULL;
         head.nspace = nspace;
+        head.next = NULL;
         for (scope = &head; scope; scope = scope->next) {
             for (u = scope->nspace->usings; u; u = u->next) {
                 for (p = &head; p; p = p->next)
@@ -1015,12 +939,28 @@ NameSpaceLookupList *CScope_BuildNameSpaceLookupList(NameSpace *ns)
     NameSpaceList *namespaceEntry;
     NameSpaceList *usingEntry;
 
+<<<<<<< ours
     root.nspace = ns;
     root.next = NULL;
     root.namespaces = NULL;
     for (scope = &root; scope != NULL; scope = scope->next) {
         if (scope->nspace != NULL) {
             for (usingEntry = scope->nspace->usings; usingEntry != NULL; usingEntry = usingEntry->next) {
+||||||| base
+    root.ns = ns;
+    root.outer = NULL;
+    root.list = NULL;
+    for (scope = &root; scope != NULL; scope = scope->outer) {
+        if (scope->ns != NULL) {
+            for (usingEntry = scope->ns->usings; usingEntry != NULL; usingEntry = usingEntry->next) {
+=======
+    root.ns = ns;
+    root.list = NULL;
+    root.outer = NULL;
+    for (scope = &root; scope != NULL; scope = scope->outer) {
+        if (scope->ns != NULL) {
+            for (usingEntry = scope->ns->usings; usingEntry != NULL; usingEntry = usingEntry->next) {
+>>>>>>> theirs
                 if (!ScSeen(&root, usingEntry)) {
                     if (scope->next == NULL) {
                         scope->next = lalloc(sizeof(NameSpaceLookupList));
@@ -1065,7 +1005,11 @@ NameSpace *get_object_list_nspace(ObjectList *objects, Boolean *flag)
             case OT_NAMESPACE:
                 return ((ObjNameSpace *)objects->object)->nspace;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(1052);
+#else
                 CError_FATAL(1032);
+#endif
                 break;
             case OT_ENUMCONST:
             case OT_MEMBERVAR:
@@ -1089,10 +1033,19 @@ NameSpace *get_object_list_nspace(ObjectList *objects, Boolean *flag)
    (class_member_name, looked up as data_00580dec says); an ambiguous match is reported. */
 BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32 offset)
 {
+<<<<<<< ours
     Boolean fail;
     NameSpace *nspace;
     NameSpaceObjectList *list;
+||||||| base
+=======
+    BClassList *newlist;
+    SInt32 thisoffset;
+    BClassList *n;
+    BClassList *candidate;
+>>>>>>> theirs
     ClassList *base;
+<<<<<<< ours
     TypeClass *bestClass;
     BClassList *bestBase, *n;
     BClassList *candidate;
@@ -1100,33 +1053,89 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
     HashNameNode *name;
     NameSpace *left;
     NameSpace *ns;
+||||||| base
+    Object *obj;
+    Type *type;
+    NameSpace *left;
+    NameSpaceObjectList *list, *scan;
+    BClassList *path, *found, *node;
+    Object *oldobj;
+    TypeClass *saved;
+    TypeClass *oldtype;
+    Boolean flag;
+    void *value;
+=======
+    BClassList *bestBase;
+    TypeClass *bestClass;
+    NameSpaceObjectList *list;
+    NameSpace *nspace;
+    Boolean fail;
+>>>>>>> theirs
 
+<<<<<<< ours
     ns = tclass->nspace;
     name = class_member_name;
     if ((list = CScope_FindMemberName(name, ns))) {
+||||||| base
+    left = tclass->nspace;
+    scan = list = CScope_FindMemberName(left, class_member_name);
+    if (scan) {
+=======
+    if ((list = CScope_FindName(tclass->nspace, class_member_name))) {
+>>>>>>> theirs
         if (found_class) {
             if (CClass_ClassDominates(found_class, tclass))
                 return NULL;
             if (CClass_ClassDominates(tclass, found_class))
                 found_class = NULL;
         }
+
         switch (data_00580dec) {
             case 2:
                 fail = 0;
                 if ((nspace = get_object_list_nspace((ObjectList *)list, &fail))) {
                     if (found_class) {
                         if (found_class != tclass) {
+<<<<<<< ours
                             CScope_AmbigFoundClassError(&left, tclass->nspace, class_member_name);
+||||||| base
+                            {
+                                HashNameNode *name = class_member_name;
+                                NameSpace *right = tclass->nspace;
+
+                                left = found_class->nspace;
+                                if (name && left != right)
+                                    CError_ReportError(ERR_AMBIGUOUS_ACCESS_NAME_FOUND,
+                                                       CError_GetQualifiedHashName(left, name),
+                                                       CError_GetQualifiedHashName(right, name));
+                                else
+                                    CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+                            }
+=======
+                            AmbiguousError(found_class->nspace, tclass->nspace, class_member_name);
+>>>>>>> theirs
                             return NULL;
                         }
                         if (class_path_offset != offset)
                             data_00580ded = 1;
                         return NULL;
                     }
+
                     found_class = tclass;
                     class_path_offset = offset;
                     result->nspace = nspace;
+<<<<<<< ours
                     return CScope_NewPath(tclass, NULL);
+||||||| base
+                    result->nspace = value;
+                    return CScope_NewPath(tclass, NULL);
+=======
+
+                    newlist = lalloc(sizeof(BClassList));
+                    newlist->next = NULL;
+                    newlist->type = (Type *)tclass;
+                    return newlist;
+>>>>>>> theirs
                 }
                 if (fail)
                     return NULL;
@@ -1138,12 +1147,41 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
                         ((ObjType *)result->objects->object)->type->type == TYPECLASS &&
                         (((TypeClass *)((ObjType *)list->object)->type)->flags & CLASS_IS_TEMPL_INST) &&
                         (((TypeClass *)((ObjType *)result->objects->object)->type)->flags & CLASS_IS_TEMPL_INST) &&
+<<<<<<< ours
                         ((TemplClassInst *)((ObjType *)list->object)->type)->templ ==
                             ((TemplClassInst *)((ObjType *)result->objects->object)->type)->templ) {
                         data_00580de4 = ((TemplClassInst *)((ObjType *)result->objects->object)->type)->templ;
+||||||| base
+                        ((Type *)(value = (void *)((ObjType *)list->object)->type))->type == TYPECLASS &&
+                        (oldtype = (TypeClass *)((ObjType *)result->objects->object)->type)->type == TYPECLASS &&
+                        (((TypeClass *)value)->flags & CLASS_IS_TEMPL_INST) && (oldtype->flags & CLASS_IS_TEMPL_INST) &&
+                        ((TemplClassInst *)value)->classTemplate == ((TemplClassInst *)oldtype)->classTemplate) {
+                        data_00580de4 = ((TemplClassInst *)oldtype)->classTemplate;
+=======
+                        ((TemplClassInst *)((ObjType *)list->object)->type)->classTemplate ==
+                            ((TemplClassInst *)((ObjType *)result->objects->object)->type)->classTemplate) {
+                        data_00580de4 = ((TemplClassInst *)((ObjType *)result->objects->object)->type)->classTemplate;
+>>>>>>> theirs
                     } else {
                         if (found_class != tclass) {
+<<<<<<< ours
                             CScope_AmbigNameError(found_class->nspace, tclass->nspace, class_member_name);
+||||||| base
+                            {
+                                HashNameNode *name = class_member_name;
+                                NameSpace *right = tclass->nspace;
+
+                                left = found_class->nspace;
+                                if (name && left != right)
+                                    CError_ReportError(ERR_AMBIGUOUS_ACCESS_NAME_FOUND,
+                                                       CError_GetQualifiedHashName(left, name),
+                                                       CError_GetQualifiedHashName(right, name));
+                                else
+                                    CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+                            }
+=======
+                            AmbiguousError(found_class->nspace, tclass->nspace, class_member_name);
+>>>>>>> theirs
                             return NULL;
                         }
                         if (class_path_offset != offset) {
@@ -1152,37 +1190,95 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
                         }
                     }
                 }
+
                 found_class = tclass;
                 class_path_offset = offset;
                 result->objects = list;
-                return CScope_NewPath(tclass, NULL);
+                newlist = lalloc(sizeof(BClassList));
+                newlist->next = NULL;
+                newlist->type = (Type *)tclass;
+                return newlist;
             case 1:
                 for (; list; list = list->next) {
                     if (list->object->otype == OT_TYPETAG) {
                         if (found_class) {
                             if (found_class != tclass) {
+<<<<<<< ours
                                 CScope_AmbigNameError(found_class->nspace, tclass->nspace, class_member_name);
+||||||| base
+                                {
+                                    HashNameNode *name = class_member_name;
+                                    NameSpace *right = tclass->nspace;
+
+                                    left = found_class->nspace;
+                                    if (name && left != right)
+                                        CError_ReportError(ERR_AMBIGUOUS_ACCESS_NAME_FOUND,
+                                                           CError_GetQualifiedHashName(left, name),
+                                                           CError_GetQualifiedHashName(right, name));
+                                    else
+                                        CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+                                }
+=======
+                                AmbiguousError(found_class->nspace, tclass->nspace, class_member_name);
+>>>>>>> theirs
                                 return NULL;
                             }
                             if (class_path_offset != offset)
                                 data_00580ded = 1;
                             return NULL;
                         }
+
                         found_class = tclass;
                         class_path_offset = offset;
+<<<<<<< ours
                         result->type = ((ObjType *)list->object)->type;
                         return CScope_NewPath(tclass, NULL);
+||||||| base
+                        result->type.base = ((ObjType *)scan->object)->type;
+                        return CScope_NewPath(tclass, NULL);
+=======
+                        result->type.base = ((ObjType *)list->object)->type;
+                        newlist = lalloc(sizeof(BClassList));
+                        newlist->next = NULL;
+                        newlist->type = (Type *)tclass;
+                        return newlist;
+>>>>>>> theirs
                     }
                 }
                 break;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(1202);
+#else
                 CError_FATAL(1182);
+#endif
         }
     }
+<<<<<<< ours
     for (base = tclass->bases, bestBase = NULL; base; base = base->next) {
         thisoffset = base->is_virtual ? CClass_VirtualBaseOffset(class_path_base, base->base) : offset + base->offset;
         if ((candidate = find_class_member_path(result, base->base, thisoffset))) {
             n = lalloc(8);
+||||||| base
+    found = NULL;
+    for (base = tclass->bases; base; base = base->next) {
+        path = find_class_member_path(result, base->base,
+                                      base->is_virtual ? CClass_VirtualBaseOffset(class_path_base, base->base)
+                                                       : offset + base->offset);
+        if (path) {
+            node = lalloc(8);
+            node->next = path;
+            node->type = (Type *)tclass;
+            if (found && saved == found_class) {
+                if (CClass_IsMoreAccessiblePath(node, found))
+                    found = node;
+=======
+
+    for (base = tclass->bases, bestBase = NULL; base; base = base->next) {
+        thisoffset = base->is_virtual ? CClass_VirtualBaseOffset(class_path_base, base->base) : offset + base->offset;
+        if ((candidate = find_class_member_path(result, base->base, thisoffset))) {
+            n = lalloc(sizeof(BClassList));
+>>>>>>> theirs
             n->next = candidate;
             n->type = (Type *)tclass;
             if (bestBase && bestClass == found_class) {
@@ -1234,60 +1330,97 @@ Boolean find_and_append_class_member_path(NameResult *scope, NameSpace *target, 
 
 BClassList *find_base_class_path(TypeClass *theclass, TypeClass *target, unsigned int offset)
 {
-    BClassList *node;
-    SInt32 baseOffset;
+    BClassList *list;
     ClassList *base;
-    BClassList *path;
+    BClassList *best;
+
     if (theclass == target) {
-        if (found_class != NULL && class_path_offset != offset)
+        if (found_class && class_path_offset != offset)
             CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
-        node = (BClassList *)lalloc(8);
-        node->next = NULL;
-        node->type = (Type *)theclass;
+
+        list = lalloc(sizeof(BClassList));
+        list->next = NULL;
+        list->type = (Type *)theclass;
         found_class = theclass;
         class_path_offset = offset;
-        return node;
+        return list;
     }
-    path = NULL;
+
+#if VERSION >= VERSION_GC_2_7
+    for (base = theclass->bases, best = NULL; base; base = base->next) {
+#else
+    best = NULL;
     for (base = theclass->bases; base; base = base->next) {
-        if (base->is_virtual)
-            baseOffset = CClass_VirtualBaseOffset(class_path_base, base->base);
-        else
-            baseOffset = offset + base->offset;
-        node = find_base_class_path(base->base, target, baseOffset);
-        if (node)
-            path = node;
+#endif
+        if ((list = find_base_class_path(base->base, target,
+                                         base->is_virtual ? CClass_VirtualBaseOffset(class_path_base, base->base)
+                                                          : (offset + base->offset))))
+            best = list;
     }
-    if (path) {
-        node = (BClassList *)lalloc(8);
-        node->next = path;
-        node->type = (Type *)theclass;
-        return node;
+
+    if (best) {
+        list = lalloc(sizeof(BClassList));
+        list->next = best;
+        list->type = (Type *)theclass;
+        return list;
     }
+
     return NULL;
 }
 
+<<<<<<< ours
 NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *name, NameSpace **outscope)
+||||||| base
+NameSpaceObjectList *fn_0049a000(ScopeRec *context, HashNameNode *name, NameSpace **outscope)
+=======
+NameSpaceObjectList *fn_0049a000(ScopeRec *context, HashNameNode *name, NameSpace **foundnspace)
+>>>>>>> theirs
 {
-    NameSpaceObjectList *matches;
-    NameSpace *scope;
-    NameSpaceObjectList *candidate;
+    NameSpaceObjectList *newlist;
+    NameSpaceObjectList *scanOL;
+    NameSpaceObjectList *existing;
     Boolean copied;
-    NameSpaceList *namespaceEntry;
+    NameSpace *found;
+    NameSpaceList *scan;
+    NameSpaceObjectList *candidate;
     NameSpaceObjectList *result;
-    long index;
+    NameSpaceObjectList *tmpOL;
+#if VERSION >= VERSION_GC_2_7
+    NameSpaceName *scanname;
+#endif
 
+<<<<<<< ours
     if ((scope = context->nspace) != NULL) {
         if ((matches = LookupWrap(name, scope, &matches, &index)) != NULL) {
             result = matches;
+||||||| base
+    if ((scope = context->ns) != NULL) {
+        if ((matches = LookupWrap(name, scope, &matches, &index)) != NULL) {
+            result = matches;
+=======
+    if (context->ns) {
+#if VERSION >= VERSION_GC_2_7
+        for (scanname = context->ns->tparams; scanname; scanname = scanname->next) {
+            if (scanname->name == name)
+                return &scanname->first;
+        }
+
+        if ((tmpOL = CScope_FindName(context->ns, name))) {
+#else
+        if ((tmpOL = CScope_FindQualName(context->ns, name))) {
+#endif
+            result = tmpOL;
+            found = context->ns;
+>>>>>>> theirs
         } else {
             result = NULL;
-            scope = NULL;
+            found = NULL;
         }
     } else {
         result = NULL;
-        scope = NULL;
+        found = NULL;
     }
+<<<<<<< ours
     (void)index;
     copied = 0;
     for (namespaceEntry = context->namespaces; namespaceEntry != NULL; namespaceEntry = namespaceEntry->next) {
@@ -1295,110 +1428,161 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
             continue;
         if (result != NULL) {
             NameSpaceObjectList *existing;
+||||||| base
+    (void)index;
+    copied = 0;
+    for (namespaceEntry = context->list; namespaceEntry != NULL; namespaceEntry = namespaceEntry->next) {
+        if ((matches = LookupInScope3(name, namespaceEntry->nspace)) == NULL)
+            continue;
+        if (result != NULL) {
+            NameSpaceObjectList *existing;
+=======
+>>>>>>> theirs
 
-            for (candidate = matches; candidate != NULL; candidate = candidate->next) {
-                for (existing = result; existing != NULL; existing = existing->next) {
-                    if (existing->object == candidate->object)
-                        break;
-                    if (existing->object->otype != candidate->object->otype)
-                        continue;
-                    switch (existing->object->otype) {
-                        case OT_TYPE:
-                            if (((ObjType *)existing->object)->type != ((ObjType *)candidate->object)->type)
-                                continue;
-                            if (((ObjType *)existing->object)->qual == ((ObjType *)candidate->object)->qual)
-                                break;
-                            continue;
-                        case OT_TYPETAG:
-                            if (((ObjType *)existing->object)->type == ((ObjType *)candidate->object)->type)
-                                break;
-                            continue;
-                        case OT_ENUMCONST:
-                            if (((ObjEnumConst *)existing->object)->type == ((ObjEnumConst *)candidate->object)->type)
-                                break;
-                            continue;
-                        case OT_OBJECT:
-                            if (OBJ(existing->object)->type->type == TYPEFUNC)
-                                continue;
-                            if (OBJ(candidate->object)->type->type == TYPEFUNC)
-                                continue;
-                            if (OBJ(existing->object)->datatype == DALIAS) {
-                                if (OBJ(candidate->object)->datatype == DALIAS) {
-                                    if (OBJ(existing->object)->u.alias.object == OBJ(candidate->object)->u.alias.object)
-                                        break;
-                                } else {
-                                    if (OBJ(existing->object)->u.alias.object == OBJ(candidate->object))
-                                        break;
-                                }
-                            } else {
-                                if (OBJ(candidate->object)->datatype == DALIAS &&
-                                    OBJ(existing->object) == OBJ(candidate->object)->u.alias.object)
+    copied = 0;
+    for (scan = context->list; scan; scan = scan->next) {
+#if VERSION >= VERSION_GC_2_7
+        if ((tmpOL = CScope_FindName(scan->nspace, name))) {
+#else
+        if ((tmpOL = CScope_FindQualName(scan->nspace, name))) {
+#endif
+            if (result) {
+                for (candidate = tmpOL; candidate; candidate = candidate->next) {
+                    for (existing = result; existing; existing = existing->next) {
+                        if (existing->object == candidate->object)
+                            break;
+                        if (existing->object->otype == candidate->object->otype) {
+                            switch (existing->object->otype) {
+                                case OT_TYPE:
+                                    if ((((ObjType *)existing->object)->type == ((ObjType *)candidate->object)->type) &&
+                                        (((ObjType *)existing->object)->qual == ((ObjType *)candidate->object)->qual))
+                                        goto break1;
+                                    break;
+                                case OT_TYPETAG:
+                                    if (((ObjType *)existing->object)->type == ((ObjType *)candidate->object)->type)
+                                        goto break1;
+                                    break;
+                                case OT_ENUMCONST:
+                                    if (((ObjEnumConst *)existing->object)->type ==
+                                        ((ObjEnumConst *)candidate->object)->type)
+                                        goto break1;
+                                    break;
+                                case OT_OBJECT:
+#if VERSION < VERSION_GC_2_7
+                                    if (((Object *)existing->object)->type->type == TYPEFUNC)
+                                        continue;
+                                    if (((Object *)candidate->object)->type->type == TYPEFUNC)
+                                        continue;
+#endif
+                                    if (((Object *)existing->object)->datatype == DALIAS) {
+                                        if (((Object *)candidate->object)->datatype == DALIAS) {
+                                            if (((Object *)existing->object)->u.alias.object ==
+                                                ((Object *)candidate->object)->u.alias.object)
+                                                goto break1;
+                                        } else {
+                                            if (((Object *)existing->object)->u.alias.object ==
+                                                (Object *)candidate->object)
+                                                goto break1;
+                                        }
+                                    } else {
+                                        if ((((Object *)candidate->object)->datatype == DALIAS) &&
+                                            (Object *)existing->object == ((Object *)candidate->object)->u.alias.object)
+                                            goto break1;
+                                    }
                                     break;
                             }
-                            continue;
-                        default:
-                            continue;
-                    }
-                    break;
-                }
-                if (existing != NULL)
-                    continue;
-                if (!copied) {
-                    NameSpaceObjectList *entry;
-                    NameSpaceObjectList *tail;
-                    NameSpaceObjectList *head;
-
-                    for (entry = result; entry != NULL; entry = entry->next) {
-                        Object *object = (Object *)entry->object;
-
-                        if (IsFunc(object))
-                            continue;
-                        AmbiguousError(scope, namespaceEntry, name);
-                    }
-                    tail = (NameSpaceObjectList *)lalloc(sizeof(NameSpaceObjectList));
-                    head = tail;
-                    for (;;) {
-                        tail->object = result->object;
-                        result = result->next;
-                        if (result == NULL) {
-                            tail->next = NULL;
-                            break;
                         }
-                        tail->next = (NameSpaceObjectList *)lalloc(sizeof(NameSpaceObjectList));
-                        tail = tail->next;
                     }
-                    result = head;
-                    copied = 1;
-                }
-                {
-                    Object *object = (Object *)candidate->object;
+                break1:
+#if VERSION >= VERSION_GC_2_7
+                    if (!existing) {
+                        if (!copied) {
+                            result = CScope_CopyList(result);
+                            copied = 1;
+                        }
+                        if (CScope_ObjectIsFunction((Object *)candidate->object)) {
+                            for (scanOL = result; scanOL; scanOL = scanOL->next) {
+                                if (!CScope_ObjectIsFunction((Object *)scanOL->object)) {
+                                    if (scanOL->object->otype != OT_TYPETAG) {
+                                        AmbiguousError(found, scan->nspace, name);
+                                        break;
+                                    }
+                                }
+                            }
+                        } else if (candidate->object->otype == OT_TYPETAG) {
+                            for (scanOL = result; scanOL; scanOL = scanOL->next) {
+                                if (scanOL->object->otype == OT_TYPETAG) {
+                                    AmbiguousError(found, scan->nspace, name);
+                                    break;
+                                }
+                            }
+                        } else {
+                            for (scanOL = result; scanOL; scanOL = scanOL->next) {
+                                if (scanOL->object->otype != OT_TYPETAG) {
+                                    AmbiguousError(found, scan->nspace, name);
+                                    break;
+                                }
+                            }
+                        }
 
-                    if (IsFunc(object)) {
-                        NameSpaceObjectList *newEntry = (NameSpaceObjectList *)lalloc(sizeof(NameSpaceObjectList));
-                        newEntry->object = candidate->object;
-                        newEntry->next = result;
-                        result = newEntry;
-                    } else {
-                        AmbiguousError(scope, namespaceEntry, name);
+                        if (!scanOL) {
+                            newlist = lalloc(sizeof(NameSpaceObjectList));
+                            newlist->object = candidate->object;
+                            newlist->next = result;
+                            result = newlist;
+                        }
                     }
+#else
+                    if (existing)
+                        continue;
+                    if (!copied) {
+                        NameSpaceObjectList *entry;
+
+                        for (entry = result; entry; entry = entry->next) {
+                            if (CScope_ObjectIsFunction((Object *)entry->object))
+                                continue;
+                            AmbiguousError(found, scan->nspace, name);
+                        }
+                        result = CScope_CopyList(result);
+                        copied = 1;
+                    }
+                    if (CScope_ObjectIsFunction((Object *)candidate->object)) {
+                        newlist = lalloc(sizeof(NameSpaceObjectList));
+                        newlist->object = candidate->object;
+                        newlist->next = result;
+                        result = newlist;
+                    } else {
+                        AmbiguousError(found, scan->nspace, name);
+                    }
+#endif
                 }
+            } else {
+                result = tmpOL;
+                found = scan->nspace;
             }
-        } else {
-            result = matches;
-            scope = namespaceEntry->nspace;
         }
     }
-    if (outscope != NULL)
-        *outscope = scope;
+
+    if (foundnspace)
+        *foundnspace = found;
     return result;
 }
 
-NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode *key)
+NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *iterator, HashNameNode *name)
 {
+<<<<<<< ours
     NameSpaceObjectList *result;
     NameSpace *scope;
     NameSpaceLookupList *scopeRecord;
+||||||| base
+    NameSpaceObjectList *result;
+    NameSpace *scope;
+    ScopeRec *scopeRecord;
+=======
+    NameSpaceObjectList *list;
+>>>>>>> theirs
 
+<<<<<<< ours
     if ((scopeRecord = ctx->lookup) != NULL) {
         NameSpace *namespace;
         if (scopeRecord->namespaces != NULL)
@@ -1408,23 +1592,62 @@ NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode 
                 result = ctx->result->objects;
                 ctx->result->objects = NULL;
                 return result;
+||||||| base
+    if ((scopeRecord = ctx->scopeChain) != NULL) {
+        NameSpace *namespace;
+        if (scopeRecord->list != NULL)
+            return fn_0049a000(scopeRecord, key, NULL);
+        if ((namespace = scopeRecord->ns)->theclass != NULL) {
+            if (find_and_append_class_member_path(ctx->lookupState, namespace, key, 0) != 0) {
+                result = ctx->lookupState->objects;
+                ctx->lookupState->objects = NULL;
+                return result;
+=======
+    if (iterator->scopeChain) {
+        if (iterator->scopeChain->list)
+            return fn_0049a000(iterator->scopeChain, name, NULL);
+        if (iterator->scopeChain->ns->theclass) {
+            if (find_and_append_class_member_path(iterator->lookupState, iterator->scopeChain->ns, name, 0)) {
+                list = iterator->lookupState->objects;
+                iterator->lookupState->objects = NULL;
+                return list;
+            } else {
+                return NULL;
+>>>>>>> theirs
             }
-            return NULL;
         }
-        if ((result = ListSearch(namespace, key)) != NULL)
-            return result;
+
+        if ((list = CScope_FindName(iterator->scopeChain->ns, name)))
+            return list;
     } else {
+<<<<<<< ours
         if ((scope = ctx->nspace)->theclass != NULL) {
             if (find_and_append_class_member_path(ctx->result, scope, key, 0) != 0) {
                 result = ctx->result->objects;
                 ctx->result->objects = NULL;
                 return result;
+||||||| base
+        if ((scope = ctx->namespaceCursor)->theclass != NULL) {
+            if (find_and_append_class_member_path(ctx->lookupState, scope, key, 0) != 0) {
+                result = ctx->lookupState->objects;
+                ctx->lookupState->objects = NULL;
+                return result;
+=======
+        if (iterator->namespaceCursor->theclass) {
+            if (find_and_append_class_member_path(iterator->lookupState, iterator->namespaceCursor, name, 0)) {
+                list = iterator->lookupState->objects;
+                iterator->lookupState->objects = NULL;
+                return list;
+            } else {
+                return NULL;
+>>>>>>> theirs
             }
-            return NULL;
         }
-        if ((result = ListSearch(scope, key)) != NULL)
-            return result;
+
+        if ((list = CScope_FindName(iterator->namespaceCursor, name)))
+            return list;
     }
+
     return NULL;
 }
 
@@ -1468,7 +1691,11 @@ UInt8 CScope_FindQualifiedClassMember(NameResult *holder, TypeClass *type, HashN
     success = find_and_append_class_member_path(holder, type->nspace, name, 0);
     if (success) {
         if ((objects = holder->objects) == NULL) {
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1780);
+#else
             CError_FATAL(1723);
+#endif
         }
         holder->objects = NULL;
         success = set_parse_result_from_objects(holder, objects, name);
@@ -1485,8 +1712,16 @@ NameSpace *find_name_nspace(NameResult *result, NameSpace *nspace, HashNameNode 
     Boolean local;
     NameSpace *found;
     NameSpaceList *using;
+<<<<<<< ours
     NameSpaceLookupList *scope;
     ObjectList *list;
+||||||| base
+    ScopeRec *scope;
+    ObjectList *list;
+=======
+    ScopeRec *scope;
+    NameSpaceObjectList *list;
+>>>>>>> theirs
 
     local = 0;
     if (nspace->theclass != NULL) {
@@ -1498,17 +1733,27 @@ NameSpace *find_name_nspace(NameResult *result, NameSpace *nspace, HashNameNode 
         return NULL;
     }
 
-    if ((list = Scope_FindList(nspace, name)) != NULL && get_object_list_nspace(list, &local) != NULL)
+    if ((list = CScope_FindQualName(nspace, name)) != NULL &&
+        get_object_list_nspace((ObjectList *)list, &local) != NULL)
         return nspace;
 
     if (local == 0 && nspace->usings != NULL) {
         found = NULL;
+<<<<<<< ours
         for (scope = CScope_BuildNameSpaceLookupList(nspace); scope != NULL; scope = scope->next) {
             for (using = scope->namespaces; using != NULL; using = using->next) {
                 ObjectList *usingList;
+||||||| base
+        for (scope = CScope_BuildNameSpaceLookupList(nspace); scope != NULL; scope = scope->outer) {
+            for (using = scope->list; using != NULL; using = using->next) {
+                ObjectList *usingList;
+=======
+        for (scope = CScope_BuildNameSpaceLookupList(nspace); scope != NULL; scope = scope->outer) {
+            for (using = scope->list; using != NULL; using = using->next) {
+>>>>>>> theirs
                 nspace = using->nspace;
-                if ((usingList = Scope_FindList(nspace, name)) != NULL &&
-                    (nspace = get_object_list_nspace(usingList, &local)) != NULL) {
+                if ((list = CScope_FindQualName(nspace, name)) != NULL &&
+                    (nspace = get_object_list_nspace((ObjectList *)list, &local)) != NULL) {
                     if (found != NULL && nspace != found)
                         CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
                     found = nspace;
@@ -1527,8 +1772,15 @@ NameSpaceObjectList *find_namespace_object(NameResult *state, NameSpace *nspace,
                                            NameSpace **foundSpace)
 {
     NameSpaceObjectList *result;
+<<<<<<< ours
     NameSpaceObjectList *lookupResult;
     NameSpaceLookupList *usingSpace;
+||||||| base
+    NameSpaceObjectList *lookupResult;
+    ScopeRec *usingSpace;
+=======
+    ScopeRec *usingSpace;
+>>>>>>> theirs
     NameSpaceObjectList *usingResult;
     NameSpaceObjectList *classResult;
     if (nspace->theclass != NULL) {
@@ -1540,8 +1792,7 @@ NameSpaceObjectList *find_namespace_object(NameResult *state, NameSpace *nspace,
         }
         return NULL;
     }
-    lookupResult = (result = (NameSpaceObjectList *)lookup(nspace, name));
-    if (lookupResult != NULL) {
+    if ((result = CScope_FindQualName(nspace, name)) != NULL) {
         *foundSpace = nspace;
         return result;
     }
@@ -1560,6 +1811,7 @@ NameSpaceObjectList *find_namespace_object(NameResult *state, NameSpace *nspace,
 
 Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode *name)
 {
+<<<<<<< ours
     NameSpaceObjectList *s;
     NameSpaceObjectList *p;
     NameSpaceList *ol;
@@ -1567,6 +1819,21 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
     NameSpace *obj;
     SInt32 offset;
     NameSpace *lastobj;
+||||||| base
+    NameSpaceObjectList *s;
+    NameSpaceObjectList *p;
+    NameSpaceList *ol;
+    ScopeRec *nl;
+    NameSpace *obj;
+    SInt32 offset;
+    NameSpace *lastobj;
+=======
+    NameSpaceObjectList *list;
+    NameSpaceList *scan;
+    ScopeRec *lookup;
+    Type *best;
+    NameSpace *bestnspace;
+>>>>>>> theirs
 
     if (scope->theclass != NULL) {
         CDecl_CompleteType((Type *)scope->theclass);
@@ -1575,17 +1842,29 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
         return 0;
     }
 
+<<<<<<< ours
     if ((p = FindInScope(scope, name)) != NULL) {
         while (p != NULL) {
             if (p->object->otype == OT_TYPETAG) {
                 out->type = ((ObjType *)p->object)->type;
+||||||| base
+    if ((p = FindInScope(scope, name)) != NULL) {
+        while (p != NULL) {
+            if (p->object->otype == OT_TYPETAG) {
+                out->type.base = ((ObjType *)p->object)->type;
+=======
+    if ((list = CScope_FindQualName(scope, name)) != NULL) {
+        for (; list != NULL; list = list->next) {
+            if (list->object->otype == OT_TYPETAG) {
+                out->type.base = ((ObjType *)list->object)->type;
+>>>>>>> theirs
                 return 1;
             }
-            p = p->next;
         }
     }
 
     if (scope->usings != NULL) {
+<<<<<<< ours
         offset = 0;
         for (nl = CScope_BuildNameSpaceLookupList(scope); nl != NULL; nl = nl->next) {
             for (ol = nl->namespaces; ol != NULL; ol = ol->next) {
@@ -1603,12 +1882,49 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
                         }
                         offset = (SInt32)((ObjType *)p->object)->type;
                         lastobj = ol->nspace;
+||||||| base
+        offset = 0;
+        for (nl = CScope_BuildNameSpaceLookupList(scope); nl != NULL; nl = nl->outer) {
+            for (ol = nl->list; ol != NULL; ol = ol->next) {
+                obj = ol->nspace;
+                for (p = FindInScope((NameSpace *)(void *)obj, name); p != NULL; p = p->next) {
+                    if (p->object->otype == OT_TYPETAG) {
+                        if (offset != 0 && offset != (SInt32)((ObjType *)p->object)->type) {
+                            if (!(name == NULL || obj == lastobj)) {
+                                CError_ReportError(ERR_AMBIGUOUS_ACCESS_NAME_FOUND,
+                                                   CError_GetQualifiedHashName(obj, name),
+                                                   CError_GetQualifiedHashName(lastobj, name));
+                            } else {
+                                CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+                            }
+                        }
+                        offset = (SInt32)((ObjType *)p->object)->type;
+                        lastobj = ol->nspace;
+=======
+        best = NULL;
+        for (lookup = CScope_BuildNameSpaceLookupList(scope); lookup != NULL; lookup = lookup->outer) {
+            for (scan = lookup->list; scan != NULL; scan = scan->next) {
+                for (list = CScope_FindQualName(scan->nspace, name); list != NULL; list = list->next) {
+                    if (list->object->otype == OT_TYPETAG) {
+                        if (best != NULL && best != ((ObjType *)list->object)->type)
+                            AmbiguousError(scan->nspace, bestnspace, name);
+                        best = ((ObjType *)list->object)->type;
+                        bestnspace = scan->nspace;
+>>>>>>> theirs
                         break;
                     }
                 }
             }
+<<<<<<< ours
             if (offset != 0) {
                 out->type = (Type *)offset;
+||||||| base
+            if (offset != 0) {
+                out->type.base = (Type *)offset;
+=======
+            if (best != NULL) {
+                out->type.base = best;
+>>>>>>> theirs
                 return 1;
             }
         }
@@ -1618,11 +1934,14 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
 
 Type *CScope_GetType(NameSpace *nspace, HashNameNode *name, UInt32 *qual)
 {
-    NameSpaceObjectList *objects;
-    Boolean more;
-    CScopeNSIterator ctx;
-    NameResult state;
+    CScopeNSIterator iterator;
+    NameResult result;
+    NameSpaceObjectList *list;
 
+    memclrw(&result, sizeof(result));
+    CScope_NSIteratorInit(&iterator, nspace, &result);
+
+<<<<<<< ours
     memclrw(&state, sizeof(NameResult));
     if (nspace->usings != NULL && !state.is_qualified) {
         ctx.nspace = NULL;
@@ -1632,18 +1951,26 @@ Type *CScope_GetType(NameSpace *nspace, HashNameNode *name, UInt32 *qual)
         ctx.lookup = NULL;
     }
     ctx.result = &state;
+||||||| base
+    memclrw(&state, sizeof(NameResult));
+    if (nspace->usings != NULL && !state.is_qualified) {
+        ctx.namespaceCursor = NULL;
+        ctx.scopeChain = build_namespace_scope_rec(nspace);
+    } else {
+        ctx.namespaceCursor = nspace;
+        ctx.scopeChain = NULL;
+    }
+    ctx.lookupState = &state;
+=======
+>>>>>>> theirs
     do {
-        for (objects = find_scope_object_list(&ctx, name); objects != NULL; objects = objects->next) {
-            if (objects->object->otype == OT_TYPETAG) {
-                if (qual != NULL)
+        for (list = find_scope_object_list(&iterator, name); list; list = list->next) {
+            if (list->object->otype == OT_TYPETAG) {
+                if (qual)
                     *qual = 0;
-                return ((ObjType *)objects->object)->type;
+                return ((ObjType *)list->object)->type;
             }
-            if (objects->object->otype == OT_TYPE) {
-                if (qual != NULL)
-                    *qual = ((ObjType *)objects->object)->qual;
-                return ((ObjType *)objects->object)->type;
-            }
+<<<<<<< ours
         }
         if (ctx.lookup != NULL) {
             ctx.lookup = ctx.lookup->next;
@@ -1658,18 +1985,44 @@ Type *CScope_GetType(NameSpace *nspace, HashNameNode *name, UInt32 *qual)
                 more = 1;
             } else {
                 more = 0;
+||||||| base
+        }
+        if (ctx.scopeChain != NULL) {
+            ctx.scopeChain = ctx.scopeChain->outer;
+            more = (ctx.scopeChain != NULL);
+        } else {
+            ctx.namespaceCursor = ctx.namespaceCursor->parent;
+            if (ctx.namespaceCursor != NULL) {
+                if (ctx.namespaceCursor->usings != NULL && !ctx.lookupState->is_qualified) {
+                    ctx.scopeChain = build_namespace_scope_rec(ctx.namespaceCursor);
+                    ctx.namespaceCursor = NULL;
+                }
+                more = 1;
+            } else {
+                more = 0;
+=======
+            if (list->object->otype == OT_TYPE) {
+                if (qual)
+                    *qual = ((ObjType *)list->object)->qual;
+                return ((ObjType *)list->object)->type;
+>>>>>>> theirs
             }
         }
-    } while (more);
+    } while (CScope_NSIteratorNext(&iterator));
+
     return NULL;
 }
 
 Type *CScope_GetTagType(NameSpace *nspace, HashNameNode *name)
 {
-    NameSpaceObjectList *objects;
-    CScopeNSIterator ctx;
-    NameResult state;
+    CScopeNSIterator iterator;
+    NameResult result;
+    NameSpaceObjectList *list;
 
+    memclrw(&result, sizeof(result));
+    CScope_NSIteratorInit(&iterator, nspace, &result);
+
+<<<<<<< ours
     memclrw(&state, sizeof(NameResult));
     if (nspace->usings != NULL && !state.is_qualified) {
         ctx.nspace = NULL;
@@ -1679,15 +2032,29 @@ Type *CScope_GetTagType(NameSpace *nspace, HashNameNode *name)
         ctx.lookup = NULL;
     }
     ctx.result = &state;
+||||||| base
+    memclrw(&state, sizeof(NameResult));
+    if (nspace->usings != NULL && !state.is_qualified) {
+        ctx.namespaceCursor = NULL;
+        ctx.scopeChain = build_namespace_scope_rec(nspace);
+    } else {
+        ctx.namespaceCursor = nspace;
+        ctx.scopeChain = NULL;
+    }
+    ctx.lookupState = &state;
+=======
+>>>>>>> theirs
     do {
-        for (objects = find_scope_object_list(&ctx, name); objects != NULL; objects = objects->next) {
-            if (objects->object->otype == OT_TYPETAG)
-                return ((ObjType *)objects->object)->type;
+        for (list = find_scope_object_list(&iterator, name); list; list = list->next) {
+            if (list->object->otype == OT_TYPETAG)
+                return ((ObjType *)list->object)->type;
         }
-    } while (NextNameSpace(&ctx));
+    } while (CScope_NSIteratorNext(&iterator));
+
     return NULL;
 }
 
+<<<<<<< ours (theirs deleted fn:parse_qualified_templdep_type#1)
 Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean allowToken328)
 {
     TypeTemplDep *node;
@@ -1747,43 +2114,62 @@ Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Bool
     context->type = qualifier;
     return 1;
 }
+=======
+>>>>>>> theirs
 
-Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns)
+Boolean parse_name_in_namespace(NameResult *result, NameSpace *nspace)
 {
-    Boolean isDestructor;
-    HashNameNode *name;
-    NameSpaceObjectList *objects;
-    TemplClass *typeClass;
+    NameSpaceObjectList *list;
+    HashNameNode *saveidentifier;
+    TemplClass *tclass;
+    Boolean flag = 0;
 
-    isDestructor = 0;
-    for (;;) {
+    do {
         switch (tk) {
+#if VERSION >= VERSION_GC_2_7
+            case TK_TEMPLATE:
+                if ((tk = CPrepTokenizer_GetNextToken()) != TK_IDENTIFIER) {
+                    CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+                    return 0;
+                }
+#endif
             case TK_IDENTIFIER:
-                name = data_00587fa0;
-                if (CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x174) {
+                saveidentifier = data_00587fa0;
+                if (CPrepTokenizer_GetNextTokenAndRestorePosition() == TK_COLON_COLON) {
                     tk = CPrepTokenizer_GetNextToken();
-                    ns = find_name_nspace(scope, ns, name);
-                    if (ns == NULL)
+                    nspace = find_name_nspace(result, nspace, saveidentifier);
+                    if (!nspace)
                         return 0;
-                    scope->is_qualified = 1;
+                    result->is_qualified = 1;
                     tk = CPrepTokenizer_GetNextToken();
                     continue;
                 }
                 break;
             case TK_OPERATOR:
+#if VERSION >= VERSION_GC_2_7
+                if (!CParser_ParseOperatorName(NULL, 1, 1))
+#else
                 if (!CParser_ParseOperatorName(NULL, 1))
+#endif
                     return 0;
                 CPrep_UngetToken();
-                name = data_00587fa0;
+                saveidentifier = data_00587fa0;
                 break;
             case TK_COMPL:
-                if (ns->theclass != NULL) {
+#if VERSION >= VERSION_GC_2_7
+                if (!CScope_CheckDtorName(nspace->theclass, &flag))
+                    return 0;
+                saveidentifier = destructor_name;
+                flag = 1;
+                break;
+#else
+                if (nspace->theclass != NULL) {
                     tk = CPrepTokenizer_GetNextToken();
                     if (tk == TK_IDENTIFIER) {
-                        if (ns->theclass->classname == data_00587fa0 ||
-                            CScope_GetType(cscope_current, data_00587fa0, NULL) == (Type *)ns->theclass) {
-                            name = destructor_name;
-                            isDestructor = 1;
+                        if (nspace->theclass->classname == data_00587fa0 ||
+                            CScope_GetType(cscope_current, data_00587fa0, NULL) == (Type *)nspace->theclass) {
+                            saveidentifier = destructor_name;
+                            flag = 1;
                             break;
                         } else {
                             CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
@@ -1793,63 +2179,222 @@ Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns)
                 }
                 CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                 return 0;
+#endif
             default:
                 CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                 return 0;
         }
-        objects = find_namespace_object(scope, ns, name, &scope->nspace);
-        if (objects == NULL || !set_parse_result_from_objects(scope, objects, name)) {
-            if (isDestructor) {
-                scope->is_destructor = 1;
+
+        if (!(list = find_namespace_object(result, nspace, saveidentifier, &result->nspace)) ||
+            !set_parse_result_from_objects(result, list, saveidentifier)) {
+            if (flag) {
+                result->is_destructor = 1;
                 return 1;
             }
-            if (ns->theclass != NULL && (ns->theclass->flags & CLASS_COMPLETED) == 0)
-                CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, ns->theclass, 0);
+            if (nspace->theclass && !(nspace->theclass->flags & CLASS_COMPLETED))
+                CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, nspace->theclass, 0);
             else
-                CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
+                CError_ReportError(ERR_UNDEFINED_IDENTIFIER, saveidentifier->name);
             return 0;
         }
+<<<<<<< ours
         if (scope->type != NULL && scope->type->type == TYPECLASS &&
             CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x3c) {
             typeClass = (TemplClass *)scope->type;
             if (typeClass->theclass.flags & CLASS_IS_TEMPL_INST) {
                 typeClass = ((TemplClassInst *)typeClass)->templ;
             } else if ((typeClass->theclass.flags & CLASS_IS_TEMPL) == 0) {
+||||||| base
+        if (scope->type.base != NULL && scope->type.base->type == TYPECLASS &&
+            CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x3c) {
+            typeClass = (TemplClass *)scope->type.base;
+            if (typeClass->base.flags & CLASS_IS_TEMPL_INST) {
+                typeClass = (TemplClass *)((TemplClassInst *)typeClass)->classTemplate;
+            } else if ((typeClass->base.flags & CLASS_IS_TEMPL) == 0) {
+=======
+
+        if (result->type.base && result->type.base->type == TYPECLASS &&
+            CPrepTokenizer_GetNextTokenAndRestorePosition() == '<') {
+            tclass = (TemplClass *)result->type.base;
+            if (tclass->base.flags & CLASS_IS_TEMPL_INST)
+                tclass = (TemplClass *)((TemplClassInst *)tclass)->classTemplate;
+            else if (!(tclass->base.flags & CLASS_IS_TEMPL))
+>>>>>>> theirs
                 return 1;
-            }
+
             tk = CPrepTokenizer_GetNextToken();
+<<<<<<< ours
             scope->type = fn_004ef5d0(typeClass);
             if (scope->type->type == TYPECLASS && CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x174) {
+||||||| base
+            scope->type.base = fn_004ef5d0(typeClass);
+            if (scope->type.base->type == TYPECLASS && CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x174) {
+=======
+            result->type.base = fn_004ef5d0(tclass);
+            if (result->type.base->type == TYPECLASS &&
+                CPrepTokenizer_GetNextTokenAndRestorePosition() == TK_COLON_COLON) {
+>>>>>>> theirs
                 CPrepTokenizer_GetNextToken();
                 tk = CPrepTokenizer_GetNextToken();
+<<<<<<< ours
                 scope->is_qualified = 1;
                 ns = ((TypeClass *)scope->type)->nspace;
                 scope->type = NULL;
                 scope->object = NULL;
+||||||| base
+                scope->is_qualified = 1;
+                ns = ((TypeClass *)scope->type.base)->nspace;
+                scope->type.base = NULL;
+                scope->object = NULL;
+=======
+                result->is_qualified = 1;
+                nspace = ((TypeClass *)result->type.base)->nspace;
+                result->type.base = NULL;
+                result->object = NULL;
+>>>>>>> theirs
                 continue;
             }
         }
+
         return 1;
-    }
+    } while (1);
 }
 
-Boolean CScope_ParseExprName(NameResult *scope)
-{
-    Boolean moreScopes;
-    CScopeNSIterator cursor;
-    NameSpace *base;
-    HashNameNode *name;
-    NameSpaceObjectList *entry;
-    NameSpace *nspace;
-    NameSpace *found;
+#if VERSION >= VERSION_GC_2_7
+Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean flag1, Boolean flag2)
+#else
+Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean allowToken328)
+#endif
 
-    if (copts.cplusplus == 0) {
-        memclrw(scope, sizeof(*scope));
+{
+    TypeTemplDep *node;
+    TypeTemplDep *qualifiedType;
+    SInt16 token;
+    SInt32 savedState;
+
+    CPrep_GetBufferedTokenPosition(&savedState);
+#if VERSION >= VERSION_GC_2_7
+    CError_ASSERT(2026, CPrepTokenizer_GetNextToken() == TK_COLON_COLON);
+#else
+    CError_ASSERT(1967, CPrepTokenizer_GetNextToken() == TK_COLON_COLON);
+#endif
+    for (;;) {
+        token = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_2_7
+        if (token == TK_OPERATOR && flag1) {
+#else
+        if (token == TK_OPERATOR && allowToken328) {
+#endif
+#if VERSION >= VERSION_GC_2_7
+            if (!CParser_ParseOperatorName(NULL, 1, 1))
+#else
+            if (!CParser_ParseOperatorName(NULL, 1))
+#endif
+                return 0;
+            node = CDecl_NewTemplDepType(1);
+            node->u.qual.type = (TypeTemplDep *)qualifier;
+            node->u.qual.name = data_00587fa0;
+            CPrep_SetBufferedTokenPosition(&savedState);
+            CPrepTokenizer_GetNextToken();
+            tk = CPrepTokenizer_GetNextToken();
+            context->type.base = (Type *)node;
+            return 1;
+        }
+
+#if VERSION >= VERSION_GC_2_7
+        if (token == TK_TEMPLATE) {
+            if (CPrepTokenizer_GetNextToken() != TK_IDENTIFIER) {
+                CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+                return 0;
+            }
+
+            CPrep_GetBufferedTokenPosition(&savedState);
+            node = CDecl_NewTemplDepType(1);
+            node->u.qual.type = (TypeTemplDep *)qualifier;
+            node->u.qual.name = data_00587fa0;
+            if ((token = CPrepTokenizer_GetNextToken()) != '<') {
+                CError_ReportError(ERR_LESS_EXPECTED);
+                return 0;
+            }
+            tk = token;
+            qualifiedType = CDecl_NewTemplDepType(4);
+            qualifiedType->u.qualtempl.type = node;
+            qualifiedType->u.qualtempl.args = CTemplateNew_ParseTemplateArguments(NULL, 1);
+            CPrep_GetBufferedTokenPosition(&savedState);
+            if (CPrepTokenizer_GetNextToken() == TK_COLON_COLON) {
+                qualifier = (Type *)qualifiedType;
+                continue;
+            } else {
+                CPrep_SetBufferedTokenPosition(&savedState);
+                context->type.base = (Type *)qualifiedType;
+                return 1;
+            }
+        }
+#endif
+
+        if (token == TK_IDENTIFIER) {
+            node = CDecl_NewTemplDepType(1);
+            node->u.qual.type = (TypeTemplDep *)qualifier;
+            node->u.qual.name = data_00587fa0;
+            tk = token;
+
+            CPrep_GetBufferedTokenPosition(&savedState);
+            token = CPrepTokenizer_GetNextToken();
+            data_00587fa0 = node->u.qual.name;
+            if (token == TK_COLON_COLON) {
+                qualifier = (Type *)node;
+                continue;
+            }
+
+#if VERSION >= VERSION_GC_2_7
+            if (token == '<' && !flag2) {
+#else
+            if (token == '<') {
+#endif
+                tk = token;
+                qualifiedType = node;
+                node = CDecl_NewTemplDepType(4);
+                node->u.qualtempl.type = qualifiedType;
+                node->u.qualtempl.args = CTemplateNew_ParseTemplateArguments(NULL, 1);
+
+                CPrep_GetBufferedTokenPosition(&savedState);
+                if (CPrepTokenizer_GetNextToken() == TK_COLON_COLON) {
+                    qualifier = (Type *)node;
+                    continue;
+                }
+            }
+
+            CPrep_SetBufferedTokenPosition(&savedState);
+            context->type.base = (Type *)node;
+            return 1;
+        }
+
+        break;
+    }
+
+    CPrep_SetBufferedTokenPosition(&savedState);
+    context->type.base = qualifier;
+    return 1;
+}
+
+Boolean CScope_ParseExprName(NameResult *result)
+{
+    CScopeNSIterator iterator;
+    HashNameNode *name;
+    NameSpaceObjectList *list;
+#if VERSION >= VERSION_GC_2_7
+    Boolean flag;
+#endif
+
+    if (!copts.cplusplus) {
+        memclrw(result, sizeof(*result));
         if (tk != TK_IDENTIFIER) {
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return 0;
         }
+
         name = data_00587fa0;
+<<<<<<< ours
         base = cscope_current;
         if (base->usings != NULL && scope->is_qualified == 0) {
             cursor.nspace = NULL;
@@ -1859,7 +2404,21 @@ Boolean CScope_ParseExprName(NameResult *scope)
             cursor.lookup = NULL;
         }
         cursor.result = scope;
+||||||| base
+        base = cscope_current;
+        if (base->usings != NULL && scope->is_qualified == 0) {
+            cursor.namespaceCursor = NULL;
+            cursor.scopeChain = build_namespace_scope_rec(base);
+        } else {
+            cursor.namespaceCursor = base;
+            cursor.scopeChain = NULL;
+        }
+        cursor.lookupState = scope;
+=======
+        CScope_NSIteratorInit(&iterator, cscope_current, result);
+>>>>>>> theirs
         do {
+<<<<<<< ours
             entry = find_scope_object_list(&cursor, name);
             if (entry != NULL && entry->object->otype != OT_TYPETAG) {
                 NameSpace *which;
@@ -1884,67 +2443,134 @@ Boolean CScope_ParseExprName(NameResult *scope)
                 } else {
                     moreScopes = 0;
                 }
+||||||| base
+            entry = find_scope_object_list(&cursor, name);
+            if (entry != NULL && entry->object->otype != OT_TYPETAG) {
+                NameSpace *which;
+                if (cursor.scopeChain != NULL)
+                    which = cursor.scopeChain->ns;
+                else
+                    which = cursor.namespaceCursor;
+                scope->nspace = which;
+                return set_parse_result_from_objects(scope, entry, name);
             }
-        } while (moreScopes);
-        scope->nspace = cscope_current;
-        scope->name = name;
-        return 1;
-    }
+            if (cursor.scopeChain != NULL) {
+                cursor.scopeChain = cursor.scopeChain->outer;
+                moreScopes = (cursor.scopeChain != NULL);
+            } else {
+                cursor.namespaceCursor = cursor.namespaceCursor->parent;
+                if (cursor.namespaceCursor != NULL) {
+                    if (cursor.namespaceCursor->usings != NULL && cursor.lookupState->is_qualified == 0) {
+                        cursor.scopeChain = build_namespace_scope_rec(cursor.namespaceCursor);
+                        cursor.namespaceCursor = NULL;
+                    }
+                    moreScopes = 1;
+                } else {
+                    moreScopes = 0;
+                }
+=======
+            if ((list = find_scope_object_list(&iterator, name)) && (list->object->otype != OT_TYPETAG)) {
+                result->nspace = iterator.scopeChain ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                return set_parse_result_from_objects(result, list, name);
+>>>>>>> theirs
+            }
+        } while (CScope_NSIteratorNext(&iterator));
 
+<<<<<<< ours
     if ((tk == TK_COLON_COLON || tk == TK_IDENTIFIER) && CScope_ParseQualifiedNameSpace(scope, 1)) {
         if (scope->type != NULL)
             return 1;
         if (scope->nspace == NULL)
             CError_FATAL(2185);
+||||||| base
+    if ((tk == TK_COLON_COLON || tk == TK_IDENTIFIER) && CScope_ParseQualifiedNameSpace(scope, 1)) {
+        if (scope->type.base != NULL)
+            return 1;
+        if (scope->nspace == NULL)
+            CError_FATAL(2185);
+=======
+        result->nspace = cscope_current;
+        result->name = name;
+        return 1;
+>>>>>>> theirs
     } else {
-        memclrw(scope, sizeof(*scope));
-        scope->nspace = cscope_current;
-    }
+#if VERSION >= VERSION_GC_2_7
+        if ((tk == TK_COLON_COLON || tk == TK_IDENTIFIER) && CScope_ParseQualifiedNameSpace(result, 1, 1)) {
+            if (result->type.base)
+                return 1;
+            CError_ASSERT(2313, result->nspace);
+        } else {
+#else
+        if ((tk == TK_COLON_COLON || tk == TK_IDENTIFIER) && CScope_ParseQualifiedNameSpace(result, 1)) {
+            if (result->type.base)
+                return 1;
+            CError_ASSERT(2185, result->nspace);
+        } else {
+#endif
+            memclrw(result, sizeof(*result));
+            result->nspace = cscope_current;
+        }
 
-    switch (tk) {
-        case TK_IDENTIFIER:
-            name = data_00587fa0;
-            break;
-        case TK_OPERATOR:
-            if (!CParser_ParseOperatorName(NULL, 1))
-                return 0;
-            name = data_00587fa0;
-            CPrep_UngetToken();
-            break;
-        case TK_COMPL:
-            if (scope->nspace->theclass != NULL) {
-                tk = CPrepTokenizer_GetNextToken();
-                if (tk == TK_IDENTIFIER) {
-                    if (scope->nspace->theclass->classname == data_00587fa0 ||
-                        CScope_GetType(cscope_current, data_00587fa0, NULL) == (Type *)scope->nspace->theclass) {
-                        if (CClass_Destructor(scope->nspace->theclass) == NULL) {
-                            scope->is_destructor = 1;
-                            return 1;
-                        }
-                        name = destructor_name;
-                        break;
-                    }
-                    CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
+        switch (tk) {
+#if VERSION >= VERSION_GC_2_7
+            case TK_TEMPLATE:
+                if (!result->is_qualified)
+                    CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_PREFIX);
+
+                if ((tk = CPrepTokenizer_GetNextToken()) != TK_IDENTIFIER) {
+                    CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                     return 0;
                 }
-            }
-            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
-            return 0;
-        default:
-            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
-            return 0;
-    }
-
-    if (scope->is_qualified != 0) {
-        NameSpaceObjectList *result = find_namespace_object(scope, scope->nspace, name, &scope->nspace);
-        if (result == NULL) {
-            char *diagnosticName = CError_GetQualifiedHashName(scope->nspace, name);
-            CError_ReportError(ERR_UNDEFINED_IDENTIFIER, diagnosticName);
-            return 0;
+#endif
+            case TK_IDENTIFIER:
+                name = data_00587fa0;
+                break;
+            case TK_OPERATOR:
+#if VERSION >= VERSION_GC_2_7
+                if (!CParser_ParseOperatorName(NULL, 1, 1))
+#else
+                if (!CParser_ParseOperatorName(NULL, 1))
+#endif
+                    return 0;
+                name = data_00587fa0;
+                CPrep_UngetToken();
+                break;
+            case TK_COMPL:
+#if VERSION >= VERSION_GC_2_7
+                if (!CScope_CheckDtorName(result->nspace->theclass, &flag))
+                    return 0;
+                if (flag) {
+                    result->is_destructor = 1;
+                    return 1;
+                }
+                name = destructor_name;
+                break;
+#else
+                if (result->nspace->theclass != NULL) {
+                    tk = CPrepTokenizer_GetNextToken();
+                    if (tk == TK_IDENTIFIER) {
+                        if (result->nspace->theclass->classname == data_00587fa0 ||
+                            CScope_GetType(cscope_current, data_00587fa0, NULL) == (Type *)result->nspace->theclass) {
+                            if (CClass_Destructor(result->nspace->theclass) == NULL) {
+                                result->is_destructor = 1;
+                                return 1;
+                            }
+                            name = destructor_name;
+                            break;
+                        }
+                        CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
+                        return 0;
+                    }
+                }
+                CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+                return 0;
+#endif
+            default:
+                CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+                return 0;
         }
-        return set_parse_result_from_objects(scope, result, name);
-    }
 
+<<<<<<< ours
     nspace = scope->nspace;
     if (nspace->usings != NULL && scope->is_qualified == 0) {
         cursor.nspace = NULL;
@@ -1975,37 +2601,88 @@ Boolean CScope_ParseExprName(NameResult *scope)
                     cursor.nspace = NULL;
                 }
                 moreScopes = 1;
+||||||| base
+    nspace = scope->nspace;
+    if (nspace->usings != NULL && scope->is_qualified == 0) {
+        cursor.namespaceCursor = NULL;
+        cursor.scopeChain = build_namespace_scope_rec(nspace);
+    } else {
+        cursor.namespaceCursor = nspace;
+        cursor.scopeChain = NULL;
+    }
+    cursor.lookupState = scope;
+    do {
+        entry = find_scope_object_list(&cursor, name);
+        if (entry != NULL) {
+            if (cursor.scopeChain != NULL)
+                found = cursor.scopeChain->ns;
+            else
+                found = cursor.namespaceCursor;
+            scope->nspace = found;
+            return set_parse_result_from_objects(scope, entry, name);
+        }
+        if (cursor.scopeChain != NULL) {
+            cursor.scopeChain = cursor.scopeChain->outer;
+            moreScopes = (cursor.scopeChain != NULL);
+        } else {
+            cursor.namespaceCursor = cursor.namespaceCursor->parent;
+            if (cursor.namespaceCursor != NULL) {
+                if (cursor.namespaceCursor->usings != NULL && cursor.lookupState->is_qualified == 0) {
+                    cursor.scopeChain = build_namespace_scope_rec(cursor.namespaceCursor);
+                    cursor.namespaceCursor = NULL;
+                }
+                moreScopes = 1;
+=======
+        if (result->is_qualified) {
+            if (!(list = find_namespace_object(result, result->nspace, name, &result->nspace))) {
+                CError_ReportError(ERR_UNDEFINED_IDENTIFIER, CError_GetQualifiedHashName(result->nspace, name));
+                return 0;
+>>>>>>> theirs
             } else {
-                moreScopes = 0;
+                return set_parse_result_from_objects(result, list, name);
             }
         }
-    } while (moreScopes);
 
-    if (scope->is_qualified != 0) {
-        CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
-        return 0;
+        CScope_NSIteratorInit(&iterator, result->nspace, result);
+        do {
+            if ((list = find_scope_object_list(&iterator, name))) {
+                result->nspace = iterator.scopeChain ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                return set_parse_result_from_objects(result, list, name);
+            }
+        } while (CScope_NSIteratorNext(&iterator));
+
+        if (result->is_qualified) {
+            CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
+            return 0;
+        } else {
+            result->nspace = cscope_current;
+            result->name = name;
+            return 1;
+        }
     }
-    scope->nspace = cscope_current;
-    scope->name = name;
-    return 1;
 }
 
-Boolean CScope_ParseDeclName(NameResult *lookup)
+Boolean CScope_ParseDeclName(NameResult *result)
 {
     HashNameNode *name;
     CScopeNSIterator iterator;
-    NameSpace *scope;
-    NameSpaceObjectList *result;
-    Boolean more;
-    if (copts.cplusplus == 0) {
-    unqualified:
+    NameSpace *nspace;
+    NameSpaceObjectList *list;
+#if VERSION >= VERSION_GC_2_7
+    Boolean flag;
+    CScopeSave save;
+    SInt16 op;
+#endif
+
+    if (!copts.cplusplus) {
+    non_cpp_mode:
         if (tk != TK_IDENTIFIER) {
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return 0;
         }
-        {
-            NameSpace *currentScope;
+        memclrw(result, sizeof(*result));
 
+<<<<<<< ours
             memclrw(lookup, sizeof(*lookup));
             name = data_00587fa0;
             currentScope = cscope_current;
@@ -2015,7 +2692,27 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
             } else {
                 iterator.nspace = currentScope;
                 iterator.lookup = NULL;
+||||||| base
+            memclrw(lookup, sizeof(*lookup));
+            name = data_00587fa0;
+            currentScope = cscope_current;
+            if (currentScope->usings != NULL && lookup->is_qualified == 0) {
+                iterator.namespaceCursor = NULL;
+                iterator.scopeChain = build_namespace_scope_rec(currentScope);
+            } else {
+                iterator.namespaceCursor = currentScope;
+                iterator.scopeChain = NULL;
+=======
+        name = data_00587fa0;
+        CScope_NSIteratorInit(&iterator, cscope_current, result);
+        do {
+            if ((list = find_scope_object_list(&iterator, name)) &&
+                (copts.cplusplus || (list->object->otype != OT_TYPETAG))) {
+                result->nspace = iterator.scopeChain != NULL ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                return set_parse_result_from_objects(result, list, name);
+>>>>>>> theirs
             }
+<<<<<<< ours
             iterator.result = lookup;
             do {
                 result = find_scope_object_list(&iterator, name);
@@ -2041,8 +2738,45 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
             } while (more);
             lookup->nspace = cscope_current;
             lookup->name = name;
+||||||| base
+            iterator.lookupState = lookup;
+            do {
+                result = find_scope_object_list(&iterator, name);
+                if (result != NULL && (copts.cplusplus != 0 || result->object->otype != OT_TYPETAG)) {
+                    lookup->nspace = iterator.scopeChain != NULL ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                    return set_parse_result_from_objects(lookup, result, name);
+                }
+                if (iterator.scopeChain != NULL) {
+                    iterator.scopeChain = iterator.scopeChain->outer;
+                    more = iterator.scopeChain != NULL;
+                } else {
+                    iterator.namespaceCursor = iterator.namespaceCursor->parent;
+                    if (iterator.namespaceCursor != NULL) {
+                        if (iterator.namespaceCursor->usings != NULL && iterator.lookupState->is_qualified == 0) {
+                            iterator.scopeChain = build_namespace_scope_rec(iterator.namespaceCursor);
+                            iterator.namespaceCursor = NULL;
+                        }
+                        more = 1;
+                    } else {
+                        more = 0;
+                    }
+                }
+            } while (more);
+            lookup->nspace = cscope_current;
+            lookup->name = name;
+=======
+        } while (CScope_NSIteratorNext(&iterator));
+
+        result->nspace = cscope_current;
+        result->name = name;
+        return 0;
+    } else {
+        if ((tk != TK_COLON_COLON) && (tk != TK_IDENTIFIER)) {
+            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+>>>>>>> theirs
             return 0;
         }
+<<<<<<< ours
     }
     if (tk != TK_COLON_COLON && tk != TK_IDENTIFIER) {
         CError_ReportError(ERR_IDENTIFIER_EXPECTED);
@@ -2060,56 +2794,95 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
             TypeClass *savedObject = cscope_currentclass;
             Object *savedOffset = cscope_currentfunc;
             UInt8 savedFlag = cscope_is_member_func;
+||||||| base
+    }
+    if (tk != TK_COLON_COLON && tk != TK_IDENTIFIER) {
+        CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+        return 0;
+    }
+    if (!CScope_ParseQualifiedNameSpace(lookup, 0))
+        goto unqualified;
+    if (lookup->type.base != NULL)
+        return 1;
+    if ((scope = lookup->nspace) == NULL)
+        CError_FATAL(2305);
+    switch (tk) {
+        case TK_OPERATOR: {
+            NameSpace *savedScope = cscope_current;
+            TypeClass *savedObject = cscope_currentclass;
+            Object *savedOffset = cscope_currentfunc;
+            UInt8 savedFlag = cscope_is_member_func;
+=======
+>>>>>>> theirs
 
-            cscope_current = scope;
-            cscope_currentclass = scope->theclass;
-            cscope_currentfunc = NULL;
-            cscope_is_member_func = 0;
-            if (!CParser_ParseOperatorName(NULL, 1)) {
-                cscope_current = savedScope;
-                cscope_currentclass = savedObject;
-                cscope_currentfunc = savedOffset;
-                cscope_is_member_func = savedFlag;
-                return 0;
+#if VERSION >= VERSION_GC_2_7
+        if (!CScope_ParseQualifiedNameSpace(result, 0, 0))
+#else
+        if (!CScope_ParseQualifiedNameSpace(result, 0))
+#endif
+            goto non_cpp_mode;
+
+        if (result->type.base)
+            return 1;
+
+#if VERSION >= VERSION_GC_2_7
+        CError_ASSERT(2435, (nspace = result->nspace) != NULL);
+#else
+        CError_ASSERT(2305, (nspace = result->nspace) != NULL);
+#endif
+
+        switch (tk) {
+            case TK_OPERATOR:
+#if VERSION >= VERSION_GC_2_7
+                CScope_SetNameSpaceScope(nspace, &save);
+                if (!CParser_ParseOperatorName(&op, 1, 1)) {
+                    CScope_RestoreScope(&save);
+                    return 0;
+                }
+                CScope_RestoreScope(&save);
+                if (op)
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                result->is_operator = 1;
+                return 1;
+#else
+            {
+                CScopeSave save;
+                CScope_SetNameSpaceScope(nspace, &save);
+                if (!CParser_ParseOperatorName(NULL, 1)) {
+                    CScope_RestoreScope(&save);
+                    return 0;
+                }
+                CScope_RestoreScope(&save);
+                tk = TK_IDENTIFIER;
+                name = data_00587fa0;
+                CPrep_UngetToken();
+                break;
             }
-            cscope_current = savedScope;
-            cscope_currentclass = savedObject;
-            cscope_currentfunc = savedOffset;
-            cscope_is_member_func = savedFlag;
-            tk = TK_IDENTIFIER;
-            name = data_00587fa0;
-            CPrep_UngetToken();
-            break;
-        }
-        case TK_IDENTIFIER:
-            name = data_00587fa0;
-            if (scope->theclass != NULL && scope->theclass->classname == name)
-                name = constructor_name;
-            break;
-        case TK_COMPL:
-            if (scope->theclass == NULL) {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return 0;
-            }
-            tk = CPrepTokenizer_GetNextToken();
-            if (tk != TK_IDENTIFIER) {
+#endif
+            case TK_IDENTIFIER:
+                name = data_00587fa0;
+                if (nspace->theclass && nspace->theclass->classname == name)
+                    name = constructor_name;
+                break;
+            case TK_COMPL:
+                if (!nspace->theclass) {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                    return 0;
+                }
+                tk = CPrepTokenizer_GetNextToken();
+                if (tk != TK_IDENTIFIER) {
+                    CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+                    return 0;
+                }
+                if (nspace->theclass->classname != data_00587fa0)
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                name = destructor_name;
+                break;
+            default:
                 CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                 return 0;
-            }
-            if (scope->theclass->classname != data_00587fa0)
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-            name = destructor_name;
-            break;
-        default:
-            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
-            return 0;
-    }
-    if (lookup->is_qualified != 0) {
-        NameSpaceObjectList *objects = find_namespace_object(lookup, lookup->nspace, name, &lookup->nspace);
-        if (objects == NULL) {
-            CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
-            return 0;
         }
+<<<<<<< ours
         return set_parse_result_from_objects(lookup, objects, name);
     }
     if (scope->usings != NULL && lookup->is_qualified == 0) {
@@ -2137,17 +2910,271 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
                     iterator.nspace = NULL;
                 }
                 more = 1;
+||||||| base
+        return set_parse_result_from_objects(lookup, objects, name);
+    }
+    if (scope->usings != NULL && lookup->is_qualified == 0) {
+        iterator.namespaceCursor = NULL;
+        iterator.scopeChain = build_namespace_scope_rec(scope);
+    } else {
+        iterator.namespaceCursor = scope;
+        iterator.scopeChain = NULL;
+    }
+    iterator.lookupState = lookup;
+    do {
+        result = find_scope_object_list(&iterator, name);
+        if (result != NULL) {
+            lookup->nspace = iterator.scopeChain != NULL ? iterator.scopeChain->ns : iterator.namespaceCursor;
+            return set_parse_result_from_objects(lookup, result, name);
+        }
+        if (iterator.scopeChain != NULL) {
+            iterator.scopeChain = iterator.scopeChain->outer;
+            more = iterator.scopeChain != NULL;
+        } else {
+            iterator.namespaceCursor = iterator.namespaceCursor->parent;
+            if (iterator.namespaceCursor != NULL) {
+                if (iterator.namespaceCursor->usings != NULL && iterator.lookupState->is_qualified == 0) {
+                    iterator.scopeChain = build_namespace_scope_rec(iterator.namespaceCursor);
+                    iterator.namespaceCursor = NULL;
+                }
+                more = 1;
+=======
+
+        if (result->is_qualified) {
+            if (!(list = find_namespace_object(result, result->nspace, name, &result->nspace))) {
+                CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
+                return 0;
+>>>>>>> theirs
             } else {
-                more = 0;
+                return set_parse_result_from_objects(result, list, name);
             }
         }
-    } while (more);
-    CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
-    return 0;
+
+        CScope_NSIteratorInit(&iterator, nspace, result);
+        do {
+            if ((list = find_scope_object_list(&iterator, name))) {
+                result->nspace = iterator.scopeChain != NULL ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                return set_parse_result_from_objects(result, list, name);
+            }
+        } while (CScope_NSIteratorNext(&iterator));
+
+        CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
+        return 0;
+    }
 }
 
 #define TCE(t) ((TemplClassInst *)(t))
 
+#if VERSION >= VERSION_GC_2_7
+Boolean CScope_ParseQualifiedNameSpace(NameResult *result, Boolean flag1, Boolean flag2)
+#else
+Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag)
+#endif
+
+{
+#if VERSION >= VERSION_GC_2_7
+    HashNameNode *name;
+    NameSpace *nspace;
+    SInt16 t;
+    Type *type;
+    Type *type2;
+    NameSpaceObjectList *list;
+    CScopeNSIterator iterator;
+#else
+    Type *type;
+    HashNameNode *name;
+    NameSpace *nspace;
+    SInt32 tokenValue;
+    CScopeNSIterator iterator;
+    SInt16 t;
+    NameSpaceObjectList *list;
+    Type *type2;
+#endif
+
+    memclrw(result, sizeof(*result));
+    nspace = NULL;
+    if (tk == TK_COLON_COLON) {
+        result->nspace = nspace = cscope_root;
+        result->is_qualified = 1;
+        tk = CPrepTokenizer_GetNextToken();
+    }
+
+restart:
+    if (tk != TK_IDENTIFIER) {
+#if VERSION >= VERSION_GC_2_7
+        if (tk != TK_TEMPLATE)
+            return nspace != NULL;
+        if (!result->is_qualified)
+            CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_PREFIX);
+        if ((tk = CPrepTokenizer_GetNextToken()) != TK_IDENTIFIER) {
+            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+            return 0;
+        }
+#else
+        return nspace != NULL;
+#endif
+    }
+
+    name = data_00587fa0;
+    t = CPrepTokenizer_GetNextTokenAndRestorePosition();
+    data_00587fa0 = name;
+
+#if VERSION >= VERSION_GC_2_7
+    if (t != TK_COLON_COLON && t != '<')
+#else
+    tokenValue = t;
+    if (tokenValue != TK_COLON_COLON && t != '<')
+#endif
+        return nspace != NULL;
+
+    CScope_NSIteratorInit(&iterator, nspace ? nspace : cscope_current, result);
+    do {
+        for (list = find_scope_object_list(&iterator, name); list; list = list->next) {
+            if (list->object->otype == OT_NAMESPACE) {
+#if VERSION >= VERSION_GC_2_7
+                CError_ASSERT(2565, !nspace || !nspace->theclass);
+#else
+                CError_ASSERT(2423, !nspace || !nspace->theclass);
+#endif
+
+                result->nspace = nspace = ((ObjNameSpace *)list->object)->nspace;
+                if ((tk = CPrepTokenizer_GetNextToken()) != TK_COLON_COLON) {
+                    CError_ReportError(ERR_ILLEGAL_USE_NAMESPACE_NAME);
+                    return 0;
+                }
+
+                result->is_qualified = 1;
+                tk = CPrepTokenizer_GetNextToken();
+                goto restart;
+            }
+            if (list->object->otype == OT_TYPETAG) {
+                type = ((ObjType *)list->object)->type;
+                if (type->type != TYPECLASS) {
+                    if (t == '<') {
+                        result->type.base = type;
+                        return 1;
+                    } else {
+                        CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                        return 0;
+                    }
+                }
+            parse_thing:
+                if (t == '<') {
+                    if (TCE(type)->base.flags & CLASS_IS_TEMPL_INST) {
+                        type = TCE(type)->classTemplate;
+                    } else if (!(TCE(type)->base.flags & CLASS_IS_TEMPL)) {
+                        result->type.base = type;
+                        return 1;
+                    }
+                }
+                if ((tk = CPrepTokenizer_GetNextToken()) == '<') {
+#if VERSION >= VERSION_GC_2_7
+                    CError_ASSERT(2609, TCE(type)->base.flags & CLASS_IS_TEMPL);
+#else
+                    CError_ASSERT(2467, TCE(type)->base.flags & CLASS_IS_TEMPL);
+#endif
+                    type2 = fn_004ef5d0((TemplClass *)type);
+                    if (type2->type == TYPETEMPLATE) {
+                        if (CPrepTokenizer_GetNextTokenAndRestorePosition() != TK_COLON_COLON) {
+                            result->type.base = type2;
+                            return 1;
+                        }
+#if VERSION >= VERSION_GC_2_7
+                        return parse_qualified_templdep_type(result, type2, flag1, flag2);
+#else
+                        return parse_qualified_templdep_type(result, type2, flag);
+#endif
+                    } else if (type2->type != TYPECLASS) {
+                        return 0;
+                    }
+
+                    result->nspace = nspace = TCE(type2)->base.nspace;
+                    if (CPrepTokenizer_GetNextTokenAndRestorePosition() != TK_COLON_COLON) {
+                        result->type.base = type2;
+                        return 1;
+                    }
+                    tk = CPrepTokenizer_GetNextToken();
+                    CDecl_CompleteType(type2);
+                } else {
+#if VERSION >= VERSION_GC_2_7
+                    CError_ASSERT(2632, tk == TK_COLON_COLON);
+                    if (!(TCE(type)->base.flags & CLASS_IS_TEMPL) || CParser_CheckTemplateClassScope(type, 1))
+#else
+                    CError_ASSERT(2490, tk == TK_COLON_COLON);
+                    if (!(TCE(type)->base.flags & CLASS_IS_TEMPL) || CParser_CheckTemplateClassScope(type))
+#endif
+                        result->nspace = nspace = TCE(type)->base.nspace;
+#if VERSION >= VERSION_GC_2_7
+                    CDecl_CompleteType(type);
+#endif
+                }
+
+                result->is_qualified = 1;
+                tk = CPrepTokenizer_GetNextToken();
+                goto restart;
+            }
+            if (list->object->otype == OT_TYPE) {
+                type2 = ((ObjType *)list->object)->type;
+                if (type2->type != TYPECLASS) {
+#if VERSION >= VERSION_GC_2_7
+                    if (type2->type == TYPETEMPLATE) {
+                        if (((TypeTemplDep *)type2)->kind == TEMPLDEP_ARGUMENT &&
+                            ((TypeTemplDep *)type2)->u.pid.type == TPT_TEMPLATE) {
+                            type2 = CTempl_ParseTemplTemplParam((TypeTemplDep *)type2);
+                            if (type2->type != TYPETEMPLATE ||
+                                (t = CPrepTokenizer_GetNextTokenAndRestorePosition()) != TK_COLON_COLON) {
+                                result->type.base = type2;
+                                return 1;
+                            }
+                        }
+                        if (t == TK_COLON_COLON)
+                            return parse_qualified_templdep_type(result, type2, flag1, flag2);
+                    }
+#else
+                    if (tokenValue == TK_COLON_COLON && type2->type == TYPETEMPLATE)
+                        return parse_qualified_templdep_type(result, type2, flag);
+#endif
+                    if (t == '<') {
+                        result->type.base = type2;
+                        return 1;
+                    } else {
+                        CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                        return 0;
+                    }
+                } else {
+#if VERSION >= VERSION_GC_2_7
+                    if (t == '<' && (TCE(type2)->base.flags & CLASS_IS_TEMPL)) {
+                        type = type2;
+                        goto parse_thing;
+                    }
+#endif
+                    if ((tk = CPrepTokenizer_GetNextToken()) == '<') {
+                        result->type.base = type2;
+                        return 1;
+                    }
+#if VERSION >= VERSION_GC_2_7
+                    CError_ASSERT(2686, tk == TK_COLON_COLON);
+#else
+                    CError_ASSERT(2525, tk == TK_COLON_COLON);
+#endif
+                    if (!type2->size)
+                        CDecl_CompleteType(type2);
+                    result->nspace = nspace = TCE(type2)->base.nspace;
+                    result->is_qualified = 1;
+                    tk = CPrepTokenizer_GetNextToken();
+                    goto restart;
+                }
+            }
+            if (t == '<')
+                return nspace != NULL;
+        }
+    } while (CScope_NSIteratorNext(&iterator));
+
+    CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
+    return 0;
+}
+
+<<<<<<< ours (theirs deleted fn:CScope_ParseQualifiedNameSpace#1)
 Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag)
 {
     Type *classType;
@@ -2307,24 +3334,24 @@ restart:
     CError_ReportError(ERR_UNDEFINED_IDENTIFIER, name->name);
     return 0;
 }
+=======
+>>>>>>> theirs
 
 Boolean CScope_ParseElaborateName(NameResult *result)
 {
+    CScopeNSIterator iterator;
     HashNameNode *name;
-    NameSpaceObjectList *objects;
-    CScopeNSIterator lookup;
-    Boolean more;
-    NameSpace *currentScope;
-    NameSpace *parsedScope;
+    NameSpaceObjectList *list;
 
-    if (copts.cplusplus == 0) {
+    if (!copts.cplusplus) {
         memclrw(result, sizeof(*result));
         if (tk != TK_IDENTIFIER) {
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return 0;
         }
-        currentScope = cscope_current;
+
         name = data_00587fa0;
+<<<<<<< ours
         if (currentScope->usings != NULL && result->is_qualified == 0) {
             lookup.nspace = NULL;
             lookup.lookup = build_namespace_scope_rec(currentScope);
@@ -2333,7 +3360,20 @@ Boolean CScope_ParseElaborateName(NameResult *result)
             lookup.lookup = NULL;
         }
         lookup.result = result;
+||||||| base
+        if (currentScope->usings != NULL && result->is_qualified == 0) {
+            lookup.namespaceCursor = NULL;
+            lookup.scopeChain = build_namespace_scope_rec(currentScope);
+        } else {
+            lookup.namespaceCursor = currentScope;
+            lookup.scopeChain = NULL;
+        }
+        lookup.lookupState = result;
+=======
+        CScope_NSIteratorInit(&iterator, cscope_current, result);
+>>>>>>> theirs
         do {
+<<<<<<< ours
             for (objects = find_scope_object_list(&lookup, name); objects != NULL; objects = objects->next) {
                 if (objects->object->otype == OT_TYPETAG) {
                     result->nspace = lookup.lookup != NULL ? lookup.lookup->nspace : lookup.nspace;
@@ -2353,39 +3393,69 @@ Boolean CScope_ParseElaborateName(NameResult *result)
                     more = 1;
                 } else {
                     more = 0;
+||||||| base
+            for (objects = find_scope_object_list(&lookup, name); objects != NULL; objects = objects->next) {
+                if (objects->object->otype == OT_TYPETAG) {
+                    result->nspace = lookup.scopeChain != NULL ? lookup.scopeChain->ns : lookup.namespaceCursor;
+                    return set_parse_result_from_objects(result, objects, name);
                 }
             }
-        } while (more);
+            if (lookup.scopeChain != NULL) {
+                lookup.scopeChain = lookup.scopeChain->outer;
+                more = lookup.scopeChain != NULL;
+            } else {
+                lookup.namespaceCursor = lookup.namespaceCursor->parent;
+                if (lookup.namespaceCursor != NULL) {
+                    if (lookup.namespaceCursor->usings != NULL && lookup.lookupState->is_qualified == 0) {
+                        lookup.scopeChain = build_namespace_scope_rec(lookup.namespaceCursor);
+                        lookup.namespaceCursor = NULL;
+                    }
+                    more = 1;
+                } else {
+                    more = 0;
+=======
+            for (list = find_scope_object_list(&iterator, name); list; list = list->next) {
+                if (list->object->otype == OT_TYPETAG) {
+                    result->nspace = iterator.scopeChain ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                    return set_parse_result_from_objects(result, list, name);
+>>>>>>> theirs
+                }
+            }
+        } while (CScope_NSIteratorNext(&iterator));
+
         result->name = name;
         return 1;
-    }
-    if (tk != TK_COLON_COLON && tk != TK_IDENTIFIER) {
-        CError_ReportError(ERR_IDENTIFIER_EXPECTED);
-        return 0;
-    }
-    if (CScope_ParseQualifiedNameSpace(result, 0) == 0) {
-        result->nspace = cscope_current;
-        if (tk != TK_IDENTIFIER) {
-            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
-            return 0;
-        }
-        name = data_00587fa0;
     } else {
+<<<<<<< ours
         if (result->type != NULL)
             return 1;
         if (result->nspace == NULL)
             CError_FATAL(2600);
         if (tk != TK_IDENTIFIER) {
+||||||| base
+        if (result->type.base != NULL)
+            return 1;
+        if (result->nspace == NULL)
+            CError_FATAL(2600);
+        if (tk != TK_IDENTIFIER) {
+=======
+        if (tk != TK_COLON_COLON && tk != TK_IDENTIFIER) {
+>>>>>>> theirs
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return 0;
         }
-        name = data_00587fa0;
-        if (result->is_qualified != 0) {
-            if (result->nspace->theclass != NULL) {
-                if (find_and_append_class_member_path(result, result->nspace, name, 1))
-                    return 1;
+
+#if VERSION >= VERSION_GC_2_7
+        if (!CScope_ParseQualifiedNameSpace(result, 0, 0)) {
+#else
+        if (!CScope_ParseQualifiedNameSpace(result, 0)) {
+#endif
+            result->nspace = cscope_current;
+            if (tk != TK_IDENTIFIER) {
+                CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                 return 0;
             }
+<<<<<<< ours
             return find_type_name_in_scope(result, result->nspace, name);
         }
     }
@@ -2408,21 +3478,84 @@ Boolean CScope_ParseElaborateName(NameResult *result)
         if (lookup.lookup != NULL) {
             lookup.lookup = lookup.lookup->next;
             more = lookup.lookup != NULL;
+||||||| base
+            return find_type_name_in_scope(result, result->nspace, name);
+        }
+    }
+    parsedScope = result->nspace;
+    if (parsedScope->usings != NULL && result->is_qualified == 0) {
+        lookup.namespaceCursor = NULL;
+        lookup.scopeChain = build_namespace_scope_rec(parsedScope);
+    } else {
+        lookup.namespaceCursor = parsedScope;
+        lookup.scopeChain = NULL;
+    }
+    lookup.lookupState = result;
+    do {
+        for (objects = find_scope_object_list(&lookup, name); objects != NULL; objects = objects->next) {
+            if (objects->object->otype == OT_TYPETAG || objects->object->otype == OT_TYPE) {
+                result->nspace = lookup.scopeChain != NULL ? lookup.scopeChain->ns : lookup.namespaceCursor;
+                return set_parse_result_from_objects(result, objects, name);
+            }
+        }
+        if (lookup.scopeChain != NULL) {
+            lookup.scopeChain = lookup.scopeChain->outer;
+            more = lookup.scopeChain != NULL;
+=======
+            name = data_00587fa0;
+>>>>>>> theirs
         } else {
+<<<<<<< ours
             lookup.nspace = lookup.nspace->parent;
             if (lookup.nspace != NULL) {
                 if (lookup.nspace->usings != NULL && lookup.result->is_qualified == 0) {
                     lookup.lookup = build_namespace_scope_rec(lookup.nspace);
                     lookup.nspace = NULL;
+||||||| base
+            lookup.namespaceCursor = lookup.namespaceCursor->parent;
+            if (lookup.namespaceCursor != NULL) {
+                if (lookup.namespaceCursor->usings != NULL && lookup.lookupState->is_qualified == 0) {
+                    lookup.scopeChain = build_namespace_scope_rec(lookup.namespaceCursor);
+                    lookup.namespaceCursor = NULL;
+=======
+            if (result->type.base)
+                return 1;
+#if VERSION >= VERSION_GC_2_7
+            CError_ASSERT(2760, result->nspace);
+#else
+            CError_ASSERT(2600, result->nspace);
+#endif
+
+            if (tk != TK_IDENTIFIER) {
+                CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+                return 0;
+            }
+            name = data_00587fa0;
+
+            if (result->is_qualified) {
+                if (result->nspace->theclass) {
+                    if (find_and_append_class_member_path(result, result->nspace, name, 1))
+                        return 1;
+                    return 0;
+>>>>>>> theirs
                 }
-                more = 1;
-            } else {
-                more = 0;
+                return find_type_name_in_scope(result, result->nspace, name);
             }
         }
-    } while (more);
-    result->name = name;
-    return 1;
+
+        CScope_NSIteratorInit(&iterator, result->nspace, result);
+        do {
+            for (list = find_scope_object_list(&iterator, name); list; list = list->next) {
+                if (list->object->otype == OT_TYPETAG || list->object->otype == OT_TYPE) {
+                    result->nspace = iterator.scopeChain ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                    return set_parse_result_from_objects(result, list, name);
+                }
+            }
+        } while (CScope_NSIteratorNext(&iterator));
+
+        result->name = name;
+        return 1;
+    }
 }
 
 Boolean CScope_FindObject(NameSpace *nspace, NameResult *result, HashNameNode *name)
@@ -2430,6 +3563,7 @@ Boolean CScope_FindObject(NameSpace *nspace, NameResult *result, HashNameNode *n
     NameSpaceObjectList *list;
     CScopeNSIterator iterator;
 
+    memclrw(result, sizeof(*result));
     CScope_NSIteratorInit(&iterator, nspace, result);
     do {
         for (list = CScope_NSIteratorFind(&iterator, name); list; list = list->next) {
@@ -2444,12 +3578,11 @@ Boolean CScope_FindObject(NameSpace *nspace, NameResult *result, HashNameNode *n
 
 NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNode *name)
 {
-    NameSpace *namespace;
-    CScopeNSIterator state;
-    NameSpaceObjectList *entry;
-    Boolean more;
+    CScopeNSIterator iterator;
+    NameSpaceObjectList *list;
 
     memclrw(result, sizeof(*result));
+<<<<<<< ours
     namespace = (NameSpace *)cscope_current;
     if (namespace->usings != NULL && result->is_qualified == 0) {
         state.nspace = NULL;
@@ -2459,13 +3592,39 @@ NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNode *nam
         state.lookup = NULL;
     }
     state.result = result;
+||||||| base
+    namespace = (NameSpace *)cscope_current;
+    if (namespace->usings != NULL && result->is_qualified == 0) {
+        state.namespaceCursor = NULL;
+        state.scopeChain = build_namespace_scope_rec(namespace);
+    } else {
+        state.namespaceCursor = namespace;
+        state.scopeChain = NULL;
+    }
+    state.lookupState = result;
+=======
+    CScope_NSIteratorInit(&iterator, cscope_current, result);
+>>>>>>> theirs
     do {
+<<<<<<< ours
         for (entry = find_scope_object_list(&state, name); entry != NULL; entry = entry->next) {
             if (copts.cplusplus || entry->object->otype != OT_TYPETAG) {
                 result->nspace = state.lookup ? state.lookup->nspace : state.nspace;
                 return entry;
+||||||| base
+        for (entry = find_scope_object_list(&state, name); entry != NULL; entry = entry->next) {
+            if (copts.cplusplus || entry->object->otype != OT_TYPETAG) {
+                result->nspace = state.scopeChain ? state.scopeChain->ns : state.namespaceCursor;
+                return entry;
+=======
+        for (list = find_scope_object_list(&iterator, name); list; list = list->next) {
+            if (copts.cplusplus || list->object->otype != OT_TYPETAG) {
+                result->nspace = iterator.scopeChain ? iterator.scopeChain->ns : iterator.namespaceCursor;
+                return list;
+>>>>>>> theirs
             }
         }
+<<<<<<< ours
         if (state.lookup != NULL) {
             state.lookup = state.lookup->next;
             more = (state.lookup != NULL);
@@ -2483,16 +3642,39 @@ NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNode *nam
         }
     } while (more);
     return NULL;
+||||||| base
+        if (state.scopeChain != NULL) {
+            state.scopeChain = state.scopeChain->outer;
+            more = (state.scopeChain != NULL);
+        } else {
+            state.namespaceCursor = state.namespaceCursor->parent;
+            if (state.namespaceCursor != NULL) {
+                if (state.namespaceCursor->usings != NULL && state.lookupState->is_qualified == 0) {
+                    state.scopeChain = build_namespace_scope_rec(state.namespaceCursor);
+                    state.namespaceCursor = NULL;
+                }
+                more = 1;
+            } else {
+                more = 0;
+            }
+        }
+    } while (more);
+    return NULL;
+=======
+    } while (CScope_NSIteratorNext(&iterator));
+
+    return 0;
+>>>>>>> theirs
 }
 
 Boolean CScope_PossibleTypeName(HashNameNode *name)
 {
-    Boolean more;
-    CScopeNSIterator lookup;
+    CScopeNSIterator iterator;
     NameResult result;
-    NameSpace *ns;
+    NameSpaceObjectList *list;
 
     memclrw(&result, sizeof(result));
+<<<<<<< ours
     ns = cscope_current;
     if (ns->usings != NULL && result.is_qualified == 0) {
         lookup.nspace = NULL;
@@ -2502,21 +3684,34 @@ Boolean CScope_PossibleTypeName(HashNameNode *name)
         lookup.lookup = NULL;
     }
     lookup.result = &result;
+||||||| base
+    ns = cscope_current;
+    if (ns->usings != NULL && result.is_qualified == 0) {
+        lookup.namespaceCursor = NULL;
+        lookup.scopeChain = build_namespace_scope_rec(ns);
+    } else {
+        lookup.namespaceCursor = ns;
+        lookup.scopeChain = NULL;
+    }
+    lookup.lookupState = &result;
+=======
+    CScope_NSIteratorInit(&iterator, cscope_current, &result);
+>>>>>>> theirs
     do {
-        NameSpaceObjectList *objects = find_scope_object_list(&lookup, name);
-        if (objects != NULL) {
-            switch (objects->object->otype) {
+        if ((list = find_scope_object_list(&iterator, name))) {
+            switch (list->object->otype) {
                 case OT_TYPE:
                 case OT_NAMESPACE:
                     return 1;
                 case OT_TYPETAG:
-                    if (copts.cplusplus != 0)
+                    if (copts.cplusplus)
                         return 1;
                     break;
                 default:
                     return 0;
             }
         }
+<<<<<<< ours
         if (lookup.lookup != NULL) {
             lookup.lookup = lookup.lookup->next;
             more = (lookup.lookup != NULL);
@@ -2533,6 +3728,27 @@ Boolean CScope_PossibleTypeName(HashNameNode *name)
             }
         }
     } while (more);
+||||||| base
+        if (lookup.scopeChain != NULL) {
+            lookup.scopeChain = lookup.scopeChain->outer;
+            more = (lookup.scopeChain != NULL);
+        } else {
+            lookup.namespaceCursor = lookup.namespaceCursor->parent;
+            if (lookup.namespaceCursor != NULL) {
+                if (lookup.namespaceCursor->usings != NULL && lookup.lookupState->is_qualified == 0) {
+                    lookup.scopeChain = build_namespace_scope_rec(lookup.namespaceCursor);
+                    lookup.namespaceCursor = NULL;
+                }
+                more = 1;
+            } else {
+                more = 0;
+            }
+        }
+    } while (more);
+=======
+    } while (CScope_NSIteratorNext(&iterator));
+
+>>>>>>> theirs
     return 0;
 }
 
@@ -2622,7 +3838,7 @@ Type *CScope_GetLocalTagType(NameSpace *nspace, HashNameNode *name)
 {
     NameSpaceObjectList *list;
 
-    for (list = CScope_FindName(nspace, name); list; list = list->next) {
+    for (list = CScope_FindQualName(nspace, name); list; list = list->next) {
         if (list->object->otype == OT_TYPETAG)
             return ((ObjType *)list->object)->type;
     }
@@ -2631,11 +3847,12 @@ Type *CScope_GetLocalTagType(NameSpace *nspace, HashNameNode *name)
 
 Boolean CScope_FindTypeName(NameSpace *nspace, HashNameNode *name, NameResult *result)
 {
-    CScopeNSIterator state;
-    NameSpaceObjectList *item;
-    Boolean found;
+    CScopeNSIterator iterator;
+    NameSpaceObjectList *list;
+    NameSpaceObjectList *scan;
 
     memclrw(result, sizeof(*result));
+<<<<<<< ours
     if (nspace->usings != NULL && result->is_qualified == 0) {
         state.nspace = NULL;
         state.lookup = build_namespace_scope_rec(nspace);
@@ -2651,9 +3868,42 @@ Boolean CScope_FindTypeName(NameSpace *nspace, HashNameNode *name, NameResult *r
                 case 1:
                 case 2:
                     return set_parse_result_from_objects(result, item, name);
+||||||| base
+    if (nspace->usings != NULL && result->is_qualified == 0) {
+        state.namespaceCursor = NULL;
+        state.scopeChain = build_namespace_scope_rec(nspace);
+    } else {
+        state.namespaceCursor = nspace;
+        state.scopeChain = NULL;
+    }
+    state.lookupState = result;
+    for (;;) {
+        item = find_scope_object_list(&state, name);
+        while (item != NULL) {
+            switch (item->object->otype) {
+                case 1:
+                case 2:
+                    return set_parse_result_from_objects(result, item, name);
+=======
+    CScope_NSIteratorInit(&iterator, nspace, result);
+    do {
+        list = find_scope_object_list(&iterator, name);
+        for (scan = list; scan; scan = scan->next) {
+            switch (scan->object->otype) {
+#if VERSION >= VERSION_GC_2_7
+                case OT_NAMESPACE:
+                    result->nspace = ((ObjNameSpace *)scan->object)->nspace;
+                    return 1;
+#endif
+                case OT_TYPE:
+                case OT_TYPETAG:
+                    return set_parse_result_from_objects(result, scan, name);
+                default:
+                    return 0;
+>>>>>>> theirs
             }
-            return 0;
         }
+<<<<<<< ours
         if (state.lookup != NULL) {
             state.lookup = state.lookup->next;
             found = state.lookup != NULL;
@@ -2672,6 +3922,28 @@ Boolean CScope_FindTypeName(NameSpace *nspace, HashNameNode *name, NameResult *r
         if (!found)
             break;
     }
+||||||| base
+        if (state.scopeChain != NULL) {
+            state.scopeChain = state.scopeChain->outer;
+            found = state.scopeChain != NULL;
+        } else {
+            state.namespaceCursor = state.namespaceCursor->parent;
+            if (state.namespaceCursor != NULL) {
+                if (state.namespaceCursor->usings != NULL && state.lookupState->is_qualified == 0) {
+                    state.scopeChain = build_namespace_scope_rec(state.namespaceCursor);
+                    state.namespaceCursor = NULL;
+                }
+                found = 1;
+            } else {
+                found = 0;
+            }
+        }
+        if (!found)
+            break;
+    }
+=======
+    } while (CScope_NSIteratorNext(&iterator));
+>>>>>>> theirs
     return 0;
 }
 
@@ -2685,8 +3957,16 @@ ObjectList *remove_dalias_objects(NameSpaceObjectList *list)
     l = (ObjectList *)list;
     if (l != NULL) {
         do {
+<<<<<<< ours
             if (l->object->otype == OT_OBJECT && l->object->datatype == DALIAS) {
                 newlist = CScope_CopyList((ObjectList *)list);
+||||||| base
+            if (l->object.value->otype == OT_OBJECT && l->object.value->datatype == DALIAS) {
+                newlist = CScope_CopyList((ObjectList *)list);
+=======
+            if (l->object.value->otype == OT_OBJECT && l->object.value->datatype == DALIAS) {
+                newlist = (ObjectList *)CScope_CopyList(list);
+>>>>>>> theirs
                 l = newlist;
                 pp = &l;
                 while ((p = *pp) != NULL) {
@@ -2708,7 +3988,7 @@ ObjectList *CScope_GetLocalObject(NameSpace *nspace, HashNameNode *name)
     NameSpaceObjectList *nol;
     Object *obj;
 
-    if ((nol = ScopeFindName(nspace, name)) != NULL) {
+    if ((nol = CScope_FindQualName(nspace, name)) != NULL) {
         obj = (Object *)nol->object;
         switch (obj->otype) {
             case OT_OBJECT:
@@ -2723,111 +4003,142 @@ ObjectList *CScope_GetLocalObject(NameSpace *nspace, HashNameNode *name)
     return NULL;
 }
 
-BClassList *CScope_GetClassAccessPath(BClassList *classes, TypeClass *base)
+BClassList *CScope_GetClassAccessPath(BClassList *list, TypeClass *tclass)
 {
-    BClassList *current;
-    BClassList *last;
-    BClassList *start;
-    ClassList *inherited;
-    BClassList *entry;
-    BClassList *result;
-    BClassList *tail;
-    TypeClass *type;
-    BClassList *next;
-    BClassList *path;
+    BClassList *scan;
+    BClassList *list2;
 
-    if (classes == NULL)
+    if (!list)
         return NULL;
-    current = classes;
-    start = classes;
-    for (;;) {
-        if ((next = current->next) == NULL) {
-            last = (BClassList *)(int)start;
-            break;
-        }
-        for (inherited = TYPE_CLASS(current->type)->bases; inherited; inherited = inherited->next) {
-            if (next->type == (Type *)inherited->base)
-                break;
-        }
-        if (inherited == NULL)
-            start = next;
-        current = next;
+    list = CScope_GetBaseAccessPathEnd(list);
+    for (scan = list; scan; scan = scan->next) {
+        if (scan->type == (Type *)tclass)
+            return scan;
     }
-    entry = start;
-    while (entry != NULL) {
-        if (entry->type == (Type *)base)
-            return entry;
-        entry = entry->next;
-    }
-    type = TYPE_CLASS(start->type);
-    class_path_base = base;
-    found_class = NULL;
-    if ((path = result = find_base_class_path(base, type, 0)) != NULL) {
-        tail = result;
-        while (tail != NULL) {
-            if (tail->type == last->type) {
-                tail->next = start->next;
-                return result;
+    if ((list2 = CScope_GetAccessPath(tclass, TYPE_CLASS(list->type)))) {
+        for (scan = list2; scan; scan = scan->next) {
+            if (scan->type == list->type) {
+                scan->next = list->next;
+                return list2;
             }
-            tail = tail->next;
         }
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(3217);
+#else
         CError_FATAL(3053);
+#endif
     }
     return NULL;
 }
 
-Boolean CScope_ParseMemberName(TypeClass *ctx, NameResult *node, Boolean flag)
+Boolean CScope_ParseMemberName(TypeClass *tclass, NameResult *result, Boolean flag)
 {
-    Boolean result;
+    HashNameNode *name;
+#if VERSION >= VERSION_GC_2_7
+    NameSpaceObjectList *list;
+    Boolean dtorflag;
+#endif
+    SInt16 t;
+
     if (tk == TK_COLON_COLON) {
-    qualified_name:
-        if (!CScope_ParseExprName(node))
+    restart:
+        if (!CScope_ParseExprName(result))
             return 0;
+<<<<<<< ours
         if (node->type != NULL && node->type->type == TYPETEMPLATE && ((TypeTemplDep *)node->type)->dtype == 1) {
+||||||| base
+        if (node->type.base != NULL && node->type.base->type == TYPETEMPLATE &&
+            ((TypeTemplDep *)node->type.base)->kind == 1) {
+=======
+
+        if (result->type.base != NULL && result->type.base->type == TYPETEMPLATE &&
+            ((TypeTemplDep *)result->type.base)->kind == 1) {
+>>>>>>> theirs
             if (flag)
                 return 1;
             CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE,
+<<<<<<< ours
                                ((TypeTemplDep *)node->type)->u.qual.name->name);
             node->type = NULL;
+||||||| base
+                               ((TypeTemplDep *)node->type.base)->u.qual.name->name);
+            node->type.base = NULL;
+=======
+                               ((TypeTemplDep *)result->type.base)->u.qual.name->name);
+            result->type.base = NULL;
+>>>>>>> theirs
             return 0;
         }
-        if (node->is_destructor)
+
+        if (result->is_destructor)
             return 1;
-        node->basePath = CScope_GetClassAccessPath(node->basePath, ctx);
-        if (node->basePath == NULL) {
-            if (node->name != NULL)
-                CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS_MEMBER, node->name->name);
-            else
-                CError_ReportError(ERR_ILLEGAL_CLASS_MEMBER_ACCESS);
-            result = 0;
-        } else {
-            result = 1;
-        }
-        return result;
-    } else if (tk == TK_IDENTIFIER) {
-        HashNameNode *savedName = data_00587fa0;
-        SInt16 token = CPrepTokenizer_GetNextTokenAndRestorePosition();
-        data_00587fa0 = savedName;
-        do {
-            switch (token) {
-                case 0x174:
-                    memclrw(node, sizeof(*node));
-                    if (!find_and_append_class_member_path(node, ctx->nspace, savedName, 2))
-                        break;
-                    continue;
-                case 0x3c:
-                    if (flag)
-                        break;
-                    continue;
-                default:
-                    continue;
-            }
-            goto qualified_name;
-        } while (0);
+        else
+            return CScope_FixMemberResult(tclass, result);
     }
-    memclrw(node, sizeof(*node));
-    result = parse_name_in_namespace(node, ctx->nspace);
-    return result;
+
+    if (tk == TK_IDENTIFIER) {
+        name = data_00587fa0;
+        t = CPrepTokenizer_GetNextTokenAndRestorePosition();
+        data_00587fa0 = name;
+        switch (t) {
+            case TK_COLON_COLON:
+                memclrw(result, sizeof(*result));
+                if (!find_and_append_class_member_path(result, tclass->nspace, name, 2))
+                    goto restart;
+                break;
+            case '<':
+                if (flag)
+                    goto restart;
+                break;
+        }
+#if VERSION >= VERSION_GC_2_7
+    } else if (tk == '~') {
+        memclrw(result, sizeof(*result));
+        if (CScope_CheckDtorName(tclass, &dtorflag)) {
+            if (dtorflag) {
+                result->is_destructor = 1;
+                return 1;
+            }
+
+            if (!(list = find_namespace_object(result, tclass->nspace, destructor_name, &result->nspace))) {
+                CError_ReportError(ERR_UNDEFINED_IDENTIFIER,
+                                   CError_GetQualifiedHashName(result->nspace, destructor_name));
+                return 0;
+            } else {
+                return set_parse_result_from_objects(result, list, destructor_name);
+            }
+        }
+        return 0;
+#endif
+    }
+
+    memclrw(result, sizeof(*result));
+    return parse_name_in_namespace(result, tclass->nspace);
+}
+
+static inline BClassList *CScope_GetBaseAccessPathEnd(BClassList *list)
+{
+    BClassList *best = list;
+    ClassList *scan;
+
+    do {
+        if (!list->next)
+            return best;
+        for (scan = TYPE_CLASS(list->type)->bases; scan; scan = scan->next) {
+            if (TYPE_CLASS(list->next->type) == scan->base)
+                break;
+        }
+        if (!scan)
+            best = list->next;
+        list = list->next;
+    } while (1);
+}
+
+static inline BClassList *CScope_GetAccessPath(TypeClass *src, TypeClass *dest)
+{
+    class_path_base = src;
+    found_class = NULL;
+    return find_base_class_path(src, dest, 0);
 }
 
 void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, HashNameNode *name, char access)
@@ -2838,12 +4149,16 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
         if (scope->theclass == NULL)
             CError_ReportError(ERR_ILLEGAL_ACCESS_USING_DECLARATION);
         else
-            CClass_CheckBaseAccess(bases, def->access);
+            CClass_CheckBaseAccess(bases,
+#if VERSION >= VERSION_GC_2_7
+                                   NULL,
+#endif
+                                   def->access);
     }
 
     if (def->otype == OT_TYPE) {
         if (scope->theclass == NULL) {
-            if ((lst = Scope_Find(scope, name)) != NULL) {
+            if ((lst = CScope_FindQualName(scope, name)) != NULL) {
                 if (lst->object->otype == OT_TYPE && ((ObjType *)def)->type == ((ObjType *)lst->object)->type &&
                     ((ObjType *)def)->qual == ((ObjType *)lst->object)->qual)
                     return;
@@ -2860,7 +4175,7 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
 
     if (def->otype == OT_TYPETAG) {
         if (scope->theclass == NULL) {
-            if ((lst = Scope_Find(scope, name)) != NULL) {
+            if ((lst = CScope_FindQualName(scope, name)) != NULL) {
                 if (lst->object->otype == OT_TYPETAG &&
                     ((ObjNameSpace *)def)->nspace == ((ObjNameSpace *)lst->object)->nspace)
                     return;
@@ -2905,7 +4220,7 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
 
     if (def->otype == OT_OBJECT) {
         if (scope->theclass == NULL) {
-            for (lst = Scope_Find(scope, ((Object *)def)->name); lst != NULL; lst = lst->next) {
+            for (lst = CScope_FindQualName(scope, ((Object *)def)->name); lst != NULL; lst = lst->next) {
                 if (lst->object->otype == OT_OBJECT) {
                     Object *target = (Object *)lst->object;
                     while (target->datatype == DALIAS)
@@ -2942,39 +4257,91 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
     return;
 }
 
+#if VERSION >= VERSION_GC_2_7
+static Boolean CScope_CheckDtorName(TypeClass *tclass, Boolean *flag)
+{
+    if ((tk = CPrepTokenizer_GetNextToken()) != TK_IDENTIFIER)
+        CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+
+    if (tclass) {
+        *flag = 0;
+        if ((tclass->classname == data_00587fa0) ||
+            (CScope_GetType(tclass->nspace, data_00587fa0, NULL) == (Type *)tclass) ||
+            (CScope_GetType(cscope_current, data_00587fa0, NULL) == (Type *)tclass)) {
+            if (!CClass_Destructor(tclass))
+                *flag = 1;
+            if ((tclass->flags & CLASS_IS_TEMPL_INST) && (CPrepTokenizer_GetNextTokenAndRestorePosition() == '<')) {
+                tk = CPrepTokenizer_GetNextToken();
+                if (!CTemplTool_EqualArgs(((TemplClassInst *)tclass)->targs,
+                                          CTemplateNew_ParseTemplateArguments(NULL, 0)))
+                    CError_ReportError(374);
+            }
+            return 1;
+        }
+    }
+
+    CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
+    return 0;
+}
+#endif
+
 void CScope_AddClassUsingDeclaration(TypeClass *def, TypeClass *tp, HashNameNode *name, Boolean flag)
 {
     NameResult result;
-    Boolean found;
-    NameSpaceObjectList *entry;
+    NameSpaceObjectList *scan;
 
     memclrw(&result, sizeof(result));
-    found = find_and_append_class_member_path(&result, tp->nspace, name, 0);
-    if (!found || !CScope_ResolveLookupContext(&result, (Object *)def)) {
+    if (!find_and_append_class_member_path(&result, tp->nspace, name, 0) || !CScope_FixMemberResult(def, &result)) {
         CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE, name->name);
         return;
     }
-    if (result.objects != NULL) {
-        for (entry = result.objects; entry != NULL; entry = entry->next) {
-            switch (entry->object->otype) {
+
+    if (result.objects) {
+        for (scan = result.objects; scan; scan = scan->next) {
+            switch (scan->object->otype) {
                 case OT_ENUMCONST:
                 case OT_MEMBERVAR:
                 case OT_OBJECT:
-                    add_using_declaration(result.basePath, def->nspace, entry->object, result.name, flag);
+                    add_using_declaration(result.basePath, def->nspace, scan->object, result.name, flag);
                     break;
             }
         }
-    } else if (result.object != NULL) {
-        add_using_declaration(result.basePath, def->nspace, result.object, result.name, flag);
     } else {
-        CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE, name->name);
+        if (result.object)
+            add_using_declaration(result.basePath, def->nspace, result.object, result.name, flag);
+        else
+            CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE, name->name);
     }
+}
+
+static Boolean CScope_ObjectIsFunction(Object *obj)
+{
+    return obj->otype == OT_OBJECT && obj->type->type == TYPEFUNC;
+}
+
+static NameSpaceObjectList *CScope_FindQualName(NameSpace *nspace, HashNameNode *name)
+{
+    NameSpaceName *scan;
+
+    if (!nspace->is_hash)
+        scan = nspace->data.list;
+    else
+        scan = nspace->data.hash[name->hashval & 0x3ff];
+
+    for (; scan; scan = scan->next) {
+        if (scan->name == name)
+            return &scan->first;
+    }
+
+    return NULL;
 }
 
 void CScope_ParseUsingDeclaration(NameSpace *nspace, AccessType flag, Boolean unused)
 {
+    NameSpace *saveNSpace;
     Boolean isVirtual;
     Boolean consumedToken;
+    NameSpaceObjectList *node;
     NameResult info;
 
     if (nspace->theclass != NULL) {
@@ -2990,8 +4357,20 @@ void CScope_ParseUsingDeclaration(NameSpace *nspace, AccessType flag, Boolean un
             CError_ReportError(ERR_ILLEGAL_ACCESS_USING_DECLARATION);
             return;
         }
+<<<<<<< ours
         if (info.type != NULL && info.type->type == TYPETEMPLATE && ((TypeTemplDep *)info.type)->dtype == 1) {
+||||||| base
+        if (info.type.base != NULL && info.type.base->type == TYPETEMPLATE &&
+            ((TypeTemplDep *)info.type.base)->kind == 1) {
+=======
+        if (info.type.base != NULL && info.type.base->type == TYPETEMPLATE &&
+            ((TypeTemplDep *)info.type.base)->kind == 1) {
+#if VERSION >= VERSION_GC_2_7
+            CError_ASSERT(3578, isVirtual);
+#else
+>>>>>>> theirs
             CError_ASSERT(3390, isVirtual);
+#endif
             if (consumedToken) {
                 ObjType *record = galloc(10);
                 memclrw(record, 10);
@@ -3012,18 +4391,17 @@ void CScope_ParseUsingDeclaration(NameSpace *nspace, AccessType flag, Boolean un
             return;
         }
     } else {
-        NameSpace *savedNamespace = cscope_current;
+        saveNSpace = cscope_current;
         cscope_current = nspace;
         if (!CScope_ParseExprName(&info) || info.is_qualified == 0) {
-            cscope_current = savedNamespace;
+            cscope_current = saveNSpace;
             CError_ReportError(ERR_ILLEGAL_ACCESS_USING_DECLARATION);
             return;
         }
-        cscope_current = savedNamespace;
+        cscope_current = saveNSpace;
     }
 
     if (info.objects != NULL) {
-        NameSpaceObjectList *node;
         for (node = info.objects; node != NULL; node = node->next) {
             if (node->object->otype == OT_OBJECT)
                 add_using_declaration(info.basePath, nspace, node->object, info.name, flag);
@@ -3038,25 +4416,38 @@ void CScope_ParseUsingDeclaration(NameSpace *nspace, AccessType flag, Boolean un
         CError_ReportError(ERR_SEMICOLON_EXPECTED);
 }
 
+static Boolean CScope_FixMemberResult(TypeClass *tclass, NameResult *result)
+{
+    result->basePath = CScope_GetClassAccessPath(result->basePath, tclass);
+    if (result->basePath == NULL) {
+        if (result->name != NULL)
+            CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS_MEMBER, result->name->name);
+        else
+            CError_ReportError(ERR_ILLEGAL_CLASS_MEMBER_ACCESS);
+        return 0;
+    }
+    return 1;
+}
+
 NameSpace *parse_namespace_name(NameSpace *nameSpace)
 {
-    NameResult lookupState;
-    CScopeNSIterator search;
-    NameSpaceObjectList *result;
-    ObjNameSpace *object;
-    Boolean found;
+    NameResult result;
+    CScopeNSIterator iterator;
+    NameSpaceObjectList *list;
 
-    memclrw(&lookupState, sizeof(lookupState));
+    memclrw(&result, sizeof(result));
     if (tk == TK_COLON_COLON) {
         nameSpace = cscope_root;
-        lookupState.is_qualified = 1;
+        result.is_qualified = 1;
         tk = CPrepTokenizer_GetNextToken();
     }
-    for (;;) {
+
+    do {
         if (tk != TK_IDENTIFIER) {
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             break;
         }
+<<<<<<< ours
         if (nameSpace->usings != NULL && lookupState.is_qualified == 0) {
             search.nspace = NULL;
             search.lookup = build_namespace_scope_rec(nameSpace);
@@ -3065,7 +4456,21 @@ NameSpace *parse_namespace_name(NameSpace *nameSpace)
             search.lookup = NULL;
         }
         search.result = &lookupState;
+||||||| base
+        if (nameSpace->usings != NULL && lookupState.is_qualified == 0) {
+            search.namespaceCursor = NULL;
+            search.scopeChain = build_namespace_scope_rec(nameSpace);
+        } else {
+            search.namespaceCursor = nameSpace;
+            search.scopeChain = NULL;
+        }
+        search.lookupState = &lookupState;
+=======
+
+        CScope_NSIteratorInit(&iterator, nameSpace, &result);
+>>>>>>> theirs
         do {
+<<<<<<< ours
             result = find_scope_object_list(&search, data_00587fa0);
             if (result != NULL && result->object->otype == OT_NAMESPACE) {
                 object = (ObjNameSpace *)result->object;
@@ -3090,15 +4495,46 @@ NameSpace *parse_namespace_name(NameSpace *nameSpace)
             if (!found) {
                 CError_ReportError(ERR_UNDEFINED_IDENTIFIER, data_00587fa0->name);
                 break;
+||||||| base
+            result = find_scope_object_list(&search, data_00587fa0);
+            if (result != NULL && result->object->otype == OT_NAMESPACE) {
+                object = (ObjNameSpace *)result->object;
+                nameSpace = object->nspace;
+                break;
             }
-        } while (1);
-        tk = CPrepTokenizer_GetNextToken();
-        if (tk != TK_COLON_COLON) {
+            if (search.scopeChain != NULL) {
+                search.scopeChain = search.scopeChain->outer;
+                found = (search.scopeChain != NULL);
+            } else {
+                search.namespaceCursor = search.namespaceCursor->parent;
+                if (search.namespaceCursor != NULL) {
+                    if (search.namespaceCursor->usings != NULL && search.lookupState->is_qualified == 0) {
+                        search.scopeChain = build_namespace_scope_rec(search.namespaceCursor);
+                        search.namespaceCursor = NULL;
+                    }
+                    found = 1;
+                } else {
+                    found = 0;
+                }
+            }
+            if (!found) {
+                CError_ReportError(ERR_UNDEFINED_IDENTIFIER, data_00587fa0->name);
+                break;
+=======
+            if ((list = find_scope_object_list(&iterator, data_00587fa0)) && list->object->otype == OT_NAMESPACE) {
+                nameSpace = ((ObjNameSpace *)list->object)->nspace;
+                goto some_goto;
+>>>>>>> theirs
+            }
+        } while (CScope_NSIteratorNext(&iterator));
+        CError_ReportError(ERR_UNDEFINED_IDENTIFIER, data_00587fa0->name);
+    some_goto:
+        if ((tk = CPrepTokenizer_GetNextToken()) != TK_COLON_COLON)
             break;
-        }
-        lookupState.is_qualified = 1;
+        result.is_qualified = 1;
         tk = CPrepTokenizer_GetNextToken();
-    }
+    } while (1);
+
     return nameSpace;
 }
 
@@ -3107,7 +4543,7 @@ void CScope_ParseNameSpaceAlias(HashNameNode *name)
     NameSpaceObjectList *list;
     ObjNameSpace *objns;
 
-    if (!(list = CScope_FindName(cscope_current, name))) {
+    if (!(list = CScope_FindQualName(cscope_current, name))) {
         tk = CPrepTokenizer_GetNextToken();
         objns = (ObjNameSpace *)galloc(sizeof(ObjNameSpace));
         memclrw(objns, sizeof(ObjNameSpace));

@@ -46,6 +46,7 @@ struct InitializationAuxiliaryState {
     UInt8 opaqueSuffix[0x136 - 0xe0];
 };
 #pragma pack(pop)
+extern struct ObjectCallbackContext compiler_linker_callbacks;
 extern int __stdcall UCBCachePrecompiledHeader(unsigned int context, short *callback, int argument);
 extern unsigned int __stdcall UCBLoadObjectData(unsigned int argument, unsigned int key, void *extra);
 extern int __stdcall UCBStoreObjectData(int compiler, int dropinId, DropinConfiguration *configuration);

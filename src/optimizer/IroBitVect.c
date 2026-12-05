@@ -3,6 +3,7 @@
 #include "compiler/IroBitVect.h"
 #include "compiler/CError.h"
 #include "compiler/CompilerTools.h"
+#include "version.h"
 #include <string.h>
 
 unsigned int IroBitVect_AllocateBitVector(BitVector **vector, unsigned int bitCount)
@@ -18,7 +19,11 @@ void IroBitVect_ClearBit(UInt32 bit, BitVector *vector)
     if (bit >> 5 < vector->size) {
         vector->bits[bit >> 5] &= ~(1U << (bit & 0x1f));
     } else {
+#if VERSION >= VERSION_GC_2_7
+        CError_FATAL(73);
+#else
         CError_FATAL(64);
+#endif
     }
 }
 
@@ -64,7 +69,11 @@ unsigned int IroBitVect_Intersects(BitVector *left, BitVector *right)
     return 0;
 }
 
+#if VERSION >= VERSION_GC_1_3
+Boolean IroBitVect_AreEqual(BitVector *a, BitVector *b)
+#else
 int IroBitVect_AreEqual(BitVector *a, BitVector *b)
+#endif
 {
     unsigned int i;
 
@@ -117,7 +126,11 @@ int IroBitVect_ContainsSubset(BitVector *subset, BitVector *superset)
     return 1;
 }
 
+#if VERSION >= VERSION_GC_1_3
+Boolean is_bitvector_empty(struct BitVector *values)
+#else
 unsigned int is_bitvector_empty(struct BitVector *values)
+#endif
 {
     unsigned int index;
 

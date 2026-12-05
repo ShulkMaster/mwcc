@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent / "tools"))
 from split import read_splits
 
 # (in release order: the index is VERSION in include/version.h)
-VERSIONS = ["GC_1_0", "GC_1_1", "GC_1_1p1", "GC_1_2_5", "GC_1_2_5n", "GC_1_3"]
+VERSIONS = ["GC_1_0", "GC_1_1", "GC_1_1p1", "GC_1_2_5", "GC_1_2_5n", "GC_1_3", "GC_2_7"]
 # (the version the build is configured for unless one is named)
 PRIMARY = "GC_1_2_5"
 # (units the runtime library ships as objects)
@@ -102,6 +102,9 @@ def main():
         "rule mwcc_pro4",
         "  command = MWCIncludes=include/libc $wibo $compiler $cflags",
         "  description = MWCC $in",
+        "rule progress",
+        "  command = $python tools/progress.py $version",
+        "  description = PROGRESS $version",
         "rule configure",
         f"  command = $python configure.py --version {version}",
         "  generator = 1",
@@ -195,7 +198,7 @@ def main():
         ]
     out += [
         f"build all_source: phony {' '.join(objects)}",
-        f"build progress: phony build/{version}/report.json",
+        f"build progress: progress | build/{version}/report.json tools/progress.py",
         f"build build.ninja: configure | configure.py config/sources.json config/{version}/config.json"
         + (f" {splits}" if splits.exists() else ""),
         f"default build/{version}/ok all_source",

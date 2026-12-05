@@ -1,5 +1,6 @@
 #define CERROR_FILE "unknown.c"
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/PCode.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -9,6 +10,10 @@
 #include "compiler/InterferenceGraph.h"
 #include "compiler/LoopDetection.h"
 #include "compiler/PCodeUtilities.h"
+
+#if VERSION >= VERSION_GC_2_7
+extern void initialize_aliases(void);
+#endif
 
 struct PCodeBlock **gPCodeBlockOrder;
 unsigned int data_00587ffc;
@@ -51,12 +56,12 @@ enum {
 
 void PCode_ResetBlocks(void)
 {
-    unsigned short *statusValue = (unsigned short *)&gPCodeBlockCount;
-
     gPCodeBlocks = gCurrentBlock = NULL;
-    gPCodeBlockCount = 0;
-    next_label_number = *statusValue;
+    next_label_number = gPCodeBlockCount = 0;
     data_00587ffc = 1;
+#if VERSION >= VERSION_GC_2_7
+    initialize_aliases();
+#endif
 }
 
 PCodeInstruction *PCode_CloneInstruction(PCodeInstruction *instr)
@@ -81,10 +86,14 @@ PCodeLabel *PCode_NewLabel(void)
 {
     PCodeLabel *node;
 
-    node = (PCodeLabel *)lalloc(12);
+    node = (PCodeLabel *)lalloc(sizeof(*node));
+#if VERSION >= VERSION_GC_2_7
+    memclrw(node, sizeof(*node));
+#else
     node->next = NULL;
     node->target.pendingLinks = NULL;
     node->resolved = 0;
+#endif
     node->number = next_label_number;
     ++next_label_number;
     return node;

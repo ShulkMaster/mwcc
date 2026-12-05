@@ -180,9 +180,9 @@ void CError_SetWrittenEntry(TStreamElement **entry)
     cerror_locktoken = *entry;
 }
 
-void fn_00449d60(void)
+void CError_ResetErrorSkip(void)
 {
-    data_005805ee = 4294967295U;
+    data_005805ee = -1;
     return;
 }
 
@@ -364,6 +364,9 @@ void append_function_args(StrBuf *buf, TypeMemberFunc *type, char skip)
     CError_BufferAppendChar(buf, '(');
     if ((arg = type->args) != NULL) {
         if (skip) {
+#if VERSION >= VERSION_GC_2_7
+            qual = arg->qual;
+#endif
             arg = arg->next;
             if (arg)
                 arg = arg->next;
@@ -371,7 +374,8 @@ void append_function_args(StrBuf *buf, TypeMemberFunc *type, char skip)
             if (((flags = type->flags) & 0x10) && !type->is_static) {
                 qual = arg->qual;
                 arg = arg->next;
-                if (arg && ((flags & 0x4000) || ((flags & 0x2000) && (type->theclass->flags & CLASS_HAS_VBASES))))
+                if (arg &&
+                    ((flags & FUNC_IS_DTOR) || ((flags & FUNC_IS_CTOR) && (type->theclass->flags & CLASS_HAS_VBASES))))
                     arg = arg->next;
             }
         }
@@ -920,6 +924,10 @@ void append_instantiation_stack(StrBuf *buf)
             CError_BufferAppendString(buf, "')");
         }
     }
+#if VERSION >= VERSION_GC_2_7
+    if (!buf->avail)
+        CError_BufferGrow(buf, 1);
+#endif
     *buf->cursor = 0;
     buf->avail = 0;
 }
@@ -985,7 +993,7 @@ void CError_FormatAndReportDiagnostic(int errorCode, const char *format, char *a
                         continue;
                     case 'f':
                         pfile = va_arg(args, CPrepFileInfo *);
-                        file = fn_00441850(pfile, &position);
+                        file = fn_00441850(&pfile->textfile, &position);
                         CError_BufferAppendString(&eb, file->name);
                         fmt += 2;
                         continue;
@@ -1091,7 +1099,7 @@ void CError_FunctionCallError(short errorCode, ObjectList *objects, ENodeList *a
                     append_function_name(&message, objects->object->nspace, objects->object->name,
                                          objects->object->type);
                     if ((TYPE_METHOD(objects->object->type)->flags & FUNC_METHOD) != 0 &&
-                        (TYPE_METHOD(objects->object->type)->flags & FUNC_IS_DTOR) != 0 &&
+                        (TYPE_METHOD(objects->object->type)->flags & FUNC_IS_CTOR) != 0 &&
                         (TYPE_CLASS(TYPE_METHOD(objects->object->type)->theclass)->flags & CLASS_HAS_VBASES) != 0 &&
                         arguments != NULL)
                         arguments = arguments->next;

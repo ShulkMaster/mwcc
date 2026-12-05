@@ -1,5 +1,6 @@
 #define CERROR_FILE "unknown.c"
 #include "compiler/common.h"
+#include "driver/StringExtras.h"
 #include "driver/Parameter.h"
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
@@ -459,9 +460,17 @@ unsigned int fn_00429896(void)
 int set_on_off(OFFON_T *opt, char *arg, int flags)
 {
     unsigned char on = (flags & 8) == 0;
+#if VERSION >= VERSION_GC_2_7
+    if (!ustrcmp(arg, "off"))
+#else
     if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
+#endif
         *opt->var = on;
+#if VERSION >= VERSION_GC_2_7
+    else if (!ustrcmp(arg, "on"))
+#else
     else if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
+#endif
         *opt->var = !on;
     else {
         Parameter_ForwardVarArgs(12, arg);
@@ -488,6 +497,7 @@ unsigned int fn_0042994d(void)
 
 int set_filepath(FILEPATH_T *parm, char *arg)
 {
+<<<<<<< ours
     OSSpec spec;
     char path[0x104];
     SInt32 err;
@@ -498,6 +508,31 @@ int set_filepath(FILEPATH_T *parm, char *arg)
     }
     if ((err = OS_MakeFileSpec(arg, &spec)) != 0) {
         Parameter_ForwardVarArgs(0x12, arg, OS_GetErrText(err));
+||||||| base
+    unsigned char on = (flags & 8) == 0;
+    if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
+        *opt->var = on;
+    else if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
+        *opt->var = !on;
+    else {
+        Parameter_ForwardVarArgs(12, arg);
+=======
+    unsigned char on = (flags & 8) == 0;
+#if VERSION >= VERSION_GC_2_7
+    if (!ustrcmp(arg, "on"))
+#else
+    if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
+#endif
+        *opt->var = on;
+#if VERSION >= VERSION_GC_2_7
+    else if (!ustrcmp(arg, "off"))
+#else
+    else if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
+#endif
+        *opt->var = !on;
+    else {
+        Parameter_ForwardVarArgs(12, arg);
+>>>>>>> theirs
         return 0;
     }
     OS_SpecToString(&spec, path, 0x104);

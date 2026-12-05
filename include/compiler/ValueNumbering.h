@@ -2,6 +2,7 @@
 #define COMPILER_VALUENUMBERING_H
 
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/PCode.h"
 
 #ifdef __cplusplus
@@ -66,7 +67,11 @@ struct ValueUpdate {
 };
 #pragma options align = reset
 extern SInt32 fn_0051f790(RegisterValueRecord *a, PCodeInstruction *b);
+#if VERSION >= VERSION_GC_2_7
+extern void ValueNumbering_PerformValueNumbering(Object *function, int options);
+#else
 extern void ValueNumbering_PerformValueNumbering(int options);
+#endif
 extern void traverse_single_predecessor_successors(PCodeBlock *node);
 extern void fn_0051e720(void);
 extern void value_number_block(PCodeBlock *block);

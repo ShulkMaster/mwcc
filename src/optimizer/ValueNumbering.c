@@ -1519,7 +1519,11 @@ void traverse_single_predecessor_successors(PCodeBlock *node)
     value_index_threshold = savedIndex;
 }
 
+#if VERSION >= VERSION_GC_2_7
+void ValueNumbering_PerformValueNumbering(Object *function, int options)
+#else
 void ValueNumbering_PerformValueNumbering(int options)
+#endif
 {
     struct PCodeBlock *block;
     gValueNumberingChanged = 0;

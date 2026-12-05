@@ -904,6 +904,7 @@ short CLIO_ReportDiagnostic(Plugin *type, DiagnosticSourcePosition *record, int 
     return severity;
 }
 
+#if VERSION < VERSION_GC_2_7
 int CLIO_CompareStringsIgnoreCase(char *left, char *right)
 {
     do {
@@ -913,6 +914,8 @@ int CLIO_CompareStringsIgnoreCase(char *left, char *right)
     } while (*left++ != '\0');
     return 0;
 }
+
+#endif
 
 static int data_0054bc34 = 0; /* (its users were stripped) */
 
@@ -944,7 +947,11 @@ NameTableEntry *create_data_block(char *name, const void *source, unsigned int s
         memset(end, 0, size);
         end += size;
     }
+#if VERSION >= VERSION_GC_2_7
+    fn_00413a50(block->handles.storage.destination);
+#else
     fn_00413a50(block->handles.preference.source);
+#endif
     block->next = NULL;
     return block;
 }

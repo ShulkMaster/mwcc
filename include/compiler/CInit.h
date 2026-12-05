@@ -2,6 +2,7 @@
 #define COMPILER_CINIT_H
 
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/enode.h"
 
 #ifdef __cplusplus
@@ -12,8 +13,13 @@ struct CInit {
     struct ENode *expr;
     ENode exprbuf;
     UInt8 state;
-    UInt8 usesConstructorSyntax;
-    UInt8 parenthesized;
+    UInt8 usesConstructorSyntax; /* 0x1f: initializer_uses_constructor_syntax */
+#if VERSION >= VERSION_GC_2_7
+    SInt32 parenthesisDepth; /* 0x20: advance_initializer_state counts the open parentheses of a vector literal */
+    struct Type *type;       /* 0x24: advance_initializer_state keeps the type of the parenthesized vector literal */
+#else
+    UInt8 parenthesized; /* 0x20: initializer_is_parenthesized, initializer_set_parenthesized */
+#endif
 };
 /* The initializer state CInit saves and restores around a nested initializer (cinit_state is the current one):
    the object being initialized, its node list, the output buffer and its use, and the emit callbacks. */
@@ -96,7 +102,7 @@ struct NameEntry {
 };
 #pragma pack(pop)
 extern void CInit_RewriteString(ENode *node, SInt32 flag_arg);
-extern NameEntry *CInit_DeclarePooledWString(char *string, UInt32 length);
+extern NameEntry *CInit_DeclarePooledWString(char *string, SInt32 length);
 extern Object *CInit_DeclareString(const char *data, UInt32 length, UInt8 kind1, UInt8 kind2);
 extern void CInit_InitializeStaticData(Object *initObject, void (*output)(ENode *));
 extern ENode *CInit_AutoObject(Object *obj, Type *type, UInt32 qual);
@@ -125,19 +131,34 @@ extern Boolean fn_004d20e0(Type *type, ENode *initializer, SInt32 offset, char p
 extern Boolean initialize_class_object(Object *obj, Type *initObject, ENode *expr, SInt32 offset, Boolean parse);
 extern ENode *create_destructor_registration_call(Type *p1, Object *p2, ENode *p3);
 extern ENode *build_init_assignment(ENode *previous, ENode *base, SInt32 offset, Type *type, ENode *value);
+#if VERSION >= VERSION_GC_2_7
+extern Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object *ctor, Object *dtor, ENode *firstArg,
+                                            SInt32 count);
+#endif
 extern void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag);
 extern int initialize_typed_data(InitializerData *p1, CInit *p2, Type *ty, UInt32 fl, int p5);
 extern void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 qual, Boolean allowIncomplete);
 extern void fn_004d3620(TypeBitfield *bf, unsigned char *ptr, CInt64 value);
 extern void initialize_int(InitializerData *stage, ENode *expr, Type *type, UInt32 qual);
 extern void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns, UInt32 qual);
-extern Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval);
+extern Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
+#if VERSION >= VERSION_GC_1_3
+                                          ,
+                                          Boolean allowLocal
+#endif
+);
 extern Boolean fn_004d3b20(Type *type);
 extern Boolean fn_004d3ba0(Type *type);
 extern UInt8 advance_initializer_state(CInit *ci);
 extern void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arg, UInt32 arg4, Boolean flag);
 extern void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr);
-extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, int flag);
+extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual,
+#if VERSION >= VERSION_GC_2_7
+                                              Boolean flag
+#else
+                                              int flag
+#endif
+);
 extern NameEntry *CInit_DeclarePooledString(const char *name, SInt32 len, SInt8 flag);
 extern void CInit_InitializeData(Object *obj);
 extern void CInit_DeclareReadOnlyData(Object *object, void *buffer, void *args, int size);

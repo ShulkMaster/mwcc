@@ -32,7 +32,7 @@ extern short CPrepTokenizer_PeekNextToken(void);
 extern short CPrepTokenizer_GetNextTokenAndRestorePosition(void);
 extern UInt16 data_005882de;
 extern UInt8 concatenating_string_tokens;
-extern int classify_identifier_or_xor_token(void);
+extern SInt16 classify_identifier_or_xor_token(SInt16 character);
 extern int classify_w_keyword(void);
 extern unsigned int tokenize_v_keyword(void);
 extern int classify_u_keyword(void);

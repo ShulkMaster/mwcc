@@ -133,7 +133,7 @@ int IroRangePropagation_PropagateRangeInLinear(struct IROLinear *nd)
             break;
         case EAND:
         case EANDASS:
-            if (IroDump_IsType1NodeType50(nd->u.diadic.right)) {
+            if (IRO_IsIntConstant(nd->u.diadic.right)) {
                 val = nd->u.diadic.right->u.node->data.intval;
                 nd->range = NewRange(1);
                 nd->range->upper = val;
@@ -515,8 +515,8 @@ int initialize_linear_range(IROLinear *nd)
         case IROLinearEndCatch:
         case IROLinearEndCatchDtor:
         case IROLinearAsm:
-        case 17:
-        case 18:
+        case IROLinearUnknown1:
+        case IROLinearUnknown2:
         case IROLinearEnd:
             break;
     }

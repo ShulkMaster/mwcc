@@ -24,6 +24,13 @@ char data_00588517;
 
 typedef char **Handle;
 
+#if VERSION >= VERSION_GC_2_7
+int RegisterLibImporterResources(void)
+{
+    return 1;
+}
+#endif
+
 static struct LibImportCU libimp_cu;
 static UInt8 nonNativeByteOrder;
 

@@ -2,6 +2,7 @@
 #define COMPILER_IROLOOP_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,9 +24,6 @@ struct IROAddrRecord {
     SInt32 x18;
 };
 #pragma options align = reset
-/* The kinds of IR node (IROLinear.type), as the optimizer's dump prints them (IroDump: "Operand", "Goto", "If %d %s",
- * "Funccall %d(", "BeginCatch %d", ...) and as the statements they are built from give them (ST_ENTRY 11, ST_EXIT 12,
- * ST_ASM 16); 17 and 18 stay unnamed. */
 enum {
     IROLinearNop,
     IROLinearOperand,
@@ -37,6 +35,9 @@ enum {
     IROLinearReturn,
     IROLinearLabel,
     IROLinearSwitch,
+#if VERSION >= VERSION_GC_1_3
+    IROLinearOp3Arg,
+#endif
     IROLinearFunccall,
     IROLinearEntry,
     IROLinearExit,
@@ -44,7 +45,9 @@ enum {
     IROLinearEndCatch,
     IROLinearEndCatchDtor,
     IROLinearAsm,
-    IROLinearEnd = 19
+    IROLinearUnknown1,
+    IROLinearUnknown2,
+    IROLinearEnd
 };
 /* An IR node's flags (IROLinear.flags), as the optimizer's dump prints them (<reffed>, <assigned>, <used>, ...); its other
  * bits are not named. */
@@ -73,6 +76,10 @@ struct IROLinear {
     Type *rtype;
     struct IROExpr *expr;
     struct ERange *range;
+#if VERSION >= VERSION_GC_1_3
+    struct PointsToFunction *pointsToFunction;
+    Boolean x1E;
+#endif
     union {
         struct IROLinear *monadic;
         ENode *node;
@@ -101,6 +108,9 @@ struct IROLinear {
             struct IROLinear **args;
             struct IROLinear *callee;
             struct TypeFunc *functype;
+#if VERSION >= VERSION_GC_1_3
+            struct LocationSetSet *returnedLocs;
+#endif
         } funccall;
     } u;
     struct IROLinear *next;

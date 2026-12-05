@@ -93,6 +93,9 @@ struct DefAction {
     TypeEnum *enumtype;
 };
 
+#if VERSION >= VERSION_GC_1_3
+#pragma pack(push, 2)
+#endif
 struct TypeDeduce {
     TemplClass *tmclass;
     TemplClassInst *inst;
@@ -101,9 +104,15 @@ struct TypeDeduce {
     DefAction *defActions;
     Boolean processingClassTypes;
     Boolean processingArgument;
+#if VERSION >= VERSION_GC_1_3
+    Boolean suppressDependentDiagnostics;
+#endif
     Boolean hasNewVBases;
     UInt8 nindex;
 };
+#if VERSION >= VERSION_GC_1_3
+#pragma pack(pop)
+#endif
 
 struct TemplPartialSpec {
     TemplPartialSpec *next;

@@ -1,5 +1,6 @@
 #define CERROR_FILE "IroUtil.c"
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/IroUtil.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -408,8 +409,8 @@ void visit_linear_range_trees(IROLinear *node, IROLinear *last, void *ctx)
         switch (n->type) {
             case IROLinearNop:
             case IROLinearAsm:
-            case 17:
-            case 18:
+            case IROLinearUnknown1:
+            case IROLinearUnknown2:
             case IROLinearEnd:
                 break;
             case IROLinearBeginCatch:
@@ -561,6 +562,10 @@ void fn_0044c6b0(IROLinear *object, unsigned int enabled)
         } while (node != NULL);
     }
 }
+
+#if VERSION >= VERSION_GC_1_3
+#include "IroGetTemp.inc"
+#endif
 
 void IroUtil_RemoveLinearRange(IROExpr *record)
 {
@@ -968,3 +973,12 @@ struct IROLinear *IroUtil_GetLinearRangeStart(struct IROLinear *node)
     IroUtil_VisitLinearTree(node, (void (*)(IROLinear *, int))fn_0044c6b0);
     return linear_range_start;
 }
+
+#if VERSION >= VERSION_GC_1_3
+Boolean IRO_IsIntConstant(IROLinear *linear)
+{
+    if (linear->type == IROLinearOperand && linear->u.node->type == EINTCONST)
+        return 1U;
+    return 0U;
+}
+#endif

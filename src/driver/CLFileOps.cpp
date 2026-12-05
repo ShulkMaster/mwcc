@@ -1,6 +1,7 @@
 #pragma bool off
 
 #include "compiler/common.h"
+#include "driver/StringExtras.h"
 #include "driver/CLFileOps.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -28,6 +29,338 @@ extern "C" {
 
 #include <stdio.h>
 #include <stdlib.h>
+<<<<<<< ours
+||||||| base
+#define CERROR_FILE "unknown.c"
+
+int __stdcall OS_FindProgram(char *name, void *param2)
+{
+    char buf[0x104];
+    char dir[0x104];
+    DWORD r;
+    char *p;
+    OSSpec *output = (OSSpec *)param2;
+
+    strncpy(buf, name, 0x104);
+    buf[0x103] = 0;
+    if ((UInt32)strlen(buf) < 4 || ClientGlue_CompareLowercaseStrings(buf + strlen(buf) - 4, ".exe") != 0)
+        CLProj_AppendString(buf, ".exe", 0x104);
+
+    if (strchr(buf, '\\') == 0) {
+        if (GetSystemDirectoryA(dir, 0x104) != 0) {
+            if (OS_MakeSpec2(dir, buf, output) == 0) {
+                if ((r = OS_Status(output)) == 0)
+                    return r;
+            }
+        }
+        if (GetWindowsDirectoryA(dir, 0x104) != 0) {
+            if (OS_MakeSpec2(dir, buf, output) == 0) {
+                if ((r = OS_Status(output)) == 0)
+                    return r;
+            }
+        }
+        p = getenv("PATH");
+        if (OS_FindFileInPath(buf, p, output) == 0)
+            return 0;
+    }
+
+    r = OS_MakeFileSpec(buf, output);
+    if (r == 0)
+        r = OS_Status(output);
+    return r;
+}
+
+unsigned int __stdcall set_lookup_paths_name_and_value(unsigned int context, unsigned short recordId, char *text,
+                                                       unsigned short value)
+{
+    struct PayloadWithValue *record;
+    struct CLTarget *state;
+
+    if (default_target->linkage != 1) {
+        return 4;
+    }
+    state = default_target;
+    record = (struct PayloadWithValue *)CLSegs_GetValue(&state->lookupPaths, (&context)[1]);
+    if (record == 0) {
+        return 0x201;
+    }
+    strncpy(record->name, text, 32);
+    record->name[31] = '\0';
+    record->value = value;
+    return 0;
+}
+
+int __stdcall add_overlay_group(CWPluginPrivateContext *object, char *name, CLOverlayValues *value,
+                                unsigned int *result)
+{
+    CLOverlayValues savedValue;
+    int high;
+    CLOverlayEntry *entry;
+    struct CLTarget *context = default_target;
+
+    if (context->linkage != 2)
+        return 4;
+    high = value->second;
+    savedValue.second = high;
+    savedValue.first = value->first;
+    entry = CLOverlays_CreateOverlayEntry(name, savedValue);
+    if (entry == 0)
+        return 2;
+    context = default_target;
+    if (!CLOverlays_AppendGroup(&context->overlays, entry, result))
+        return 2;
+    object->numOverlayGroups++;
+    if (DAT_00541b28 > 2)
+        CLErrors_ForwardMessage(0x4f, name, savedValue.second, savedValue.first);
+    return 0;
+}
+
+unsigned int setup_file_request(DropinFileRecord *context)
+{
+    Boolean result;
+    Plugin *job = (Plugin *)context->selectedPlugin;
+    DropinFileRecord *input = context;
+    result = CLPluginRequests_SetupFileRequest(job, input, 0);
+    if (result == 0) {
+        return 0U;
+    }
+    return 1U;
+}
+
+unsigned int __stdcall OS_CopyHandle(MemBuffer *source, MemBuffer *destination)
+{
+    unsigned int err;
+    DWORD size;
+    HGLOBAL sourceData;
+    HGLOBAL destinationData;
+
+    err = OS_GetHandleSize(source, &size);
+    if (err == 0) {
+        err = OS_NewHandle(size, destination);
+        if (err == 0) {
+            sourceData = OS_LockHandle(source);
+            destinationData = OS_LockHandle(destination);
+            memcpy(destinationData, sourceData, size);
+            OS_UnlockHandle(source);
+            OS_UnlockHandle(destination);
+            return 0;
+        }
+    }
+    OS_FreeHandle(destination);
+    return err;
+}
+
+unsigned int __stdcall add_or_copy_pref_panel_storage(unsigned int unused, char *name, StorageHandle *data)
+{
+    NameTableEntry *entry;
+    unsigned int size;
+    entry = CLPrefs_FindNameTableEntry(name);
+    if (entry == 0) {
+        size = Memory_GetHandleSize(data);
+        entry = create_data_block(name, data->data, size);
+        if (entry == 0 || CLPrefs_AddPrefPanel(entry) == 0) {
+            return 2;
+        }
+    } else if (CLPrefs_CopyStorage(entry, data) == 0) {
+        return 2;
+    }
+    if (data_0054bf48 != 0) {
+        (*data_0054bf48)(name);
+    }
+    return 0;
+}
+
+int __stdcall set_output_directory(CWPluginPrivateContext *record, short *input)
+{
+    OSSpec workspace;
+    int result;
+    struct CLTarget *data;
+
+    result = MacSpecs_MakeOSSpec((CWFileSpec *)input, (char *)&workspace);
+    if (result != 0) {
+        record->callbackOSError = OS_OSErrorToMacError(result);
+        return 3;
+    }
+    data = default_target;
+    data->outputDirectory = workspace.directory;
+    record->targetfile = *(CWFileSpec *)input;
+    return 0;
+}
+
+unsigned int CLFileOps_GetScaledTicks(void)
+{
+    unsigned int ticks = OS_GetMilliseconds();
+    ticks *= 60;
+    return ticks / 1000;
+}
+=======
+#define CERROR_FILE "unknown.c"
+
+int __stdcall OS_FindProgram(char *name, void *param2)
+{
+    char buf[0x104];
+    char dir[0x104];
+    DWORD r;
+    char *p;
+    OSSpec *output = (OSSpec *)param2;
+
+    strncpy(buf, name, 0x104);
+    buf[0x103] = 0;
+#if VERSION >= VERSION_GC_2_7
+    if ((UInt32)strlen(buf) < 4 || ustrcmp(buf + strlen(buf) - 4, ".exe") != 0)
+#else
+    if ((UInt32)strlen(buf) < 4 || ClientGlue_CompareLowercaseStrings(buf + strlen(buf) - 4, ".exe") != 0)
+#endif
+        CLProj_AppendString(buf, ".exe", 0x104);
+
+    if (strchr(buf, '\\') == 0) {
+        if (GetSystemDirectoryA(dir, 0x104) != 0) {
+            if (OS_MakeSpec2(dir, buf, output) == 0) {
+                if ((r = OS_Status(output)) == 0)
+                    return r;
+            }
+        }
+        if (GetWindowsDirectoryA(dir, 0x104) != 0) {
+            if (OS_MakeSpec2(dir, buf, output) == 0) {
+                if ((r = OS_Status(output)) == 0)
+                    return r;
+            }
+        }
+        p = getenv("PATH");
+        if (OS_FindFileInPath(buf, p, output) == 0)
+            return 0;
+    }
+
+    r = OS_MakeFileSpec(buf, output);
+    if (r == 0)
+        r = OS_Status(output);
+    return r;
+}
+
+unsigned int __stdcall set_lookup_paths_name_and_value(unsigned int context, unsigned short recordId, char *text,
+                                                       unsigned short value)
+{
+    struct PayloadWithValue *record;
+    struct CLTarget *state;
+
+    if (default_target->linkage != 1) {
+        return 4;
+    }
+    state = default_target;
+    record = (struct PayloadWithValue *)CLSegs_GetValue(&state->lookupPaths, (&context)[1]);
+    if (record == 0) {
+        return 0x201;
+    }
+    strncpy(record->name, text, 32);
+    record->name[31] = '\0';
+    record->value = value;
+    return 0;
+}
+
+int __stdcall add_overlay_group(CWPluginPrivateContext *object, char *name, CLOverlayValues *value,
+                                unsigned int *result)
+{
+    CLOverlayValues savedValue;
+    int high;
+    CLOverlayEntry *entry;
+    struct CLTarget *context = default_target;
+
+    if (context->linkage != 2)
+        return 4;
+    high = value->second;
+    savedValue.second = high;
+    savedValue.first = value->first;
+    entry = CLOverlays_CreateOverlayEntry(name, savedValue);
+    if (entry == 0)
+        return 2;
+    context = default_target;
+    if (!CLOverlays_AppendGroup(&context->overlays, entry, result))
+        return 2;
+    object->numOverlayGroups++;
+    if (DAT_00541b28 > 2)
+        CLErrors_ForwardMessage(0x4f, name, savedValue.second, savedValue.first);
+    return 0;
+}
+
+unsigned int setup_file_request(DropinFileRecord *context)
+{
+    Boolean result;
+    Plugin *job = (Plugin *)context->selectedPlugin;
+    DropinFileRecord *input = context;
+    result = CLPluginRequests_SetupFileRequest(job, input, 0);
+    if (result == 0) {
+        return 0U;
+    }
+    return 1U;
+}
+
+unsigned int __stdcall OS_CopyHandle(MemBuffer *source, MemBuffer *destination)
+{
+    unsigned int err;
+    DWORD size;
+    HGLOBAL sourceData;
+    HGLOBAL destinationData;
+
+    err = OS_GetHandleSize(source, &size);
+    if (err == 0) {
+        err = OS_NewHandle(size, destination);
+        if (err == 0) {
+            sourceData = OS_LockHandle(source);
+            destinationData = OS_LockHandle(destination);
+            memcpy(destinationData, sourceData, size);
+            OS_UnlockHandle(source);
+            OS_UnlockHandle(destination);
+            return 0;
+        }
+    }
+    OS_FreeHandle(destination);
+    return err;
+}
+
+unsigned int __stdcall add_or_copy_pref_panel_storage(unsigned int unused, char *name, StorageHandle *data)
+{
+    NameTableEntry *entry;
+    unsigned int size;
+    entry = CLPrefs_FindNameTableEntry(name);
+    if (entry == 0) {
+        size = Memory_GetHandleSize(data);
+        entry = create_data_block(name, data->data, size);
+        if (entry == 0 || CLPrefs_AddPrefPanel(entry) == 0) {
+            return 2;
+        }
+    } else if (CLPrefs_CopyStorage(entry, data) == 0) {
+        return 2;
+    }
+    if (data_0054bf48 != 0) {
+        (*data_0054bf48)(name);
+    }
+    return 0;
+}
+
+int __stdcall set_output_directory(CWPluginPrivateContext *record, short *input)
+{
+    OSSpec workspace;
+    int result;
+    struct CLTarget *data;
+
+    result = MacSpecs_MakeOSSpec((CWFileSpec *)input, (char *)&workspace);
+    if (result != 0) {
+        record->callbackOSError = OS_OSErrorToMacError(result);
+        return 3;
+    }
+    data = default_target;
+    data->outputDirectory = workspace.directory;
+    record->targetfile = *(CWFileSpec *)input;
+    return 0;
+}
+
+unsigned int CLFileOps_GetScaledTicks(void)
+{
+    unsigned int ticks = OS_GetMilliseconds();
+    ticks *= 60;
+    return ticks / 1000;
+}
+>>>>>>> theirs
 
 struct CLTarget *default_target;
 

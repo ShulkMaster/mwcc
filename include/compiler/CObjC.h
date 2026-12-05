@@ -115,7 +115,7 @@ extern void parse_category(TypeClass *owner);
 extern Type *CObjC_ParseProtocolList(Type *type);
 extern void encode_class(TypeClass *cls, Boolean flag);
 extern Type *CObjC_ParseIdType(void);
-extern void fn_005082b0(TypeStruct *classInfo);
+extern void CObjC_ParseDefs(TypeStruct *classInfo);
 extern void copy_ivars_to_struct(TypeStruct *type, TypeClass *cls);
 extern ObjectList *parse_protocol_list(void);
 extern TypeFunc *get_method_ftype(MethRec *spec);

@@ -15,7 +15,7 @@
 
 #include <string.h>
 
-static char data_005649b8 = 0;
+static char unmangle_symbol_prefix = 0;
 #define false 0
 #define true 1
 
@@ -527,9 +527,8 @@ char *unmangle_qualified_name(int *context, MOutBuf *output, char *cursor, char 
     int componentCount;
     char *lastComponent;
     if (*cursor == 'Q') {
-        componentCount = (int)cursor[1];
+        componentCount = cursor[1] - '0';
         cursor += 2;
-        componentCount = componentCount - '0';
         if (componentCount < 1 || componentCount > 9) {
             longjmp(context, 1);
         }
@@ -553,8 +552,8 @@ char *unmangle_qualified_name(int *context, MOutBuf *output, char *cursor, char 
         lastComponent = cursor;
         lastLength = length;
         next = scan_component(context, output, cursor, length, output);
-        component = component + 1;
         cursor = next;
+        component++;
     }
     if (append != 0 && output != NULL) {
         if (alternate != 0) {
@@ -809,55 +808,48 @@ char *unmangle_indirect_type(int *context, MOutBuf *output, char *input, char *s
     char *argument = input;
     char *kind;
     char *result;
-    int count;
+    unsigned int count;
 
     kind = unmangle_indirect_declarator(context, NULL, input);
     switch (*kind) {
         case 'A':
-            if (suffix != NULL) {
+            if (suffix != NULL)
                 argument = suffix;
-            }
-            unmangle_array(context, output, kind, argument);
-            return;
+            return unmangle_array(context, output, kind, argument);
         case 'F':
-            if (suffix != NULL) {
+            if (suffix != NULL)
                 argument = suffix;
-            }
-            unmangle_function_type(context, output, kind, argument);
-            return;
+            return unmangle_function_type(context, output, kind, argument);
         default:
             if (marker == 'M') {
-                input = unmangle_qualified_name(context, NULL, (input + 1), 0, 0);
+                input = unmangle_qualified_name(context, NULL, input + 1, 0, 0);
                 result = unmangle_type(context, output, input);
                 if (output != NULL) {
                     if (output != NULL && output->left != 0) {
                         *output->ptr++ = ' ';
-                        output->left -= 1;
+                        output->left--;
                     }
-                    unmangle_qualified_name(context, output, (argument + 1), 0, 0);
+                    unmangle_qualified_name(context, output, argument + 1, 0, 0);
                     if (output != NULL) {
                         count = 3;
-                        if (output->left < 3u) {
+                        if (output->left < count)
                             count = output->left;
-                        }
                         memcpy(output->ptr, "::*", count);
                         output->ptr += count;
                         output->left -= count;
                     }
-                    if (suffix != NULL) {
+                    if (suffix != NULL)
                         write_qualifiers(output, suffix);
-                    }
                 }
             } else {
-                result = unmangle_type(context, output, (input + 1));
+                result = unmangle_type(context, output, input + 1);
                 if (output != NULL) {
                     if (output != NULL && output->left != 0) {
                         *output->ptr++ = marker;
-                        output->left -= 1;
+                        output->left--;
                     }
-                    if (suffix != NULL) {
+                    if (suffix != NULL)
                         write_qualifiers(output, suffix);
-                    }
                 }
             }
     }
@@ -1061,11 +1053,23 @@ void unmangle_function_parameters(int *context, MOutBuf *output, char *encoding)
                 }
                 break;
             }
+#if VERSION >= VERSION_GC_2_7
+            if (*encoding == '_') {
+                encoding = unmangle_type(context, NULL, encoding + 1);
+                if (*encoding != '\0')
+                    longjmp(context, 1);
+                break;
+            }
+#endif
             encoding = unmangle_type(context, output, encoding);
             if (*encoding == '\0') {
                 break;
             }
+#if VERSION >= VERSION_GC_2_7
+            if (*encoding != '_' && output != NULL && output->left != 0) {
+#else
             if (output != NULL && output->left != 0) {
+#endif
                 *output->ptr++ = ',';
                 output->left--;
             }
@@ -1115,8 +1119,14 @@ void Unmangle_UnmangleName(char *name, char *out, UInt32 size)
             return;
         }
     }
+#if VERSION >= VERSION_GC_2_7
+    p = name;
+    templ = 0;
+    for (;; p++) {
+#else
     templ = 0;
     for (p = name;; p++) {
+#endif
         switch (*p) {
             case 0:
                 break;
@@ -1147,7 +1157,7 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
     unsigned int length;
     unsigned int functionLength;
     char *memberSuffix;
-    int separatorLength;
+    unsigned int separatorLength;
     unsigned int memberLength;
     jmp_buf state;
     MOutBuf identifierBuffer;
@@ -1156,10 +1166,14 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
 
     switch (name[0]) {
         case '.':
-            if (data_005649b8 == '.')
+            if (unmangle_symbol_prefix == '.')
                 ++name;
             break;
         case '_':
+#if VERSION >= VERSION_GC_2_7
+            if (unmangle_symbol_prefix == '_')
+                ++name;
+#endif
             switch (name[1]) {
                 case '#':
                 case '%':
@@ -1169,8 +1183,8 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
     }
 
     if (_Setjmp(state) == 0) {
-        identifierBuffer.left = sizeof(identifier) - 1;
         identifierBuffer.ptr = identifier;
+        identifierBuffer.left = sizeof(identifier) - 1;
         outputBuffer.ptr = output;
         outputBuffer.left = outputSize - 1;
         if (*name != '_' || name[1] != '_' || (suffix = fn_004e8800(state, &identifierBuffer, name + 2)) == NULL) {

@@ -1,3 +1,4 @@
+#include "version.h"
 #include "compiler/common.h"
 #include "driver/cc-eabi-ppc-mw.h"
 #include "driver/CLPlugins.h"
@@ -745,3 +746,210 @@ unsigned int fn_0040bf10(void)
 }
 
 #pragma scheduling reset
+<<<<<<< ours
+||||||| base
+#pragma scheduling off
+int __stdcall get_stored_name_and_length(char **name, int *length)
+{
+    *name = data_00549eb0;
+    *length = 18;
+    return 0;
+}
+#pragma scheduling reset
+
+#pragma scheduling off
+unsigned int __stdcall fn_0040bfc0(unsigned char *volatile *buffer)
+{
+    *buffer = data_00549ecc;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma scheduling off
+unsigned int __stdcall get_global_value(unsigned int *value)
+{
+    *value = data_00549ef4;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma scheduling off
+unsigned int __stdcall fn_0040bff0(unsigned int *value)
+{
+    *value = data_00549ef8;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma optimization_level 2
+int __stdcall set_list_link_next(struct ListLink *link)
+{
+    link->next = data_0054a008;
+    return 0;
+}
+
+#pragma optimization_level reset
+#pragma scheduling off
+unsigned int __stdcall fn_0040c050(struct ListLink *link)
+{
+    link->next = (struct ListLink *)data_0054a014;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma optimization_level 2
+unsigned int __stdcall set_next_from_global(struct ListLink *node)
+{
+    node->next = data_00549fcc;
+    return 0U;
+}
+#pragma optimization_level reset
+
+#pragma scheduling off
+unsigned int __stdcall get_buffer(unsigned char **buffer)
+{
+    *buffer = data_00549fd4;
+    return 0;
+}
+#pragma scheduling reset
+
+#pragma optimization_level 2
+unsigned int __stdcall fn_0040c010(struct ListLink *link)
+{
+    link->next = &data_00549fc4;
+    return 0U;
+}
+#pragma optimization_level reset
+
+int fn_0040c060(void)
+
+{
+    return ClientGlue_CreateAndAddPlugin(&PTR_fn_0054a05c, &PTR_fn_0054a080);
+}
+
+unsigned int fn_0040c070(void)
+{
+    return 1U;
+}
+
+struct DriverLookupEntry *find_temp_info(int key)
+{
+    struct DriverLookupEntry *entry;
+    int index;
+
+    index = 0;
+    entry = DAT_0057d938;
+    do {
+        if (entry->key == key) {
+            return entry;
+        }
+        index = index + 1;
+        entry = entry + 1;
+    } while (index < 0x23);
+    return NULL;
+}
+=======
+#pragma scheduling off
+int __stdcall get_stored_name_and_length(char **name, int *length)
+{
+    *name = data_00549eb0;
+    *length = 18;
+    return 0;
+}
+#pragma scheduling reset
+
+#pragma scheduling off
+unsigned int __stdcall fn_0040bfc0(unsigned char *volatile *buffer)
+{
+    *buffer = data_00549ecc;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma scheduling off
+unsigned int __stdcall get_global_value(unsigned int *value)
+{
+    *value = data_00549ef4;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma scheduling off
+unsigned int __stdcall fn_0040bff0(unsigned int *value)
+{
+    *value = data_00549ef8;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma optimization_level 2
+int __stdcall set_list_link_next(struct ListLink *link)
+{
+    link->next = data_0054a008;
+    return 0;
+}
+
+#pragma optimization_level reset
+#pragma scheduling off
+unsigned int __stdcall fn_0040c050(struct ListLink *link)
+{
+    link->next = (struct ListLink *)data_0054a014;
+    return 0U;
+}
+#pragma scheduling reset
+
+#pragma optimization_level 2
+unsigned int __stdcall set_next_from_global(struct ListLink *node)
+{
+    node->next = data_00549fcc;
+    return 0U;
+}
+#pragma optimization_level reset
+
+#pragma scheduling off
+unsigned int __stdcall get_buffer(unsigned char **buffer)
+{
+    *buffer = data_00549fd4;
+    return 0;
+}
+#pragma scheduling reset
+
+#pragma optimization_level 2
+unsigned int __stdcall fn_0040c010(struct ListLink *link)
+{
+    link->next = &data_00549fc4;
+    return 0U;
+}
+#pragma optimization_level reset
+
+int fn_0040c060(void)
+
+{
+    return ClientGlue_CreateAndAddPlugin(&PTR_fn_0054a05c, &PTR_fn_0054a080);
+}
+
+#if VERSION < VERSION_GC_2_7
+unsigned int fn_0040c070(void)
+{
+    return 1U;
+}
+
+#endif
+
+struct DriverLookupEntry *find_temp_info(int key)
+{
+    struct DriverLookupEntry *entry;
+    int index;
+
+    index = 0;
+    entry = DAT_0057d938;
+    do {
+        if (entry->key == key) {
+            return entry;
+        }
+        index = index + 1;
+        entry = entry + 1;
+    } while (index < 0x23);
+    return NULL;
+}
+>>>>>>> theirs

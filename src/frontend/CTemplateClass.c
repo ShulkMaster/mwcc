@@ -912,7 +912,7 @@ void instantiate_bases(TypeDeduce *context, TypeClass *instance, TemplClass *cla
 
     for (declaration = (context->tmclass)->actions; declaration; declaration = declaration->next) {
         if (declaration->type == TAT_BASE) {
-            fn_00449d60();
+            CError_ResetErrorSkip();
             CError_SaveAndSetWrittenEntry(&declaration->source_ref, &savedEntry);
             newBase = galloc(sizeof(ClassList));
             memclrw(newBase, sizeof(ClassList));
@@ -949,7 +949,7 @@ void instantiate_bases(TypeDeduce *context, TypeClass *instance, TemplClass *cla
             } else {
                 CError_ReportError(ERR_ILLEGAL_STRUCT_UNION_ENUM_CLASS_DEFINITION);
             }
-            fn_00449d60();
+            CError_ResetErrorSkip();
             CError_SetWrittenEntry(&savedEntry);
         }
     }
@@ -1034,7 +1034,7 @@ void initialize_enum_constants(TypeDeduce *context, struct TemplateAction *objec
             continue;
         if ((item = parameter->u.enumerator.objenumconst)->type != enumType)
             continue;
-        fn_00449d60();
+        CError_ResetErrorSkip();
         CError_SaveAndSetWrittenEntry(&parameter->source_ref, &savedContext);
         for (binding = scope->enumlist; binding != NULL; binding = binding->next)
             if (binding->name == item->name)
@@ -1045,7 +1045,7 @@ void initialize_enum_constants(TypeDeduce *context, struct TemplateAction *objec
             expression = CTemplTool_DeduceExpr(context, parameter->u.enumerator.initexpr);
             if (expression->type != EINTCONST) {
                 CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SetWrittenEntry(&savedContext);
                 break;
             }
@@ -1056,7 +1056,7 @@ void initialize_enum_constants(TypeDeduce *context, struct TemplateAction *objec
         }
         binding->val = expression->data.intval;
         binding->type = expression->rtype;
-        fn_00449d60();
+        CError_ResetErrorSkip();
         CError_SetWrittenEntry(&savedContext);
     }
     CDecl_ComputeUnderlyingEnumType(scope);
@@ -1198,7 +1198,7 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
     CError_ASSERT(1477, newobj->type->type == TYPEFUNC);
     ((TypeFunc *)newobj->type)->flags |= 0x400;
 
-    if ((((TypeFunc *)newobj->type)->flags & FUNC_IS_DTOR) != 0 && ctx->hasNewVBases != 0 && found == NULL) {
+    if ((((TypeFunc *)newobj->type)->flags & FUNC_IS_CTOR) != 0 && ctx->hasNewVBases != 0 && found == NULL) {
         CError_ASSERT(1484, ((TypeFunc *)newobj->type)->args != NULL);
         arg = CParser_NewFuncArg();
         arg->type = (Type *)&stsignedshort;
@@ -1270,7 +1270,7 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
                 CError_FATAL(1574);
             if (obj->object.u.func.u != NULL || obj->object.u.func.defargdata != NULL)
                 CError_FATAL(1575);
-            if ((((TypeFunc *)obj->object.type)->flags & FUNC_IS_DTOR) != 0 && ctx->hasNewVBases != 0 &&
+            if ((((TypeFunc *)obj->object.type)->flags & FUNC_IS_CTOR) != 0 && ctx->hasNewVBases != 0 &&
                 matchingInstance == NULL) {
                 FuncArg *arg;
                 if (((TypeFunc *)obj->object.type)->args == NULL)
@@ -1359,7 +1359,7 @@ void instantiate_object_type(TypeDeduce *context, TemplateAction *function, ObjB
                                          (ObjBase *)OBJECT(object));
                     }
                 }
-                if ((TYPE_FUNC(OBJECT(object)->type)->flags & FUNC_IS_DTOR) && context->hasNewVBases) {
+                if ((TYPE_FUNC(OBJECT(object)->type)->flags & FUNC_IS_CTOR) && context->hasNewVBases) {
                     FuncArg *argument;
                     CError_ASSERT(1710, TYPE_FUNC(OBJECT(object)->type)->args != NULL);
                     argument = CParser_NewFuncArg();
@@ -1530,17 +1530,17 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
     for (declaration = resolvedTemplate->actions; declaration != NULL; declaration = declaration->next) {
         switch (declaration->type) {
             case TAT_NESTEDCLASS:
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SaveAndSetWrittenEntry(&declaration->source_ref, &sourceSave);
                 fn_0051cec0(&instantiation, declaration->u.tclasstype);
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SetWrittenEntry(&sourceSave);
                 break;
             case TAT_ENUMTYPE:
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SaveAndSetWrittenEntry(&declaration->source_ref, &sourceSave);
                 instantiate_enum(&instantiation, declaration);
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SetWrittenEntry(&sourceSave);
                 break;
             default:
@@ -1565,27 +1565,27 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
             case TAT_ENUMTYPE:
                 for (typeMapping = instantiation.defActions; typeMapping != NULL; typeMapping = typeMapping->next) {
                     if (typeMapping->action == memberDeclaration) {
-                        fn_00449d60();
+                        CError_ResetErrorSkip();
                         CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
                         initialize_enum_constants(&instantiation, memberDeclaration, typeMapping->enumtype);
-                        fn_00449d60();
+                        CError_ResetErrorSkip();
                         CError_SetWrittenEntry(&sourceSave);
                         break;
                     }
                 }
                 break;
             case TAT_FRIEND:
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
                 instantiate_friend_declaration(&instantiation, memberDeclaration->u.tfriend);
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SetWrittenEntry(&sourceSave);
                 break;
             case TAT_OBJECTINIT:
                 for (objectMapping = instantiation.defActions;; objectMapping = objectMapping->next) {
                     CError_ASSERT(2047, objectMapping != 0);
                     if (objectMapping->action == memberDeclaration) {
-                        fn_00449d60();
+                        CError_ResetErrorSkip();
                         CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
                         object = (Object *)objectMapping->refobj;
                         initializer = CTemplTool_DeduceExpr(&instantiation, memberDeclaration->u.objectinit.initexpr);
@@ -1596,14 +1596,14 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
                         } else {
                             CError_ReportError(ERR_ILLEGAL_STATIC_CONST_MEMBER_INITIALIZATION, object->name->name);
                         }
-                        fn_00449d60();
+                        CError_ResetErrorSkip();
                         CError_SetWrittenEntry(&sourceSave);
                         break;
                     }
                 }
                 break;
             case TAT_USINGDECL:
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
                 templateType = memberDeclaration->u.usingdecl.type;
                 access = memberDeclaration->u.usingdecl.access;
@@ -1619,17 +1619,17 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
                     CScope_AddClassUsingDeclaration(TYPE_CLASS(instantiation.inst), (TypeClass *)instantiatedType,
                                                     templateType->u.qual.name, access);
                 }
-                fn_00449d60();
+                CError_ResetErrorSkip();
                 CError_SetWrittenEntry(&sourceSave);
                 break;
             case TAT_OBJECTDEF:
                 for (baseMapping = instantiation.defActions;; baseMapping = baseMapping->next) {
                     CError_ASSERT(2067, baseMapping != 0);
                     if (baseMapping->action == memberDeclaration) {
-                        fn_00449d60();
+                        CError_ResetErrorSkip();
                         CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
                         instantiate_object_type(&instantiation, memberDeclaration, baseMapping->refobj);
-                        fn_00449d60();
+                        CError_ResetErrorSkip();
                         CError_SetWrittenEntry(&sourceSave);
                         break;
                     }
