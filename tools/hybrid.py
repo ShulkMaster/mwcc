@@ -309,6 +309,7 @@ class Linker:
         self._chosen = {}
         self.chosen_names = {}
         self.placed = {}  # (source, section index) -> address of its copy
+        self.originals = {}
         self.pending = []
         self.copied = {}  # name -> source: named functions and data copied with a chosen function
 
@@ -392,12 +393,28 @@ class Linker:
         other, index, offset = value
         return self.copy(other, index) + offset
 
+    def original_storage(self, coff, index, offset, symbol):
+        if symbol["section"] <= 0 or coff.sections[symbol["section"] - 1]["code"]:
+            return None
+        if self.target(coff, symbol)[0] != "copy":
+            return None
+        for start, end, original in self.originals.get((coff.source, index), ()):
+            if start <= offset and offset + 4 <= start + len(original):
+                return struct.unpack_from("<I", original, offset - start)[0]
+        return None
+
     def relocate(self):
         while self.pending:
             coff, index = self.pending.pop(0)
             base = self.placed[(coff.source, index)]
             body = bytearray(coff.sections[index]["data"])
             for offset, symbol_index, kind in coff.sections[index]["relocs"]:
+                stored = self.original_storage(coff, index, offset, coff.symbols[symbol_index]) if kind in (6, 7) else None
+                if stored is not None:
+                    if kind == 6:
+                        self.pe.added_fixups.add(base + offset)
+                    struct.pack_into("<I", body, offset, stored)
+                    continue
                 target = self.address(coff, coff.symbols[symbol_index])
                 addend = struct.unpack_from("<i", body, offset)[0]
                 if kind == 6:
@@ -469,6 +486,9 @@ def build(keys, program=None, original=ORIGINAL):
         candidates = [c for c in candidates if c[0] not in dropped]
         linker.chosen = {(c[2].source, function_symbol(c[1]["name"])): (c[2], c[3]) for c in candidates}
     linker.copied = {}
+    for key, f, coff, symbol in candidates:
+        linker.originals.setdefault((coff.source, symbol["section"] - 1), []).append(
+            (symbol["value"], coff.function_end(symbol), pe.read(int(f["address"], 0), f["size"])))
     injected = []
     for key, f, coff, symbol in candidates:
         address = int(f["address"], 0)

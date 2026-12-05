@@ -48,6 +48,10 @@ class ComparisonImage(PEFile):
             raise ValueError(str(error)) from error
 
 
+GRAPH_NODE_LIMIT = 1024
+GRAPH_BYTE_LIMIT = 262144
+
+
 def original(version):
     """The original executable, checked against its published SHA-1."""
     config = json.loads(Path(f"config/{version}/config.json").read_text())
@@ -226,7 +230,7 @@ def function_section(symbols, sections, symbol_name):
 
 
 def resolve_function(symbols, sections, symbol_name, target_address, addresses, pe, target_size=None,
-                     content_literals=False):
+                     content_literals=False, fail_closed=True):
     sec, begin, end = function_section(symbols, sections, symbol_name)
     # Immediates the original function itself uses: an ambiguous literal
     # (a short string that occurs many times) is resolved to one of these.
@@ -253,7 +257,7 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
             key = (index, address)
             if key in active or key in validated:
                 return
-            if depth > 32 or budget[0] >= 256:
+            if depth > 32 or budget[0] >= GRAPH_NODE_LIMIT:
                 raise ValueError("literal graph exceeds validation limit")
             symbol = symbols[index]
             if symbol["section"] <= 0:
@@ -270,7 +274,7 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                 raise ValueError(f"empty or invalid graph payload: {symbol['name']}")
             budget[0] += 1
             budget[1] += len(payload)
-            if budget[1] > 65536:
+            if budget[1] > GRAPH_BYTE_LIMIT:
                 raise ValueError("literal graph exceeds validation limit")
             native_section = pe.section_for_address(address)
             relative = address - native_section.virtual_address
@@ -396,7 +400,8 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                 try:
                     validate_data_graph(index, address)
                 except ValueError:
-                    pass
+                    if fail_closed:
+                        raise
                 else:
                     struct.pack_into('<I', body, local, raw)
                     resolutions.append(dict(offset=local, symbol=dest['name'], address=address,
@@ -408,6 +413,8 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                     continue
                 position = table_offset - dest['value']
                 if position < 0 or position + 4 > len(payload) or table_kind not in (6, 7):
+                    if fail_closed:
+                        raise ValueError(f"invalid nested literal relocation: {dest['name']}")
                     payload = bytearray()
                     break
                 reference = symbols[table_index]
@@ -424,6 +431,8 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                 elif (boundary := pe.exception_boundary(reference_name)) is not None:
                     resolved = boundary + table_addend
                 else:
+                    if fail_closed:
+                        raise ValueError(f"unbound nested literal relocation: {reference_name}")
                     payload = bytearray()
                     break
                 if table_kind == 7:
@@ -461,7 +470,7 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                     )
                     else []
                 )
-                if len(hits) != 1 and target_size and local + 4 <= len(original):
+                if (payload or not fail_closed) and len(hits) != 1 and target_size and local + 4 <= len(original):
                     # Ambiguous or bss literal: take the original's own reference and
                     # accept it only when the literal's contents are found there.
                     raw = struct.unpack_from("<I", original, local)[0]
@@ -567,6 +576,7 @@ def check(version):
         if "symbol" in r:
             own.setdefault(r.get("source"), {})[r["symbol"]] = r["address"]
     content_literal_sources = set(version_config(version).get("content_literal_sources", []))
+    fail_closed = version_config(version).get("fail_closed_literals", False)
     objects, results = {}, {}
     for row in rows:
         if "source" not in row:
@@ -576,7 +586,7 @@ def check(version):
         try:
             body, resolutions = resolve_function(*objects[row["source"]], row["symbol"], row["address"],
                                                  {**addresses, **own[row["source"]]}, pe, row["size"],
-                                                 row["source"] in content_literal_sources)
+                                                 row["source"] in content_literal_sources, fail_closed)
         except ValueError:
             results[row["name"]] = (None, False)
             continue

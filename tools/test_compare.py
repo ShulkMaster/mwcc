@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from compare import resolve_function
+from compare import GRAPH_BYTE_LIMIT, GRAPH_NODE_LIMIT, resolve_function
 
 
 class OriginalImage:
@@ -84,16 +84,16 @@ class LiteralResolutionTests(unittest.TestCase):
                                    {"_@1": 0x500010}, OriginalImage({}), content_literals=True)
         self.assertEqual(body, struct.pack("<I", 0x500010))
 
-    def test_named_storage_keeps_its_explicit_binding(self):
-        body, _ = resolve_function(*candidate(b"data", name="_storage"), "_function", 0x401000,
-                                   {"_storage": 0x500010}, OriginalImage({}), content_literals=True)
-        self.assertEqual(body, struct.pack("<I", 0x500010))
+    def test_static_binding_without_its_contents_is_not_the_objects(self):
+        with self.assertRaisesRegex(ValueError, "unbound literal"):
+            resolve_function(*candidate(b"data", name="_storage"), "_function", 0x401000,
+                             {"_storage": 0x500010}, OriginalImage({}), content_literals=True)
 
-    def test_legacy_local_binding_requires_explicit_migration(self):
+    def test_static_binding_holding_other_contents_resolves_by_contents(self):
         original = OriginalImage({0x500000: b"old\0", 0x500010: b"new\0"})
         body, _ = resolve_function(*candidate(b"new\0"), "_function", 0x401000,
                                    {"_@1": 0x500000}, original)
-        self.assertEqual(body, struct.pack("<I", 0x500000))
+        self.assertEqual(body, struct.pack("<I", 0x500010))
 
 
 
@@ -374,7 +374,7 @@ class GraphEdgeCaseTests(unittest.TestCase):
             self.run_graph()
 
     def test_wide_graph_node_limit(self):
-        children = 256
+        children = GRAPH_NODE_LIMIT
         self.secs[1:] = [dict(code=False, data=bytes(children * 4),
                              relocs=[(n * 4, n + 2, 6) for n in range(children)])]
         self.im.blocks = {0x401000: struct.pack('<I', 0x500000),
@@ -390,8 +390,8 @@ class GraphEdgeCaseTests(unittest.TestCase):
             self.run_graph()
 
     def test_total_payload_byte_limit(self):
-        self.secs[1]['data'] = bytes(65540)
-        self.im.blocks[0x500000] = struct.pack('<I', 0x500100) + bytes(65536)
+        self.secs[1]['data'] = bytes(GRAPH_BYTE_LIMIT + 4)
+        self.im.blocks[0x500000] = struct.pack('<I', 0x500100) + bytes(GRAPH_BYTE_LIMIT)
         with self.assertRaisesRegex(ValueError, 'validation limit'):
             self.run_graph()
 
