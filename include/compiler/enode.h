@@ -88,7 +88,6 @@ typedef enum ENodeType {
     EREUSE,
     EASSBLK,
     EVECTOR128CONST,
-    ECONDASS,
 } ENodeType;
 enum {
     ENODE_FLAG_CONST = Q_CONST,

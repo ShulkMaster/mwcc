@@ -105,7 +105,9 @@ static void InitLookup(ConversionIterator *lu, TypeClass *tclass);
 static ENode *make_objref_node_470460(Object *obj);
 static ENode *intconstnode_setlong_470460(Type *type, SInt32 value);
 static ENode *mkintconst(Type *ty);
+#if VERSION < VERSION_GC_1_3
 static CInt64 ConvertConst(Type *type, Type *other, CInt64 val);
+#endif
 static ENode *CExpr2_0046fde0_inline1(ENode *expr);
 static ENode *make_monadic_46eb90(ENode *inner);
 static ENode *make_voidptr(void);
@@ -206,8 +208,8 @@ static inline void begin_conversion_search(ConversionIterator *search, Type *typ
 
     memclrw(search, sizeof(ConversionIterator));
     if ((theclass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-        search->myconiter.tclass = theclass;
         search->coniter = &search->myconiter;
+        search->myconiter.tclass = theclass;
         build_convertible_bases_tree(&search->myconiter);
         CScope_InitObjectIterator(&search->objiter, theclass->nspace);
     }
@@ -3163,8 +3165,13 @@ void CExpr_CheckArithmConversion(ENode *node, Type *type)
                 isNegative = (node->data.intval.hi & 0x80000000) != 0;
                 if (isNegative && !is_unsigned(node->rtype) && is_unsigned(type))
                     break;
+#if VERSION >= VERSION_GC_1_3
+                convertedValue = CExpr_IntConstConvert(type, node->rtype, node->data.intval);
+                restoredValue = CExpr_IntConstConvert(node->rtype, type, convertedValue);
+#else
                 convertedValue = ConvertConst(type, node->rtype, node->data.intval);
                 restoredValue = ConvertConst(node->rtype, type, convertedValue);
+#endif
                 if (CInt64_Equal(restoredValue, node->data.intval))
                     return;
                 break;
@@ -3188,6 +3195,7 @@ void CExpr_CheckArithmConversion(ENode *node, Type *type)
     CError_Warning(ERR_IMPLICIT_ARITHMETIC_CONVERSION_FROM, node->rtype, 0, type, 0);
 }
 
+#if VERSION < VERSION_GC_1_3
 static CInt64 ConvertConst(Type *type, Type *other, CInt64 val)
 {
     if (type == (Type *)&stbool)
@@ -3195,6 +3203,7 @@ static CInt64 ConvertConst(Type *type, Type *other, CInt64 val)
     else
         return CMach_CalcIntDiadic(type, val, 0x2b, cint64_zero);
 }
+#endif
 
 ENode *get_address_of_temp_copy(ENode *expr, char materialize)
 {
@@ -4107,8 +4116,8 @@ ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr)
     }
     if (expr->data.emember->list->object->otype != OT_OBJECT)
         return NULL;
-    object = (Object *)(char *)expr->data.emember->list->object;
-    if (((Object *)expr->data.emember->list->object)->sclass == 260) {
+    object = (Object *)expr->data.emember->list->object;
+    if (object->sclass == TK_TYPEDEF) {
         CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
         result = (ENode *)lalloc(sizeof(ENode));
         memclrw(result, sizeof(ENode));
@@ -4319,116 +4328,59 @@ Boolean fn_0046e3e0(Type *type, SInt16 op)
     }
 }
 
+static inline Boolean CExpr2_scalar_conversion(Type *type)
+{
+#if VERSION >= VERSION_GC_2_7
+    return CExpr2_kind(type, 2);
+#else
+    return type->type == TYPEINT || type->type == TYPEFLOAT || type->type == TYPEPOINTER;
+#endif
+}
+
 unsigned char convert_class_binary_operands(ENode *left, ENode *right, BinaryOperatorResult *result)
 {
-    ENode *converted;
-    Type *rightType;
-    TypeClass *leftClass;
-    TypeClass *rightClass;
-    Object *conversion;
-    Boolean eligible;
-    Type *classType;
-    Type *leftType;
-    Object *otherConversion;
-    Type *otherType;
-    Boolean otherEligible;
-    int otherArithmetic;
-    int arithmetic;
-    Type *secondClass;
-    Object *rightConversion;
-    Boolean rightEligible;
-    Object *otherRightConversion;
-    Type *otherRightType;
-    Boolean otherRightEligible;
-    int rightArithmetic;
-    int otherRightArithmetic;
     ConversionIterator search;
-    leftType = rightType = NULL;
+    Object *conversion;
+    Type *check;
+    Type *leftType;
+    Type *rightType;
 
-    if ((classType = left->rtype)->type == TYPECLASS) {
-        leftClass = (TypeClass *)classType;
-        memclrw(&search, sizeof(search));
-        if ((leftClass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-            search.myconiter.tclass = leftClass;
-            search.coniter = &search.myconiter;
-            build_convertible_bases_tree(search.coniter);
-            CScope_InitObjectIterator(&search.objiter, leftClass->nspace);
-        }
+    leftType = rightType = NULL;
+    if (left->rtype->type == TYPECLASS) {
+        begin_conversion_search(&search, left->rtype);
         while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-            leftType = ((TypeMemberFunc *)conversion->type)->functype;
-            eligible = (leftType->type == TYPEINT || leftType->type == TYPEFLOAT) || leftType->type == TYPEPOINTER;
-            if (!eligible)
-                continue;
-            otherConversion = CExpr_ConversionIteratorNext(&search);
-            if (otherConversion != NULL) {
-                do {
-                    otherType = ((TypeMemberFunc *)otherConversion->type)->functype;
-                    otherEligible =
-                        (otherType->type == TYPEINT || otherType->type == TYPEFLOAT) || otherType->type == TYPEPOINTER;
-                    if (otherEligible)
+            check = ((TypeMemberFunc *)conversion->type)->functype;
+            if (CExpr2_scalar_conversion(check)) {
+                while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
+                    if (CExpr2_scalar_conversion(((TypeMemberFunc *)conversion->type)->functype))
                         CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
-                    otherConversion = CExpr_ConversionIteratorNext(&search);
-                } while (otherConversion != NULL);
+                }
+                leftType = check;
+                goto leftDone;
             }
-            goto leftDone;
         }
         return 0;
     }
 leftDone:
-    if ((secondClass = right->rtype)->type == TYPECLASS) {
-        rightClass = (TypeClass *)secondClass;
-        memclrw(&search, sizeof(search));
-        if ((rightClass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-            search.myconiter.tclass = rightClass;
-            search.coniter = &search.myconiter;
-            build_convertible_bases_tree(search.coniter);
-            CScope_InitObjectIterator(&search.objiter, rightClass->nspace);
-        }
-        while ((rightConversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-            rightType = ((TypeMemberFunc *)rightConversion->type)->functype;
-            rightEligible =
-                (rightType->type == TYPEINT || rightType->type == TYPEFLOAT) || rightType->type == TYPEPOINTER;
-            if (!rightEligible)
-                continue;
-            otherRightConversion = CExpr_ConversionIteratorNext(&search);
-            if (otherRightConversion != NULL) {
-                do {
-                    otherRightType = ((TypeMemberFunc *)otherRightConversion->type)->functype;
-                    otherRightEligible = (otherRightType->type == TYPEINT || otherRightType->type == TYPEFLOAT) ||
-                                         otherRightType->type == TYPEPOINTER;
-                    if (otherRightEligible)
+    if (right->rtype->type == TYPECLASS) {
+        begin_conversion_search(&search, right->rtype);
+        while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
+            check = ((TypeMemberFunc *)conversion->type)->functype;
+            if (CExpr2_scalar_conversion(check)) {
+                while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
+                    if (CExpr2_scalar_conversion(((TypeMemberFunc *)conversion->type)->functype))
                         CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
-                    otherRightConversion = CExpr_ConversionIteratorNext(&search);
-                } while (otherRightConversion != NULL);
+                }
+                rightType = check;
+                goto rightDone;
             }
-            goto rightDone;
         }
         return 0;
     }
 rightDone:
     result->expression = NULL;
-    if (left->rtype->type == TYPECLASS && leftType != NULL) {
-        if (user_assign_check(left, leftType, 0, 1, 0, 1) != 0) {
-            converted = converted_expr;
-        } else {
-            CError_ReportError(ERR_ILLEGAL_OPERAND);
-            converted = left;
-        }
-    } else {
-        converted = left;
-    }
-    result->left = converted;
-    if (right->rtype->type == TYPECLASS && rightType != NULL) {
-        if (user_assign_check(right, rightType, 0, 1, 0, 1) != 0) {
-            converted = converted_expr;
-        } else {
-            CError_ReportError(ERR_ILLEGAL_OPERAND);
-            converted = right;
-        }
-    } else {
-        converted = right;
-    }
-    result->right = converted;
+    result->left = tail_convert(left, leftType);
+    result->right = tail_convert(right, rightType);
     return 1;
 }
 

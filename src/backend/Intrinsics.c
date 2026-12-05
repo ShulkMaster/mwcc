@@ -21,7 +21,9 @@
 #include "compiler/StructMoves.h"
 
 struct Object *data_00587fc0;
+#if VERSION < VERSION_GC_2_7
 SInt16 gUsedVirtualRegistersVR;
+#endif
 
 #define false 0
 #define true 1

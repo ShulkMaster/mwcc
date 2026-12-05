@@ -1322,6 +1322,7 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
     NameSpaceList *namespaceEntry;
     NameSpaceObjectList *result;
 #if VERSION >= VERSION_GC_2_7
+    NameSpaceObjectList *entry;
     NameSpaceName *scanname;
 #else
     long index;
@@ -1414,13 +1415,13 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
                 if (existing != NULL)
                     continue;
                 if (!copied) {
-#if VERSION < VERSION_GC_2_7
+#if VERSION >= VERSION_GC_2_7
+                    result = (NameSpaceObjectList *)CScope_CopyList((ObjectList *)result);
+#else
                     NameSpaceObjectList *entry;
-#endif
                     NameSpaceObjectList *tail;
                     NameSpaceObjectList *head;
 
-#if VERSION < VERSION_GC_2_7
                     for (entry = result; entry != NULL; entry = entry->next) {
                         Object *object = (Object *)entry->object;
 
@@ -1428,7 +1429,6 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
                             continue;
                         AmbiguousError(scope, namespaceEntry, name);
                     }
-#endif
                     tail = (NameSpaceObjectList *)lalloc(sizeof(NameSpaceObjectList));
                     head = tail;
                     for (;;) {
@@ -1442,12 +1442,11 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
                         tail = tail->next;
                     }
                     result = head;
+#endif
                     copied = 1;
                 }
 #if VERSION >= VERSION_GC_2_7
                 {
-                    NameSpaceObjectList *entry;
-
                     if (IsFunc((Object *)candidate->object)) {
                         for (entry = result; entry != NULL; entry = entry->next) {
                             if (!IsFunc((Object *)entry->object) && entry->object->otype != OT_TYPETAG) {
