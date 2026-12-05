@@ -146,11 +146,11 @@ struct Object {
                 struct InterruptGenerationRecord *interruptInfo;
             };
 #if VERSION >= VERSION_GC_1_3 && VERSION < VERSION_GC_2_7
-            UInt16 field_0x36; /* CParser_NewFunctionObject copies DeclInfo+0x68 for DDATA */
+            UInt16 field_0x36;
 #endif
             HashNameNode *linkname;
 #if VERSION >= VERSION_GC_2_7
-            UInt16 field_0x3a; /* CParser_NewFunctionObject copies DeclInfo+0x68 when datatype is DDATA */
+            UInt16 field_0x3a;
 #endif
         } data;
         struct {
@@ -159,9 +159,9 @@ struct Object {
             HashNameNode *linkname;
 #if VERSION >= VERSION_GC_1_3
             TemplFuncInstance *inst;
-            UInt8 field_0x3a[8];                     /* no supported member identity for 0x3a..0x41 */
-            UInt8 field_0x42; /* CParser_NewFunctionObject copies DeclInfo+0x67 for DFUNC/DVFUNC */
-            UInt8 field_0x43; /* remaining byte of the proven 0x44-byte allocation */
+            UInt8 field_0x3a[8];
+            UInt8 field_0x42;
+            UInt8 field_0x43;
 #endif
         } func;
         struct {

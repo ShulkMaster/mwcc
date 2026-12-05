@@ -25,7 +25,7 @@ struct IROExpr {
     UInt8 mayTrap;
     UInt8 hasSideEffects;
 #if VERSION < VERSION_GC_1_3
-    UInt8 alignmentPadding; /* Alignment before factor. */
+    UInt8 alignmentPadding;
 #endif
     struct IROLinear *factor;
     struct VarRecord *var;

@@ -224,7 +224,7 @@ struct ENode {
     Boolean hascall;
     Type *rtype;
 #if VERSION >= VERSION_GC_1_3
-    void *unk0A; /* 0x0A: added in 1.3; meaning unknown */
+    void *unk0A;
 #endif
     ENodeUnion data;
 };

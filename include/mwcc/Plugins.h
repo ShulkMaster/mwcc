@@ -63,33 +63,33 @@ struct CWEnvVarInfo;
 class PluginC : public PluginA {
 public:
     PluginC();
-    SInt32 whichfile;                      /* 0x108 */
-    CWFileSpec sourcefile;                 /* 0x10c */
-    const char *sourcetext;                /* 0x152 */
+    SInt32 whichfile;
+    CWFileSpec sourcefile;
+    const char *sourcetext;
     SInt32 sourcetextsize;
-    Boolean precompile;                   /* 0x15a */
+    Boolean precompile;
     Boolean autoprecompile;
     Boolean preprocess;
     Boolean cachingPCH;
     Boolean debuginfo;
-    SInt16 fileID;                         /* 0x160 */
-    BrowseOptions browseoptions;          /* 0x162 */
+    SInt16 fileID;
+    BrowseOptions browseoptions;
     Boolean recordbrowseinfo;
-    void *reserved;                       /* 0x174 */
+    void *reserved;
     SInt32 sequenceID;
     PluginC *parentPB;
     void *targetStorage;
-    SInt32 reservedcompiler[7];            /* 0x184 */
-    StorageHandle *texthandle;             /* 0x1a0 */
-    CWTargetInfoV7 targetinfo_V7;  /* 0x1a4 */
-    TgtRec *targetinfo;                    /* 0x246 */
+    SInt32 reservedcompiler[7];
+    StorageHandle *texthandle;
+    CWTargetInfoV7 targetinfo_V7;
+    TgtRec *targetinfo;
     const char *commandLineArgs;
     CWFileSpec *workingDirectorySpec;
     SInt32 numEnvironmentVariables;
     CWEnvVarInfo *environmentVariables;
     SInt32 workingDirectoryError;
     SInt32 reservedlinker[2];
-    ObjectCallbackContext *callbacks;     /* 0x266 */
+    ObjectCallbackContext *callbacks;
 };
 #pragma options align=reset
 

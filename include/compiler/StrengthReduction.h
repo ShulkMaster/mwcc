@@ -41,12 +41,12 @@ struct CodeMotionCandidate {
     struct PCodeInstruction *replacement_instruction;
     struct Loop *lastLoop;
     SInt32 scale;
-    SInt16 base_operand; /* 0x18: initialize_candidate_register indexes the base register operand */
+    SInt16 base_operand;
     SInt16
-        source_operand; /* 0x1a: rewrite_code_motion_candidates and initialize_candidate_register index the source operand */
+        source_operand;
     SInt16
-        source_register; /* 0x1c: initialize_candidate_register saves the source register used by rewrite_code_motion_candidates */
-    SInt16 destination_register; /* 0x1e: rewrite_code_motion_candidates allocates the reduced register */
+        source_register;
+    SInt16 destination_register;
 };
 #pragma options align = reset
 #pragma options align = mac68k

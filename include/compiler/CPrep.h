@@ -474,8 +474,8 @@ struct CPrepCU {
     UInt8 compiling;
     UInt8 mainFileAttributesAlignment;
     UInt16 mainFileAttributes;
-    SInt32 platformCode1; /* 0xfa: initialize_compiler_plugin_cu copies head.platformCodes[1]. */
-    SInt32 platformCode0; /* 0xfe: initialize_compiler_plugin_cu copies head.platformCodes[0]. */
+    SInt32 platformCode1;
+    SInt32 platformCode0;
 #if VERSION >= VERSION_GC_2_7
     char *targetName;
 #endif

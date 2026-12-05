@@ -13,12 +13,12 @@ struct CInit {
     struct ENode *expr;
     ENode exprbuf;
     UInt8 state;
-    UInt8 usesConstructorSyntax; /* 0x1f: initializer_uses_constructor_syntax */
+    UInt8 usesConstructorSyntax;
 #if VERSION >= VERSION_GC_2_7
-    SInt32 parenthesisDepth; /* 0x20: advance_initializer_state counts the open parentheses of a vector literal */
-    struct Type *type;       /* 0x24: advance_initializer_state keeps the type of the parenthesized vector literal */
+    SInt32 parenthesisDepth;
+    struct Type *type;
 #else
-    UInt8 parenthesized; /* 0x20: initializer_is_parenthesized, initializer_set_parenthesized */
+    UInt8 parenthesized;
 #endif
 };
 /* The initializer state CInit saves and restores around a nested initializer (cinit_state is the current one):
