@@ -1,5 +1,4 @@
 #define CERROR_FILE "unknown.c"
-#include "version.h"
 #include "compiler/common.h"
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/enode.h"
@@ -12,32 +11,8 @@
 #include "compiler/CMachine.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
-<<<<<<< ours
-#include "driver/COSToolsCLT.h"
-||||||| base
-#include "compiler/DWARF.h"
-#include "compiler/Intrinsics.h"
-#include "compiler/IroCSE.h"
-#include "compiler/IroLoop.h"
-#include "compiler/IroTransform.h"
-#include "compiler/IroVars.h"
-#include "compiler/ObjGen_PPC_EABI.h"
-#include "compiler/PCode.h"
-#include "compiler/Switch.h"
-#include "driver/Files.h"
-=======
-#include "compiler/DWARF.h"
-#include "compiler/Intrinsics.h"
 #include "compiler/InlineAsmPPC.h"
-#include "compiler/IroCSE.h"
-#include "compiler/IroLoop.h"
-#include "compiler/IroTransform.h"
-#include "compiler/IroVars.h"
-#include "compiler/ObjGen_PPC_EABI.h"
-#include "compiler/PCode.h"
-#include "compiler/Switch.h"
-#include "driver/Files.h"
->>>>>>> theirs
+#include "driver/COSToolsCLT.h"
 #include "driver/Memory.h"
 /* Buffered lexical item and its associated value. */
 #include <string.h>
@@ -444,137 +419,25 @@ static inline UInt8 CPrepTokenizer_ObjectiveCEnabled(void)
     return copts.objective_c;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position, unsigned char *start)
+#else
 static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position)
+#endif
 {
-<<<<<<< ours
     if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+        while (**position == '\\' && COS_IsMultiByte(start, *position) == 0 &&
+#else
         while (**position == '\\' && COS_IsMultiByte(findSpliceLineStart((char *)*position), *position) == 0 &&
+#endif
                (*position)[1] == '\r') {
             CPrep_IncrementCountersAndUpdateTextOffset();
             if ((*position)[2] == '\n')
                 *position += 3;
             else
                 *position += 2;
-||||||| base
-    data_00588524 = 0;
-    currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
-    if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
-        return 0;
-    }
-    if (memcmp("__stdcall", data_00587fa0->name, 10) == 0) {
-        return TK_UU_STDCALL;
-    }
-    if (memcmp("__cdecl", data_00587fa0->name, 8) == 0) {
-        return TK_UU_CDECL;
-    }
-    if (memcmp("__fastcall", data_00587fa0->name, 11) == 0) {
-        return TK_UU_FASTCALL;
-    }
-    if (memcmp("__floatcall", data_00587fa0->name, 12) == 0) {
-        return TK_UU_FLOATCALL;
-    }
-    if (memcmp("__declspec", data_00587fa0->name, 11) == 0) {
-        return TK_UU_DECLSPEC;
-    }
-    if (memcmp("__asm", data_00587fa0->name, 6) == 0) {
-        return TK_ASM;
-    }
-    if (memcmp("__asm__", data_00587fa0->name, 8) == 0) {
-        return TK_ASM;
-    }
-    if (memcmp("__inline", data_00587fa0->name, 9) == 0) {
-        return TK_INLINE;
-    }
-    if (memcmp("__inline__", data_00587fa0->name, 11) == 0) {
-        return TK_INLINE;
-    }
-    if (memcmp("__restrict", data_00587fa0->name, 11) == 0) {
-        return TK_RESTRICT;
-    }
-    if (memcmp("__attribute__", data_00587fa0->name, 14) == 0) {
-        return TK_UU_ATTRIBUTE;
-    }
-    if (memcmp("__far", data_00587fa0->name, 6) == 0) {
-        return TK_UU_FAR;
-    }
-    if (copts.c9x != '\0') {
-        if (memcmp("_Bool", data_00587fa0->name, 6) == 0) {
-            return TK_BOOL;
         }
-        if (memcmp("_Complex", data_00587fa0->name, 9) == 0) {
-            return TK__COMPLEX;
-        }
-        if (memcmp("_Imaginary", data_00587fa0->name, 11) == 0) {
-            return TK__IMAGINARY;
-=======
-    data_00588524 = 0;
-    currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
-    if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
-        return 0;
-    }
-    if (memcmp("__stdcall", data_00587fa0->name, 10) == 0) {
-        return TK_UU_STDCALL;
-    }
-    if (memcmp("__cdecl", data_00587fa0->name, 8) == 0) {
-        return TK_UU_CDECL;
-    }
-    if (memcmp("__fastcall", data_00587fa0->name, 11) == 0) {
-        return TK_UU_FASTCALL;
-    }
-#if VERSION < VERSION_GC_1_3
-    if (memcmp("__floatcall", data_00587fa0->name, 12) == 0) {
-        return TK_UU_FLOATCALL;
-    }
-#endif
-    if (memcmp("__declspec", data_00587fa0->name, 11) == 0) {
-        return TK_UU_DECLSPEC;
-    }
-    if (memcmp("__asm", data_00587fa0->name, 6) == 0) {
-        return TK_ASM;
-    }
-    if (memcmp("__asm__", data_00587fa0->name, 8) == 0) {
-        return TK_ASM;
-    }
-    if (memcmp("__inline", data_00587fa0->name, 9) == 0) {
-        return TK_INLINE;
-    }
-    if (memcmp("__inline__", data_00587fa0->name, 11) == 0) {
-        return TK_INLINE;
-    }
-    if (memcmp("__restrict", data_00587fa0->name, 11) == 0) {
-        return TK_RESTRICT;
-    }
-#if VERSION >= VERSION_GC_1_3
-    if (memcmp("__restrict__", data_00587fa0->name, 13) == 0) {
-        return TK_RESTRICT;
-    }
-#endif
-    if (memcmp("__attribute__", data_00587fa0->name, 14) == 0) {
-        return TK_UU_ATTRIBUTE;
-    }
-    if (memcmp("__far", data_00587fa0->name, 6) == 0) {
-        return TK_UU_FAR;
-    }
-#if VERSION >= VERSION_GC_1_3
-    if (memcmp("__alignof__", data_00587fa0->name, 12) == 0) {
-        return TK_UU_ALIGNOF_UU;
-    }
-    if (memcmp("__typeof__", data_00587fa0->name, 11) == 0) {
-        return TK_UU_TYPEOF_UU;
-    }
-#endif
-    if (copts.c9x != '\0') {
-        if (memcmp("_Bool", data_00587fa0->name, 6) == 0) {
-            return TK_BOOL;
-        }
-        if (memcmp("_Complex", data_00587fa0->name, 9) == 0) {
-            return TK__COMPLEX;
-        }
-        if (memcmp("_Imaginary", data_00587fa0->name, 11) == 0) {
-            return TK__IMAGINARY;
->>>>>>> theirs
-        }
-<<<<<<< ours
     } else {
         while (**position == '\\' && (*position)[1] == '\r') {
             CPrep_IncrementCountersAndUpdateTextOffset();
@@ -582,35 +445,12 @@ static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position)
                 *position += 3;
             else
                 *position += 2;
-||||||| base
-    }
-    if (copts.altivec_model != '\0') {
-        if (memcmp("__vector", data_00587fa0->name, 9) == 0) {
-            return TK_UU_VECTOR;
-=======
-    }
-#if VERSION >= VERSION_GC_1_3
-    if (memcmp("__vec2x32float__", data_00587fa0->name, 17) == 0) {
-        return TK_UNK_115;
-    }
-#endif
-    if (copts.altivec_model != '\0') {
-        if (memcmp("__vector", data_00587fa0->name, 9) == 0) {
-            return TK_UU_VECTOR;
->>>>>>> theirs
         }
     }
 }
 
-<<<<<<< ours
 static inline short hex(short input)
-||||||| base
-int classify_identifier_or_xor_token(void)
-=======
-SInt16 classify_identifier_or_xor_token(SInt16 character)
->>>>>>> theirs
 {
-<<<<<<< ours
     short c = input;
     if (input >= 48 && c <= 57)
         c = c - 48;
@@ -621,41 +461,6 @@ SInt16 classify_identifier_or_xor_token(SInt16 character)
     else
         c = -1;
     return c;
-||||||| base
-    data_00588524 = 0;
-    currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
-    if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
-        return 0;
-    }
-    if (((copts.cplusplus != '\0') && (data_005884fd == '\0')) && (data_0058850f == '\0')) {
-        if (memcmp(&xor_keyword, data_00587fa0->name, 4) == 0) {
-            return '^';
-        }
-        if (memcmp(&s_xor_eq_0055df94, data_00587fa0->name, 7) == 0) {
-            return TK_XOR_ASSIGN;
-        }
-    }
-    return TK_IDENTIFIER;
-=======
-    data_00588524 = 0;
-    currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
-    if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
-        return 0;
-    }
-    if (copts.cplusplus != '\0' &&
-#if VERSION >= VERSION_GC_1_3
-        character == 'x' &&
-#endif
-        data_005884fd == '\0' && data_0058850f == '\0') {
-        if (memcmp(&xor_keyword, data_00587fa0->name, 4) == 0) {
-            return '^';
-        }
-        if (memcmp(&s_xor_eq_0055df94, data_00587fa0->name, 7) == 0) {
-            return TK_XOR_ASSIGN;
-        }
-    }
-    return TK_IDENTIFIER;
->>>>>>> theirs
 }
 
 static inline short hex2(short c)
@@ -1583,9 +1388,13 @@ void CPrepTokenizer_SkipToDelimiter(SInt16 delimiter)
 
 unsigned char *skip_line(unsigned char *p)
 {
+#if VERSION >= VERSION_GC_1_3
+    unsigned char *commentStart = p;
+#else
     unsigned char *q;
     unsigned char *start;
     unsigned char *back;
+#endif
 
     for (;;) {
         switch (*p++) {
@@ -1601,6 +1410,10 @@ unsigned char *skip_line(unsigned char *p)
                 return p;
             case '\\':
                 if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (COS_IsMultiByte(commentStart, p - 1))
+                        break;
+#else
                     start = p;
                     back = start;
                     q = --back;
@@ -1614,12 +1427,25 @@ unsigned char *skip_line(unsigned char *p)
                     }
                     if (COS_IsMultiByte(q, start))
                         break;
+#endif
                 }
-                if (*p == '\r')
+                if (*p == '\r') {
                     p++;
+#if VERSION >= VERSION_GC_1_3
+                    CPrep_IncrementCountersAndUpdateTextOffset();
+#endif
+                }
                 if (*p == '\n')
                     p++;
                 break;
+#if VERSION >= VERSION_GC_1_3
+            case '"':
+                if (InlineAsm_gccmode) {
+                    data_0058851a = '\r';
+                    return p - 1;
+                }
+                break;
+#endif
         }
     }
 }
@@ -1628,9 +1454,15 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
 {
     UInt8 c;
     UInt8 *q;
+#if VERSION >= VERSION_GC_1_3
+    UInt8 *start = p - 1;
+
+    currentTextPosition = start;
+#else
     UInt8 *f;
 
     currentTextPosition = (p - 1);
+#endif
     for (;;) {
         q = p++;
         c = *q;
@@ -1653,6 +1485,10 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
                 break;
             case '\\':
                 if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (COS_IsMultiByte(start, p - 1))
+                        break;
+#else
                     f = q = p - 1;
                     if (macro_expansion_depth == 0) {
                         while (*f != '\r' && f > (UInt8 *)data_00587fb0)
@@ -1663,6 +1499,7 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
                     }
                     if (COS_IsMultiByte(f, q))
                         break;
+#endif
                 }
                 q = p++;
                 c = *q;
@@ -1691,9 +1528,16 @@ void CPrepTokenizer_SkipToEndOfLine(void)
 {
     unsigned short ch;
     unsigned char *cursor;
+#if VERSION >= VERSION_GC_1_3
+    unsigned char *start;
+#else
     unsigned char *spliceLineStart;
+#endif
 
     cursor = currentTextPosition;
+#if VERSION >= VERSION_GC_1_3
+    start = cursor;
+#endif
     for (;;) {
         switch (*cursor++) {
             case '\0':
@@ -1711,7 +1555,11 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 cursor = currentTextPosition;
                 break;
             case '/':
+#if VERSION >= VERSION_GC_1_3
+                CPrepTokenizer_SkipLineSplices(&cursor, start);
+#else
                 CPrepTokenizer_SkipLineSplices(&cursor);
+#endif
                 if (*cursor == '/') {
                     if (copts.ANSIstrict == 0 || copts.cplusplus != 0) {
                         currentTextPosition = skip_line(cursor + 1);
@@ -1735,7 +1583,11 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                         cursor[-1] = ' ';
                     }
                     if (ch == '*') {
+#if VERSION >= VERSION_GC_1_3
+                        CPrepTokenizer_SkipLineSplices(&cursor, start);
+#else
                         CPrepTokenizer_SkipLineSplices(&cursor);
+#endif
                         if (*cursor == '/') {
                             ++cursor;
                             break;
@@ -1747,9 +1599,14 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 break;
             case '\\':
                 if (copts.multibyteaware != 0) {
+#if VERSION >= VERSION_GC_1_3
+                    if (COS_IsMultiByte(start, cursor - 1))
+                        break;
+#else
                     spliceLineStart = findSpliceLineStart((char *)cursor - 1);
                     if (COS_IsMultiByte(spliceLineStart, (unsigned char *)((char *)cursor - 1)) != 0)
                         break;
+#endif
                 }
                 if (*cursor != '\r')
                     break;
@@ -2120,268 +1977,18 @@ unsigned int tokenize_percent(void)
         currentTextPosition = ReadParserState(lookahead_position);
         return TK_MOD_ASSIGN;
     }
-<<<<<<< ours
     if (token == 62 && copts.cplusplus != 0 && data_0058850f == 0) {
         currentTextPosition = ReadParserState(lookahead_position);
         return '}';
-||||||| base
-}
-
-void CPrepTokenizer_SkipToEndOfLine(void)
-{
-    unsigned short ch;
-    unsigned char *cursor;
-    unsigned char *spliceLineStart;
-
-    cursor = currentTextPosition;
-    for (;;) {
-        switch (*cursor++) {
-            case '\0':
-            case '\r':
-                currentTextPosition = cursor - 1;
-                return;
-            case '"':
-                if (CPrepTokenizer_SkipQuotedLiteral(cursor, '"') == 0)
-                    return;
-                cursor = currentTextPosition;
-                break;
-            case '\'':
-                if (CPrepTokenizer_SkipQuotedLiteral(cursor, '\'') == 0)
-                    return;
-                cursor = currentTextPosition;
-                break;
-            case '/':
-                CPrepTokenizer_SkipLineSplices(&cursor);
-                if (*cursor == '/') {
-                    if (copts.ANSIstrict == 0 || copts.cplusplus != 0) {
-                        currentTextPosition = skip_line(cursor + 1);
-                        if (data_0058851a == '\r')
-                            --currentTextPosition;
-                        return;
-                    }
-                }
-                if (*cursor != '*')
-                    break;
-                currentTextPosition = cursor - 1;
-                ++cursor;
-                data_00588523 = 1;
-                for (;;) {
-                    if ((ch = *cursor++) == '\0') {
-                        if (macro_expansion_depth > 0 || cursor >= textend) {
-                            currentTextPosition = cursor - 1;
-                            CPrep_ReportError(103);
-                            return;
-                        }
-                        cursor[-1] = ' ';
-                    }
-                    if (ch == '*') {
-                        CPrepTokenizer_SkipLineSplices(&cursor);
-                        if (*cursor == '/') {
-                            ++cursor;
-                            break;
-                        }
-                    }
-                    if (ch == '\r')
-                        CPrep_IncrementCountersAndUpdateTextOffset();
-                }
-                break;
-            case '\\':
-                if (copts.multibyteaware != 0) {
-                    spliceLineStart = findSpliceLineStart((char *)cursor - 1);
-                    if (COS_IsMultiByte(spliceLineStart, (unsigned char *)((char *)cursor - 1)) !=
-                        0)
-                        break;
-                }
-                if (*cursor != '\r')
-                    break;
-                CPrep_IncrementCountersAndUpdateTextOffset();
-                if (cursor[1] == '\n')
-                    cursor += 2;
-                else
-                    ++cursor;
-                break;
-            case '?':
-                if (copts.trigraphs == 0)
-                    break;
-                if (*cursor != '?')
-                    break;
-                if (cursor[1] != '/')
-                    break;
-                if (cursor[2] != '\r')
-                    break;
-                CPrep_IncrementCountersAndUpdateTextOffset();
-                cursor += 3;
-                break;
-        }
-=======
-}
-
-#if VERSION >= VERSION_GC_1_3
-#define SKIP_LINE_SPLICES_FROM_START(cursor, start)                                                        \
-    do {                                                                                                 \
-        if (copts.multibyteaware != 0) {                                                                             \
-            while (*(cursor) == '\\' && !COS_IsMultiByte((start), (cursor)) &&         \
-                   (cursor)[1] == '\r') {                                                                \
-                CPrep_IncrementCountersAndUpdateTextOffset();                                             \
-                if ((cursor)[2] == '\n')                                                                  \
-                    (cursor) += 3;                                                                       \
-                else                                                                                     \
-                    (cursor) += 2;                                                                       \
-            }                                                                                            \
-        } else {                                                                                         \
-            while (*(cursor) == '\\' && (cursor)[1] == '\r') {                                             \
-                CPrep_IncrementCountersAndUpdateTextOffset();                                             \
-                if ((cursor)[2] == '\n')                                                                  \
-                    (cursor) += 3;                                                                       \
-                else                                                                                     \
-                    (cursor) += 2;                                                                       \
-            }                                                                                            \
-        }                                                                                                \
-    } while (0)
-#endif
-
-void CPrepTokenizer_SkipToEndOfLine(void)
-{
-    unsigned short ch;
-    unsigned char *cursor;
-#if VERSION >= VERSION_GC_1_3
-    unsigned char *start;
-#else
-    unsigned char *spliceLineStart;
-#endif
-
-    cursor = currentTextPosition;
-#if VERSION >= VERSION_GC_1_3
-    start = cursor;
-#endif
-    for (;;) {
-        switch (*cursor++) {
-            case '\0':
-            case '\r':
-                currentTextPosition = cursor - 1;
-                return;
-            case '"':
-                if (CPrepTokenizer_SkipQuotedLiteral(cursor, '"') == 0)
-                    return;
-                cursor = currentTextPosition;
-                break;
-            case '\'':
-                if (CPrepTokenizer_SkipQuotedLiteral(cursor, '\'') == 0)
-                    return;
-                cursor = currentTextPosition;
-                break;
-            case '/':
-#if VERSION >= VERSION_GC_1_3
-                SKIP_LINE_SPLICES_FROM_START(cursor, start);
-#else
-                CPrepTokenizer_SkipLineSplices(&cursor);
-#endif
-                if (*cursor == '/') {
-                    if (copts.ANSIstrict == 0 || copts.cplusplus != 0) {
-                        currentTextPosition = skip_line(cursor + 1);
-                        if (data_0058851a == '\r')
-                            --currentTextPosition;
-                        return;
-                    }
-                }
-                if (*cursor != '*')
-                    break;
-                currentTextPosition = cursor - 1;
-                ++cursor;
-                data_00588523 = 1;
-                for (;;) {
-                    if ((ch = *cursor++) == '\0') {
-                        if (macro_expansion_depth > 0 || cursor >= textend) {
-                            currentTextPosition = cursor - 1;
-                            CPrep_ReportError(103);
-                            return;
-                        }
-                        cursor[-1] = ' ';
-                    }
-                    if (ch == '*') {
-#if VERSION >= VERSION_GC_1_3
-                        SKIP_LINE_SPLICES_FROM_START(cursor, start);
-#else
-                        CPrepTokenizer_SkipLineSplices(&cursor);
-#endif
-                        if (*cursor == '/') {
-                            ++cursor;
-                            break;
-                        }
-                    }
-                    if (ch == '\r')
-                        CPrep_IncrementCountersAndUpdateTextOffset();
-                }
-                break;
-            case '\\':
-                if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(start, cursor - 1))
-                        break;
-#else
-                    spliceLineStart = findSpliceLineStart((char *)cursor - 1);
-                    if (COS_IsMultiByte(spliceLineStart, (unsigned char *)((char *)cursor - 1)) !=
-                        0)
-                        break;
-#endif
-                }
-                if (*cursor != '\r')
-                    break;
-                CPrep_IncrementCountersAndUpdateTextOffset();
-                if (cursor[1] == '\n')
-                    cursor += 2;
-                else
-                    ++cursor;
-                break;
-            case '?':
-                if (copts.trigraphs == 0)
-                    break;
-                if (*cursor != '?')
-                    break;
-                if (cursor[1] != '/')
-                    break;
-                if (cursor[2] != '\r')
-                    break;
-                CPrep_IncrementCountersAndUpdateTextOffset();
-                cursor += 3;
-                break;
-        }
->>>>>>> theirs
     }
     return '%';
 }
 
-<<<<<<< ours
 unsigned int scan_not_or_logical_ne(void)
-||||||| base
-Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
-=======
-#if VERSION >= VERSION_GC_1_3
-#undef SKIP_LINE_SPLICES_FROM_START
-#endif
-
-Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
->>>>>>> theirs
 {
-<<<<<<< ours
     short token;
     UInt8 *savedPosition;
-||||||| base
-    UInt8 c;
-    UInt8 *q;
-    UInt8 *f;
-=======
-    UInt8 c;
-    UInt8 *q;
-#if VERSION < VERSION_GC_1_3
-    UInt8 *f;
-#endif
-#if VERSION >= VERSION_GC_1_3
-    UInt8 *start = p - 1;
-#endif
->>>>>>> theirs
 
-<<<<<<< ours
     data_00588524 = 0;
     savedPosition = currentTextPosition;
     token = CPrepTokenizer_NextChar();
@@ -2390,151 +1997,15 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
     if (token == '=') {
         currentTextPosition = (UInt8 *)lookahead_position;
         return TK_LOGICAL_NE;
-||||||| base
-    currentTextPosition = (p - 1);
-    for (;;) {
-        q = p++;
-        c = *q;
-        switch (c) {
-            case '\0':
-            case '\r':
-                currentTextPosition = (p - 1);
-                return 0;
-            case '"':
-                if (quote == '"') {
-                    currentTextPosition = p;
-                    return 1;
-                }
-                break;
-            case '\'':
-                if (quote == '\'') {
-                    currentTextPosition = p;
-                    return 1;
-                }
-                break;
-            case '\\':
-                if (copts.multibyteaware != 0) {
-                    f = q = p - 1;
-                    if (macro_expansion_depth == 0) {
-                        while (*f != '\r' && f > (UInt8 *)data_00587fb0)
-                            f--;
-                    } else {
-                        while (*f != '\r' && (char *)f > macro_text_start)
-                            f--;
-                    }
-                    if (COS_IsMultiByte(f, q))
-                        break;
-                }
-                q = p++;
-                c = *q;
-                switch (c) {
-                    case '\0':
-                        currentTextPosition = (p - 1);
-                        return 0;
-                    case '\r':
-                        CPrep_IncrementCountersAndUpdateTextOffset();
-                        if (*p == '\n')
-                            p++;
-                        break;
-                }
-                break;
-            case '?':
-                if (copts.trigraphs != 0 && p[0] == '?' && p[1] == '/' && p[2] == '\r') {
-                    CPrep_IncrementCountersAndUpdateTextOffset();
-                    p += 3;
-                }
-                break;
-        }
-=======
-#if VERSION >= VERSION_GC_1_3
-    currentTextPosition = start;
-#else
-    currentTextPosition = (p - 1);
-#endif
-    for (;;) {
-        q = p++;
-        c = *q;
-        switch (c) {
-            case '\0':
-            case '\r':
-                currentTextPosition = (p - 1);
-                return 0;
-            case '"':
-                if (quote == '"') {
-                    currentTextPosition = p;
-                    return 1;
-                }
-                break;
-            case '\'':
-                if (quote == '\'') {
-                    currentTextPosition = p;
-                    return 1;
-                }
-                break;
-            case '\\':
-                if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(start, p - 1))
-                        break;
-#else
-                    f = q = p - 1;
-                    if (macro_expansion_depth == 0) {
-                        while (*f != '\r' && f > (UInt8 *)data_00587fb0)
-                            f--;
-                    } else {
-                        while (*f != '\r' && (char *)f > macro_text_start)
-                            f--;
-                    }
-                    if (COS_IsMultiByte(f, q))
-                        break;
-#endif
-                }
-                q = p++;
-                c = *q;
-                switch (c) {
-                    case '\0':
-                        currentTextPosition = (p - 1);
-                        return 0;
-                    case '\r':
-                        CPrep_IncrementCountersAndUpdateTextOffset();
-                        if (*p == '\n')
-                            p++;
-                        break;
-                }
-                break;
-            case '?':
-                if (copts.trigraphs != 0 && p[0] == '?' && p[1] == '/' && p[2] == '\r') {
-                    CPrep_IncrementCountersAndUpdateTextOffset();
-                    p += 3;
-                }
-                break;
-        }
->>>>>>> theirs
     }
     return TK_NOT;
 }
 
 unsigned int scan_plus_token(unsigned short token)
 {
-<<<<<<< ours
     unsigned short nextToken;
     UInt8 *savedPosition;
-||||||| base
-    unsigned char *q;
-    unsigned char *start;
-    unsigned char *back;
-=======
-#if VERSION < VERSION_GC_1_3
-    unsigned char *q;
-    unsigned char *start;
-    unsigned char *back;
-#endif
-#if VERSION >= VERSION_GC_1_3
-    unsigned char *commentStart = p;
-#endif
->>>>>>> theirs
 
-<<<<<<< ours
     data_00588524 = 0;
     savedPosition = currentPosition();
     nextToken = CPrepTokenizer_NextChar();
@@ -2543,94 +2014,6 @@ unsigned int scan_plus_token(unsigned short token)
     if ((token = nextToken) == '=') {
         setCurrentPosition(lookaheadPosition());
         return TK_ADD_ASSIGN;
-||||||| base
-    for (;;) {
-        switch (*p++) {
-            case 0:
-                if (macro_expansion_depth > 0 || p >= textend) {
-                    data_0058851a = 0;
-                    return p - 1;
-                }
-                p[-1] = ' ';
-                break;
-            case '\r':
-                data_0058851a = '\r';
-                return p;
-            case '\\':
-                if (copts.multibyteaware != 0) {
-                    start = p;
-                    back = start;
-                    q = --back;
-                    start = back;
-                    if (macro_expansion_depth == 0) {
-                        while (*q != '\r' && q > (unsigned char *)data_00587fb0)
-                            q--;
-                    } else {
-                        while (*q != '\r' && (char *)q > macro_text_start)
-                            q--;
-                    }
-                    if (COS_IsMultiByte(q, start))
-                        break;
-                }
-                if (*p == '\r')
-                    p++;
-                if (*p == '\n')
-                    p++;
-                break;
-        }
-=======
-    for (;;) {
-        switch (*p++) {
-            case 0:
-                if (macro_expansion_depth > 0 || p >= textend) {
-                    data_0058851a = 0;
-                    return p - 1;
-                }
-                p[-1] = ' ';
-                break;
-            case '\r':
-                data_0058851a = '\r';
-                return p;
-            case '\\':
-                if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(commentStart, p - 1))
-                        break;
-#else
-                    start = p;
-                    back = start;
-                    q = --back;
-                    start = back;
-                    if (macro_expansion_depth == 0) {
-                        while (*q != '\r' && q > (unsigned char *)data_00587fb0)
-                            q--;
-                    } else {
-                        while (*q != '\r' && (char *)q > macro_text_start)
-                            q--;
-                    }
-                    if (COS_IsMultiByte(q, start))
-                        break;
-#endif
-                }
-                if (*p == '\r') {
-                    p++;
-#if VERSION >= VERSION_GC_1_3
-                    CPrep_IncrementCountersAndUpdateTextOffset();
-#endif
-                }
-                if (*p == '\n')
-                    p++;
-                break;
-#if VERSION >= VERSION_GC_1_3
-            case '"':
-                if (InlineAsm_gccmode) {
-                    data_0058851a = '\r';
-                    return p - 1;
-                }
-                break;
-#endif
-        }
->>>>>>> theirs
     }
     if (nextToken == '+') {
         setCurrentPosition(lookaheadPosition());
@@ -3363,14 +2746,18 @@ int classify_w_keyword(void)
     return TK_IDENTIFIER;
 }
 
-int classify_identifier_or_xor_token(void)
+SInt16 classify_identifier_or_xor_token(SInt16 character)
 {
     data_00588524 = 0;
     currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
     if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
         return 0;
     }
-    if (((copts.cplusplus != '\0') && (data_005884fd == '\0')) && (data_0058850f == '\0')) {
+    if (copts.cplusplus != '\0' &&
+#if VERSION >= VERSION_GC_1_3
+        character == 'x' &&
+#endif
+        data_005884fd == '\0' && data_0058850f == '\0') {
         if (memcmp("xor", data_00587fa0->name, 4) == 0) {
             return '^';
         }
@@ -3397,9 +2784,11 @@ int classify_identifier_token(void)
     if (memcmp("__fastcall", data_00587fa0->name, 11) == 0) {
         return TK_UU_FASTCALL;
     }
+#if VERSION < VERSION_GC_1_3
     if (memcmp("__floatcall", data_00587fa0->name, 12) == 0) {
         return TK_UU_FLOATCALL;
     }
+#endif
     if (memcmp("__declspec", data_00587fa0->name, 11) == 0) {
         return TK_UU_DECLSPEC;
     }
@@ -3418,12 +2807,25 @@ int classify_identifier_token(void)
     if (memcmp("__restrict", data_00587fa0->name, 11) == 0) {
         return TK_RESTRICT;
     }
+#if VERSION >= VERSION_GC_1_3
+    if (memcmp("__restrict__", data_00587fa0->name, 13) == 0) {
+        return TK_RESTRICT;
+    }
+#endif
     if (memcmp("__attribute__", data_00587fa0->name, 14) == 0) {
         return TK_UU_ATTRIBUTE;
     }
     if (memcmp("__far", data_00587fa0->name, 6) == 0) {
         return TK_UU_FAR;
     }
+#if VERSION >= VERSION_GC_1_3
+    if (memcmp("__alignof__", data_00587fa0->name, 12) == 0) {
+        return TK_UU_ALIGNOF_UU;
+    }
+    if (memcmp("__typeof__", data_00587fa0->name, 11) == 0) {
+        return TK_UU_TYPEOF_UU;
+    }
+#endif
     if (copts.c9x != '\0') {
         if (memcmp("_Bool", data_00587fa0->name, 6) == 0) {
             return TK_BOOL;
@@ -3435,6 +2837,11 @@ int classify_identifier_token(void)
             return TK__IMAGINARY;
         }
     }
+#if VERSION >= VERSION_GC_1_3
+    if (memcmp("__vec2x32float__", data_00587fa0->name, 17) == 0) {
+        return TK_UNK_115;
+    }
+#endif
     if (copts.altivec_model != '\0') {
         if (memcmp("__vector", data_00587fa0->name, 9) == 0) {
             return TK_UU_VECTOR;

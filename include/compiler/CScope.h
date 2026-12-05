@@ -32,6 +32,9 @@ struct NameResult {
     Boolean isambig;
     Boolean x1F;
     Boolean is_type;
+#if VERSION >= VERSION_GC_2_7
+    Boolean is_operator;
+#endif
 };
 #pragma options align = reset
 struct CScopeObjectIterator {

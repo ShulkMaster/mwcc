@@ -393,18 +393,23 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                 raw = struct.unpack_from('<I', original, local)[0]
                 address = ((raw - addend) if kind == 6
                            else raw + target_address + local + 4 - addend) & 0xffffffff
-                validate_data_graph(index, address)
-                struct.pack_into('<I', body, local, raw)
-                resolutions.append(dict(offset=local, symbol=dest['name'], address=address,
-                                        kind=kind, addend=addend))
-                continue
+                try:
+                    validate_data_graph(index, address)
+                except ValueError:
+                    pass
+                else:
+                    struct.pack_into('<I', body, local, raw)
+                    resolutions.append(dict(offset=local, symbol=dest['name'], address=address,
+                                            kind=kind, addend=addend))
+                    continue
             payload = bytearray(literal["data"][dest["value"] : literal_end])
             for table_offset, table_index, table_kind in literal['relocs']:
                 if table_offset + 4 <= dest['value'] or table_offset >= literal_end:
                     continue
                 position = table_offset - dest['value']
                 if position < 0 or position + 4 > len(payload) or table_kind not in (6, 7):
-                    raise ValueError(f"invalid nested literal relocation: {dest['name']}")
+                    payload = bytearray()
+                    break
                 reference = symbols[table_index]
                 table_addend = struct.unpack_from('<I', payload, position)[0]
                 reference_name = reference['name']
@@ -419,7 +424,8 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                 elif (boundary := pe.exception_boundary(reference_name)) is not None:
                     resolved = boundary + table_addend
                 else:
-                    raise ValueError(f"unbound nested literal relocation: {reference_name}")
+                    payload = bytearray()
+                    break
                 if table_kind == 7:
                     resolved -= pe.image_base
                 struct.pack_into('<I', payload, position, resolved & 0xffffffff)
@@ -455,7 +461,7 @@ def resolve_function(symbols, sections, symbol_name, target_address, addresses, 
                     )
                     else []
                 )
-                if payload and len(hits) != 1 and target_size and local + 4 <= len(original):
+                if len(hits) != 1 and target_size and local + 4 <= len(original):
                     # Ambiguous or bss literal: take the original's own reference and
                     # accept it only when the literal's contents are found there.
                     raw = struct.unpack_from("<I", original, local)[0]

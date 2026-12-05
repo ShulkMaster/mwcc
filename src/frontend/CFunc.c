@@ -69,18 +69,15 @@ static void *NewScope(void);
 static struct Statement *CFunc_NewAssignmentStatement(void);
 static void CFunc_InitVariableInfo(Object *obj);
 
-<<<<<<< ours (theirs deleted fn:RestoreBlock#1)
 inline void RestoreBlock(void *block)
 {
     cscope_current = ((struct DeclBlock *)block)->parent_nspace;
     cexcept_dobjstack = ((struct DeclBlock *)block)->dobjstack;
 }
-=======
->>>>>>> theirs
 
 inline void ScopedBody(StatementContext *ctx)
 {
-    DeclBlock *s = CFunc_NewDeclBlock();
+    void *s = NewScope();
     if (tk == '{') {
         tk = (short)CPrepTokenizer_GetNextToken();
         if ((copts.cplusplus == '\0') && (isdeclaration(0, 0, 0, 0) != '\0')) {
@@ -94,7 +91,7 @@ inline void ScopedBody(StatementContext *ctx)
     } else {
         parse_statement(ctx);
     }
-    CFunc_RestoreBlock(s);
+    RestoreBlock(s);
 }
 
 static inline char use_legacy_condition_scope(void)
@@ -338,7 +335,6 @@ static inline FuncArg *fn_0047c620_inline1(long v7, int v0)
     return NULL;
 }
 
-<<<<<<< ours
 struct DeclBlock *CFunc_NewDeclBlock(void)
 {
     DeclBlock *node;
@@ -346,16 +342,6 @@ struct DeclBlock *CFunc_NewDeclBlock(void)
     struct NameSpace *obj;
 
     node = (DeclBlock *)lalloc(0xe);
-||||||| base
-=======
-DeclBlock *CFunc_NewDeclBlock(void)
-{
-    DeclBlock *node;
-    DeclBlock *tail;
-    struct NameSpace *obj;
-
-    node = lalloc(sizeof(*node));
->>>>>>> theirs
     if (data_00580870 != NULL) {
         tail = saved_global_values_tail;
         tail->next = node;
@@ -372,22 +358,13 @@ DeclBlock *CFunc_NewDeclBlock(void)
     return node;
 }
 
-<<<<<<< ours
+#if VERSION < VERSION_GC_1_3
 void CFunc_RestoreBlock(const struct DeclBlock *values)
 {
     cscope_current = (NameSpace *)values->parent_nspace;
     cexcept_dobjstack = (struct ExceptionAction *)values->dobjstack;
 }
-||||||| base
-=======
-#if VERSION < VERSION_GC_1_3
-void CFunc_RestoreBlock(DeclBlock *block)
-{
-    cscope_current = block->parent_nspace;
-    cexcept_dobjstack = block->dobjstack;
-}
 #endif
->>>>>>> theirs
 
 #pragma auto_inline off
 void CFunc_SetupLocalVarInfo(Object *object)
@@ -1857,31 +1834,15 @@ void parse_statement(StatementContext *context)
     switch (tk) {
         case TK_RETURN:
             tk = CPrepTokenizer_GetNextToken();
-<<<<<<< ours
-            if (((context->thetype == &stvoid && !copts.cplusplus) || CClass_IsDestructor(cscope_currentfunc)) ||
-                CClass_HasTypeFuncFlag16384(cscope_currentfunc)) {
-||||||| base
-            if (((context->returnType == &stvoid && !copts.cplusplus) || CClass_IsDestructor(cscope_currentfunc)) ||
-                CClass_HasTypeFuncFlag16384(cscope_currentfunc)) {
-=======
-            if (((context->returnType == &stvoid && !copts.cplusplus) || CClass_IsConstructor(cscope_currentfunc)) ||
+            if (((context->thetype == &stvoid && !copts.cplusplus) || CClass_IsConstructor(cscope_currentfunc)) ||
                 CClass_IsDestructor(cscope_currentfunc)) {
->>>>>>> theirs
                 if (tk != ';') {
                     CError_ReportError(ERR_ILLEGAL_RETURN_VALUE_VOID_CONSTRUCTOR_DESTRUCTOR);
                     s_expression();
                 }
                 stmt = AppendStmt(8);
-<<<<<<< ours
                 stmt->expr = NULL;
-                fn_00449d60();
-||||||| base
-                stmt->expr.expression = NULL;
-                fn_00449d60();
-=======
-                stmt->expr.expression = NULL;
                 CError_ResetErrorSkip();
->>>>>>> theirs
                 tk = CPrepTokenizer_GetNextToken();
                 return;
             }
@@ -1889,16 +1850,8 @@ void parse_statement(StatementContext *context)
                 if (context->thetype != &stvoid && (warn_missing_return_value() || copts.cplusplus))
                     CError_Warning(ERR_RETURN_VALUE_EXPECTED);
                 stmt = AppendStmt(8);
-<<<<<<< ours
                 stmt->expr = NULL;
-                fn_00449d60();
-||||||| base
-                stmt->expr.expression = NULL;
-                fn_00449d60();
-=======
-                stmt->expr.expression = NULL;
                 CError_ResetErrorSkip();
->>>>>>> theirs
                 tk = CPrepTokenizer_GetNextToken();
                 return;
             }
@@ -1947,11 +1900,11 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = CFunc_NewDeclBlock();
+                newScope = NewScope();
                 switchScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
-                    CFunc_RestoreBlock(newScope);
+                    RestoreBlock(newScope);
                     switchScope = NULL;
                 }
             } else {
@@ -1960,20 +1913,14 @@ void parse_statement(StatementContext *context)
             }
 #if VERSION >= VERSION_GC_1_3
             stmt = AppendStmt(5);
-            stmt->expr.expression = forceintegral(conditionExpr);
+            stmt->expr = CExpr_ConvertToIntegral(conditionExpr);
 #else
             expr = CExpr2_ConvertScalarOperand(conditionExpr, 1, 0);
             if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
             stmt = AppendStmt(5);
-<<<<<<< ours
             stmt->expr = integralpromote(expr);
-||||||| base
-            stmt->expr.expression = integralpromote(expr);
-=======
-            stmt->expr.expression = integralpromote(expr);
 #endif
->>>>>>> theirs
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else
@@ -2002,7 +1949,7 @@ void parse_statement(StatementContext *context)
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
             if (switchScope)
-                CFunc_RestoreBlock(switchScope);
+                RestoreBlock(switchScope);
             return;
         case 0x13f:
             tk = CPrepTokenizer_GetNextToken();
@@ -2059,10 +2006,10 @@ void parse_statement(StatementContext *context)
                     CExpr_CheckUnusedExpression(expr);
                 } else {
                     if (!use_legacy_condition_scope())
-                        forScope = CFunc_NewDeclBlock();
+                        forScope = NewScope();
                     expr = parse_declarations(0, 1, 1, 0);
                     if (forScope && CScope_IsEmptyNameSpace(cscope_current)) {
-                        CFunc_RestoreBlock(forScope);
+                        RestoreBlock(forScope);
                         forScope = NULL;
                     }
                 }
@@ -2080,10 +2027,10 @@ void parse_statement(StatementContext *context)
             if (tk != ';') {
                 if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
                     if (!forScope)
-                        forScope = CFunc_NewDeclBlock();
+                        forScope = NewScope();
                     conditionExpr = parse_declarations(0, 1, 0, 0);
                     if (CScope_IsEmptyNameSpace(cscope_current)) {
-                        CFunc_RestoreBlock(forScope);
+                        RestoreBlock(forScope);
                         forScope = NULL;
                     }
                 } else {
@@ -2147,9 +2094,9 @@ void parse_statement(StatementContext *context)
             bodyContext.loopContinue = continueLabel;
             bodyContext.loopBreak = breakLabel;
             if (tk != '{') {
-                bodyScope = CFunc_NewDeclBlock();
+                bodyScope = NewScope();
                 ScopedBody(&bodyContext);
-                CFunc_RestoreBlock(bodyScope);
+                RestoreBlock(bodyScope);
             } else
                 ScopedBody(&bodyContext);
             stmt = AppendStmt(2);
@@ -2176,7 +2123,7 @@ void parse_statement(StatementContext *context)
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
             if (forScope)
-                CFunc_RestoreBlock(forScope);
+                RestoreBlock(forScope);
             return;
         case 0x13d:
             if (curstmtvalue >= 0x1000) {
@@ -2238,11 +2185,11 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = CFunc_NewDeclBlock();
+                newScope = NewScope();
                 whileScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
-                    CFunc_RestoreBlock(newScope);
+                    RestoreBlock(newScope);
                     whileScope = NULL;
                 }
             } else {
@@ -2303,7 +2250,7 @@ void parse_statement(StatementContext *context)
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
             if (whileScope)
-                CFunc_RestoreBlock(whileScope);
+                RestoreBlock(whileScope);
             return;
         case TK_IF: {
             tk = CPrepTokenizer_GetNextToken();
@@ -2312,11 +2259,11 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !use_legacy_condition_scope() && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = CFunc_NewDeclBlock();
+                newScope = NewScope();
                 ifScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
-                    CFunc_RestoreBlock(newScope);
+                    RestoreBlock(newScope);
                     ifScope = NULL;
                 }
             } else {
@@ -2364,7 +2311,7 @@ void parse_statement(StatementContext *context)
             stmt->label = endLabel;
             endLabel->stmt = stmt;
             if (ifScope)
-                CFunc_RestoreBlock(ifScope);
+                RestoreBlock(ifScope);
             return;
         }
         case '{':
@@ -2521,13 +2468,7 @@ static CLabel *NewLabel(void)
 
 void CFunc_CompoundStatement(struct StatementContext *context)
 {
-<<<<<<< ours
     struct NameSpaceLookupList *scope = NewScope();
-||||||| base
-    struct ScopeRec *scope = NewScope();
-=======
-    DeclBlock *scope = CFunc_NewDeclBlock();
->>>>>>> theirs
 
     if (tk == '{') {
         tk = CPrepTokenizer_GetNextToken();
@@ -2542,10 +2483,9 @@ void CFunc_CompoundStatement(struct StatementContext *context)
     } else {
         parse_statement(context);
     }
-    CFunc_RestoreBlock(scope);
+    RestoreBlock(scope);
 }
 
-<<<<<<< ours (theirs deleted fn:NewScope#1)
 static void *NewScope(void)
 {
     struct DeclBlock *s = lalloc(0xe);
@@ -2564,8 +2504,6 @@ static void *NewScope(void)
     cscope_current = ns;
     return s;
 }
-=======
->>>>>>> theirs
 
 void create_local_object_copy(Object *func, TypeIntegral *type, Type *type2, Boolean flag)
 {
@@ -2831,16 +2769,8 @@ void setup_function_arguments(Object *function, DeclInfo *body, Statement *state
             result->u.var.info->noregister = 1;
         }
         newEntry = (ObjectList *)lalloc(sizeof(ObjectList));
-<<<<<<< ours
         newEntry->object = result;
-        if (CInline_ReturnZero(function->type) != 0) {
-||||||| base
-        newEntry->object.value = result;
-        if (CInline_ReturnZero(function->type) != 0) {
-=======
-        newEntry->object.value = result;
         if (CABI_GetStructResultArgumentIndex(TYPE_FUNC(function->type)) != 0) {
->>>>>>> theirs
             if (arguments == NULL)
                 CError_FATAL(2846);
             newEntry->next = (arguments)->next;
@@ -2860,13 +2790,7 @@ void setup_function_arguments(Object *function, DeclInfo *body, Statement *state
 NameSpace *CFunc_FuncGenSetup(Statement *stmt, Object *func)
 {
     NameSpace *scope;
-<<<<<<< ours
     struct DeclBlock *node;
-||||||| base
-    struct SavedGlobalValues *node;
-=======
-    DeclBlock *node;
->>>>>>> theirs
 
     scope = CScope_NewListNameSpace(NULL, 0);
     scope->parent = cscope_current;
@@ -2883,16 +2807,8 @@ NameSpace *CFunc_FuncGenSetup(Statement *stmt, Object *func)
     curstmtvalue = 1;
     stmt->value = *(UInt16 *)&curstmtvalue;
     data_00580878 = 0;
-<<<<<<< ours
     node = lalloc(offsetof(struct DeclBlock, index) + sizeof(node->index));
     memclrw(node, offsetof(struct DeclBlock, index) + sizeof(node->index));
-||||||| base
-    node = lalloc(offsetof(struct SavedGlobalValues, index) + sizeof(node->index));
-    memclrw(node, offsetof(struct SavedGlobalValues, index) + sizeof(node->index));
-=======
-    node = lalloc(sizeof(*node));
-    memclrw(node, sizeof(*node));
->>>>>>> theirs
     node->index = data_00580878++;
     node->parent_nspace = cscope_current;
     saved_global_values_tail = data_00580870 = node;

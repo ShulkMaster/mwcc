@@ -28,56 +28,7 @@ SInt8 cexcept_magic;
 UInt8 exception_cleanup_registered;
 
 #pragma options align = mac68k
-<<<<<<< ours
 static UInt8 data_00581c30;
-||||||| base
-=======
-    Statement *node)
-{
-    data_00581c30 = 0;
-    while (node != NULL) {
-        switch (node->type) {
-            case ST_NOP:
-            case ST_LABEL:
-            case ST_GOTO:
-            case ST_ASM:
-                break;
-            case ST_RETURN:
-                if (node->expr.expression == NULL) {
-                    break;
-                }
-            case ST_EXPRESSION:
-            case ST_SWITCH:
-            case ST_IFGOTO:
-            case ST_IFNGOTO:
-            case ST_BEGINCATCH:
-            case ST_ENDCATCH:
-            case ST_ENDCATCHDTOR:
-            case ST_GOTOEXPR:
-                CExpr_SearchExprTree(node->expr.expression, fn_004e0b20, 2U, 54U, 55U);
-#if VERSION < VERSION_GC_2_7
-                if (data_00581c30 != 0)
-                    return 1;
-#endif
-                break;
-            default:
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(2698);
-#else
-                CError_FATAL(2414);
-#endif
-                break;
-        }
-        node = node->next;
-    }
-#if VERSION >= VERSION_GC_2_7
-    if (data_00581c30 != 0)
-        return 1;
-    TYPE_FUNC(cscope_currentfunc->type)->flags |= 0x400;
-#endif
-    return 0;
-}
->>>>>>> theirs
 static struct TemporaryObject *temporary_object_list;
 static struct Statement *data_00581c36;
 static struct ExceptionAction *currentDobjstack;
@@ -628,14 +579,8 @@ void CExcept_RegisterMember(Statement *statement, Object *objectptr, SInt32 offs
         CError_ASSERT(632, condition->type == TYPE(&stsignedshort));
 #else
         CError_ASSERT(554, &condition->type->type == &stsignedshort.type);
-<<<<<<< ours
-        node->kind = EAT_DESTROYMEMBERCOND;
-||||||| base
-        node->kind = 8;
-=======
 #endif
-        node->kind = 8;
->>>>>>> theirs
+        node->kind = EAT_DESTROYMEMBERCOND;
         node->data.member_cond.objectptr = objectptr;
         node->data.member_cond.cond = condition;
         node->data.member_cond.dtor = CABI_GetDestructorObject(destructor, 1);
@@ -1192,13 +1137,7 @@ void CExcept_ScanTryBlock(void *context, char rethrow)
     CLabel *endLabel;
     ExceptionHandlerRecord *handler;
     Statement *entry;
-<<<<<<< ours
     struct DeclBlock *cleanup;
-||||||| base
-    struct SavedGlobalValues *cleanup;
-=======
-    DeclBlock *cleanup;
->>>>>>> theirs
     Statement *lastStatement;
     ENode *initializer;
     DeclInfo declaration;
@@ -1851,19 +1790,9 @@ void update_statement_dobjstacks(Statement *node)
                 e = e->data.monadic;
             if (e->type == EFUNCCALL) {
                 if (e->data.funccall.funcref->type == EOBJREF &&
-<<<<<<< ours
-                    CClass_IsDestructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
+                    CClass_IsConstructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
                     info->kind == EAT_DESTROYLOCAL && (args = e->data.funccall.args) != NULL &&
                     args->node->type == EOBJREF && args->node->data.objref == info->data.local.object) {
-||||||| base
-                    CClass_IsDestructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
-                    info->kind == 1 && (args = e->data.funccall.args) != NULL && args->node->type == EOBJREF &&
-                    args->node->data.objref == info->data.local.object) {
-=======
-                    CClass_IsConstructor(e->data.funccall.funcref->data.objref) && (info = p->dobjstack) != NULL &&
-                    info->kind == 1 && (args = e->data.funccall.args) != NULL && args->node->type == EOBJREF &&
-                    args->node->data.objref == info->data.local.object) {
->>>>>>> theirs
                     currentDobjstack = currentDobjstack->next;
                 }
             }
@@ -2000,8 +1929,11 @@ void fn_004e0b20(ENode *expr)
 #endif
 }
 
-<<<<<<< ours (theirs deleted fn:fn_004e0ab0#1)
-unsigned char fn_004e0ab0(Statement *node)
+unsigned char fn_004e0ab0(
+#if VERSION >= VERSION_GC_2_7
+    Object *func,
+#endif
+    Statement *node)
 {
     data_00581c30 = 0;
     while (node != NULL) {
@@ -2024,20 +1956,29 @@ unsigned char fn_004e0ab0(Statement *node)
             case ST_ENDCATCHDTOR:
             case ST_GOTOEXPR:
                 CExpr_SearchExprTree(node->expr, fn_004e0b20, 2U, 54U, 55U);
+#if VERSION < VERSION_GC_2_7
                 if (data_00581c30 != 0) {
                     return 1;
                 }
+#endif
                 break;
             default:
+#if VERSION >= VERSION_GC_2_7
+                CError_FATAL(2698);
+#else
                 CError_FATAL(2414);
+#endif
                 break;
         }
         node = node->next;
     }
+#if VERSION >= VERSION_GC_2_7
+    if (data_00581c30 != 0)
+        return 1;
+    TYPE_FUNC(cscope_currentfunc->type)->flags |= 0x400;
+#endif
     return 0;
 }
-=======
->>>>>>> theirs
 
 void CExcept_ExceptionTansform(Statement *stmt)
 {
@@ -2059,8 +2000,3 @@ void CExcept_ExceptionTansform(Statement *stmt)
     }
 #endif
 }
-
-unsigned char fn_004e0ab0(
-#if VERSION >= VERSION_GC_2_7
-    Object *func,
-#endif

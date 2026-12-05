@@ -90,6 +90,10 @@ extern SInt16 assign_check(ENode *operand, Type *targetType, SInt32 targetQual, 
 extern ENode *get_address_of_temp_copy(ENode *expr, char materialize);
 extern void CExpr_CheckArithmConversion(ENode *node, Type *type);
 extern ENode *CExpr2_ConvertScalarOperand(ENode *result, Boolean integerOnly, Boolean preferBool);
+#if VERSION >= VERSION_GC_1_3
+extern ENode *CExpr_ConvertToIntegral(ENode *expr);
+extern ENode *CExpr_ConvertToCondition(ENode *expr);
+#endif
 extern Object *CExpr_ConversionIteratorNext(ConversionIterator *ctx);
 extern void build_convertible_bases_tree(ConIterator *self);
 extern SInt32 check_standard_conversion(ENode *node, Type *ty, Boolean convert, Boolean checkAccess);

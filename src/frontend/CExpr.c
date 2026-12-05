@@ -636,7 +636,7 @@ ENode *convert_to_stunsignedlong_size(ENode *node)
     Boolean isunsigned2;
 
     if (node->rtype->type != TYPEINT) {
-        node = integralpromote(node);
+        node = forceintegral(node);
     }
     if (node->rtype->size != stunsignedlong.size) {
         targettype = (Type *)&stunsignedlong;
@@ -1428,20 +1428,12 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                     } else {
                         BClassList *path = NULL;
                         if (member->has_path)
-<<<<<<< ours
                             path = ((ObjMemberVarPath *)member)->path;
-                        result = CExpr_GetClassAccessNode(baseClass, path, expr, member->access, 1);
-||||||| base
-                            path = ((MemberVarAlias *)member)->bases;
-                        result = CExpr_GetClassAccessNode(baseClass, path, expr, member->access, 1);
-=======
-                            path = ((MemberVarAlias *)member)->bases;
-                        result = CExpr_GetClassAccessNode(baseClass, path, expr,
 #if VERSION >= VERSION_GC_2_7
-                                                 NULL,
+                        result = CExpr_GetClassAccessNode(baseClass, path, expr, NULL, member->access, 1);
+#else
+                        result = CExpr_GetClassAccessNode(baseClass, path, expr, member->access, 1);
 #endif
-                                                 member->access, 1);
->>>>>>> theirs
                         if (!result)
                             result = nullnode();
                         else
@@ -2678,26 +2670,14 @@ ENode *CExpr_New_ELOGNOT_Node(ENode *expr)
 
     switch ((SInt8)node->rtype->type) {
         case TYPEENUM:
-<<<<<<< ours
             expr = forceintegral(node);
-||||||| base
-            node = forceintegral(node);
-=======
-            node = integralpromote(node);
->>>>>>> theirs
             break;
         case TYPEMEMBERPOINTER:
-<<<<<<< ours
-            expr = CExpr2_ConvertScalarOperand(node, 0, 0);
-||||||| base
-            node = CExpr2_ConvertScalarOperand(node, 0, 0);
-=======
 #if VERSION >= VERSION_GC_1_3
-            node = CExpr_ConvertToCondition(node);
+            expr = CExpr_ConvertToCondition(node);
 #else
-            node = CExpr2_ConvertScalarOperand(node, 0, 0);
+            expr = CExpr2_ConvertScalarOperand(node, 0, 0);
 #endif
->>>>>>> theirs
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -3228,7 +3208,7 @@ ENode *do_typecast(ENode *expr, Type *type, UInt32 qual)
             return expr;
         }
         if (expr->rtype->type == TYPEENUM)
-            expr = integralpromote(expr);
+            expr = forceintegral(expr);
         if (expr->rtype->type == TYPEINT || expr->rtype->type == TYPEFLOAT) {
             result = promote(expr, type);
             result->flags = nodeQual;
@@ -3281,7 +3261,7 @@ ENode *do_typecast(ENode *expr, Type *type, UInt32 qual)
                                    type, qual);
                 return expr;
             }
-            expr = integralpromote(expr);
+            expr = forceintegral(expr);
         }
         if (expr->rtype->size != 4) {
             if (expr->type != EINTCONST)
@@ -4799,7 +4779,7 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
         case TYPEENUM:
             if (trueExpr->rtype == falseExpr->rtype)
                 break;
-            trueExpr = integralpromote(trueExpr);
+            trueExpr = forceintegral(trueExpr);
         case TYPEINT:
             if (falseExpr->rtype->type == TYPEPOINTER && trueExpr->type == EINTCONST &&
                 IsZeroCInt64(&trueExpr->data.intval)) {
@@ -5086,7 +5066,7 @@ ENode *parse_assignment_operator(ENode *expr, UInt8 assignmentKind, SInt16 overl
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
                 return expr;
             }
-            expr = integralpromote(expr);
+            expr = forceintegral(expr);
             if (expr->rtype->type != TYPEINT) {
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
                 return expr;
@@ -5174,7 +5154,7 @@ ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, SInt16 
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
                 return e;
             }
-            e = integralpromote(e);
+            e = forceintegral(e);
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -5182,7 +5162,7 @@ ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, SInt16 
     }
 
     if (right->rtype->type == TYPEENUM) {
-        right = integralpromote(right);
+        right = forceintegral(right);
     }
     if (iszero(right) != 0) {
         return e;
@@ -5226,18 +5206,11 @@ ENode *parse_arithmetic_binary_expression(ENode *left, char op, SInt16 token)
         parsedRight = CExpr_RewriteConst(pointer_generation(assignment_expression()));
         right = parsedRight;
         if (CExpr_CheckOperator(token, operand, parsedRight, &result)) {
-<<<<<<< ours
-            CError_ASSERT(6166, result.expression != 0);
-||||||| base
-            CE_ASSERT(result.expression == 0, CError_FATAL(6166));
-=======
-            if (result.expression == NULL)
 #if VERSION >= VERSION_GC_2_7
-                CError_FATAL(6760);
+            CError_ASSERT(6760, result.expression != 0);
 #else
-                CError_FATAL(6166);
+            CError_ASSERT(6166, result.expression != 0);
 #endif
->>>>>>> theirs
             return result.expression;
         }
         if (operand->rtype->type != TYPEINT && (operand->rtype->type != TYPEFLOAT || op == 33)) {
@@ -5247,7 +5220,7 @@ ENode *parse_arithmetic_binary_expression(ENode *left, char op, SInt16 token)
         promotedLeft = CExpr_LValue(operand, 1, 1);
     } else {
         if (operand->rtype->type == TYPEENUM)
-            operand = integralpromote(operand);
+            operand = forceintegral(operand);
         if (operand->rtype->type != TYPEINT && (operand->rtype->type != TYPEFLOAT || op == 33)) {
             CError_ReportError(ERR_ILLEGAL_OPERAND);
             return nullnode();
@@ -5259,7 +5232,7 @@ ENode *parse_arithmetic_binary_expression(ENode *left, char op, SInt16 token)
     if (wasArray != 0)
         CError_ReportError(ERR_ILLEGAL_OPERAND);
     if (right->rtype->type == TYPEENUM)
-        right = integralpromote(right);
+        right = forceintegral(right);
     if (promotedLeft->rtype->type == TYPEINT && right->rtype->type == TYPEFLOAT && op == 33) {
         CError_ReportError(ERR_ILLEGAL_OPERAND);
         return nullnode();

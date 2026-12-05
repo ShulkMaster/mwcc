@@ -3,7 +3,6 @@
 
 #include "version.h"
 #include "compiler/common.h"
-#include "driver/StringExtras.h"
 #include "driver/CLCompilerLinkerDropin_V10.h"
 #include "compiler/scopes.h"
 #include "compiler/types.h"
@@ -18,16 +17,6 @@
 #include "driver/ClientGlue.h"
 #include "driver/Generic.h"
 #include "driver/MacSpecs.h"
-<<<<<<< ours
-||||||| base
-#include "driver/Memory.h"
-#include "driver/MsDos.h"
-=======
-#include "driver/Memory.h"
-#include "driver/MemUtils.h"
-#include "driver/CLPluginRequests.h"
-#include "driver/MsDos.h"
->>>>>>> theirs
 #include "driver/TargetOptimizer-ppc-eabi.h"
 extern "C" {
 
@@ -35,7 +24,10 @@ extern "C" {
 #include <stdlib.h>
 #include "mwcc/Plugins.h"
 #include "driver/CWPluginsPrivate.h"
+#include "driver/CLPluginRequests.h"
 #include "driver/ErrMgr.h"
+#include "driver/MemUtils.h"
+#include "driver/StringExtras.h"
 
 typedef OSSpec DropinPath;
 
@@ -521,7 +513,11 @@ unsigned int __stdcall UCBUnitNameToFileName(unsigned int unused, const char *na
         CLIO_FormatAndDispatchText("Callback: %s\n", (unsigned char *)"UCBUnitNameToFileName");
     }
     strcpy(output, name);
+#if VERSION >= VERSION_GC_2_7
+    if (ustrcmp(output + strlen(output) - 2, ".p") != 0) {
+#else
     if (ClientGlue_CompareLowercaseStrings(output + strlen(output) - 2, ".p") != 0) {
+#endif
         strcat(output, ".p");
     }
     return 0;
@@ -596,75 +592,7 @@ unsigned int __stdcall UCBGetSuggestedObjectFileSpec(unsigned int context, unsig
     return 0;
 }
 
-<<<<<<< ours
 unsigned int __stdcall UCBGetStoredObjectFileSpec(unsigned int unused, unsigned int key, unsigned int output)
-||||||| base
-unsigned int __stdcall UCBUnitNameToFileName(unsigned int unused, const char *name, char *output)
-{
-    if (DAT_00541b28 > 3) {
-        CLIO_FormatAndDispatchText("Callback: %s\n", data_0054d684);
-    }
-    strcpy(output, name);
-    if (ClientGlue_CompareLowercaseStrings(output + strlen(output) - 2, ".p") != 0) {
-        strcat(output, ".p");
-    }
-    return 0;
-}
-
-/* Opaque record carrying the string lookup value. */
-
-/* Packed string lookup result; the preceding data is not used here. */
-
-unsigned int fn_00426320(OSSpec *destination, DropinFileRecord *record)
-{
-    char *text;
-    unsigned int startsWithDot;
-    text = ((struct StringLookupResult *)CLPlugins_GetObjectFlags(record->selectedPlugin))->text;
-    startsWithDot = text ? (text[0] == '.') : 0;
-    if (text == 0)
-        text = ".sbm";
-    return OS_NameSpecChangeExtension(destination->name, text, startsWithDot);
-}
-
-/* Drop-in record with an opaque prefix and a stored value. */
-
-unsigned int __stdcall UCBFreeObjectData(unsigned int unused0, unsigned int recordKey, unsigned int unused2)
-=======
-unsigned int __stdcall UCBUnitNameToFileName(unsigned int unused, const char *name, char *output)
-{
-    if (DAT_00541b28 > 3) {
-        CLIO_FormatAndDispatchText("Callback: %s\n", data_0054d684);
-    }
-    strcpy(output, name);
-#if VERSION >= VERSION_GC_2_7
-    if (ustrcmp(output + strlen(output) - 2, ".p") != 0) {
-#else
-    if (ClientGlue_CompareLowercaseStrings(output + strlen(output) - 2, ".p") != 0) {
-#endif
-        strcat(output, ".p");
-    }
-    return 0;
-}
-
-/* Opaque record carrying the string lookup value. */
-
-/* Packed string lookup result; the preceding data is not used here. */
-
-unsigned int fn_00426320(OSSpec *destination, DropinFileRecord *record)
-{
-    char *text;
-    unsigned int startsWithDot;
-    text = ((struct StringLookupResult *)CLPlugins_GetObjectFlags(record->selectedPlugin))->text;
-    startsWithDot = text ? (text[0] == '.') : 0;
-    if (text == 0)
-        text = ".sbm";
-    return OS_NameSpecChangeExtension(destination->name, text, startsWithDot);
-}
-
-/* Drop-in record with an opaque prefix and a stored value. */
-
-unsigned int __stdcall UCBFreeObjectData(unsigned int unused0, unsigned int recordKey, unsigned int unused2)
->>>>>>> theirs
 {
     DropinFileRecord *record;
     if (optsCmdLine.verbose > 3)
@@ -721,47 +649,6 @@ PluginC::PluginC() : PluginA(clState.plugintype, sizeof(PluginC))
         globals = default_target;
         targetinfo->head.platformCodes[1] = globals->os;
     } else {
-<<<<<<< ours
-        auxiliary->defaultValue1 = auxiliary->defaultValue2 = 0x2a2a2a2a;
-    }
-
-    initialValue = 0;
-    memset(&initialStorage, 0, 0x46);
-    value1 = 0;
-    value2 = 0;
-    byte1 = byte2 = byte3 = 0;
-    byte4 = 0;
-    byte5 = 0;
-    shortValue = 0;
-    memset(&shortStorage, 0, 0x10);
-    value3 = 0;
-    value4 = 0;
-    value5 = 0;
-    value6 = 0;
-    value7 = 0;
-    memset(&trailingStorage, 0, 0xa2);
-    callbacks = compiler_linker_callbacks;
-||||||| base
-        auxiliary->defaultValue1 = auxiliary->defaultValue2 = 0x2a2a2a2a;
-    }
-
-    initialValue = 0;
-    memset(&initialStorage, 0, 0x46);
-    value1 = 0;
-    value2 = 0;
-    byte1 = byte2 = byte3 = 0;
-    byte4 = 0;
-    byte5 = 0;
-    shortValue = 0;
-    memset(&shortStorage, 0, 0x10);
-    value3 = 0;
-    value4 = 0;
-    value5 = 0;
-    value6 = 0;
-    value7 = 0;
-    memset(&trailingStorage, 0, 0xa2);
-    sharedValue = "p[B";
-=======
         targetinfo->head.platformCodes[0] = targetinfo->head.platformCodes[1] = 0x2a2a2a2a;
     }
 
@@ -780,6 +667,5 @@ PluginC::PluginC() : PluginA(clState.plugintype, sizeof(PluginC))
     targetStorage = 0;
     texthandle = 0;
     memset(&targetinfo_V7, 0, sizeof(targetinfo_V7));
-    callbacks = &compiler_linker_callbacks;
->>>>>>> theirs
+    callbacks = (ObjectCallbackContext *)compiler_linker_callbacks;
 }

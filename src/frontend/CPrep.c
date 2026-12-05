@@ -66,30 +66,36 @@ UInt8 data_0058852a;
 
 #pragma sym off
 
-static Macro data_0054fd08 = {NULL, NULL, NULL, 0, 1, 0, {NULL}};
-static Macro data_0054fd1c = {NULL, NULL, NULL, 0, 2, 0, {NULL}};
-static Macro data_0054fd30 = {NULL, NULL, NULL, 0, 3, 0, {NULL}};
-static Macro data_0054fd44 = {NULL, NULL, NULL, 0, 4, 0, {NULL}};
-static Macro data_0054fd58 = {NULL, NULL, NULL, 0, 5, 0, {NULL}};
-static Macro data_0054fd6c = {NULL, NULL, NULL, 0, 6, 0, {NULL}};
-static Macro data_0054fd80 = {NULL, NULL, NULL, 0, 7, 0, {NULL}};
-static Macro data_0054fd94 = {NULL, NULL, NULL, 0, 8, 0, {NULL}};
-static Macro data_0054fda8 = {NULL, NULL, NULL, 0, 9, 0, {NULL}};
-static Macro cplusplus_predefined_macro = {NULL, NULL, NULL, 0, 10, 0, {NULL}};
-static Macro data_0054fdd0 = {NULL, NULL, NULL, 0, 11, 0, {NULL}};
-static Macro data_0054fde4 = {NULL, NULL, NULL, 0, 12, 0, {NULL}};
-static Macro data_0054fdf8 = {NULL, NULL, NULL, 0, 13, 0, {NULL}};
-static Macro data_0054fe0c = {NULL, NULL, NULL, 0, 14, 0, {NULL}};
-static Macro data_0054fe20 = {NULL, NULL, NULL, 0, 15, 0, {NULL}};
-static Macro optionalNameMacro = {NULL, NULL, NULL, 0, 19, 0, {NULL}};
-static Macro data_0054fe48 = {NULL, NULL, NULL, 0, 16, 0, {NULL}};
-static Macro data_0054fe5c = {NULL, NULL, NULL, 0, 17, 0, {NULL}};
-static Macro data_0054fe70 = {NULL, NULL, NULL, 0, 18, 0, {NULL}};
-static Macro data_0054fe84 = {NULL, NULL, NULL, 0, 20, 0, {NULL}};
-static Macro data_0054fe98 = {NULL, NULL, NULL, 0, 21, 0, {NULL}};
-static Macro data_0054feac = {NULL, NULL, NULL, 0, 34, 0, {NULL}};
-static Macro data_0054fec0 = {NULL, NULL, NULL, 0, 33, 0, {NULL}};
-static Macro data_0054fed4 = {NULL, NULL, NULL, 0, 32, 0, {NULL}};
+#if VERSION >= VERSION_GC_1_3
+#define PREDEFINED_MACRO(kind)
+#else
+#define PREDEFINED_MACRO(kind) = {NULL, NULL, NULL, 0, kind, 0, {NULL}}
+#endif
+
+static Macro data_0054fd08 PREDEFINED_MACRO(1);
+static Macro data_0054fd1c PREDEFINED_MACRO(2);
+static Macro data_0054fd30 PREDEFINED_MACRO(3);
+static Macro data_0054fd44 PREDEFINED_MACRO(4);
+static Macro data_0054fd58 PREDEFINED_MACRO(5);
+static Macro data_0054fd6c PREDEFINED_MACRO(6);
+static Macro data_0054fd80 PREDEFINED_MACRO(7);
+static Macro data_0054fd94 PREDEFINED_MACRO(8);
+static Macro data_0054fda8 PREDEFINED_MACRO(9);
+static Macro cplusplus_predefined_macro PREDEFINED_MACRO(10);
+static Macro data_0054fdd0 PREDEFINED_MACRO(11);
+static Macro data_0054fde4 PREDEFINED_MACRO(12);
+static Macro data_0054fdf8 PREDEFINED_MACRO(13);
+static Macro data_0054fe0c PREDEFINED_MACRO(14);
+static Macro data_0054fe20 PREDEFINED_MACRO(15);
+static Macro optionalNameMacro PREDEFINED_MACRO(19);
+static Macro data_0054fe48 PREDEFINED_MACRO(16);
+static Macro data_0054fe5c PREDEFINED_MACRO(17);
+static Macro data_0054fe70 PREDEFINED_MACRO(18);
+static Macro data_0054fe84 PREDEFINED_MACRO(20);
+static Macro data_0054fe98 PREDEFINED_MACRO(21);
+static Macro data_0054feac PREDEFINED_MACRO(34);
+static Macro data_0054fec0 PREDEFINED_MACRO(33);
+static Macro data_0054fed4 PREDEFINED_MACRO(32);
 
 static OptionEntry pragma_options[] = {
     {"little_endian", 0x4000},

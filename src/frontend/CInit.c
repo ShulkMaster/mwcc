@@ -5,117 +5,27 @@
 #include "compiler/enode.h"
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
-<<<<<<< ours
 #include "compiler/CABI.h"
-||||||| base
-#include "compiler/BE_symbol.h"
-=======
-#include "compiler/types.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CClass.h"
-||||||| base
-#include "compiler/CABI.h"
-=======
-#include "compiler/BE_symbol.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CDecl.h"
-||||||| base
-#include "compiler/CClass.h"
-=======
-#include "compiler/CABI.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CError.h"
-||||||| base
-#include "compiler/CDecl.h"
-=======
-#include "compiler/CClass.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CException.h"
-||||||| base
-#include "compiler/CError.h"
-=======
-#include "compiler/CDecl.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CExpr.h"
-||||||| base
-#include "compiler/ExceptionAction.h"
-=======
-#include "compiler/CError.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CExpr2.h"
-||||||| base
-#include "compiler/CExpr.h"
-=======
-#include "compiler/ExceptionAction.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CFunc.h"
-||||||| base
-#include "compiler/CExpr2.h"
-=======
-#include "compiler/CExpr.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CInt64.h"
-||||||| base
-#include "compiler/CFunc.h"
-=======
-#include "compiler/CExpr2.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CMachine.h"
-||||||| base
-#include "compiler/CInline.h"
-=======
-#include "compiler/CFunc.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CObjC.h"
-||||||| base
-#include "compiler/CInt64.h"
-=======
-#include "compiler/CInline.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CPrepTokenizer.h"
-||||||| base
-#include "compiler/CMachine.h"
-=======
-#include "compiler/CInt64.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/CodeGen.h"
-||||||| base
-#include "compiler/CObjC.h"
-=======
-#include "compiler/CMachine.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/FuncLevelAsmPPC.h"
-||||||| base
-#include "compiler/CObjCModern.h"
-=======
-#include "compiler/CObjC.h"
->>>>>>> theirs
-<<<<<<< ours
 #include "compiler/ObjGen_PPC_EABI.h"
-||||||| base
-#include "compiler/CParser.h"
-=======
-#include "compiler/CObjCModern.h"
->>>>>>> theirs
 
 #include "compiler/Types.h"
 #include <string.h>
 
 #if VERSION >= VERSION_GC_2_7
-#define CInit_AssignmentPromotion argumentpromotion
+#define CInit_AssignmentPromotion CExpr_AssignmentPromotion
 #else
 #define CInit_AssignmentPromotion oldassignmentpromotion
 #endif
@@ -1072,14 +982,8 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
         member = member->next;
         while (member != NULL && (member->qual & Q_WEAK) != 0)
             member = member->next;
-<<<<<<< ours
-        if (member == NULL || TYPE_STRUCT(type)->stype == STRUCT_TYPE_UNION) {
-||||||| base
-        if (member == NULL || TYPE_STRUCT(type)->stype == 1) {
-=======
 #endif
-        if (member == NULL || TYPE_STRUCT(type)->stype == 1) {
->>>>>>> theirs
+        if (member == NULL || TYPE_STRUCT(type)->stype == STRUCT_TYPE_UNION) {
             if (braced) {
                 switch (advance_initializer_state(ci)) {
                     case 3:
@@ -1761,19 +1665,11 @@ void init_int(Type *type, ENode *node)
     if (node->type == EINTCONST) {
         CMach_InitIntMem(type, node->data.intval, cinit_state->buffer + cinit_state->expr_offset);
     } else if (node->type == ETYPCON && node->data.monadic->rtype->type == TYPEPOINTER &&
-<<<<<<< ours
-               node->rtype->size == stunsignedlong.size && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
-||||||| base
-               node->rtype->size == data_0055f5fa &&
-               (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
-=======
 #if VERSION >= VERSION_GC_2_7
-               node->rtype->size == 4 &&
+               node->rtype->size == 4 && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
 #else
-               node->rtype->size == data_0055f5fa &&
+               node->rtype->size == stunsignedlong.size && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
 #endif
-               (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
->>>>>>> theirs
         init_int_or_relocation(node->data.monadic->rtype, node->data.monadic);
     } else {
         if (cinit_state->expr_cb != NULL) {
@@ -1912,35 +1808,19 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
                     CError_ReportError(ERR_TOO_MANY_INITIALIZERS);
                 token_value_kind_or_string_length = tptr->size;
             }
-<<<<<<< ours
             memcpy(cinit_state->buffer + cinit_state->expr_offset, string_token_data,
                    token_value_kind_or_string_length);
-            cinit_state->expr_offset += tptr->size;
-||||||| base
-            memcpy(cinit_state->buffer + cinit_state->offset, string_token_data, token_value_kind_or_string_length);
-            cinit_state->offset += tptr->size;
-=======
-            memcpy(cinit_state->buffer + cinit_state->offset, string_token_data, token_value_kind_or_string_length);
 #if VERSION < VERSION_GC_2_7
-            cinit_state->offset += tptr->size;
+            cinit_state->expr_offset += tptr->size;
 #endif
->>>>>>> theirs
         } else {
             tptr->size = token_value_kind_or_string_length;
-<<<<<<< ours
+#if VERSION >= VERSION_GC_2_7
+            write_buffer_at_offset(string_token_data, cinit_state->expr_offset, tptr->size);
+#else
             write_buffer_at_offset(string_token_data, cinit_state->expr_offset, token_value_kind_or_string_length);
             cinit_state->expr_offset += token_value_kind_or_string_length;
-||||||| base
-            write_buffer_at_offset(string_token_data, cinit_state->offset, token_value_kind_or_string_length);
-            cinit_state->offset += token_value_kind_or_string_length;
-=======
-#if VERSION >= VERSION_GC_2_7
-            write_buffer_at_offset(string_token_data, cinit_state->offset, tptr->size);
-#else
-            write_buffer_at_offset(string_token_data, cinit_state->offset, token_value_kind_or_string_length);
-            cinit_state->offset += token_value_kind_or_string_length;
 #endif
->>>>>>> theirs
         }
 #if VERSION >= VERSION_GC_2_7
         cinit_state->offset += tptr->size;
@@ -1967,20 +1847,12 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
             if (tptr->size) {
                 if (ctor) {
                     for (; tptr->size > i * elemSize; i++) {
-<<<<<<< ours
-                        cinit_state->expr_offset = start + i * elemSize;
-                        if ((callback = cinit_state->expr_cb) != NULL) {
-||||||| base
-                        cinit_state->offset = start + i * elemSize;
-                        if ((callback = cinit_state->callback) != NULL) {
-=======
 #if VERSION >= VERSION_GC_2_7
-                        cinit_state->offset = start + i * elemSize2;
+                        cinit_state->expr_offset = start + i * elemSize2;
 #else
-                        cinit_state->offset = start + i * elemSize;
+                        cinit_state->expr_offset = start + i * elemSize;
 #endif
-                        if ((callback = cinit_state->callback) != NULL) {
->>>>>>> theirs
+                        if ((callback = cinit_state->expr_cb) != NULL) {
                             callback(tptr->target, NULL, 1);
                             cinit_state->expr_cb_called = 1;
                         } else
@@ -1996,24 +1868,13 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
             return;
         }
         if (tptr->size == 0) {
-<<<<<<< ours
+#if VERSION >= VERSION_GC_2_7
+            cinit_state->expr_offset = start + i * elemSize2;
+            write_buffer_at_offset(NULL, cinit_state->expr_offset, elemSize2);
+#else
             cinit_state->expr_offset = start + i * elemSize;
             write_buffer_at_offset(NULL, cinit_state->expr_offset, elemSize);
-||||||| base
-            cinit_state->offset = start + i * elemSize;
-            write_buffer_at_offset(NULL, cinit_state->offset, elemSize);
-=======
-#if VERSION >= VERSION_GC_2_7
-            cinit_state->offset = start + i * elemSize2;
-#else
-            cinit_state->offset = start + i * elemSize;
 #endif
-#if VERSION >= VERSION_GC_2_7
-            write_buffer_at_offset(NULL, cinit_state->offset, elemSize2);
-#else
-            write_buffer_at_offset(NULL, cinit_state->offset, elemSize);
-#endif
->>>>>>> theirs
             if (ctor) {
                 if (cinit_state->expr_cb) {
                     cinit_state->expr_cb(tptr->target, conv_assignment_expression(), 1);
@@ -2027,17 +1888,11 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
                 i--;
                 CError_ReportError(ERR_TOO_MANY_INITIALIZERS);
             }
-<<<<<<< ours
-            cinit_state->expr_offset = start + i * elemSize;
-||||||| base
-            cinit_state->offset = start + i * elemSize;
-=======
 #if VERSION >= VERSION_GC_2_7
-            cinit_state->offset = start + i * elemSize2;
+            cinit_state->expr_offset = start + i * elemSize2;
 #else
-            cinit_state->offset = start + i * elemSize;
+            cinit_state->expr_offset = start + i * elemSize;
 #endif
->>>>>>> theirs
             if (ctor) {
                 if (cinit_state->expr_cb) {
                     cinit_state->expr_cb(tptr->target, conv_assignment_expression(), 1);
@@ -2088,16 +1943,8 @@ void initialize_struct(Type *type, Boolean brace)
         return;
     }
     if (type->type == TYPESTRUCT && structKind >= 4 && structKind <= 0xe && tk != '{') {
-<<<<<<< ours
-        expression = oldassignmentpromotion(conv_assignment_expression(), type, 0, 1);
-        InitExprWrap(type, expression, expression->type == EVECTOR128CONST);
-||||||| base
-        expression = oldassignmentpromotion(conv_assignment_expression(), type, 0, 1);
-        InitExprWrap(type, expression, expression->type == EASSBLK);
-=======
         expression = CInit_AssignmentPromotion(conv_assignment_expression(), type, 0, 1);
-        InitExprWrap(type, expression, expression->type == EASSBLK);
->>>>>>> theirs
+        InitExprWrap(type, expression, expression->type == EVECTOR128CONST);
         return;
     }
     if (tk != '{') {
@@ -2374,14 +2221,8 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
         objectNode = NULL;
 #else
         objectNode = NULL;
-<<<<<<< ours
         cinit_state->expr_cb = contextOffset;
-||||||| base
-        cinit_state->callback = contextOffset;
-=======
-        cinit_state->callback = contextOffset;
 #endif
->>>>>>> theirs
         if (tk == '(') {
             if (type->type == TYPEARRAY)
                 CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
@@ -2431,17 +2272,9 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
                         CError_FATAL(2639);
 #else
                         CError_FATAL(2567);
-<<<<<<< ours
+#endif
                     if (cinit_state->list != NULL || !IsZeroed(cinit_state->buffer, size))
                         emit_object(obj, cinit_state->buffer, cinit_state->list, size = obj->type->size, 0);
-||||||| base
-                    if (cinit_state->nodes != NULL || !IsZeroed(cinit_state->buffer, size))
-                        emit_object(obj, cinit_state->buffer, cinit_state->nodes, size = obj->type->size, 0);
-=======
-#endif
-                    if (cinit_state->nodes != NULL || !IsZeroed(cinit_state->buffer, size))
-                        emit_object(obj, cinit_state->buffer, cinit_state->nodes, size = obj->type->size, 0);
->>>>>>> theirs
                     else
                         emit_object(obj, NULL, NULL, size = obj->type->size, 0);
                     return objectNode;
@@ -2698,17 +2531,11 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
 #endif
                 arrayDtor = CParser_NewCompilerDefFunctionObject();
                 arrayDtor->name = CParser_AppendUniqueName("__arraydtor");
-<<<<<<< ours
-                arrayDtor->type = (Type *)&data_0055d5e8;
-||||||| base
-                arrayDtor->type = &data_0055d5e8;
-=======
 #if VERSION >= VERSION_GC_2_7
                 arrayDtor->type = (Type *)arrayDtorType;
 #else
-                arrayDtor->type = &data_0055d5e8;
+                arrayDtor->type = (Type *)&data_0055d5e8;
 #endif
->>>>>>> theirs
                 arrayDtor->sclass = TK_STATIC;
                 arrayDtor->qual = Q_INLINE;
                 CParser_RegisterSingleExprFunction(arrayDtor,
@@ -2935,14 +2762,8 @@ Boolean initialize_from_assignment(Object *obj, Boolean flag)
             CError_ASSERT(3216, obj->type->size == cinit_state->bufferSize);
 #else
             CError_ASSERT(3091, obj->type->size == cinit_state->bufferSize);
-<<<<<<< ours
-            if (cinit_state->list != NULL || !CInit_IsZero(cinit_state->buffer, obj->type->size)) {
-||||||| base
-            if (cinit_state->nodes != NULL || !CInit_IsZero(cinit_state->buffer, obj->type->size)) {
-=======
 #endif
-            if (cinit_state->nodes != NULL || !CInit_IsZero(cinit_state->buffer, obj->type->size)) {
->>>>>>> theirs
+            if (cinit_state->list != NULL || !CInit_IsZero(cinit_state->buffer, obj->type->size)) {
                 CanAllocObject(obj->type);
                 (void)obj->type->size;
                 emit_object(obj, cinit_state->buffer, cinit_state->list, obj->type->size, 0);
