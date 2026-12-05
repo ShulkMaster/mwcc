@@ -1468,7 +1468,11 @@ NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode 
             }
             return NULL;
         }
+#if VERSION >= VERSION_GC_2_7
+        if ((result = CScope_FindName(namespace, key)) != NULL)
+#else
         if ((result = ListSearch(namespace, key)) != NULL)
+#endif
             return result;
     } else {
         if ((scope = ctx->nspace)->theclass != NULL) {
@@ -1479,7 +1483,11 @@ NameSpaceObjectList *find_scope_object_list(CScopeNSIterator *ctx, HashNameNode 
             }
             return NULL;
         }
+#if VERSION >= VERSION_GC_2_7
+        if ((result = CScope_FindName(scope, key)) != NULL)
+#else
         if ((result = ListSearch(scope, key)) != NULL)
+#endif
             return result;
     }
     return NULL;
@@ -2994,7 +3002,11 @@ Type *CScope_GetLocalTagType(NameSpace *nspace, HashNameNode *name)
 {
     NameSpaceObjectList *list;
 
+#if VERSION >= VERSION_GC_2_7
+    for (list = FindInScope(nspace, name); list; list = list->next) {
+#else
     for (list = CScope_FindName(nspace, name); list; list = list->next) {
+#endif
         if (list->object->otype == OT_TYPETAG)
             return ((ObjType *)list->object)->type;
     }
@@ -3571,7 +3583,11 @@ void CScope_ParseNameSpaceAlias(HashNameNode *name)
     NameSpaceObjectList *list;
     ObjNameSpace *objns;
 
+#if VERSION >= VERSION_GC_2_7
+    if (!(list = FindInScope(cscope_current, name))) {
+#else
     if (!(list = CScope_FindName(cscope_current, name))) {
+#endif
         tk = CPrepTokenizer_GetNextToken();
         objns = (ObjNameSpace *)galloc(sizeof(ObjNameSpace));
         memclrw(objns, sizeof(ObjNameSpace));

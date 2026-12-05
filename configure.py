@@ -122,13 +122,14 @@ def main():
     # (the libraries' objects the link takes as they ship come with them)
     out += [f"build lib/ok {' '.join(LIBRARY_OBJECTS.values())} lib/win32sdk/KERNEL32.LIB: download", "  tool = lib"]
     # (a version built with other compilers or options maps the sources' to its own: config/<version>/config.json
-    # "compilers", and "flags", option by option)
+    # "compilers", and "flags", option by option; "sources" replaces a source's settings in that version)
     host = lambda settings: config.get("compilers", {}).get(settings["compiler"], settings["compiler"])
     flag = lambda option: config.get("flags", {}).get(option, option)
     for compiler in sorted({host(s) for s in sources.values()}):
         out += [f"build build/compilers/{compiler}/mwcc.exe: download", f"  tool = {compiler}"]
     objects = []
     for source, settings in sources.items():
+        settings = {**settings, **config.get("sources", {}).get(source, {})}
         obj = f"build/{version}/compiled/{source}.obj"
         compiler = f"build/compilers/{host(settings)}/mwcc.exe"
         args = ["-c", *map(flag, settings["flags"]), f"-DVERSION={VERSIONS.index(version)}",

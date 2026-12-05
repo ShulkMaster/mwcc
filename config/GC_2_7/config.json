@@ -87,5 +87,29 @@
     "src/driver/ParserHelpers.c",
     "src/frontend/CPrepTokenizer.c",
     "src/frontend/CObjC.c"
-  ]
+  ],
+  "sources": {
+    "src/driver/StringExtras.c": {
+      "flags": [
+        "-O4,p",
+        "-inline",
+        "off",
+        "-sym",
+        "off",
+        "-Cpp_exceptions",
+        "off"
+      ]
+    },
+    "src/driver/Generic.c": {
+      "flags": [
+        "-O4,p",
+        "-inline",
+        "off",
+        "-sym",
+        "off",
+        "-Cpp_exceptions",
+        "off"
+      ]
+    }
+  }
 }

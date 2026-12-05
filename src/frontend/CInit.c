@@ -360,7 +360,7 @@ UInt8 advance_initializer_state(CInit *initializer)
                     tk = CPrepTokenizer_GetNextToken();
                     CParser_GetDeclSpecs(&declaration, 1);
 #if VERSION >= VERSION_GC_2_7
-                    initializer->type = declaration.dtype;
+                    initializer->type = declaration.thetype;
 #endif
                     if (tk == ')') {
                         tk = CPrepTokenizer_GetNextToken();
@@ -532,7 +532,7 @@ void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr)
         if (type->type == TYPESTRUCT && (kind = (SInt8)TYPE_STRUCT(type)->stype) >= 4 && kind <= 0x0e &&
             expr->type == EVECTOR128CONST) {
             MWVector128 *vector = (MWVector128 *)(ctx->buffer + ctx->size);
-            *vector = expr->data.vector128;
+            *vector = expr->data.vector128val;
             CMach_InitVectorMem(type, *vector, vector, 1);
         }
 #endif
@@ -555,38 +555,6 @@ void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr)
     }
 }
 
-
-void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns, UInt32 qual)
-{
-    OLinkList *p;
-    Object *flag;
-    CInt64 val;
-
-    node = CInit_AssignmentPromotion(node, ns, qual & Q_CV, 1);
-    if (node->rtype->type == TYPEPOINTER || node->type == EINTCONST) {
-        if (CInit_RelocInitCheck(node, &flag, &val
-#if VERSION >= VERSION_GC_1_3
-                                       ,
-                                       0
-#endif
-                                       )) {
-            if (flag) {
-                p = lalloc(sizeof(*p));
-                p->next = ctx->owner->relocations;
-                p->obj = flag;
-                p->addend = val.lo;
-                p->offset = ctx->offset + ctx->size;
-                ctx->owner->relocations = p;
-            } else {
-                CMach_InitIntMem((Type *)&stunsignedlong, val, ctx->buffer + ctx->size);
-            }
-        } else {
-            append_initializer_entry(ctx, ns, node);
-        }
-    } else {
-        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-    }
-}
 
 Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
 #if VERSION >= VERSION_GC_1_3
@@ -689,6 +657,38 @@ Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
             default:
                 return 0;
         }
+    }
+}
+
+void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns, UInt32 qual)
+{
+    OLinkList *p;
+    Object *flag;
+    CInt64 val;
+
+    node = CInit_AssignmentPromotion(node, ns, qual & Q_CV, 1);
+    if (node->rtype->type == TYPEPOINTER || node->type == EINTCONST) {
+        if (CInit_RelocInitCheck(node, &flag, &val
+#if VERSION >= VERSION_GC_1_3
+                                       ,
+                                       0
+#endif
+                                       )) {
+            if (flag) {
+                p = lalloc(sizeof(*p));
+                p->next = ctx->owner->relocations;
+                p->obj = flag;
+                p->addend = val.lo;
+                p->offset = ctx->offset + ctx->size;
+                ctx->owner->relocations = p;
+            } else {
+                CMach_InitIntMem((Type *)&stunsignedlong, val, ctx->buffer + ctx->size);
+            }
+        } else {
+            append_initializer_entry(ctx, ns, node);
+        }
+    } else {
+        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
     }
 }
 
@@ -1083,125 +1083,6 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
 }
 
 
-int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32 qualifiers, int nested)
-{
-    Boolean braced;
-
-    switch ((SInt8)type->type) {
-        case TYPEVOID:
-            CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-            return;
-
-        case TYPEINT:
-        case TYPEFLOAT:
-        case TYPEENUM:
-        case TYPEBITFIELD:
-        case TYPEMEMBERPOINTER:
-        case TYPEPOINTER:
-            switch (init->state) {
-                case 1:
-                    braced = 1;
-                    advance_initializer_state(init);
-                    break;
-                case 2:
-                    braced = 0;
-                    break;
-            }
-            if (init->state != 2) {
-                CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-                return;
-            }
-            switch ((SInt8)type->type) {
-                case TYPEINT:
-                    initialize_int(data, init->expr, type, qualifiers);
-                    break;
-                case TYPEFLOAT: {
-                    ENode *expr;
-                    expr = init->expr;
-                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
-                    if (expr->rtype->type == TYPEFLOAT) {
-                        if (expr->type == EFLOATCONST)
-                            CMach_InitFloatMem(type, expr->data.floatval, data->buffer + data->size);
-                        else
-                            append_initializer_entry(data, type, expr);
-                    } else {
-                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-                    }
-                    break;
-                }
-                case TYPEENUM: {
-                    ENode *expr;
-                    expr = init->expr;
-                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
-                    if (expr->rtype->type == TYPEENUM) {
-                        if (expr->type == EINTCONST)
-                            CMach_InitIntMem(TYPE_ENUM(type)->enumtype, expr->data.intval, data->buffer + data->size);
-                        else
-                            append_initializer_entry(data, type, expr);
-                    } else {
-                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-                    }
-                    break;
-                }
-                case TYPEPOINTER:
-                    initialize_pointer_or_intconst(data, init->expr, type, qualifiers);
-                    break;
-                case TYPEMEMBERPOINTER: {
-                    ENode *expr;
-                    expr = init->expr;
-                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
-                    if (expr->type == EINTCONST)
-                        CMach_InitIntMem((Type *)&stsignedlong, expr->data.intval, data->buffer + data->size);
-                    else
-                        append_initializer_entry(data, type, expr);
-                    break;
-                }
-                case TYPEBITFIELD:
-                    CInit_InitTypeBitfield(data, init->expr, TYPE_BITFIELD(type), qualifiers);
-                    break;
-                default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(1542);
-#else
-                    CError_FATAL(1474);
-#endif
-                    break;
-            }
-            if (braced != 0) {
-                switch (advance_initializer_state(init)) {
-                    case 3:
-                        tk = CPrepTokenizer_GetNextToken();
-                        break;
-                    case 2:
-                        CError_ReportError(ERR_TOO_MANY_INITIALIZERS);
-                        break;
-                    default:
-                        CError_ReportError(ERR_RBRACE_EXPECTED);
-                        break;
-                }
-            }
-            break;
-
-        case TYPESTRUCT:
-            initialize_struct_data(data, init, type, qualifiers, nested);
-            break;
-        case TYPEARRAY:
-            initialize_array_data(data, init, TYPE_POINTER(type), qualifiers, nested);
-            break;
-        case TYPECLASS:
-            initialize_class_initializer_data(data, init, type, qualifiers, nested);
-            break;
-
-        default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(1573);
-#else
-            CError_FATAL(1505);
-#endif
-            break;
-    }
-}
-
 void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual,
 #if VERSION >= VERSION_GC_2_7
                                        Boolean flag
@@ -1339,6 +1220,139 @@ void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *ty
     }
 }
 
+int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32 qualifiers, int nested)
+{
+    Boolean braced;
+
+    switch ((SInt8)type->type) {
+        case TYPEVOID:
+            CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
+            return;
+
+        case TYPEINT:
+        case TYPEFLOAT:
+        case TYPEENUM:
+        case TYPEBITFIELD:
+        case TYPEMEMBERPOINTER:
+        case TYPEPOINTER:
+            switch (init->state) {
+                case 1:
+                    braced = 1;
+                    advance_initializer_state(init);
+                    break;
+                case 2:
+                    braced = 0;
+                    break;
+            }
+            if (init->state != 2) {
+                CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
+                return;
+            }
+            switch ((SInt8)type->type) {
+                case TYPEINT:
+                    initialize_int(data, init->expr, type, qualifiers);
+                    break;
+                case TYPEFLOAT: {
+                    ENode *expr;
+                    expr = init->expr;
+                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
+                    if (expr->rtype->type == TYPEFLOAT) {
+                        if (expr->type == EFLOATCONST)
+                            CMach_InitFloatMem(type, expr->data.floatval, data->buffer + data->size);
+                        else
+                            append_initializer_entry(data, type, expr);
+                    } else {
+                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
+                    }
+                    break;
+                }
+                case TYPEENUM: {
+                    ENode *expr;
+                    expr = init->expr;
+                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
+                    if (expr->rtype->type == TYPEENUM) {
+                        if (expr->type == EINTCONST)
+                            CMach_InitIntMem(TYPE_ENUM(type)->enumtype, expr->data.intval, data->buffer + data->size);
+                        else
+                            append_initializer_entry(data, type, expr);
+                    } else {
+                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
+                    }
+                    break;
+                }
+                case TYPEPOINTER:
+                    initialize_pointer_or_intconst(data, init->expr, type, qualifiers);
+                    break;
+                case TYPEMEMBERPOINTER: {
+                    ENode *expr;
+                    expr = init->expr;
+                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
+                    if (expr->type == EINTCONST)
+                        CMach_InitIntMem((Type *)&stsignedlong, expr->data.intval, data->buffer + data->size);
+                    else
+                        append_initializer_entry(data, type, expr);
+                    break;
+                }
+                case TYPEBITFIELD: {
+                    Type *baseType = TYPE_BITFIELD(type)->bitfieldtype;
+                    ENode *expr;
+                    ENode *initializerExpr = init->expr;
+                    if (baseType->type == TYPEENUM)
+                        baseType = TYPE_ENUM(baseType)->enumtype;
+                    expr = CInit_AssignmentPromotion(initializerExpr, baseType, qualifiers & Q_CV, 1);
+                    if (expr->rtype->type == TYPEINT) {
+                        if (expr->type == EINTCONST)
+                            fn_004d3620(TYPE_BITFIELD(type), data->buffer + data->size, expr->data.intval);
+                        else
+                            append_initializer_entry(data, type, expr);
+                    } else {
+                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
+                    }
+                    break;
+                }
+                default:
+#if VERSION >= VERSION_GC_2_7
+                    CError_FATAL(1542);
+#else
+                    CError_FATAL(1474);
+#endif
+                    break;
+            }
+            if (braced != 0) {
+                switch (advance_initializer_state(init)) {
+                    case 3:
+                        tk = CPrepTokenizer_GetNextToken();
+                        break;
+                    case 2:
+                        CError_ReportError(ERR_TOO_MANY_INITIALIZERS);
+                        break;
+                    default:
+                        CError_ReportError(ERR_RBRACE_EXPECTED);
+                        break;
+                }
+            }
+            break;
+
+        case TYPESTRUCT:
+            initialize_struct_data(data, init, type, qualifiers, nested);
+            break;
+        case TYPEARRAY:
+            initialize_array_data(data, init, TYPE_POINTER(type), qualifiers, nested);
+            break;
+        case TYPECLASS:
+            initialize_class_initializer_data(data, init, type, qualifiers, nested);
+            break;
+
+        default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(1573);
+#else
+            CError_FATAL(1505);
+#endif
+            break;
+    }
+}
+
 /* Chained initialization data, with allocation state in the head block. */
 
 void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
@@ -1428,22 +1442,6 @@ ENode *build_init_assignment(ENode *previous, ENode *base, SInt32 offset, Type *
     previous = makediadicnode(previous, node, ECOMMA);
     previous->rtype = node->rtype;
     return previous;
-}
-
-static inline void CInit_InitTypeBitfield(InitializerData *data, ENode *expr, TypeBitfield *bitfield, UInt32 qualifiers)
-{
-    Type *baseType = bitfield->bitfieldtype;
-    if (baseType->type == TYPEENUM)
-        baseType = TYPE_ENUM(baseType)->enumtype;
-    expr = CInit_AssignmentPromotion(expr, baseType, qualifiers & Q_CV, 1);
-    if (expr->rtype->type == TYPEINT) {
-        if (expr->type == EINTCONST)
-            fn_004d3620(bitfield, data->buffer + data->size, expr->data.intval);
-        else
-            append_initializer_entry(data, (Type *)bitfield, expr);
-    } else {
-        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-    }
 }
 
 ENode *create_destructor_registration_call(Type *objectType, Object *destructor, ENode *objectAddress)
@@ -1823,7 +1821,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
 #endif
         }
 #if VERSION >= VERSION_GC_2_7
-        cinit_state->offset += tptr->size;
+        cinit_state->expr_offset += tptr->size;
 #endif
         tk = CPrepTokenizer_GetNextToken();
         if (braced) {
@@ -2217,7 +2215,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
 
     do {
 #if VERSION >= VERSION_GC_2_7
-        cinit_state->callback = contextOffset;
+        cinit_state->expr_cb = contextOffset;
         objectNode = NULL;
 #else
         objectNode = NULL;
@@ -2601,7 +2599,7 @@ Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object 
     else
         dtorExpr = nullnode();
 
-    stmt->expr.expression = CExpr_FuncCallSix(class_array_initializer, firstArg, create_objectrefnode(ctor), dtorExpr,
+    stmt->expr = CExpr_FuncCallSix(class_array_initializer, firstArg, create_objectrefnode(ctor), dtorExpr,
                                               intconstnode((Type *)&stunsignedlong, tclass->size),
                                               intconstnode((Type *)&stunsignedlong, count), NULL);
     return stmt;
@@ -2810,7 +2808,7 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
             reference = CExpr_NewETEMPNode(type, 1);
         constantNode = CExpr_NewENode(EVECTOR128CONST);
         constantNode->rtype = type;
-        constantNode->data.vector128 = *(MWVector128 *)initializer.buffer;
+        constantNode->data.vector128val = *(MWVector128 *)initializer.buffer;
         expression = makemonadicnode(reference, EINDIRECT);
         expression->rtype = type;
         expression = makediadicnode(expression, constantNode, EASS);
