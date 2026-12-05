@@ -530,7 +530,7 @@ void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr)
         InitializerEntry *node;
 #if VERSION >= VERSION_GC_2_7
         if (type->type == TYPESTRUCT && (kind = (SInt8)TYPE_STRUCT(type)->stype) >= 4 && kind <= 0x0e &&
-            expr->type == EVECTOR128CONST) {
+            expr->type == ECONDASS) {
             MWVector128 *vector = (MWVector128 *)(ctx->buffer + ctx->size);
             *vector = expr->data.vector128val;
             CMach_InitVectorMem(type, *vector, vector, 1);
@@ -972,7 +972,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
         count++;
 #if VERSION >= VERSION_GC_2_7
         if (TYPE_STRUCT(type)->stype >= 4 && TYPE_STRUCT(type)->stype <= 14 && ci->expr != NULL)
-            CError_ASSERT(1218, ci->expr->type != EVECTOR128CONST);
+            CError_ASSERT(1218, ci->expr->type != ECONDASS);
 #endif
 #if VERSION >= VERSION_GC_2_7
         do {
@@ -2808,7 +2808,7 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
             reference = create_objectrefnode(object);
         else
             reference = CExpr_NewETEMPNode(type, 1);
-        constantNode = CExpr_NewENode(EVECTOR128CONST);
+        constantNode = CExpr_NewENode(ECONDASS);
         constantNode->rtype = type;
         constantNode->data.vector128val = *(MWVector128 *)initializer.buffer;
         expression = makemonadicnode(reference, EINDIRECT);
@@ -2944,7 +2944,7 @@ void fn_004cfc50(Object *object)
         entry = initData.entries;
         for (expr = NULL; entry != NULL; entry = entry->next) {
 #if VERSION >= VERSION_GC_2_7
-            if (entry->expression->type != EVECTOR128CONST)
+            if (entry->expression->type != ECONDASS)
 #endif
                 expr = build_init_assignment(expr, objectExpr, entry->offset, entry->type, entry->expression);
         }

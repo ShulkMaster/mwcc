@@ -165,6 +165,10 @@ extern UInt8 data_0058850e;
 extern UInt8 data_0058852b;
 extern TypeIntegral stsignedlong;
 extern struct ENode *scandelete(char mode);
+#if VERSION >= VERSION_GC_2_7
+extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode, char exclude);
+extern Boolean fn_0054d5b0(short token, ENode *left, ENode *right, BinaryOperatorResult *out);
+#endif
 struct Type;
 struct Object;
 

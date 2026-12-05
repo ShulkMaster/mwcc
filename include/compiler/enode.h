@@ -74,11 +74,11 @@ typedef enum ENodeType {
     EARGOBJ,
     ELOCOBJ,
     ELABEL,
-#if VERSION >= VERSION_GC_1_3
-    EUNKNOWN66, /* added in 1.3; not referenced by any recovered code */
-#endif
     ESETCONST,
     ENEWEXCEPTION,
+#if VERSION >= VERSION_GC_1_3
+    EUNKNOWN66,
+#endif
     ENEWEXCEPTIONARRAY,
     EOBJLIST,
     EMEMBER,
@@ -88,6 +88,7 @@ typedef enum ENodeType {
     EREUSE,
     EASSBLK,
     EVECTOR128CONST,
+    ECONDASS,
 } ENodeType;
 enum {
     ENODE_FLAG_CONST = Q_CONST,

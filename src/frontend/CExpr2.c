@@ -5,6 +5,7 @@
 #include "compiler/enode.h"
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
+#include "compiler/types.h"
 #include "compiler/CABI.h"
 #include "compiler/CClass.h"
 #include "compiler/CDecl.h"
@@ -205,22 +206,10 @@ static inline void begin_conversion_search(ConversionIterator *search, Type *typ
 
     memclrw(search, sizeof(ConversionIterator));
     if ((theclass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-<<<<<<< ours
         search->myconiter.tclass = theclass;
         search->coniter = &search->myconiter;
         build_convertible_bases_tree(&search->myconiter);
         CScope_InitObjectIterator(&search->objiter, theclass->nspace);
-||||||| base
-        search->iterator.cls = theclass;
-        search->current = &search->iterator;
-        build_convertible_bases_tree(&search->iterator);
-        CScope_InitObjectIterator(&search->scope, theclass->nspace);
-=======
-        search->current = &search->iterator;
-        search->iterator.cls = theclass;
-        build_convertible_bases_tree(&search->iterator);
-        CScope_InitObjectIterator(&search->scope, theclass->nspace);
->>>>>>> theirs
     }
 }
 
@@ -308,17 +297,6 @@ static inline ENode *tail_convert(ENode *a0, Type *v7)
     return value;
 }
 
-void CExpr_ConversionIteratorInit(ConversionIterator *search, TypeClass *theclass)
-{
-    memclrw(search, sizeof(*search));
-    if ((theclass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-        search->current = &search->iterator;
-        search->iterator.cls = theclass;
-        build_convertible_bases_tree(&search->iterator);
-        CScope_InitObjectIterator(&search->scope, theclass->nspace);
-    }
-}
-
 static inline UInt32 CExpr_FunctionFlags(Type *type)
 {
     TypeFunc *functionType = (TypeFunc *)type;
@@ -384,6 +362,17 @@ static inline ENode *MakeMonadic_470460(ENode *inner, int type)
     return e;
 }
 
+static inline ENode *CExpr_ArithmeticError(void)
+{
+    ENode *node;
+
+    CError_ReportError(ERR_ILLEGAL_OPERAND);
+    node = (ENode *)lalloc(ENODE_ALLOC_SIZE);
+    memclrw(node, ENODE_ALLOC_SIZE);
+    node->type = EINTCONST;
+    node->rtype = (Type *)&stsignedlong;
+    return node;
+}
 
 /* An enum operand takes its underlying type; an operand that is not arithmetic is an error. */
 static inline void CExpr_ArithmeticOperand(ENode **expr)
@@ -396,8 +385,7 @@ static inline void CExpr_ArithmeticOperand(ENode **expr)
             (*expr)->rtype = TYPE_ENUM((*expr)->rtype)->enumtype;
             break;
         default:
-            CError_ReportError(ERR_ILLEGAL_OPERAND);
-            *expr = nullnode();
+            *expr = CExpr_ArithmeticError();
             break;
     }
 }
@@ -412,7 +400,6 @@ static inline ENode *CExpr_ForceIntegral(ENode *expr)
 }
 
 /* The integral promotions: an integral type smaller than int becomes int. */
-<<<<<<< ours (theirs deleted fn:CExpr_IntegralPromotion#1)
 static inline ENode *CExpr_IntegralPromotion(ENode *expr)
 {
     ENode *conv;
@@ -422,7 +409,7 @@ static inline ENode *CExpr_IntegralPromotion(ENode *expr)
     if (TYPE_INTEGRAL(expr->rtype)->integral >= IT_INT)
         return expr;
     if (expr->type != EINTCONST) {
-        conv = (ENode *)lalloc(26);
+        conv = (ENode *)lalloc(ENODE_ALLOC_SIZE);
         conv->type = ETYPCON;
         conv->cost = expr->cost;
         if (!conv->cost)
@@ -435,9 +422,13 @@ static inline ENode *CExpr_IntegralPromotion(ENode *expr)
     expr->rtype = (Type *)&stsignedint;
     return expr;
 }
-=======
->>>>>>> theirs
 
+static inline CInt64 convert_integer_constant(Type *type, Type *oldtype, CInt64 value)
+{
+    if (type == (Type *)&stbool)
+        return CMach_CalcIntDiadic(oldtype, value, 0x169, cint64_zero);
+    return CMach_CalcIntDiadic(type, value, 0x2b, cint64_zero);
+}
 
 /* Recursive expression-tree walker. */
 void fn_004743d0(ENode *e)
@@ -737,65 +728,31 @@ ENode *intconstnode(Type *valueType, SInt32 value)
     return expr;
 }
 
-#if VERSION >= VERSION_GC_1_3
 ENode *forceintegral(ENode *expr)
 {
-    ConversionIterator search;
-    Type *found;
-    Object *conversion;
-
-    switch ((SInt8)expr->rtype->type) {
-        case TYPEINT:
-        case TYPEENUM:
-            return integralpromote(expr);
-        case TYPECLASS:
-            CDecl_CompleteType(expr->rtype);
-            found = NULL;
-            begin_conversion_search(&search, expr->rtype);
-            while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-                if (TYPE_FUNC(conversion->type)->functype->type == TYPEINT ||
-                    TYPE_FUNC(conversion->type)->functype->type == TYPEENUM) {
-                    if (found != NULL) {
-                        CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
-                        break;
-                    }
-                    found = TYPE_FUNC(conversion->type)->functype;
-                }
-            }
-            if (found != NULL)
-                return integralpromote(CExpr_Convert(expr, found, 0, 0, 1));
-            break;
+    ENode *result;
+    ENode *error;
+    TypeEnum *enumType;
+    if (expr->rtype->type != TYPEENUM) {
+        CError_ReportError(144U);
+        error = (ENode *)lalloc(ENODE_ALLOC_SIZE);
+        memclrw(error, ENODE_ALLOC_SIZE);
+        result = error;
+        error->type = 50U;
+        error->rtype = (Type *)&stsignedlong;
+        return result;
     }
-    CError_ReportError(376, expr->rtype, expr->flags & ENODE_FLAG_QUALS);
-    return nullnode();
+    enumType = (TypeEnum *)expr->rtype;
+    expr->rtype = enumType->enumtype;
+    result = expr;
+    return result;
 }
-ENode *CExpr_ConvertToCondition(ENode *expr)
-{
-    switch ((SInt8)expr->rtype->type) {
-        case TYPEINT:
-        case TYPEFLOAT:
-        case TYPEPOINTER:
-            return expr;
-        case TYPEENUM:
-            expr->rtype = TYPE_ENUM(expr->rtype)->enumtype;
-            return expr;
-        case TYPEMEMBERPOINTER:
-            return memberpointercompare(ENOTEQU, expr, nullnode());
-        case TYPECLASS:
-            return CExpr_Convert(expr, (Type *)&stbool, 0, 0, 1);
-        default:
-            CError_ReportError(376, expr->rtype, expr->flags & ENODE_FLAG_QUALS);
-            return nullnode();
-    }
-}
-
-#endif
 
 ENode *makemonadicnode(ENode *expr, UInt8 type)
 {
     ENode *node;
 
-    node = lalloc(sizeof(ENode));
+    node = (ENode *)lalloc(ENODE_ALLOC_SIZE);
     node->type = type;
     node->cost = expr->cost;
     if (node->cost == 0) {
@@ -805,18 +762,6 @@ ENode *makemonadicnode(ENode *expr, UInt8 type)
     node->rtype = expr->rtype;
     node->data.monadic = expr;
     return node;
-}
-
-ENode *integralpromote(ENode *expr)
-{
-    if (expr->rtype->type != TYPEINT)
-        expr = integralpromote(expr);
-    if (TYPE_INTEGRAL(expr->rtype)->integral >= IT_INT)
-        return expr;
-    if (expr->type != EINTCONST)
-        expr = makemonadicnode(expr, ETYPCON);
-    expr->rtype = (Type *)&stsignedint;
-    return expr;
 }
 
 ENode *makediadicnode(ENode *left, ENode *right, UInt8 ty)
@@ -964,7 +909,7 @@ UInt8 CExpr_IsOne(ENode *expr)
 
 UInt8 CExpr_AllBitsSet(ENode *p)
 {
-    if (p->type == EINTCONST) {
+    if (p->type == '2') {
         if (p->rtype->size <= 2) {
             return (0xffff & (unsigned int)p->data.intval.lo) == 0xffff;
         }
@@ -1017,7 +962,7 @@ ENode *CExpr_GetETEMPCopy(ENode *expr)
     tempCopy = (ENode *)lalloc(sizeof(ENode));
     *tempCopy = *temp;
 
-    target = makemonadicnode(tempCopy, EINDIRECT);
+    target = mkInd(tempCopy);
 #if VERSION >= VERSION_GC_2_7
     target->rtype = TYPE_POINTER(target->rtype)->target;
 #else
@@ -1044,7 +989,7 @@ ENode *CExpr_GetETEMPCopy(ENode *expr)
     *assignment->data.diadic.right = *expr;
     *expr = *assignment;
 
-    result = makemonadicnode(temp, EINDIRECT);
+    result = mkInd(temp);
     result->rtype = expr->rtype;
 
     return result;
@@ -1076,14 +1021,41 @@ static ENode *mkInd(ENode *src)
     return n;
 }
 
-ENode *integralpromote(ENode *expr)
+ENode *integralpromote(ENode *node)
 {
-    if (expr->rtype->type != TYPEENUM) {
-        CError_ReportError(ERR_ILLEGAL_OPERAND);
-        return nullnode();
+    UInt8 t;
+    Type *type;
+
+    if ((t = (type = node->rtype)->type) != TYPEINT) {
+        if (t != TYPEENUM) {
+            CError_ReportError(ERR_ILLEGAL_OPERAND);
+            node = (ENode *)lalloc(sizeof(ENode));
+            memclrw(node, sizeof(ENode));
+            node->type = EINTCONST;
+            node->rtype = (Type *)&stsignedlong;
+        } else {
+            node->rtype = TYPE_ENUM(type)->enumtype;
+        }
     }
-    expr->rtype = TYPE_ENUM(expr->rtype)->enumtype;
-    return expr;
+
+    if (TYPE_INTEGRAL(node->rtype)->integral >= IT_INT)
+        return node;
+
+    if (node->type != EINTCONST) {
+        ENode *newnode = (ENode *)lalloc(sizeof(ENode));
+
+        newnode->type = ETYPCON;
+        newnode->cost = node->cost;
+        if (newnode->cost == 0)
+            newnode->cost = 1;
+        newnode->flags = node->flags & ENODE_FLAG_QUALS;
+        newnode->rtype = node->rtype;
+        newnode->data.monadic = node;
+        node = newnode;
+    }
+    node->rtype = (Type *)&stsignedint;
+
+    return node;
 }
 
 CInt64 CExpr_IntConstConvert(Type *type, Type *otherType, CInt64 value)
@@ -1109,7 +1081,7 @@ ENode *promote(ENode *expr, Type *type)
             expr->type = EFLOATCONST;
             expr->data.floatval = CMach_CalcFloatConvertFromInt(expr->rtype, expr->data.intval);
         } else {
-            expr->data.intval = CExpr_IntConstConvert(type, expr->rtype, expr->data.intval);
+            expr->data.intval = convert_integer_constant(type, expr->rtype, expr->data.intval);
         }
         expr->rtype = type;
         return expr;
@@ -1156,8 +1128,8 @@ void CExpr_ArithmeticConversion(ENode **left, ENode **right)
         else
             *left = promote(*left, (*right)->rtype);
     } else {
-        *left = integralpromote(*left);
-        *right = integralpromote(*right);
+        *left = CExpr_IntegralPromotion(*left);
+        *right = CExpr_IntegralPromotion(*right);
         if ((*left)->rtype == (*right)->rtype)
             return;
         if (TYPE_INTEGRAL((*left)->rtype)->integral < TYPE_INTEGRAL((*right)->rtype)->integral) {
@@ -1710,7 +1682,7 @@ ENode *create_objectnode(Object *object)
     ENode *expr;
 
     expr = create_objectnode2(object);
-    return checkreference(expr);
+    checkreference(expr);
 }
 
 ENode *CExpr_IsTempConstruction(ENode *e, Type *type, ENode **out)
@@ -2126,7 +2098,6 @@ ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
     TypeClass *currentClass = TYPE_CLASS(path->type);
     Boolean changed = 0;
     ClassList *base;
-    SInt32 offset;
     ENode *constant;
 
 #if VERSION >= VERSION_GC_2_7
@@ -2160,11 +2131,13 @@ ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
 
         if (base->is_virtual) {
             if (base->base->sominfo == NULL) {
+                SInt32 offset;
                 changed = 1;
                 offset = base->offset;
                 if (offset != 0) {
                     if (canadd(result, offset) == 0) {
-                        result = NewDiadic(result, NewIntConst((Type *)&stunsignedlong, offset), EADD);
+                        constant = NewIntConst((Type *)&stunsignedlong, offset);
+                        result = NewDiadic(result, constant, EADD);
                         optimizecomm(result);
                     }
                 }
@@ -2172,11 +2145,12 @@ ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
                 result = create_monadic_node(result, EINDIRECT);
             }
         } else {
-            offset = base->offset;
+            SInt32 offset = base->offset;
             if (offset != 0) {
                 changed = 1;
                 if (canadd(result, offset) == 0) {
-                    result = NewDiadic(result, NewIntConst((Type *)&stunsignedlong, offset), EADD);
+                    constant = NewIntConst((Type *)&stunsignedlong, offset);
+                    result = NewDiadic(result, constant, EADD);
                     optimizecomm(result);
                 }
             }
@@ -2247,26 +2221,11 @@ static ENode *NewIntConst(Type *type, SInt32 value)
     return n;
 }
 
-
-static ENode *makemonadic(ENode *inner, UInt8 ty)
-{
-    ENode *n = (ENode *)lalloc(sizeof(ENode));
-    n->type = ty;
-    n->cost = inner->cost;
-    if (n->cost == 0)
-        n->cost = 1;
-    n->flags = inner->flags & ENODE_FLAG_QUALS;
-    n->rtype = inner->rtype;
-    n->data.monadic = inner;
-    return n;
-}
-
 ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node,
 #if VERSION >= VERSION_GC_2_7
-                       Object *object,
+                                Object *object,
 #endif
-
-                       UInt8 access, Boolean checkAccess)
+                                UInt8 access, Boolean checkAccess)
 {
     TypeClass *rtype;
     BClassList *classList;
@@ -2324,6 +2283,19 @@ ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *
         }
     }
     return node;
+}
+
+static ENode *makemonadic(ENode *inner, UInt8 ty)
+{
+    ENode *n = (ENode *)lalloc(sizeof(ENode));
+    n->type = ty;
+    n->cost = inner->cost;
+    if (n->cost == 0)
+        n->cost = 1;
+    n->flags = inner->flags & ENODE_FLAG_QUALS;
+    n->rtype = inner->rtype;
+    n->data.monadic = inner;
+    return n;
 }
 
 SInt32 match_overloaded_function_pointer(NameSpaceObjectList *list, void *templateArguments, Type *type,
@@ -2612,7 +2584,7 @@ SInt32 check_standard_conversion(ENode *node, Type *ty, Boolean convert, Boolean
 
     if (ty->type == TYPEPOINTER) {
         ENodeTypeX nodeType = (ENodeTypeX)node->type;
-        if (nodeType == EINTCONST) {
+        if (nodeType == 0x32) {
             Boolean isZero = (node->data.intval.hi == 0 && node->data.intval.lo == 0);
             if (isZero && (node->rtype->type == TYPEINT || (copts.cplusplus == 0 && node->rtype->type == TYPEENUM))) {
                 if (convert != 0)
@@ -2621,7 +2593,7 @@ SInt32 check_standard_conversion(ENode *node, Type *ty, Boolean convert, Boolean
                 return 3;
             }
         }
-        if (nodeType == ENEWEXCEPTION)
+        if (nodeType == EOBJLIST)
             return match_overloaded_function_pointer(node->data.objlist.list, node->data.objlist.templargs, ty,
                                                      convert);
         if (node->rtype->type == TYPEPOINTER) {
@@ -2782,8 +2754,8 @@ Object *CExpr_ConversionIteratorNext(ConversionIterator *ctx)
                         if ((candidateType = candidate->type)->type != TYPEFUNC ||
                             !(TYPE_FUNC(candidate->type)->flags & FUNC_CONVERSION))
                             continue;
-                        candidateReturnType = TYPE_FUNC(candidateType)->functype;
                         returnType = TYPE_FUNC(foundType)->functype;
+                        candidateReturnType = TYPE_FUNC(candidateType)->functype;
                         if (returnType->type == TYPEPOINTER && (TYPE_POINTER(returnType)->qual & Q_REFERENCE))
                             returnType = TYPE_POINTER(returnType)->target;
                         if (candidateReturnType->type == TYPEPOINTER &&
@@ -2867,7 +2839,7 @@ SInt16 user_assign_check(ENode *operand, Type *targetType, UInt32 targetQual, Bo
 
     if (operand->rtype->type == TYPECLASS) {
         bestQualCount = 0;
-        CExpr_ConversionIteratorInit(&lookup, (TypeClass *)operand->rtype);
+        InitLookup(&lookup, (TypeClass *)operand->rtype);
         while ((candidate = CExpr_ConversionIteratorNext(&lookup)) != NULL) {
             ft = (TypeMemberFunc *)candidate->type;
             call = lalloc(sizeof(*call));
@@ -3052,7 +3024,6 @@ SInt16 user_assign_check(ENode *operand, Type *targetType, UInt32 targetQual, Bo
     return 0;
 }
 
-<<<<<<< ours (theirs deleted fn:InitLookup#1)
 static void InitLookup(ConversionIterator *lu, TypeClass *tclass)
 {
     memclrw(lu, 0x20);
@@ -3063,8 +3034,6 @@ static void InitLookup(ConversionIterator *lu, TypeClass *tclass)
         CScope_InitObjectIterator(&lu->objiter, tclass->nspace);
     }
 }
-=======
->>>>>>> theirs
 
 static ENode *make_objref_node_470460(Object *obj)
 {
@@ -3194,8 +3163,8 @@ void CExpr_CheckArithmConversion(ENode *node, Type *type)
                 isNegative = (node->data.intval.hi & 0x80000000) != 0;
                 if (isNegative && !is_unsigned(node->rtype) && is_unsigned(type))
                     break;
-                convertedValue = CExpr_IntConstConvert(type, node->rtype, node->data.intval);
-                restoredValue = CExpr_IntConstConvert(node->rtype, type, convertedValue);
+                convertedValue = ConvertConst(type, node->rtype, node->data.intval);
+                restoredValue = ConvertConst(node->rtype, type, convertedValue);
                 if (CInt64_Equal(restoredValue, node->data.intval))
                     return;
                 break;
@@ -3219,6 +3188,13 @@ void CExpr_CheckArithmConversion(ENode *node, Type *type)
     CError_Warning(ERR_IMPLICIT_ARITHMETIC_CONVERSION_FROM, node->rtype, 0, type, 0);
 }
 
+static CInt64 ConvertConst(Type *type, Type *other, CInt64 val)
+{
+    if (type == (Type *)&stbool)
+        return CMach_CalcIntDiadic(other, val, 0x169, cint64_zero);
+    else
+        return CMach_CalcIntDiadic(type, val, 0x2b, cint64_zero);
+}
 
 ENode *get_address_of_temp_copy(ENode *expr, char materialize)
 {
@@ -3331,22 +3307,14 @@ static ENode *CExpr2_0046fde0_inline1(ENode *expr)
     Type *type;
     if (!data_0058757c) {
         type = expr->rtype;
-<<<<<<< ours
-        node = (ENode *)lalloc(26);
-        node->type = ETEMP;
-||||||| base
-        node = (ENode *)lalloc(26);
-        node->type = EPRECOMP;
-=======
         node = (ENode *)lalloc(ENODE_ALLOC_SIZE);
-        node->type = EPRECOMP;
->>>>>>> theirs
+        node->type = ETEMP;
         node->cost = 0;
         node->flags = 0;
         node->rtype = (Type *)CDecl_NewPointerType(type);
         node->data.temp.type = type;
         node->data.temp.uniqueid = CParser_GetUniqueID();
-        node->data.temp.needs_dtor = 0;
+        *((char *)node + 18) = 0;
         return node;
     }
     return data_0058757c(expr->rtype, 0);
@@ -3544,16 +3512,41 @@ Boolean CExpr_GetFuncMatchArgs(Object *obj, ENodeList *arguments, ENode *instanc
     return 0;
 }
 
+#if VERSION >= VERSION_GC_2_7
+static inline ObjectList *CExpr_CopyNameSpaceObjectList(NameSpaceObjectList *list)
+{
+    ObjectList *first;
+    ObjectList *work;
+
+    first = work = (ObjectList *)lalloc(8);
+    for (;;) {
+        work->object = (Object *)list->object;
+        if ((list = list->next) == NULL) {
+            work->next = NULL;
+            break;
+        }
+        work = work->next = (ObjectList *)lalloc(8);
+    }
+    return first;
+}
+#endif
+
 void CExpr_FuncArgMatch(NameSpaceObjectList *source, void *context, ENodeList *objects, ArgMatch *state, ENode *mode,
                         char exclude)
 {
+    NameSpaceObjectList *entry;
     ENodeList *objectEntry;
     char hasFlag;
+    ObjectList *copyEntry;
     ObjectList *scan;
     Object *object;
     ObjectList *copy;
     MemberCallArguments result;
-<<<<<<< ours
+#if VERSION >= VERSION_GC_2_7
+    if (copts.old_argmatch == 0) {
+        fn_0054ed30(CExpr_CopyNameSpaceObjectList(source), context, objects, state, mode, exclude);
+    } else {
+#endif
     entry = source;
     copyEntry = (ObjectList *)lalloc(8);
     copy = copyEntry;
@@ -3565,27 +3558,6 @@ void CExpr_FuncArgMatch(NameSpaceObjectList *source, void *context, ENodeList *o
         }
         copyEntry = copyEntry->next = (ObjectList *)lalloc(8);
     }
-||||||| base
-    entry = source;
-    copyEntry = (ObjectList *)lalloc(8);
-    copy = copyEntry;
-    for (;;) {
-        copyEntry->object.value = (Object *)entry->object;
-        if ((entry = entry->next) == NULL) {
-            copyEntry->next = NULL;
-            break;
-        }
-        copyEntry = copyEntry->next = (ObjectList *)lalloc(8);
-    }
-=======
-
-#if VERSION >= VERSION_GC_2_7
-    if (copts.old_argmatch == 0) {
-        fn_0054ed30(CExpr_CopyNameSpaceObjectList(source), context, objects, state, mode, exclude);
-    } else {
-#endif
-    copy = CExpr_CopyNameSpaceObjectList(source);
->>>>>>> theirs
     objectEntry = objects;
     while (objectEntry != NULL) {
         CDecl_CompleteType(objectEntry->node->rtype);
@@ -3635,24 +3607,22 @@ void make_funccall_with_dexprs(ENode *funcref, ENodeList *args, TypeFunc *ftype,
                 node = args;
             }
             node->next = NULL;
-<<<<<<< ours
+#if VERSION >= VERSION_GC_2_7
+            if (IsTemplDep(arglist->dexpr)) {
+                CError_ASSERT(3264, funcref->type == EOBJREF);
+                t = CTemplTool_DeduceDefaultArg(funcref->data.objref, fn_00513040(arglist->dexpr, 0));
+                t = argumentpromotion(t, arglist->type, arglist->qual, 1);
+            } else {
+                t = fn_00513040(arglist->dexpr, 0);
+            }
+#else
             t = fn_00513040(arglist->dexpr, 0);
             if (t->type == ETEMPLDEP) {
                 CError_ASSERT(3096, t->data.templdep.subtype == TDE_CAST);
                 t = CExpr_DoExplicitConversion(t->data.templdep.u.cast.type, t->data.templdep.u.cast.qual,
                                                t->data.templdep.u.cast.args);
             }
-||||||| base
-            t = fn_00513040(arglist->dexpr, 0);
-            if (t->type == EOBJLIST) {
-                CError_ASSERT(3096, t->data.templatecomparison.tag == 3);
-                t = CExpr_DoExplicitConversion(t->data.explicitconversion.targetType,
-                                               t->data.explicitconversion.qualifiers,
-                                               t->data.explicitconversion.arguments);
-            }
-=======
-            t = CExpr_GetDefaultArgument(funcref, arglist);
->>>>>>> theirs
+#endif
             node->node = t;
         }
         arglist = arglist->next;
@@ -3670,28 +3640,6 @@ void make_funccall_with_dexprs(ENode *funcref, ENodeList *args, TypeFunc *ftype,
     funcref->data.objref->flags |= OBJECT_USED;
     CExpr_AdjustFunctionCall(n);
 }
-
-static inline ObjectList *CExpr_CopyNameSpaceObjectList(NameSpaceObjectList *list)
-{
-    ObjectList *first;
-    ObjectList *work;
-
-    first = work = (ObjectList *)lalloc(8);
-    for (;;) {
-        work->object.value = (Object *)list->object;
-        if ((list = list->next) == NULL) {
-            work->next = NULL;
-            break;
-        }
-        work = work->next = (ObjectList *)lalloc(8);
-    }
-    return first;
-}
-
-#if VERSION >= VERSION_GC_2_7
-/* TODO: declare in the CExprConvMatch header: the overload resolution used unless old_argmatch is set. */
-extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode, char exclude);
-#endif
 
 Boolean has_class_objref(ENode *node)
 {
@@ -3743,7 +3691,7 @@ ENode *CExpr_VarArgPromotion(ENode *expr, Boolean allowWarning)
             break;
         case 1:
         case 3:
-            expr = integralpromote(expr);
+            expr = CExpr_IntegralPromotion(expr);
             break;
         case 2:
             if (((TypeIntegral *)expr->rtype)->integral >= 15)
@@ -3765,6 +3713,60 @@ ENode *CExpr_VarArgPromotion(ENode *expr, Boolean allowWarning)
     return expr;
 }
 
+#if VERSION >= VERSION_GC_1_3
+ENode *CExpr_ConvertToIntegral(ENode *expr)
+{
+    ConversionIterator search;
+    Type *found;
+    Object *conversion;
+
+    switch ((SInt8)expr->rtype->type) {
+        case TYPEINT:
+        case TYPEENUM:
+            return CExpr_IntegralPromotion(expr);
+        case TYPECLASS:
+            CDecl_CompleteType(expr->rtype);
+            found = NULL;
+            begin_conversion_search(&search, expr->rtype);
+            while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
+                if (TYPE_FUNC(conversion->type)->functype->type == TYPEINT ||
+                    TYPE_FUNC(conversion->type)->functype->type == TYPEENUM) {
+                    if (found != NULL) {
+                        CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
+                        break;
+                    }
+                    found = TYPE_FUNC(conversion->type)->functype;
+                }
+            }
+            if (found != NULL)
+                return CExpr_IntegralPromotion(CExpr_Convert(expr, found, 0, 0, 1));
+            break;
+    }
+    CError_ReportError(376, expr->rtype, expr->flags & ENODE_FLAG_QUALS);
+    return nullnode();
+}
+
+ENode *CExpr_ConvertToCondition(ENode *expr)
+{
+    switch ((SInt8)expr->rtype->type) {
+        case TYPEINT:
+        case TYPEFLOAT:
+        case TYPEPOINTER:
+            return expr;
+        case TYPEENUM:
+            expr->rtype = TYPE_ENUM(expr->rtype)->enumtype;
+            return expr;
+        case TYPEMEMBERPOINTER:
+            return memberpointercompare(ENOTEQU, expr, nullnode());
+        case TYPECLASS:
+            return CExpr_Convert(expr, (Type *)&stbool, 0, 0, 1);
+        default:
+            CError_ReportError(376, expr->rtype, expr->flags & ENODE_FLAG_QUALS);
+            return nullnode();
+    }
+}
+#endif
+
 ENode *CExpr_GenericFuncCall(BClassList *scope, ENode *instance, Boolean qualified, Object *function, void *candidates,
                              void *matchContext, ENodeList *arguments, SInt32 extraArguments, Boolean ambiguousAccess,
                              Boolean checkAccess)
@@ -3783,8 +3785,9 @@ ENode *CExpr_GenericFuncCall(BClassList *scope, ENode *instance, Boolean qualifi
 
     memclrw(&resolution, sizeof(resolution));
 
-    if (function == NULL || IS_TEMPL_FUNC(function->type)) {
-        if (instance == NULL && cscope_currentfunc != NULL && cscope_currentclass != NULL && cscope_is_member_func != 0) {
+    if (function == NULL || (function->type->type == TYPEFUNC && (CExpr_FunctionFlags(function->type) & FUNC_IS_TEMPL) != 0)) {
+        if (instance == NULL && cscope_currentfunc != NULL && cscope_currentclass != NULL &&
+            cscope_is_member_func != 0) {
             instance = CClass_CreateThisSelfExpr();
             if (instance != NULL) {
                 ENode *indirect = make_monadic_46eb90(instance);
@@ -4104,16 +4107,8 @@ ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr)
     }
     if (expr->data.emember->list->object->otype != OT_OBJECT)
         return NULL;
-<<<<<<< ours
     object = (Object *)(char *)expr->data.emember->list->object;
     if (((Object *)expr->data.emember->list->object)->sclass == 260) {
-||||||| base
-    object = (Object *)(char *)expr->data.memberfunc->list->object;
-    if (((Object *)expr->data.memberfunc->list->object)->sclass == 260) {
-=======
-    object = (Object *)expr->data.memberfunc->list->object;
-    if (object->sclass == TK_TYPEDEF) {
->>>>>>> theirs
         CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
         result = (ENode *)lalloc(sizeof(ENode));
         memclrw(result, sizeof(ENode));
@@ -4127,10 +4122,10 @@ ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr)
         memclrw(result, sizeof(ENode));
         result->type = EOBJREF;
         result->data.objref = object;
-        result->rtype = CDecl_NewPointerType(object->type);
+        result->rtype = (Type *)CDecl_NewPointerType(object->type);
         if (object->type->type != TYPEFUNC)
             result->flags = object->qual & ENODE_FLAG_QUALS;
-        object->flags |= OBJECT_USED;
+        object->flags |= 1;
     }
     return result;
 }
@@ -4262,7 +4257,15 @@ ENode *CExpr_MakeFunctionCall(ENode *expr, ENodeList *args)
                 args = defaultArg = (ENodeList *)lalloc(sizeof(ENodeList));
             }
             defaultArg->next = NULL;
-<<<<<<< ours
+#if VERSION >= VERSION_GC_2_7
+            if (IsTemplDep(formal->dexpr)) {
+                CError_ASSERT(3264, expr->type == EOBJREF);
+                value = CTemplTool_DeduceDefaultArg(expr->data.objref, fn_00513040(formal->dexpr, 0));
+                value = argumentpromotion(value, formal->type, formal->qual, 1);
+            } else {
+                value = fn_00513040(formal->dexpr, 0);
+            }
+#else
             value = fn_00513040(formal->dexpr, 0);
             if (value->type == ETEMPLDEP) {
                 if (value->data.templdep.subtype != TDE_CAST)
@@ -4270,20 +4273,8 @@ ENode *CExpr_MakeFunctionCall(ENode *expr, ENodeList *args)
                 value = CExpr_DoExplicitConversion(value->data.templdep.u.cast.type, value->data.templdep.u.cast.qual,
                                                    value->data.templdep.u.cast.args);
             }
+#endif
             defaultArg->node = value;
-||||||| base
-            value = fn_00513040(formal->dexpr, 0);
-            if (value->type == EOBJLIST) {
-                if (value->data.templatecomparison.tag != 3)
-                    CError_FATAL(3096);
-                value = CExpr_DoExplicitConversion(value->data.explicitconversion.targetType,
-                                                   value->data.explicitconversion.qualifiers,
-                                                   value->data.explicitconversion.arguments);
-            }
-            defaultArg->node = value;
-=======
-            defaultArg->node = CExpr_GetDefaultArgument(expr, formal);
->>>>>>> theirs
             formal = formal->next;
         } while (formal != NULL && formal != &elipsis && formal != &oldstyle);
     }
@@ -4311,35 +4302,6 @@ static ENode *CExpr2_MakeIntNode(void)
     return n;
 }
 
-#if VERSION >= VERSION_GC_2_7
-/* TODO: declare these in CTemplateTools.h; bound by the host to the original's addresses. */
-extern Boolean IsTemplDep(ENode *expr);
-extern ENode *CTemplTool_DeduceDefaultArg(Object *function, ENode *expression);
-#endif
-
-static inline ENode *CExpr_GetDefaultArgument(ENode *function, FuncArg *formal)
-{
-    ENode *value;
-
-#if VERSION >= VERSION_GC_2_7
-    if (IsTemplDep(formal->dexpr)) {
-        CError_ASSERT(3264, function->type == EOBJREF);
-        value = CTemplTool_DeduceDefaultArg(function->data.objref, fn_00513040(formal->dexpr, 0));
-        return argumentpromotion(value, formal->type, formal->qual, 1);
-    }
-    return fn_00513040(formal->dexpr, 0);
-#else
-    value = fn_00513040(formal->dexpr, 0);
-    if (value->type == EOBJLIST) {
-        CError_ASSERT(3096, value->data.templatecomparison.tag == 3);
-        value = CExpr_DoExplicitConversion(value->data.explicitconversion.targetType,
-                                           value->data.explicitconversion.qualifiers,
-                                           value->data.explicitconversion.arguments);
-    }
-    return value;
-#endif
-}
-
 Boolean fn_0046e3e0(Type *type, SInt16 op)
 {
     switch (op) {
@@ -4359,13 +4321,30 @@ Boolean fn_0046e3e0(Type *type, SInt16 op)
 
 unsigned char convert_class_binary_operands(ENode *left, ENode *right, BinaryOperatorResult *result)
 {
-    ConversionIterator search;
-    Object *conversion;
-    Type *check;
-    Type *leftType;
+    ENode *converted;
     Type *rightType;
+    TypeClass *leftClass;
+    TypeClass *rightClass;
+    Object *conversion;
+    Boolean eligible;
+    Type *classType;
+    Type *leftType;
+    Object *otherConversion;
+    Type *otherType;
+    Boolean otherEligible;
+    int otherArithmetic;
+    int arithmetic;
+    Type *secondClass;
+    Object *rightConversion;
+    Boolean rightEligible;
+    Object *otherRightConversion;
+    Type *otherRightType;
+    Boolean otherRightEligible;
+    int rightArithmetic;
+    int otherRightArithmetic;
+    ConversionIterator search;
+    leftType = rightType = NULL;
 
-<<<<<<< ours
     if ((classType = left->rtype)->type == TYPECLASS) {
         leftClass = (TypeClass *)classType;
         memclrw(&search, sizeof(search));
@@ -4375,36 +4354,27 @@ unsigned char convert_class_binary_operands(ENode *left, ENode *right, BinaryOpe
             build_convertible_bases_tree(search.coniter);
             CScope_InitObjectIterator(&search.objiter, leftClass->nspace);
         }
-||||||| base
-    if ((classType = left->rtype)->type == TYPECLASS) {
-        leftClass = (TypeClass *)classType;
-        memclrw(&search, sizeof(search));
-        if ((leftClass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-            search.iterator.cls = leftClass;
-            search.current = &search.iterator;
-            build_convertible_bases_tree(search.current);
-            CScope_InitObjectIterator(&search.scope, leftClass->nspace);
-        }
-=======
-    leftType = rightType = NULL;
-    if (left->rtype->type == TYPECLASS) {
-        CExpr_ConversionIteratorInit(&search, (TypeClass *)left->rtype);
->>>>>>> theirs
         while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-            check = ((TypeMemberFunc *)conversion->type)->functype;
-            if (CExpr2_scalar_conversion(check)) {
-                while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-                    if (CExpr2_scalar_conversion(((TypeMemberFunc *)conversion->type)->functype))
+            leftType = ((TypeMemberFunc *)conversion->type)->functype;
+            eligible = (leftType->type == TYPEINT || leftType->type == TYPEFLOAT) || leftType->type == TYPEPOINTER;
+            if (!eligible)
+                continue;
+            otherConversion = CExpr_ConversionIteratorNext(&search);
+            if (otherConversion != NULL) {
+                do {
+                    otherType = ((TypeMemberFunc *)otherConversion->type)->functype;
+                    otherEligible =
+                        (otherType->type == TYPEINT || otherType->type == TYPEFLOAT) || otherType->type == TYPEPOINTER;
+                    if (otherEligible)
                         CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
-                }
-                leftType = check;
-                goto leftDone;
+                    otherConversion = CExpr_ConversionIteratorNext(&search);
+                } while (otherConversion != NULL);
             }
+            goto leftDone;
         }
         return 0;
     }
 leftDone:
-<<<<<<< ours
     if ((secondClass = right->rtype)->type == TYPECLASS) {
         rightClass = (TypeClass *)secondClass;
         memclrw(&search, sizeof(search));
@@ -4427,68 +4397,59 @@ leftDone:
                     otherRightEligible = (otherRightType->type == TYPEINT || otherRightType->type == TYPEFLOAT) ||
                                          otherRightType->type == TYPEPOINTER;
                     if (otherRightEligible)
-||||||| base
-    if ((secondClass = right->rtype)->type == TYPECLASS) {
-        rightClass = (TypeClass *)secondClass;
-        memclrw(&search, sizeof(search));
-        if ((rightClass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-            search.iterator.cls = rightClass;
-            search.current = &search.iterator;
-            build_convertible_bases_tree(search.current);
-            CScope_InitObjectIterator(&search.scope, rightClass->nspace);
-        }
-        while ((rightConversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-            rightType = ((TypeMemberFunc *)rightConversion->type)->functype;
-            rightEligible =
-                (rightType->type == TYPEINT || rightType->type == TYPEFLOAT) || rightType->type == TYPEPOINTER;
-            if (!rightEligible)
-                continue;
-            otherRightConversion = CExpr_ConversionIteratorNext(&search);
-            if (otherRightConversion != NULL) {
-                do {
-                    otherRightType = ((TypeMemberFunc *)otherRightConversion->type)->functype;
-                    otherRightEligible = (otherRightType->type == TYPEINT || otherRightType->type == TYPEFLOAT) ||
-                                         otherRightType->type == TYPEPOINTER;
-                    if (otherRightEligible)
-=======
-    if (right->rtype->type == TYPECLASS) {
-        CExpr_ConversionIteratorInit(&search, (TypeClass *)right->rtype);
-        while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-            check = ((TypeMemberFunc *)conversion->type)->functype;
-            if (CExpr2_scalar_conversion(check)) {
-                while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-                    if (CExpr2_scalar_conversion(((TypeMemberFunc *)conversion->type)->functype))
->>>>>>> theirs
                         CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
-                }
-                rightType = check;
-                goto rightDone;
+                    otherRightConversion = CExpr_ConversionIteratorNext(&search);
+                } while (otherRightConversion != NULL);
             }
+            goto rightDone;
         }
         return 0;
     }
 rightDone:
     result->expression = NULL;
-    result->left = tail_convert(left, leftType);
-    result->right = tail_convert(right, rightType);
+    if (left->rtype->type == TYPECLASS && leftType != NULL) {
+        if (user_assign_check(left, leftType, 0, 1, 0, 1) != 0) {
+            converted = converted_expr;
+        } else {
+            CError_ReportError(ERR_ILLEGAL_OPERAND);
+            converted = left;
+        }
+    } else {
+        converted = left;
+    }
+    result->left = converted;
+    if (right->rtype->type == TYPECLASS && rightType != NULL) {
+        if (user_assign_check(right, rightType, 0, 1, 0, 1) != 0) {
+            converted = converted_expr;
+        } else {
+            CError_ReportError(ERR_ILLEGAL_OPERAND);
+            converted = right;
+        }
+    } else {
+        converted = right;
+    }
+    result->right = converted;
     return 1;
 }
 
 char try_class_conversion_to_kind(ENode *expr, short kind, BinaryOperatorResult *result)
 {
-    ConversionIterator search;
+    int matchKind;
+    Object *other;
+    Type *conversionType;
     Object *conversion;
-    Type *check;
+    Type *type;
+    TypeClass *theclass;
+    ConversionIterator search;
 
-    if (expr->rtype->type != TYPECLASS)
+    if ((type = expr->rtype)->type != TYPECLASS)
         return 0;
 
-    if (kind == 4)
+    if (kind + 0 == 4)
         kind = 2;
-    else if (kind == 5)
+    else if (kind + 0 == 5)
         kind = 1;
 
-<<<<<<< ours
     theclass = (TypeClass *)type;
     memclrw(&search, sizeof(search));
     if ((theclass->flags & CLASS_IS_CONVERTIBLE) != 0) {
@@ -4497,41 +4458,23 @@ char try_class_conversion_to_kind(ENode *expr, short kind, BinaryOperatorResult 
         build_convertible_bases_tree(search.coniter);
         CScope_InitObjectIterator(&search.objiter, theclass->nspace);
     }
-||||||| base
-    theclass = (TypeClass *)type;
-    memclrw(&search, sizeof(search));
-    if ((theclass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-        search.iterator.cls = theclass;
-        search.current = &search.iterator;
-        build_convertible_bases_tree(search.current);
-        CScope_InitObjectIterator(&search.scope, theclass->nspace);
-    }
-=======
-    CExpr_ConversionIteratorInit(&search, (TypeClass *)expr->rtype);
->>>>>>> theirs
     while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-        check = ((TypeMemberFunc *)conversion->type)->functype;
-        if (CExpr2_kind(check, kind)) {
-            while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-                if (CExpr2_kind(((TypeMemberFunc *)conversion->type)->functype, kind))
+        matchKind = kind;
+        conversionType = ((TypeMemberFunc *)conversion->type)->functype;
+        if (CExpr2_kind(conversionType, matchKind) != 0) {
+            other = CExpr_ConversionIteratorNext(&search);
+            while (other != NULL) {
+                if (CExpr2_kind(((TypeMemberFunc *)other->type)->functype, (int)kind) != 0)
                     CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
+                other = CExpr_ConversionIteratorNext(&search);
             }
             result->expression = NULL;
-            result->left = tail_convert(expr, check);
+            result->left = (ENode *)tail_convert(expr, conversionType);
             result->right = NULL;
             return 1;
         }
     }
     return 0;
-}
-
-static inline Boolean CExpr2_scalar_conversion(Type *type)
-{
-#if VERSION >= VERSION_GC_2_7
-    return CExpr2_kind(type, 2);
-#else
-    return type->type == TYPEINT || type->type == TYPEFLOAT || type->type == TYPEPOINTER;
-#endif
 }
 
 Boolean select_operator_operand_types(Type *leftType, Type *rightType, SInt16 op)
@@ -4790,11 +4733,11 @@ Boolean CExpr_CheckOperator(short token, ENode *left, ENode *right, BinaryOperat
             if (left->rtype->type == TYPECLASS &&
                 CScope_FindClassMemberObject(TYPE_CLASS(left->rtype), &callName, CMangler_OperatorName(token))) {
                 if (callName.objects != NULL || (callName.object != NULL && callName.object->otype == OT_OBJECT &&
-                                             ((Object *)callName.object)->type->type == TYPEFUNC)) {
+                                                 ((Object *)callName.object)->type->type == TYPEFUNC)) {
                     call = (EMemberInfo *)lalloc((sizeof(*call) + 3) & ~3);
                     memclrw(call, (sizeof(*call) + 3) & ~3);
-                    call->bcl = callName.basePath;
-                    call->expression = left;
+                    call->path = callName.basePath;
+                    call->expr = left;
                     call->is_qualified = callName.is_qualified;
                     if (callName.objects == NULL) {
                         call->list = (NameSpaceObjectList *)galloc(sizeof(*call->list));
@@ -4805,9 +4748,9 @@ Boolean CExpr_CheckOperator(short token, ENode *left, ENode *right, BinaryOperat
 
                     node = (ENode *)lalloc(sizeof(*node));
                     memclrw(node, sizeof(*node));
-                    node->type = ENEWEXCEPTIONARRAY;
+                    node->type = EMEMBER;
                     node->rtype = &stvoid;
-                    node->data.memberfunc = call;
+                    node->data.emember = call;
                     tk = (UInt32)CPrepTokenizer_GetNextToken();
                     node = CExpr_MakeFunctionCall(node, CExpr_ScanExpressionList(1));
                     out->expression = checkreference(node);
@@ -4959,6 +4902,18 @@ Boolean CExpr_CheckOperator(short token, ENode *left, ENode *right, BinaryOperat
     return TRUE;
 }
 
+#if VERSION >= VERSION_GC_2_7
+static inline Boolean CExpr2_IsTemplateFunction(ObjBase *base)
+{
+    Boolean found = 0;
+    Boolean isFunction = (base->otype == OT_OBJECT && ((Object *)base)->type->type == TYPEFUNC);
+
+    if (isFunction && (TYPE_FUNC(((Object *)base)->type)->flags & FUNC_IS_TEMPL) != 0)
+        found = 1;
+    return found;
+}
+#endif
+
 ENode *CExpr_ConstructObject(Type *type, ENode *ptr, ENodeList *arguments, Boolean keepResult,
                              Boolean initializeVirtualBases, Boolean forceConstructor, SInt32 constructorFlags,
                              Boolean suppressAccessCheck)
@@ -5051,27 +5006,10 @@ ENode *CExpr_ConstructObject(Type *type, ENode *ptr, ENodeList *arguments, Boole
     return ptr;
 }
 
-#if VERSION >= VERSION_GC_2_7
-/* TODO: declare in the CExprConvMatch header: the operator overload resolution used unless old_argmatch is set. */
-extern Boolean fn_0054d5b0(short token, ENode *left, ENode *right, BinaryOperatorResult *out);
-#endif
-
 static ENode *wrap_child(ENode *a)
 {
     return make_child(a, EINDIRECT);
 }
-
-#if VERSION >= VERSION_GC_2_7
-static inline Boolean CExpr2_IsTemplateFunction(ObjBase *base)
-{
-    Boolean found = 0;
-    Boolean isFunction = (base->otype == OT_OBJECT && ((Object *)base)->type->type == TYPEFUNC);
-
-    if (isFunction && (TYPE_FUNC(((Object *)base)->type)->flags & FUNC_IS_TEMPL) != 0)
-        found = 1;
-    return found;
-}
-#endif
 
 static ENode *make_child(ENode *inner, UInt8 ty)
 {
@@ -5085,6 +5023,12 @@ static ENode *make_child(ENode *inner, UInt8 ty)
     node->data.monadic = inner;
     return node;
 }
+
+#if VERSION >= VERSION_GC_2_7
+#define QUALIFIER_TOKEN_FIRST 290
+#else
+#define QUALIFIER_TOKEN_FIRST 289
+#endif
 
 unsigned int fn_0046cea0(void)
 {
@@ -5190,12 +5134,6 @@ void parse_pointer_and_array_declarator(Type **type, char allowNonconstant)
         }
     }
 }
-
-#if VERSION >= VERSION_GC_2_7
-#define QUALIFIER_TOKEN_FIRST 290
-#else
-#define QUALIFIER_TOKEN_FIRST 289
-#endif
 
 ENode *make_class_member_or_global_call(Type *classType, ENodeList *arguments, char forceGlobal, Boolean isArray)
 {
@@ -5329,7 +5267,7 @@ ENode *build_array_allocation_expression(Type *type, ENodeList *placement, char 
             ENode *sizeNode;
             ENode *destructorNode;
             ENode *layoutNode;
-            /* ESETCONST's allocation and initialization payload. */
+            /* ENEWEXCEPTIONARRAY's allocation and initialization payload. */
             result = lalloc(ENODE_ALLOC_SIZE);
             *result = *(ENode *)allocation;
             temporary = create_temp_object((Type *)&void_ptr);
