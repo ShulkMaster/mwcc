@@ -2995,8 +2995,8 @@ static Boolean CPrep_CheckTarget(void)
 static char *CPrep_ExpandEnvVar(char *buffer)
 {
     char *value;
-    char c;
     int count;
+    char c;
 
     count = 0;
     if (!CPrep_ScanMacroExpandedChar()) {

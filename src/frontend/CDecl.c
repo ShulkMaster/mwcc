@@ -540,35 +540,36 @@ void CDecl_NewConvFuncType(DeclInfo *state)
 
 int CDecl_CompleteType(Type *type)
 {
+#if VERSION < VERSION_GC_1_3
     int result;
-    TypeClass *classType;
+#endif
+
     switch ((signed char)type->type) {
         case TYPEPOINTER:
-            if ((TYPE_POINTER(type)->qual & Q_REFERENCE) != 0) {
+            if ((TYPE_POINTER(type)->qual & Q_REFERENCE) && TYPE_POINTER(type)->target->type == TYPECLASS) {
                 type = TYPE_POINTER(type)->target;
-                if (type->type == TYPECLASS) {
-                    break;
-                }
+                break;
             }
             return;
         case TYPEARRAY:
             do {
                 type = TYPE_POINTER(type)->target;
             } while (type->type == TYPEARRAY);
-            if (type->type == TYPECLASS) {
+            if (type->type == TYPECLASS)
                 break;
-            }
             return;
         default:
+#if VERSION >= VERSION_GC_1_3
+            return;
+#else
             return result;
+#endif
         case TYPECLASS:
             break;
     }
-    classType = (TypeClass *)type;
-    if ((result = classType->flags & (0x800 | CLASS_COMPLETED)) == 0x800) {
-        CTemplateClass_InstantiateClass((TypeClass *)type);
-    }
-    return;
+
+    if ((TYPE_CLASS(type)->flags & (CLASS_COMPLETED | CLASS_IS_TEMPL_INST)) == CLASS_IS_TEMPL_INST)
+        CTemplateClass_InstantiateClass(TYPE_CLASS(type));
 }
 
 Boolean CanAllocObject(Type *theclass)

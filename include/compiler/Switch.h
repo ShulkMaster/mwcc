@@ -2,6 +2,7 @@
 #define COMPILER_SWITCH_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,6 +23,9 @@ struct SwitchCase {
     struct SwitchCase *next;
     struct CLabel *label;
     CInt64 min;
+#if VERSION == VERSION_GC_1_3
+    CInt64 max;
+#endif
 };
 #pragma options align = reset
 extern void Switch_GenerateSwitch(ENode *expression, struct SwitchInfo *cases);

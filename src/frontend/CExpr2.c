@@ -753,8 +753,8 @@ CInt64 CExpr_IntConstConvert(Type *type, Type *otherType, CInt64 value)
     if (type == (Type *)&stbool)
         return CMach_CalcIntDiadic(otherType, value, 0x169, cint64_zero);
 #if VERSION >= VERSION_GC_1_3
-    if ((type->type == TYPEINT && TYPE_INTEGRAL(type)->integral >= 0x11) ||
-        (otherType->type == TYPEINT && TYPE_INTEGRAL(otherType)->integral >= 0x11))
+    if ((TYPE_INTEGRAL(type)->type == TYPEINT && TYPE_INTEGRAL(type)->integral >= 0x11) ||
+        (TYPE_INTEGRAL(otherType)->type == TYPEINT && TYPE_INTEGRAL(otherType)->integral >= 0x11))
         return CMach_CalcVec2x32Convert(type, otherType, value);
 #endif
     return CMach_CalcIntDiadic(type, value, 0x2b, cint64_zero);
@@ -2182,8 +2182,7 @@ SInt16 user_assign_check(ENode *operand, Type *targetType, UInt32 targetQual, Bo
                 args = lalloc(sizeof(*args));
                 args->next = NULL;
                 operand = getnodeaddress(operand, 0);
-                args->node =
-                    oldassignmentpromotion(operand, CDecl_NewPointerType(TYPE(ft->theclass)), operand->flags, 0);
+                args->node = ASSIGNMENT_PROMOTION(operand, CDecl_NewPointerType(TYPE(ft->theclass)), operand->flags, 0);
                 call = lalloc(sizeof(*call));
                 call->type = EFUNCCALL;
                 call->cost = 4;
@@ -2194,7 +2193,7 @@ SInt16 user_assign_check(ENode *operand, Type *targetType, UInt32 targetQual, Bo
                 call->data.funccall.functype = TYPE_FUNC(bestObject->type);
                 converted_expr = checkreference(CExpr_AdjustFunctionCall(call));
                 if (converted_expr->rtype != targetType)
-                    converted_expr = oldassignmentpromotion(converted_expr, targetType, targetQual, 1);
+                    converted_expr = ASSIGNMENT_PROMOTION(converted_expr, targetType, targetQual, 1);
                 if (!((ft->functype->type == TYPEPOINTER) && (TYPE_POINTER(ft->functype)->qual & Q_REFERENCE)))
                     data_0058850e = 1;
             } else {
@@ -3865,7 +3864,7 @@ ENode *CExpr_ConstructObject(Type *type, ENode *ptr, ENodeList *arguments, Boole
 
     if (arguments != NULL) {
         if (arguments->next == NULL && ptr->type == EINDIRECT)
-            return makediadicnode(ptr, oldassignmentpromotion(arguments->node, type, 0, 1), EASS);
+            return makediadicnode(ptr, ASSIGNMENT_PROMOTION(arguments->node, type, 0, 1), EASS);
         CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
     }
     return ptr;
@@ -4685,8 +4684,7 @@ ENode *scannew(char global)
         objectExpr = makemonadicnode(tempExpr, EINDIRECT);
         objectExpr->rtype = type;
         objectExpr->flags = initlist->node->flags & 3;
-        assignment =
-            makediadicnode(objectExpr, oldassignmentpromotion(initlist->node, type, objectExpr->flags, 1), EASS);
+        assignment = makediadicnode(objectExpr, ASSIGNMENT_PROMOTION(initlist->node, type, objectExpr->flags, 1), EASS);
         condition = lalloc(sizeof(*condition));
         memclrw(condition, sizeof(*condition));
         condition->type = ECOND;

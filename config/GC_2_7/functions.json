@@ -19999,9 +19999,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_0053bf30",
+    "name": "CDecl_CompleteType",
     "address": "0x0053bf30",
-    "size": 78
+    "size": 78,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_NewConvFuncType",

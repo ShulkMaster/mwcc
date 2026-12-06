@@ -164,20 +164,6 @@ static inline Statement *CFunc_EmitAllCleanups(Statement *stmt, ExceptionAction 
     return stmt;
 }
 
-static inline Statement *CFunc_InsertStatement(char type, Statement *after)
-{
-    Statement *stmt;
-    stmt = lalloc(sizeof(Statement));
-    stmt->next = after->next;
-    after->next = stmt;
-    stmt->type = type;
-    stmt->value = after->value;
-    stmt->flags = 0;
-    stmt->sourceoffset = after->sourceoffset;
-    stmt->dobjstack = after->dobjstack;
-    return stmt;
-}
-
 static FuncArg *CFunc_IsInArgList(FuncArg *list, HashNameNode *name)
 {
     while (list) {
@@ -954,31 +940,42 @@ void CFunc_CodeCleanup(Statement *stmt)
 
 void fn_0047b9a0(Statement *statement, Statement *expression)
 {
-    Object *temporary;
     Statement *inserted;
-    Statement *direct;
+    Object *temporary;
+#if VERSION < VERSION_GC_1_3
     Type *value;
+#endif
 
     if (statement->dobjstack != expression->dobjstack && CFunc_NeedsCleanup(statement, expression))
         statement =
             CFunc_EmitCleanups(statement, statement->dobjstack, CFunc_CommonScope(statement, expression->dobjstack));
     if (CFunc_AnyCleanup(expression->dobjstack)) {
         if (CMach_GetFunctionResultClass((TypeFunc *)cscope_currentfunc->type) != 1) {
+#if VERSION >= VERSION_GC_1_3
+            temporary = create_temp_object(expression->expr->rtype);
+#else
             value = expression->expr->rtype;
             temporary = CParser_NewLocalDataObject(NULL, 1);
-            temporary->name = (HashNameNode *)CParser_GetUniqueName();
+            temporary->name = CParser_GetUniqueName();
             temporary->type = value;
             CFunc_SetupLocalVarInfo(temporary);
-            inserted = CFunc_InsertStatement(ST_EXPRESSION, statement);
-            inserted->expr = makediadicnode(create_objectnode(temporary), expression->expr, 30);
+#endif
+            inserted = CFunc_InsertAfterStatement(ST_EXPRESSION, statement);
+            inserted->expr = makediadicnode(create_objectnode(temporary), expression->expr, EASS);
             inserted->sourceoffset = expression->sourceoffset;
+#if VERSION >= VERSION_GC_1_3
+            inserted->sourcefilepath = expression->sourcefilepath;
+#endif
             CFunc_EmitAllCleanups(inserted, expression->dobjstack);
             expression->expr = create_objectnode(temporary);
         } else {
-            direct = CFunc_InsertStatement(ST_EXPRESSION, statement);
-            direct->expr = expression->expr;
-            direct->sourceoffset = expression->sourceoffset;
-            CFunc_EmitAllCleanups(direct, expression->dobjstack);
+            inserted = CFunc_InsertAfterStatement(ST_EXPRESSION, statement);
+            inserted->expr = expression->expr;
+            inserted->sourceoffset = expression->sourceoffset;
+#if VERSION >= VERSION_GC_1_3
+            inserted->sourcefilepath = expression->sourcefilepath;
+#endif
+            CFunc_EmitAllCleanups(inserted, expression->dobjstack);
             expression->expr = nullnode();
         }
     }
@@ -1124,6 +1121,9 @@ void parse_case_statement(struct StatementContext *context)
     Statement *statement;
     SwitchCase *newCase;
     CInt64 value;
+#if VERSION == VERSION_GC_1_3
+    CInt64 max;
+#endif
 
     if (context->switchinfo == NULL) {
         CError_ReportError(ERR_ILLEGAL_USE_KEYWORD);
@@ -1132,10 +1132,32 @@ void parse_case_statement(struct StatementContext *context)
     tk = CPrepTokenizer_GetNextToken();
     value =
         CExpr_IntConstConvert(context->switchinfo->sizetype, context->switchinfo->sizetype, CExpr_IntegralConstExpr());
+#if VERSION == VERSION_GC_1_3
+    if (!copts.ANSIstrict && tk == TK_ELLIPSIS) {
+        tk = CPrepTokenizer_GetNextToken();
+        max = CExpr_IntConstConvert(context->switchinfo->sizetype, context->switchinfo->sizetype,
+                                    CExpr_IntegralConstExpr());
+        if (CInt64_Greater(value, max))
+            CError_ReportError(ERR_CASE_EMPTY_RANGE_VALUES);
+        if (context->switchinfo->sizetype->size == stsignedlonglong.size)
+            CError_ReportError(ERR_LONG_LONG_CASE_RANGE_NOT_SUPPORTED);
+    } else {
+        max = value;
+    }
+#endif
     for (entry = context->switchinfo->cases; entry != NULL; entry = entry->next) {
+#if VERSION == VERSION_GC_1_3
+        if (CInt64_GreaterEqual(entry->min, value) && CInt64_LessEqual(entry->min, max))
+            CError_ReportError(ERR_CASE_CONSTANT_DEFINED_MORE_THAN_ONCE);
+        if (CInt64_GreaterEqual(entry->max, value) && CInt64_LessEqual(entry->max, max))
+            CError_ReportError(ERR_CASE_CONSTANT_DEFINED_MORE_THAN_ONCE);
+        if (CInt64_Less(entry->min, value) && CInt64_Greater(entry->max, max))
+            CError_ReportError(ERR_CASE_CONSTANT_DEFINED_MORE_THAN_ONCE);
+#else
         if (CInt64_GreaterEqual(entry->min, value) && CInt64_LessEqual(entry->min, value)) {
             CError_ReportError(ERR_CASE_CONSTANT_DEFINED_MORE_THAN_ONCE);
         }
+#endif
     }
     statement = CFunc_AppendStatement(ST_LABEL);
     label = lalloc(sizeof(*label));
@@ -1149,6 +1171,9 @@ void parse_case_statement(struct StatementContext *context)
     newCase->label = statement->label;
     newCase->next = context->switchinfo->cases;
     context->switchinfo->cases = newCase;
+#if VERSION == VERSION_GC_1_3
+    newCase->max = max;
+#endif
     if (tk != ':') {
         CError_ReportErrorAndUpdateToken(ERR_COLON_EXPECTED);
     } else {
@@ -1623,7 +1648,7 @@ ENode *initialize_argument_object(ENode *initData, Type *type, UInt32 flags)
 
     node = makemonadicnode(create_objectnode(object), EINDIRECT);
     node->rtype = type;
-    return makediadicnode(node, oldassignmentpromotion(initData, type, flags, 1), EASS);
+    return makediadicnode(node, ASSIGNMENT_PROMOTION(initData, type, flags, 1), EASS);
 }
 
 void check_function_result_automatic_variable(ENode *e)
@@ -2716,7 +2741,7 @@ void parse_ctor_initializers(void)
                 expr = CABI_MakeThisExpr(cscope_currentclass, entry->u.membervar->offset);
                 expr->flags = entry->u.membervar->qual & Q_CV;
 #if VERSION >= VERSION_GC_1_3
-                switch (entry->u.membervar->type->type) {
+                switch ((SInt8)entry->u.membervar->type->type) {
                     case TYPECLASS:
                         entry->objexpr = CExpr_ConstructObject(entry->u.membervar->type, expr, args, 1, 1, 0, 1, 1);
                         break;

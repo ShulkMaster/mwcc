@@ -868,7 +868,7 @@ found:;
             return;
         }
         if (first->next)
-            CError_FATAL(721);
+            CError_FATAL(ASSERT_LINE(721, 739));
         newItem->object = first->object;
         newItem->next = NULL;
         first->object = object;
