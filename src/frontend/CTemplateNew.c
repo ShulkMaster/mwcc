@@ -955,10 +955,16 @@ void parse_explicit_template_instantiation(void)
         case TK_UNION:
         case TK_CLASS:
             tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+            declarationFlags = 0;
+            if (tk == TK_UU_DECLSPEC)
+                CDecl_ParseClassDeclSpec(&declarationFlags);
+#else
             if (tk == TK_UU_DECLSPEC)
                 declarationFlags = CDecl_ParseClassDeclSpec();
             else
                 declarationFlags = 0;
+#endif
             if (tk != TK_IDENTIFIER) {
                 CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                 return;

@@ -21,7 +21,20 @@
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CTemplateFunc.h"
 #include "compiler/CodeGen.h"
+#include "version.h"
 #include <string.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
+
+#if VERSION >= VERSION_GC_2_7
+#define MEMBER_BROWSE_LINE() (CPrep_BrowserTokenOffset(&member_foi) + 1)
+#else
+#define MEMBER_BROWSE_LINE() (member_foi.tokenline + 1)
+#endif
 
 #if VERSION >= VERSION_GC_1_3
 #define FORCES_PROTOTYPE_WARNING(decl) ((decl)->forcePrototypeWarning)
@@ -708,8 +721,27 @@ void makethetypepointer(Type **type, unsigned int flags)
     result->qual = flags;
 }
 
+#if VERSION >= VERSION_GC_1_3
+void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType)
+#else
 void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType, char parseModifiers)
+#endif
 {
+#if VERSION >= VERSION_GC_1_3
+    Type *pointerType;
+    FuncArg *argument;
+
+    pointerType = CDecl_NewPointerType(classType->sominfo == NULL ? (Type *)classType : &stvoid);
+    TYPE_POINTER(pointerType)->qual = Q_CONST;
+
+    argument = CParser_NewFuncArg();
+    argument->name = this_arg_name;
+    argument->type = pointerType;
+    if (owner->flags & FUNC_CONST)
+        argument->qual |= Q_CONST;
+    if (owner->flags & FUNC_VOLATILE)
+        argument->qual |= Q_VOLATILE;
+#else
     FuncArg *argument;
     TypePointer *pointerType;
     int token;
@@ -743,12 +775,37 @@ void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType, char pa
         pointerType->target = &stvoid;
     }
     argument->type = (Type *)pointerType;
+#endif
     argument->next = owner->args;
     owner->args = argument;
 }
 
 void CDecl_MakePTMFuncType(TypeFunc *func)
 {
+#if VERSION >= VERSION_GC_1_3
+    Type *pointerType;
+    FuncArg *arg;
+    FuncArg *objectArg;
+
+    pointerType = CDecl_NewPointerType(&stvoid);
+    TYPE_POINTER(pointerType)->qual = Q_CONST;
+
+    arg = CParser_NewFuncArg();
+    arg->name = this_arg_name;
+    arg->type = pointerType;
+    if (func->flags & FUNC_CONST)
+        arg->qual |= Q_CONST;
+    if (func->flags & FUNC_VOLATILE)
+        arg->qual |= Q_VOLATILE;
+
+    objectArg = CParser_NewFuncArg();
+    objectArg->name = this_arg_name;
+    objectArg->type = pointerType;
+    objectArg->qual = Q_CONST;
+    arg->next = func->args;
+    objectArg->next = arg;
+    func->args = objectArg;
+#else
     FuncArg *arg;
     TypePointer *tp;
     SInt32 q;
@@ -784,6 +841,7 @@ void CDecl_MakePTMFuncType(TypeFunc *func)
     arg->qual = Q_CONST;
     arg->next = func->args;
     func->args = arg;
+#endif
 
     func->flags |= 0x80;
 }
@@ -1491,10 +1549,12 @@ Boolean check_operator_declaration(DeclInfo *declaration, Boolean isMember)
                 CError_ReportError(ERR_ILLEGAL_OPERATOR_DECLARATION);
                 return 0;
             }
+#if VERSION < VERSION_GC_2_7
             if (argumentCount == 2 && (secondArgument->type != CABI_GetSizeTType() || isMember == 0)) {
                 CError_ReportError(ERR_ILLEGAL_OPERATOR_DECLARATION);
                 return 0;
             }
+#endif
             return 1;
         case 0x3d:
             if ((btype)nonStaticMethod == bt_false) {
@@ -1702,6 +1762,7 @@ void parse_direct_declarator(DeclInfo *state, NameSpace *function)
 void makememberpointertype(Type **result, TypeClass *owner, unsigned int value)
 {
     TypeMemberPointer *node;
+    TypeFunc *func;
     if (owner->flags & CLASS_HANDLEOBJECT) {
         CError_ReportError(191U);
         *result = (Type *)&stsignedint;
@@ -1712,10 +1773,27 @@ void makememberpointertype(Type **result, TypeClass *owner, unsigned int value)
         *result = (Type *)&stsignedint;
         return;
     }
+#if VERSION >= VERSION_GC_1_3
+    node = (TypeMemberPointer *)galloc(sizeof(TypeMemberPointer));
+    memclrw(node, sizeof(TypeMemberPointer));
+    node->type = TYPEMEMBERPOINTER;
+    node->ty2 = TYPE(owner);
+    node->qual = value;
+    if ((*result)->type == TYPEFUNC) {
+        func = (TypeFunc *)galloc(sizeof(TypeFunc));
+        *func = *TYPE_FUNC(*result);
+        node->ty1 = (Type *)func;
+        node->size = 12;
+        CDecl_MakePTMFuncType(func);
+    } else {
+        node->size = 4;
+        node->ty1 = *result;
+    }
+#else
     node = (TypeMemberPointer *)galloc(18U);
     node->type = TYPEMEMBERPOINTER;
     if ((*result)->type == TYPEFUNC) {
-        TypeFunc *func = (TypeFunc *)*result;
+        func = (TypeFunc *)*result;
         CDecl_MakePTMFuncType(func);
         node->size = 12U;
     } else {
@@ -1724,6 +1802,7 @@ void makememberpointertype(Type **result, TypeClass *owner, unsigned int value)
     node->ty1 = *result;
     node->ty2 = TYPE(owner);
     node->qual = value;
+#endif
     *result = (Type *)node;
 }
 
@@ -1815,6 +1894,10 @@ void scandeclarator(DeclInfo *decl)
                 break;
         case '*':
             CDecl_ScanPointer(decl, NULL, 1);
+#if VERSION >= VERSION_GC_2_7
+            if (tk == TK_ASM)
+                fn_004bf290(decl);
+#endif
             if (tk == TK_UU_ATTRIBUTE)
                 CParser_ParseAttribute(NULL, decl);
             return;
@@ -1871,6 +1954,10 @@ void scandeclarator(DeclInfo *decl)
     }
 
     parse_direct_declarator(decl, NULL);
+#if VERSION >= VERSION_GC_2_7
+    if (tk == TK_ASM)
+        fn_004bf290(decl);
+#endif
     if (tk == TK_UU_ATTRIBUTE)
         CParser_ParseAttribute(NULL, decl);
 }
@@ -2143,7 +2230,7 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
     }
     if (scope->theclass) {
         if (!decl->name)
-            CError_FATAL(1877);
+            CError_FATAL(ASSERT_LINE(1877, 2018));
         lookup = CScope_GetLocalObject(scope, decl->name);
         if (!lookup) {
             CError_ReportError(ERR_UNDEFINED_IDENTIFIER, decl->name->name);
@@ -2161,7 +2248,7 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                 return NULL;
             }
             if ((SInt32)tk == TK_CONST || (SInt32)tk == TK_VOLATILE) {
-                CDecl_AddThisPointerArgument(TYPE_FUNC(decl->thetype), scope->theclass, 1);
+                ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(decl->thetype), scope->theclass, 1);
                 object = find_or_create_function_object(lookup, decl, NULL, 2, lookup_mode);
                 if (!object)
                     return NULL;
@@ -2171,7 +2258,7 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                     return NULL;
                 member_type = (TypeMemberFunc *)object->type;
                 if (!member_type->is_static)
-                    CDecl_AddThisPointerArgument(TYPE_FUNC(decl->thetype), scope->theclass, 1);
+                    ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(decl->thetype), scope->theclass, 1);
             }
         } else {
             if (decl->has_expltargs) {
@@ -2183,7 +2270,7 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                 if (scope->theclass->sominfo)
                     CSOM_PrependTheClassArg(TYPE_FUNC(decl->thetype));
             } else {
-                CDecl_AddThisPointerArgument(TYPE_FUNC(decl->thetype), scope->theclass, 1);
+                ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(decl->thetype), scope->theclass, 1);
             }
             if (copts.cpp_extensions) {
                 decl->qual |= object->qual & (Q_CONST | Q_PASCAL);
@@ -2311,7 +2398,7 @@ void CDecl_TypedefDeclarator(DeclInfo *decl)
                 CError_ReportError(ERR_ILLEGAL_NAME_OVERLOADING);
                 return;
             default:
-                CError_FATAL(2046);
+                CError_FATAL(ASSERT_LINE(2046, 2221));
         }
     }
 
@@ -2398,7 +2485,7 @@ void declare_object(DeclInfo *d, UInt8 b, Boolean c)
                 CError_ReportError(ERR_ILLEGAL_USE_NON_STATIC_MEMBER);
                 break;
             default:
-                CError_FATAL(2171);
+                CError_FATAL(ASSERT_LINE(2171, 2346));
                 break;
         }
     }
@@ -2493,7 +2580,7 @@ void declare_object(DeclInfo *d, UInt8 b, Boolean c)
             CTemplTool_IsTemplateArgumentDependentType(d->thetype))
             CTemplateClass_AppendObjectDeclaration((TemplClass *)nspace->theclass, found);
         if (c != 0 && nspace->theclass != NULL && cprep_cu[0xe6] != 0)
-            CBrowse_RecordDataObject(found, member_foi.tokenline + 1, CPrep_GetCurrentTextOffset());
+            CBrowse_RecordDataObject(found, MEMBER_BROWSE_LINE(), CPrep_GetCurrentTextOffset());
     }
     if (c == 0) {
         if (!(d->nspace == NULL)) {
@@ -2513,7 +2600,7 @@ void declare_object(DeclInfo *d, UInt8 b, Boolean c)
         p = CExpr_IntegralConstOrDepExpr();
         if (found->type->type == TYPETEMPLATE || p->type != EINTCONST) {
             if (nspace->theclass == NULL || (TYPE_CLASS(nspace->theclass)->flags & CLASS_IS_TEMPL) == 0)
-                CError_FATAL(2300);
+                CError_FATAL(ASSERT_LINE(2300, 2491));
             templateClass = (TemplClass *)nspace->theclass;
             CTemplateClass_AppendExpressionRecord(templateClass, found, p);
         } else if ((found->qual & Q_CONST) != 0 && (found->type->type == TYPEINT || found->type->type == TYPEENUM)) {
@@ -2578,11 +2665,11 @@ void parse_resolved_member_function_decl(DeclInfo *di, Boolean define)
 
     if ((obj = OBJECT(di->resolvedObject)) == NULL) {
         if (!di->resolvedObjects)
-            CError_FATAL(2410);
+            CError_FATAL(ASSERT_LINE(2410, 2609));
         tclass = (TypeClass *)((NameSpaceObjectList *)di->resolvedObjects)->object;
         obj = (Object *)tclass;
         if (OBJECT(tclass)->otype != OT_OBJECT)
-            CError_FATAL(2412);
+            CError_FATAL(ASSERT_LINE(2412, 2611));
     }
     if (!(tclass = obj->nspace->theclass)) {
         CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
@@ -2682,11 +2769,7 @@ void CDecl_ScanDeclarator(DeclInfo *p)
     }
     CScope_GetScope(&save);
     if (p->thetype == NULL)
-#if VERSION >= VERSION_GC_2_7
-        CError_FATAL(2772);
-#else
-        CError_FATAL(2559);
-#endif
+        CError_FATAL(ASSERT_LINE(2559, 2772));
     first = 1;
     for (;;) {
         Type *node;
@@ -3274,7 +3357,7 @@ void scanenum(DeclInfo *result)
             return;
         } else {
             if (copts.cplusplus != 0 && tk == ';')
-                CError_FATAL(3280);
+                CError_FATAL(ASSERT_LINE(3280, 3916));
             data_00587fa0 = saved;
         }
     }
@@ -3290,7 +3373,7 @@ void scanenum(DeclInfo *result)
             goto checktype;
         }
         if (info.name == NULL)
-            CError_FATAL(3294);
+            CError_FATAL(ASSERT_LINE(3294, 3930));
         tk = CPrepTokenizer_GetNextToken();
         if (tk == '{') {
             decl = parse_enum_definition(NULL, info.name);
@@ -3456,7 +3539,7 @@ void compute_struct_layout(Type *str)
             has_anon = 1;
         if (member->name == NULL) {
             if (member->type->type != TYPESTRUCT)
-                CError_FATAL(3483);
+                CError_FATAL(ASSERT_LINE(3483, 4129));
             base = member->offset;
             inner = TYPE_STRUCT(member->type)->members;
             first = 1;
@@ -3515,8 +3598,7 @@ void compute_struct_layout(Type *str)
     }
     if (copts.warn_padding && TYPE_STRUCT(str)->stype != STRUCT_TYPE_UNION) {
         StructMember *previous;
-        previous = NULL;
-        for (member = TYPE_STRUCT(str)->members; member != NULL; member = member->next) {
+        for (member = TYPE_STRUCT(str)->members, previous = NULL; member != NULL; member = member->next) {
             if (previous != NULL && previous->offset + previous->type->size < member->offset)
                 CError_Warning(ERR_PAD_BYTES_INSERTED_AFTER_DATA_MEMBER,
                                member->offset - (previous->offset + previous->type->size), previous->name->name);
@@ -3615,7 +3697,7 @@ int parse_struct_members(TypeStruct *obj, Boolean block)
                             appendmember(obj, member);
                             if (block) {
                                 textOffset = CPrep_GetCurrentTextOffset();
-                                CBrowse_WriteStructMember(member, member_foi.tokenline + 1, textOffset);
+                                CBrowse_WriteStructMember(member, MEMBER_BROWSE_LINE(), textOffset);
                             }
                         } else {
                             CError_ReportError(ERR_STRUCT_UNION_CLASS_MEMBER_REDEFINED,
@@ -3737,7 +3819,7 @@ void scan_inline_definition(Object *object, TypeClass *classType)
     if (declaration.tokens != 0) {
         if (((TYPE_FUNC(object->type)->flags & FUNC_METHOD) != 0) &&
             ((TYPE_METHOD(object->type)->theclass->flags & CLASS_IS_TEMPL) != 0)) {
-            TYPE_FUNC(object->type)->flags |= 0x8000000;
+            TYPE_FUNC(object->type)->flags |= FUNC_IS_TEMPL_INSTANCE;
             CTemplateClass_AddTemplateArgumentOverride((TemplClass *)((TypeMemberFunc *)object->type)->theclass, object,
                                                        &member_foi, &declaration);
         } else {
@@ -3747,7 +3829,7 @@ void scan_inline_definition(Object *object, TypeClass *classType)
     parseResult = CPrep_GetPFile();
     if (parseResult->recordbrowseinfo != '\0') {
         position = CPrep_GetCurrentTextOffset();
-        CBrowse_ForwardObjectFileRange(object, parseResult, member_foi.file, member_foi.tokenline + 1, position);
+        CBrowse_ForwardObjectFileRange(object, parseResult, member_foi.file, MEMBER_BROWSE_LINE(), position);
     }
     token = CPrepTokenizer_GetNextTokenAndRestorePosition();
     if (token == 0x3b) {
@@ -3767,7 +3849,7 @@ TypeMemberFunc *CDecl_MakeTypeMemberFunc(TypeFunc *type, TypeClass *theclass, Bo
     member->is_static = (unsigned char)is_static;
     member->flags |= FUNC_METHOD;
     if ((unsigned char)is_static == 0U)
-        CDecl_AddThisPointerArgument(TYPE_FUNC(member), theclass, arg);
+        ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(member), theclass, arg);
     return member;
 }
 
@@ -3824,11 +3906,11 @@ void declare_member_function(ClassLayout *layout, TypeClass *cls, struct DeclInf
         newType->is_static = declarationOnly;
         newType->flags |= FUNC_METHOD;
         if (declarationOnly == 0)
-            CDecl_AddThisPointerArgument(TYPE_FUNC(newType), cls, parseBody);
+            ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(newType), cls, parseBody);
         memberType = newType;
         info->thetype = (Type *)newType;
     } else {
-        CError_ASSERT(3992, cls->sominfo == 0);
+        CError_ASSERT(ASSERT_LINE(3992, 4644), cls->sominfo == 0);
     }
 
     {
@@ -3841,7 +3923,7 @@ void declare_member_function(ClassLayout *layout, TypeClass *cls, struct DeclInf
             info->exportflags |= 0x40;
     }
 
-    CError_ASSERT(4010, cscope_current == cls->nspace);
+    CError_ASSERT(ASSERT_LINE(4010, 4662), cscope_current == cls->nspace);
 
     if (found != NULL) {
         UInt8 kind;
@@ -3905,7 +3987,7 @@ void declare_member_function(ClassLayout *layout, TypeClass *cls, struct DeclInf
         CPrepCU *compileUnit = (CPrepCU *)cprep_cu;
         if (compileUnit->browseOptions.browseOption != 0) {
             SInt32 position = CPrep_GetCurrentTextOffset();
-            CBrowse_RecordFunction(member, member_foi.tokenline + 1, position);
+            CBrowse_RecordFunction(member, MEMBER_BROWSE_LINE(), position);
         }
     }
 }
@@ -4055,9 +4137,8 @@ void parse_friend_declaration(TemplClass *cls)
     Object *function;
 
     isTemplateClass = (cls->theclass.flags & CLASS_IS_TEMPL) != 0;
-    declarationToken = tk;
-    isClassDeclaration =
-        (isStructOrClass = declarationToken == 0x112 || declarationToken == 0x10f) || declarationToken == 0x110;
+    isClassDeclaration = (isStructOrClass = (declarationToken = tk) == 0x112 || declarationToken == 0x10f) ||
+                         declarationToken == 0x110;
 
     memclrw(&decl, sizeof(decl));
     decl.allowForeignNamespace = 1;
@@ -4169,7 +4250,7 @@ ObjMemberVar *add_member_var(ClassLayout *declaration, TypeClass *cls, Type *typ
             case OT_TYPETAG:
                 break;
             default:
-                CError_FATAL(4406);
+                CError_FATAL(ASSERT_LINE(4406, 5054));
         }
     }
     member = (ObjMemberVar *)galloc(sizeof(ObjMemberVar));
@@ -4198,7 +4279,7 @@ ObjMemberVar *add_member_var(ClassLayout *declaration, TypeClass *cls, Type *typ
             CPrepCU *compilationUnit = (CPrepCU *)cprep_cu;
             if (compilationUnit->browseOptions.browseOption != 0) {
                 position = CPrep_GetCurrentTextOffset();
-                CBrowse_WriteObjMemberVar(member, member_foi.tokenline + 1, position);
+                CBrowse_WriteObjMemberVar(member, MEMBER_BROWSE_LINE(), position);
             }
         }
     }
@@ -4915,7 +4996,7 @@ void make_defarg_function(TypeClass *cls)
                     if (virtualBaseArg->next != NULL && virtualBaseArg->next->type == &stvoid)
                         virtualBaseArg->next = NULL;
                 }
-                CDecl_AddThisPointerArgument(TYPE_FUNC(functionType), cls, 0);
+                ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(functionType), cls, 0);
                 function->type = (Type *)functionType;
                 function->qual = Q_MANGLE_NAME;
                 function->name = constructor_name;
@@ -5014,7 +5095,7 @@ void CDecl_AddDefaultConstructor(ClassLayout *context, TypeClass *cls)
             if (arg->next != NULL && arg->next->type == &stvoid)
                 arg->next = NULL;
         }
-        CDecl_AddThisPointerArgument(TYPE_FUNC(func), cls, 0);
+        ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(func), cls, 0);
         name = constructor_name;
         obj = CParser_NewCompilerDefFunctionObject();
         obj->name = name;
@@ -5040,7 +5121,9 @@ TypeMemberFunc *CDecl_MakeCopyCtorType(TypeClass *theclass, char is_const)
     func->functype = (Type *)((char *)&stvoid + 8);
     func->flags = FUNC_METHOD | FUNC_AUTO_GENERATED | FUNC_IS_CTOR;
     func->theclass = theclass;
+#if VERSION < VERSION_GC_1_3
     func->is_static = 0;
+#endif
     arg = CParser_NewFuncArg();
     if (is_const) {
         arg->qual = Q_CONST;
@@ -5062,7 +5145,7 @@ TypeMemberFunc *CDecl_MakeCopyCtorType(TypeClass *theclass, char is_const)
             extra_arg->next = NULL;
         }
     }
-    CDecl_AddThisPointerArgument(TYPE_FUNC(func), theclass, 0);
+    ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(func), theclass, 0);
     return func;
 }
 
@@ -5238,7 +5321,7 @@ void generate_copy_constructor(ClassLayout *type, TypeClass *cls)
         argptr->qual = Q_REFERENCE;
         arg->type = TYPE(argptr);
         func->args = arg;
-        CDecl_AddThisPointerArgument(TYPE_FUNC(func), cls, 0);
+        ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(func), cls, 0);
         decl.thetype = TYPE(func);
         decl.name = assignment_operator_name;
         declare_member_function(type, cls, &decl, access, 1, 0, 0, 0);
@@ -5315,7 +5398,7 @@ void declare_auto_generated_destructor(ClassLayout *type, TypeClass *cls)
         func->args = arg;
         if (arg->next != NULL && arg->next->type == &stvoid)
             arg->next = NULL;
-        CDecl_AddThisPointerArgument(TYPE_FUNC(func), cls, 0);
+        ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(func), cls, 0);
         spec.thetype = (Type *)func;
         spec.name = destructor_name;
         declare_member_function(type, cls, &spec, access, 1, 0, 0, 0);
@@ -5352,7 +5435,7 @@ void fill_class_layout_entries(ClassLayout *table, TypeClass *type, ObjBase **en
             if ((slot = TYPE_METHOD(obj->type)->vtbl_index) > 0) {
                 --slot;
                 if (slot >= table->lex_order_count || entries[slot] != NULL)
-                    CError_FATAL(5811);
+                    CError_FATAL(ASSERT_LINE(5811, 6432));
                 entries[slot] = OBJ_BASE(obj);
                 ++filled;
                 if (obj->datatype != DVFUNC && !TYPE_METHOD(obj->type)->is_static) {
@@ -5377,7 +5460,7 @@ void fill_class_layout_entries(ClassLayout *table, TypeClass *type, ObjBase **en
                     TYPE_FUNC(obj->type)->flags &= ~FUNC_PURE;
                 }
             } else if (slot != 0) {
-                CError_FATAL(5860);
+                CError_FATAL(ASSERT_LINE(5860, 6481));
             }
             if (type->sominfo == NULL)
                 TYPE_METHOD(obj->type)->vtbl_index = 0;
@@ -5399,17 +5482,17 @@ void fill_class_layout_entries(ClassLayout *table, TypeClass *type, ObjBase **en
         for (; i < table->lex_order_count; ++i) {
             if (entries[i] == NULL) {
                 if (variable == NULL)
-                    CError_FATAL(5897);
+                    CError_FATAL(ASSERT_LINE(5897, 6518));
                 entries[i] = OBJ_BASE(variable);
                 variable = variable->next;
                 ++filled;
             }
         }
         if (variable != NULL)
-            CError_FATAL(5903);
+            CError_FATAL(ASSERT_LINE(5903, 6524));
     }
     if (filled != table->lex_order_count)
-        CError_FATAL(5906);
+        CError_FATAL(ASSERT_LINE(5906, 6527));
 }
 
 void CDecl_CompleteClass(ClassLayout *ctx, TypeClass *cls)
@@ -5456,7 +5539,7 @@ TypeClass *CDecl_DefineClass(struct NameSpace *nspace, struct HashNameNode *name
     struct NameSpace *classSpace;
     struct ObjType *typeObject;
     if (type == NULL && nspace->theclass != NULL && (nspace->theclass->flags & CLASS_IS_TEMPL) != 0) {
-        CError_ASSERT(6004, flag4 == 0);
+        CError_ASSERT(ASSERT_LINE(6004, 6625), flag4 == 0);
         return &CTemplateClass_CreateClassTemplateDeclaration(nspace->theclass, name, mode)->theclass;
     }
     classSpace = CScope_NewListNameSpace(name, 1);
@@ -5503,24 +5586,34 @@ TypeClass *CDecl_DefineClass(struct NameSpace *nspace, struct HashNameNode *name
     return type;
 }
 
+#if VERSION >= VERSION_GC_1_3
+#define CLASS_DECLSPEC (*declspec)
+void CDecl_ParseClassDeclSpec(UInt8 *declspec)
+#else
+#define CLASS_DECLSPEC flags
 UInt8 CDecl_ParseClassDeclSpec(void)
+#endif
 {
+#if VERSION < VERSION_GC_1_3
     UInt8 flags;
+#endif
     DeclInfo declaration;
 
+#if VERSION < VERSION_GC_1_3
     flags = 0;
+#endif
     tk = CPrepTokenizer_GetNextToken();
     if (tk == '(') {
         memclrw(&declaration, sizeof(declaration));
         CParser_ParseDeclSpec(&declaration, 1);
         if ((declaration.exportflags & 0x10) != 0) {
-            flags |= 1;
+            CLASS_DECLSPEC |= 1;
         }
         if ((declaration.exportflags & 0x20) != 0) {
-            flags |= 2;
+            CLASS_DECLSPEC |= 2;
         }
         if ((declaration.exportflags & 0x40) != 0) {
-            flags |= 4;
+            CLASS_DECLSPEC |= 4;
         }
         tk = CPrepTokenizer_GetNextToken();
         if (tk != ')') {
@@ -5531,8 +5624,11 @@ UInt8 CDecl_ParseClassDeclSpec(void)
     } else {
         CError_ReportError(ERR_LPAREN_EXPECTED);
     }
+#if VERSION < VERSION_GC_1_3
     return flags;
+#endif
 }
+#undef CLASS_DECLSPEC
 
 void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 extraFlags)
 {
@@ -5550,7 +5646,11 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
     FileOffsetInfo nameSave;
     memclrw(&declarationState, 14);
     if (tk == TK_UU_DECLSPEC)
+#if VERSION >= VERSION_GC_1_3
+        CDecl_ParseClassDeclSpec(&extraFlags);
+#else
         extraFlags |= CDecl_ParseClassDeclSpec();
+#endif
     if ((obj = ctx->pendingClass) == NULL) {
         switch (tk) {
             case ':':
@@ -5607,7 +5707,7 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
                 tk = CPrepTokenizer_GetNextToken();
                 if ((existing = spec.type) != NULL)
                     goto resolveDeclaration;
-                CError_ASSERT(6192, spec.name != NULL);
+                CError_ASSERT(ASSERT_LINE(6192, 6869), spec.name != NULL);
                 obj = CDecl_DefineClass(CScope_FindNonClassNonFunctionNS(cscope_current), spec.name, NULL, kind, 0, 1);
                 obj->eflags |= extraFlags;
         }
@@ -5637,7 +5737,7 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
             ((TemplClassInst *)obj)->is_specialized = 1;
     }
     if (copts.structalignment < 0 || copts.structalignment > 0xe)
-        CError_FATAL(6245);
+        CError_FATAL(ASSERT_LINE(6245, 6939));
     obj->eflags |= ((copts.structalignment + 1) << 4) & CLASS_EFLAGS_F0;
     if (tk == ':')
         parse_class_bases((TemplClass *)obj, kind, isTemplate);

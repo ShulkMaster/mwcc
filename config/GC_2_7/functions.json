@@ -17112,7 +17112,7 @@
     "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513b70",
+    "name": "CBrowse_WriteRelatedRecord",
     "address": "0x00513b70",
     "size": 326
   },
@@ -17160,7 +17160,7 @@
     "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00514530",
+    "name": "CBrowse_WriteObjMemberVar",
     "address": "0x00514530",
     "size": 223
   },
@@ -19173,9 +19173,10 @@
     "size": 111
   },
   {
-    "name": "fn_00533e10",
+    "name": "CDecl_ParseClassDeclSpec",
     "address": "0x00533e10",
-    "size": 157
+    "size": 157,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_DefineClass",
@@ -19369,15 +19370,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "simplify_diadic_nodes",
+    "name": "parse_enum_definition",
     "address": "0x00537c50",
-    "size": 1097,
-    "source": "src/optimizer/IroTransform.c"
-  },
-  {
-    "name": "fn_00538099",
-    "address": "0x00538099",
-    "size": 317
+    "size": 1414,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "fn_005381e0",
@@ -19534,14 +19530,16 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_0053bc50",
+    "name": "CDecl_MakePTMFuncType",
     "address": "0x0053bc50",
-    "size": 143
+    "size": 143,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_0053bce0",
+    "name": "CDecl_AddThisPointerArgument",
     "address": "0x0053bce0",
-    "size": 125
+    "size": 125,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "makethetypepointer",
@@ -21153,9 +21151,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055cd60",
+    "name": "check_statement_count_and_locals_size",
     "address": "0x0055cd60",
-    "size": 100
+    "size": 100,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0050f120",
@@ -21176,9 +21175,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055d1b0",
+    "name": "forward_objref",
     "address": "0x0055d1b0",
-    "size": 15
+    "size": 15,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "add_undefined_exception_function_objects",
@@ -21293,9 +21293,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055fe00",
+    "name": "reconstruct_switch_info",
     "address": "0x0055fe00",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0055fee0",
@@ -21334,9 +21335,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560c80",
+    "name": "can_inline",
     "address": "0x00560c80",
-    "size": 280
+    "size": 280,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_00560da0",
@@ -21365,9 +21367,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005615b0",
+    "name": "fn_005129f0",
     "address": "0x005615b0",
-    "size": 8
+    "size": 8,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "setup_inline_locals_and_arguments",

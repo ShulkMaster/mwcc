@@ -617,6 +617,9 @@ extern Boolean fn_0043ecb0(short ch);
 extern void CPrep_PopMacro(void);
 extern UInt8 CPrep_Compile(CPrepCU *cu);
 extern SInt32 CPrep_UpdateTokenLine(FileOffsetInfo *foi);
+#if VERSION >= VERSION_GC_2_7
+extern SInt32 CPrep_BrowserTokenOffset(FileOffsetInfo *foi);
+#endif
 extern void CPrep_GetFileOffsetInfo2(FileOffsetInfo *foi, UInt32 *line, HashNameNode **name);
 extern void CPrep_PopFile(void);
 extern TStreamElement *CPrep_GetLastBufferedToken(void);

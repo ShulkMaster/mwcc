@@ -98,7 +98,11 @@ struct BigDeclInfo {
     Boolean valid;
 };
 #pragma pack(pop)
+#if VERSION >= VERSION_GC_1_3
+extern void CDecl_ParseClassDeclSpec(UInt8 *declspec);
+#else
 extern UInt8 CDecl_ParseClassDeclSpec(void);
+#endif
 extern TypeClass *CDecl_DefineClass(struct NameSpace *nspace, struct HashNameNode *name, struct TypeClass *type,
                                     short mode, char flag4, char flag5);
 extern void CDecl_CompleteClass(ClassLayout *ctx, TypeClass *cls);
@@ -162,7 +166,14 @@ extern Boolean check_function_return_type(Type *type);
 extern Boolean CDecl_CheckArrayIntegr(Type *type);
 extern void CDecl_PrependFuncArg(TypeFunc *type, TypeIntegral *argtype);
 extern void CDecl_MakePTMFuncType(TypeFunc *func);
+#if VERSION >= VERSION_GC_1_3
+extern void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType);
+#define ADD_THIS_POINTER_ARGUMENT(owner, classType, parseModifiers) CDecl_AddThisPointerArgument(owner, classType)
+#else
 extern void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType, char parseModifiers);
+#define ADD_THIS_POINTER_ARGUMENT(owner, classType, parseModifiers)                                                  \
+    CDecl_AddThisPointerArgument(owner, classType, parseModifiers)
+#endif
 extern void makethetypepointer(Type **type, unsigned int flags);
 extern Boolean check_object_creation_type(Type *type);
 extern unsigned char CDecl_CheckObjectType(Type *type);

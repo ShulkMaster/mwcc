@@ -51,13 +51,29 @@
 #include "driver/CWParserPluginsPrivate.h"
 #include "driver/CWPluginsPrivate.h"
 #include "driver/Files.h"
+#include "version.h"
 #include <string.h>
 
 #include "compiler/ENode.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
+
+#if VERSION >= VERSION_GC_2_7
+#define INLINE_STATEMENT_LIMIT 30
+#else
+#define INLINE_STATEMENT_LIMIT 15
+#endif
+
 struct CPrecNode *pendingInlineWork;
 SInt32 data_00587184;
 UInt32 function_tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+HashNameNode *function_sourcefilepath;
+#endif
 UInt32 function_token_line;
 Boolean anyerrors;
 
@@ -81,6 +97,10 @@ static char data_005824b5;
 static struct InlineNode *deferredInlineNodes;
 static struct CPrecNode *pending_prec_nodes;
 static struct InlineObjectEntry *undefined_function_objects;
+#if VERSION >= VERSION_GC_2_7
+static Object *cinline_generating_function;
+static Boolean cinline_generating_recursive;
+#endif
 static Boolean dispatching_deferred_node;
 static char data_005824c3;
 #pragma options align = reset
@@ -97,54 +117,23 @@ static ENode *gen_expr_save(void *x);
 static ENode *gen_expr(void *x);
 static Object *CInline_MakeTemp(Type *t);
 
-static inline TemplClassInst *CInline_0050ebf0_inline1(Object *v1)
+static inline TemplClassInst *CInline_FindNestedTemplInst(TypeClass *tclass)
 {
-    TypeClass *v5s;
-    NameSpace *v7;
-    TypeClass *v5;
-    v5 = (v5s = TYPE_METHOD(v1->type)->theclass);
-    if (v5s != NULL) {
-        do {
-            if ((v5->flags & CLASS_IS_TEMPL_INST) != 0) {
-                return (TemplClassInst *)v5;
-            }
-            if (copts.template_patch == 0) {
-                break;
-            }
-            v7 = v5->nspace->parent;
-            v5 = (TypeClass *)0;
-            while ((int)v7 != 0) {
-                if (v7->theclass != NULL) {
-                    v5 = v7->theclass;
-                    break;
-                }
-                v7 = v7->parent;
-            }
-        } while ((int)v5 != 0);
-    }
-    return NULL;
-}
+    NameSpace *nspace;
 
-static inline TemplClassInst *CInline_0050ebf0_inline2(struct CPrecNode *a0)
-{
-    NameSpace *v12;
-    TypeClass *v10;
-    v10 = (TypeClass *)a0->u.k0.contextClass;
-    while ((int)v10 != 0) {
-        if ((v10->flags & CLASS_IS_TEMPL_INST) != 0) {
-            return (TemplClassInst *)v10;
-        }
-        if (copts.template_patch == 0) {
+    while (tclass != NULL) {
+        if ((tclass->flags & CLASS_IS_TEMPL_INST) != 0)
+            return (TemplClassInst *)tclass;
+        if (copts.template_patch == 0)
             break;
-        }
-        v12 = v10->nspace->parent;
-        v10 = (TypeClass *)0;
-        while ((int)v12 != 0) {
-            if (v12->theclass != NULL) {
-                v10 = v12->theclass;
+        nspace = tclass->nspace->parent;
+        tclass = NULL;
+        while (nspace != NULL) {
+            if (nspace->theclass != NULL) {
+                tclass = nspace->theclass;
                 break;
             }
-            v12 = v12->parent;
+            nspace = nspace->parent;
         }
     }
     return NULL;
@@ -176,7 +165,7 @@ static inline Boolean CInline_Cleanup(Statement *stmt)
                 CExpr_SearchExprTree(stmt->expr, forward_objref, 1, 0x38);
                 break;
             default:
-                CError_FATAL(3658);
+                CError_FATAL(ASSERT_LINE(3658, 4368));
         }
         stmt = stmt->next;
     }
@@ -193,8 +182,8 @@ static inline void CInline_EnsurePending(Object *obj)
         if (p->obj == obj)
             return;
     }
-    p = (CPrecNode *)galloc(0x20);
-    memclrw(p, 0x20);
+    p = (CPrecNode *)galloc(sizeof(CPrecNode));
+    memclrw(p, sizeof(CPrecNode));
     p->kind = 3;
     p->obj = obj;
     p->next = pending_prec_nodes;
@@ -210,50 +199,11 @@ static inline void CInline_MovePending(Object *obj)
             *prev = node->next;
             ((CPrecNode *)node)->next = pending_prec_nodes;
             pending_prec_nodes = (CPrecNode *)node;
-            TYPE_FUNC(obj->type)->flags &= ~0x800000;
+            TYPE_FUNC(obj->type)->flags &= ~FUNC_INLINE_PENDING;
             return;
         }
     }
-    CError_FATAL(3789);
-}
-
-static inline void CInline_0050f240_inline1(Object *a0)
-{
-    CPrecNode *v4;
-    CPrecNode *t2;
-    v4 = pending_prec_nodes;
-    while ((int)v4 != 0) {
-        if (v4->obj == a0) {
-            return;
-        }
-        v4 = v4->next;
-    }
-    t2 = (CPrecNode *)galloc(32);
-    memclrw(t2, 32);
-    t2->kind = 3;
-    t2->obj = a0;
-    t2->next = pending_prec_nodes;
-    pending_prec_nodes = t2;
-    return;
-}
-
-static inline void CInline_0050f240_inline2(Object *a0)
-{
-    CPrecNode **link;
-    CPrecNode *v6;
-    link = &pendingInlineWork;
-    while ((v6 = *link) != NULL) {
-        if (a0 == v6->obj) {
-            *link = v6->next;
-            ((CPrecNode *)v6)->next = pending_prec_nodes;
-            pending_prec_nodes = (CPrecNode *)v6;
-            TYPE_FUNC(a0->type)->flags &= 0xff7fffff;
-            return;
-        }
-        link = &v6->next;
-    }
-    CError_FATAL(3789);
-    return;
+    CError_FATAL(ASSERT_LINE(3789, 4499));
 }
 
 static inline SInt32 CInline_FindIndex(UInt32 target, Statement **list)
@@ -270,7 +220,7 @@ static inline SInt32 CInline_FindIndex(UInt32 target, Statement **list)
         p = p->next;
         i++;
     }
-    CError_FATAL(2820);
+    CError_FATAL(ASSERT_LINE(2820, 3517));
     return 0;
 }
 
@@ -302,7 +252,7 @@ static inline void CInline_SaveVars(ObjectList *ol, CInlineVar **cursor, UInt8 f
                     v = 2;
                     break;
                 default:
-                    CError_FATAL(1068);
+                    CError_FATAL(ASSERT_LINE(1068, 1204));
             }
             if (o->flags & 2)
                 v |= 0x80;
@@ -743,7 +693,7 @@ ENode *fold_constants(ENode *node)
             return node;
 
         default:
-            CError_FATAL(411);
+            CError_FATAL(ASSERT_LINE(411, 421));
             return node;
     }
 }
@@ -764,11 +714,7 @@ unsigned int CInline_GetObjectIndex(Object *object)
 
         index = FindInlineObjectIndex(object);
         if (index < 0)
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(465);
-#else
-            CError_FATAL(455);
-#endif
+            CError_FATAL(ASSERT_LINE(455, 465));
         data_00582462[index].used = 1;
         return index + 1;
     }
@@ -865,7 +811,7 @@ Boolean fn_00513910(ENode *expr)
                 expr = expr->data.cond.expr2;
                 break;
             default:
-                CError_FATAL(576);
+                CError_FATAL(ASSERT_LINE(576, 582));
                 break;
         }
     }
@@ -1299,7 +1245,7 @@ void fn_005130b0(ENode *node, Boolean flag)
                 return;
 
             default:
-                CError_FATAL(1021);
+                CError_FATAL(ASSERT_LINE(1021, 1146));
         }
     }
 }
@@ -1345,7 +1291,7 @@ void set_object_sclass(Object *object, UInt8 kind)
             object->sclass = TK_AUTO;
             break;
         default:
-            CError_FATAL(1093);
+            CError_FATAL(ASSERT_LINE(1093, 1229));
     }
 }
 #pragma auto_inline reset
@@ -1373,7 +1319,7 @@ Object *create_local_object(Type *type, unsigned int qual, unsigned int storageC
             object->sclass = TK_AUTO;
             break;
         default:
-            CError_FATAL(1093);
+            CError_FATAL(ASSERT_LINE(1093, 1229));
             break;
     }
     CFunc_SetupLocalVarInfo(object);
@@ -1504,7 +1450,7 @@ ENode *setup_inline_locals_and_arguments(Object *function, CInlineInfo *inlineIn
                     else
                         initializers = makecommaexpression(argument->node, initializers);
                     if (argument->node->type == EPRECOMP)
-                        CError_FATAL(1283);
+                        CError_FATAL(ASSERT_LINE(1283, 1470));
                 }
             }
         } else {
@@ -1602,7 +1548,7 @@ ENode *inline_call_expression(ENode *expr)
                 result = fn_00513240(firstSource);
                 break;
             default:
-                CError_FATAL(1437);
+                CError_FATAL(ASSERT_LINE(1437, 1632));
         }
     }
     if (result == NULL) {
@@ -1765,7 +1711,7 @@ ENode *inline_expression(ENode *node)
             break;
 
         default:
-            CError_FATAL(2035);
+            CError_FATAL(ASSERT_LINE(2035, 2235));
     }
     return node;
 }
@@ -1779,7 +1725,7 @@ void reconstruct_switch_info(Statement *statement, IStmtRec *record, CLabel **la
     switchInfo = (SwitchInfo *)lalloc(sizeof(SwitchInfo));
     statement->label = (CLabel *)switchInfo;
     switchInfo->defaultlabel = labelTable[record->data.switchInfo->defaultStatementIndex];
-    CError_ASSERT(2054, switchInfo->defaultlabel != NULL);
+    CError_ASSERT(ASSERT_LINE(2054, 2730), switchInfo->defaultlabel != NULL);
     switchInfo->sizetype = record->data.switchInfo->valueType;
 
     for (caseIndex = 0; caseIndex < record->data.switchInfo->caseCount; caseIndex++) {
@@ -1793,7 +1739,7 @@ void reconstruct_switch_info(Statement *statement, IStmtRec *record, CLabel **la
         switchCase->next = NULL;
         switchCase->min = record->data.switchInfo->entries[caseIndex].caseValue;
         switchCase->label = labelTable[record->data.switchInfo->entries[caseIndex].statementIndex];
-        CError_ASSERT(2064, switchCase->label != NULL);
+        CError_ASSERT(ASSERT_LINE(2064, 2740), switchCase->label != NULL);
     }
 }
 
@@ -1934,7 +1880,7 @@ ExceptionAction *copy_exception_actions(IStmtRec *parent, char copyExpressions)
             case EAT_TERMINATE:
                 break;
             default:
-                CError_FATAL(2228);
+                CError_FATAL(ASSERT_LINE(2228, 2904));
         }
     }
     return copies;
@@ -2112,6 +2058,10 @@ Statement *try_inline_statement(Statement *obj, char *flag)
 
     *flag = 0;
     t = obj->expr->data.funccall.funcref->data.objref;
+#if VERSION >= VERSION_GC_2_7
+    if (t->datatype == DALIAS)
+        t = t->u.alias.object;
+#endif
     if ((rec = t->u.func.u) == NULL || rec->kind < 3)
         return obj;
     if (obj->type != ST_EXPRESSION) {
@@ -2147,7 +2097,7 @@ Statement *expand_inline_calls(Statement *stmt)
             obj = x->data.funccall.funcref->data.addr.objref;
             if ((expr = obj->u.func.u) != NULL) {
                 ftype = TYPE_FUNC(obj->type);
-                CError_ASSERT(2459, IS_TYPE_FUNC(ftype));
+                CError_ASSERT(ASSERT_LINE(2459, 3141), IS_TYPE_FUNC(ftype));
                 if (ftype->functype->type != TYPEVOID) {
                     if (CMach_GetFunctionResultClass((TypeFunc *)obj->type) == 1)
                         tempobj = CInline_MakeTemp(CDecl_NewPointerType(ftype->functype));
@@ -2347,7 +2297,7 @@ void fn_005114e0(ENode *node)
                 break;
 
             default:
-                CError_FATAL(2682);
+                CError_FATAL(ASSERT_LINE(2682, 3372));
                 break;
         }
     }
@@ -2386,7 +2336,7 @@ void inline_statement_list(Statement *list)
                     case ST_ASM:
                         break;
                     default:
-                        CError_FATAL(2742);
+                        CError_FATAL(ASSERT_LINE(2742, 3438));
                 }
             }
             if (data_00582467 == 0)
@@ -2428,7 +2378,7 @@ void inline_statement_list(Statement *list)
             case ST_ASM:
                 break;
             default:
-                CError_FATAL(2804);
+                CError_FATAL(ASSERT_LINE(2804, 3501));
         }
     }
 }
@@ -2443,7 +2393,7 @@ SInt16 CInline_GetStatementIndex(Statement *link, Statement *target)
         link = link->next;
         index++;
     }
-    CError_FATAL(2820);
+    CError_FATAL(ASSERT_LINE(2820, 3517));
     return 0;
 }
 
@@ -2618,7 +2568,7 @@ ExceptionAction *fn_005102f0(Statement *indexMap, Statement *info)
             case EAT_TERMINATE:
                 break;
             default:
-                CError_FATAL(3023);
+                CError_FATAL(ASSERT_LINE(3023, 3720));
                 break;
         }
         src = src->next;
@@ -2643,6 +2593,9 @@ void CInline_SaveInfo(CInlineInfo *out, Statement *list, Object *function)
         out->fileinfo.is_inline = 1;
         out->f1c = data_00587184;
         out->tokenoffset = function_tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+        out->sourcefilepath = function_sourcefilepath;
+#endif
         out->tokenline = function_token_line;
     }
     for (objects = arguments, count = 0; objects != NULL; objects = objects->next)
@@ -2677,6 +2630,9 @@ void CInline_SaveInfo(CInlineInfo *out, Statement *list, Object *function)
         savedStatement->value = statement->value;
         savedStatement->exceptionActions = fn_005102f0(list, statement);
         savedStatement->sourceoffset = statement->sourceoffset;
+#if VERSION >= VERSION_GC_2_7
+        savedStatement->sourcefilepath = statement->sourcefilepath;
+#endif
         switch (statement->type) {
             case ST_EXPRESSION:
             case ST_BEGINCATCH:
@@ -2716,7 +2672,7 @@ void CInline_SaveInfo(CInlineInfo *out, Statement *list, Object *function)
             case ST_NOP:
                 break;
             default:
-                CError_FATAL(3160);
+                CError_FATAL(ASSERT_LINE(3160, 3862));
         }
         savedStatement++;
     }
@@ -2738,6 +2694,9 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
     function_fileinfo = rec->fileinfo;
     data_00587184 = rec->f1c;
     function_tokenoffset = rec->tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+    function_sourcefilepath = rec->sourcefilepath;
+#endif
     function_token_line = rec->tokenline;
 
     arg = rec->arginfo;
@@ -2775,7 +2734,7 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
                     obj->sclass = TK_AUTO;
                     break;
                 default:
-                    CError_FATAL(1093);
+                    CError_FATAL(ASSERT_LINE(1093, 1229));
             }
             CFunc_SetupLocalVarInfo(obj);
         }
@@ -2820,7 +2779,7 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
                     obj->sclass = TK_AUTO;
                     break;
                 default:
-                    CError_FATAL(1093);
+                    CError_FATAL(ASSERT_LINE(1093, 1229));
             }
             CFunc_SetupLocalVarInfo(obj);
         }
@@ -2840,6 +2799,9 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
         cursor->value = record->value;
         cursor->flags = record->flags;
         cursor->sourceoffset = record->sourceoffset;
+#if VERSION >= VERSION_GC_2_7
+        cursor->sourcefilepath = record->sourcefilepath;
+#endif
         cursor->dobjstack = copy_exception_actions(record, 0);
         cursor->next = NULL;
         switch (cursor->type) {
@@ -2890,7 +2852,7 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
             case ST_ASM:
                 break;
             default:
-                CError_FATAL(3305);
+                CError_FATAL(ASSERT_LINE(3305, 4017));
                 break;
         }
     }
@@ -2901,12 +2863,12 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
         switch (stmt->type) {
             case ST_GOTO:
                 if ((stmt->label = table[record->data.targetIndex]) == NULL)
-                    CError_FATAL(3312);
+                    CError_FATAL(ASSERT_LINE(3312, 4024));
                 break;
             case ST_IFGOTO:
             case ST_IFNGOTO:
                 if ((stmt->label = table[record->secondaryOperand.targetIndex]) == NULL)
-                    CError_FATAL(3317);
+                    CError_FATAL(ASSERT_LINE(3317, 4029));
                 break;
             case ST_SWITCH:
                 reconstruct_switch_info(stmt, record, table);
@@ -2923,7 +2885,7 @@ void CInline_ReconstructFunction(Object *function, CInlineInfo *rec, Statement *
     inline_statements = out->next;
     while (fixup_list != NULL) {
         if (!(*fixup_list->destination = table[fixup_list->labelIndex]))
-            CError_FATAL(3333);
+            CError_FATAL(ASSERT_LINE(3333, 4045));
         (void)table;
         (void)table;
         fixup_list = fixup_list->next;
@@ -2950,6 +2912,10 @@ void generate_inline_code(Object *object, CInlineInfo *input, char mode)
     if ((copts.nosyminline != 0) || ((data_00587184 == 0 && (function_token_line == 0)))) {
         copts.filesyminfo = 0;
     }
+#if VERSION >= VERSION_GC_2_7
+    cinline_generating_function = object;
+    cinline_generating_recursive = 0;
+#endif
     inline_statement_list(&statement);
     if (anyerrors == 0) {
         if (copts.filesyminfo != 0) {
@@ -2972,8 +2938,8 @@ void CInline_AddFunctionPrecNode(Object *func, TypeClass *value, FileOffsetInfo 
         entry = entry->next;
     }
 
-    CError_ASSERT(3422, func->type->type == TYPEFUNC);
-    TYPE_FUNC(func->type)->flags |= 0x8000000;
+    CError_ASSERT(ASSERT_LINE(3422, 4132), func->type->type == TYPEFUNC);
+    TYPE_FUNC(func->type)->flags |= FUNC_IS_TEMPL_INSTANCE;
 
     node = (CPrecNode *)galloc(sizeof(CPrecNode));
     memclrw(node, sizeof(CPrecNode));
@@ -2985,7 +2951,7 @@ void CInline_AddFunctionPrecNode(Object *func, TypeClass *value, FileOffsetInfo 
     if (flag) {
         node->next = pendingInlineWork;
         pendingInlineWork = (CPrecNode *)node;
-        TYPE_FUNC(func->type)->flags |= 0x800000;
+        TYPE_FUNC(func->type)->flags |= FUNC_INLINE_PENDING;
     } else {
         node->next = pending_prec_nodes;
         pending_prec_nodes = (CPrecNode *)node;
@@ -3009,7 +2975,7 @@ void CInline_AddSpecialization(Object *func, void *definition, void *specializat
     work->u.k2.specialization = specialization;
     work->next = pendingInlineWork;
     pendingInlineWork = work;
-    TYPE_FUNC(func->type)->flags |= 0x800000;
+    TYPE_FUNC(func->type)->flags |= FUNC_INLINE_PENDING;
 }
 
 void add_undefined_function_object(Object *object)
@@ -3084,11 +3050,7 @@ void add_undefined_exception_function_objects(ExceptionAction *entry)
                 case EAT_TERMINATE:
                     break;
                 default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(4307);
-#else
-                    CError_FATAL(3597);
-#endif
+                    CError_FATAL(ASSERT_LINE(3597, 4307));
             }
             entry = entry->next;
         } while (entry != NULL);
@@ -3127,7 +3089,7 @@ void forward_statement_objrefs(Statement *stmt)
                 CExpr_SearchExprTree(stmt->expr, forward_objref, 1, 0x38);
                 break;
             default:
-                CError_FATAL(3658);
+                CError_FATAL(ASSERT_LINE(3658, 4368));
         }
         stmt = stmt->next;
     }
@@ -3169,7 +3131,7 @@ void collect_undefined_function_objects(CInlineInfo *inlineData)
             case 16:
                 break;
             default:
-                CError_FATAL(3710);
+                CError_FATAL(ASSERT_LINE(3710, 4420));
         }
         for (action = (ExceptionAction *)inlineData->stmtinfo[statementIndex].exceptionActions; action != NULL;
              action = action->next) {
@@ -3213,7 +3175,7 @@ void collect_undefined_function_objects(CInlineInfo *inlineData)
                 case EAT_TERMINATE:
                     break;
                 default:
-                    CError_FATAL(3760);
+                    CError_FATAL(ASSERT_LINE(3760, 4470));
             }
         }
     }
@@ -3231,7 +3193,7 @@ void fn_0050f240(Object *object)
         case DVFUNC:
             if ((object->qual & Q_INLINE) != 0) {
                 if ((body = (CInlineInfo *)object->u.func.u) != NULL && (object->flags & OBJECT_DEFINED) == 0 &&
-                    ((functionType = (TypeFunc *)object->type)->flags & 1024) == 0) {
+                    ((functionType = (TypeFunc *)object->type)->flags & FUNC_IS_TEMPL) == 0) {
                     pending = (InlineNode *)galloc(sizeof(InlineNode));
                     pending->func = object;
                     pending->body = body;
@@ -3245,11 +3207,11 @@ void fn_0050f240(Object *object)
             functionType = (TypeFunc *)object->type;
             if (((functionFlags = functionType->flags) & FUNC_AUTO_GENERATED) != 0 &&
                 (functionFlags & FUNC_DEFINED) == 0) {
-                CInline_0050f240_inline1(object);
+                CInline_EnsurePending(object);
                 return;
             }
-            if ((functionFlags & 8388608) != 0) {
-                CInline_0050f240_inline2(object);
+            if ((functionFlags & FUNC_INLINE_PENDING) != 0) {
+                CInline_MovePending(object);
                 return;
             }
             return;
@@ -3288,7 +3250,7 @@ Boolean fn_0050f120(struct InlineObjectEntry *list)
                     break;
                 }
             }
-            if ((TYPE_FUNC(obj->type)->flags & 0x800000) != 0) {
+            if ((TYPE_FUNC(obj->type)->flags & FUNC_INLINE_PENDING) != 0) {
                 CInline_MovePending(obj);
                 result = 1;
             }
@@ -3308,7 +3270,7 @@ Boolean check_statement_count_and_locals_size(Object *func, Statement *stmt)
     while (stmt != NULL) {
         if ((type = stmt->type) != ST_NOP && type != ST_LABEL)
             count++;
-        if (count > 15)
+        if (count > INLINE_STATEMENT_LIMIT)
             return 0;
         stmt = stmt->next;
     }
@@ -3374,6 +3336,10 @@ void fn_0050ee60(Statement *stmt, Object *func, Boolean flag)
         node->next = deferredInlineNodes;
         deferredInlineNodes = node;
     } else {
+#if VERSION >= VERSION_GC_2_7
+        cinline_generating_function = func;
+        cinline_generating_recursive = 0;
+#endif
         inline_statement_list(stmt);
         if (copts.filesyminfo)
             fn_0043f1f0(&function_fileinfo);
@@ -3386,8 +3352,8 @@ void make_auto_generated_method(Object *func)
 {
     TypeClass *tclass;
 
-    CError_ASSERT(4062, TYPE_METHOD(func->type)->flags & FUNC_AUTO_GENERATED);
-    CError_ASSERT(4063, TYPE_METHOD(func->type)->flags & FUNC_METHOD);
+    CError_ASSERT(ASSERT_LINE(4062, 4771), TYPE_METHOD(func->type)->flags & FUNC_AUTO_GENERATED);
+    CError_ASSERT(ASSERT_LINE(4063, 4772), TYPE_METHOD(func->type)->flags & FUNC_METHOD);
 
     tclass = TYPE_METHOD(func->type)->theclass;
 
@@ -3410,7 +3376,7 @@ void make_auto_generated_method(Object *func)
         CABI_MakeDefaultDestructor(tclass, func);
         return;
     }
-    CError_FATAL(4097);
+    CError_FATAL(ASSERT_LINE(4097, 4806));
 }
 
 static ENode *adjust(ENode *f, ENode *e)
@@ -3491,21 +3457,19 @@ void parse_inline_definition(struct CPrecNode *inlineInfo)
     tk = CPrepTokenizer_GetNextToken();
     switch (tk) {
         default:
-            CError_FATAL(4152);
+            CError_FATAL(ASSERT_LINE(4152, 4861));
         case ':':
         case '{':
         case TK_TRY: {
-            TypeMemberFunc *functionType;
             declaration_token = *CPrep_GetLastBufferedToken();
-            functionType = (TypeMemberFunc *)object->type;
-            functionType->flags &= ~FUNC_DEFINED;
+            TYPE_FUNC(object->type)->flags &= ~FUNC_DEFINED;
             if (object->type->type == TYPEFUNC && (TYPE_METHOD(object->type)->flags & FUNC_METHOD) != 0 &&
-                (methodClass = CInline_0050ebf0_inline1(object)) != NULL) {
+                (methodClass = CInline_FindNestedTemplInst(TYPE_METHOD(object->type)->theclass)) != NULL) {
                 CTemplateNew_ParseFuncDef(object, methodClass, NULL);
             } else {
                 memclrw(&parseState, sizeof(parseState));
                 if (inlineInfo->u.k0.contextClass != NULL) {
-                    if ((contextClass = CInline_0050ebf0_inline2(inlineInfo)) != NULL) {
+                    if ((contextClass = CInline_FindNestedTemplInst((TypeClass *)inlineInfo->u.k0.contextClass)) != NULL) {
                         CTemplateNew_ParseFuncDef(object, contextClass, (TypeClass *)inlineInfo->u.k0.contextClass);
                     } else {
                         CFunc_ParseFuncDef(object, &parseState, inlineInfo->u.k0.contextClass, 0, 0, NULL);
@@ -3641,7 +3605,7 @@ Boolean CInline_DispatchNextDeferredNode(void)
                         CTemplateNew_InstantiateFunction(work->u.k2.definition, work->u.k2.specialization, 0);
                     break;
                 default:
-                    CError_FATAL(4292);
+                    CError_FATAL(ASSERT_LINE(4292, 5002));
             }
             dispatching_deferred_node = 0;
             return 1;
@@ -3735,6 +3699,10 @@ void CInline_GeneratePendingFunctionBody(void)
         }
     }
     CFunc_CodeCleanup(&body);
+#if VERSION >= VERSION_GC_2_7
+    cinline_generating_function = NULL;
+    cinline_generating_recursive = 0;
+#endif
     inline_statement_list(&body);
     if (!anyerrors) {
         if (copts.filesyminfo != 0) {

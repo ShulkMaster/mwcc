@@ -3,6 +3,7 @@
 
 #include "compiler/common.h"
 #include "compiler/tokens.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,9 +25,15 @@ struct CInlineInfo {
     struct CInlineVar *localinfo;
     UInt16 nstmts;
     struct IStmtRec *stmtinfo;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 field_0x12[0x74];
+#endif
     FileOffsetInfo fileinfo;
     UInt32 f1c;
     UInt32 tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+    struct HashNameNode *sourcefilepath;
+#endif
     UInt32 tokenline;
     UInt8 kind;
 };
@@ -65,6 +72,9 @@ struct IStmtRec {
     UInt8 flags;
     UInt16 value;
     UInt32 sourceoffset;
+#if VERSION >= VERSION_GC_2_7
+    struct HashNameNode *sourcefilepath;
+#endif
     struct ExceptionAction *exceptionActions;
     union {
         struct ParsedAsmInstruction *assembly;
@@ -179,6 +189,9 @@ extern UInt32 function_token_line;
 extern struct CPrecNode *pendingInlineWork;
 extern void fn_00514220(void);
 extern UInt32 function_tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+extern struct HashNameNode *function_sourcefilepath;
+#endif
 extern SInt32 data_00587184;
 extern void CInline_SerializeStatement(Statement *stmt);
 
