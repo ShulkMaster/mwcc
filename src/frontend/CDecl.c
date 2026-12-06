@@ -23,18 +23,6 @@
 #include "compiler/CodeGen.h"
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
-#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
-    CParser_ParseOperatorName(token, allowConversion, parseConversionType)
-#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1, flag2)
-#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
-#else
-#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
-    CParser_ParseOperatorName(token, allowConversion)
-#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1)
-#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type)
-#endif
-
 #if VERSION >= VERSION_GC_1_3
 #define FORCES_PROTOTYPE_WARNING(decl) ((decl)->forcePrototypeWarning)
 #else
@@ -77,7 +65,7 @@ static inline Boolean CheckMemberType1(Type *type)
             CError_ReportError(ERR_ILLEGAL_TYPE);
             return 0;
         case TYPECLASS:
-            if (((TypeClass *)type)->flags & CLASS_ABSTRACT) {
+            if (TYPE_CLASS(type)->flags & CLASS_ABSTRACT) {
                 CError_IllegalUseAbstractClass(TYPE_CLASS(type));
                 return 0;
             }
@@ -91,11 +79,11 @@ static inline Boolean CheckMemberType(Type *type)
     if (!CheckMemberType1(type))
         return 0;
     if (type->type == TYPECLASS) {
-        if (((TypeClass *)type)->flags & CLASS_HANDLEOBJECT) {
+        if (TYPE_CLASS(type)->flags & CLASS_HANDLEOBJECT) {
             CError_ReportError(ERR_ILLEGAL_USE_HANDLEOBJECT);
             return 0;
         }
-        if (((TypeClass *)type)->objcinfo) {
+        if (TYPE_CLASS(type)->objcinfo) {
             CError_ReportError(ERR_ILLEGAL_USE_OBJECTIVE_C_OBJECT);
             return 0;
         }
@@ -309,9 +297,9 @@ static UInt8 IsClassEnumOrRef(Type *p)
 {
     if (p->type == TYPECLASS || p->type == TYPEENUM)
         return 1;
-    if (!(p->type == TYPEPOINTER && (((TypePointer *)p)->qual & Q_REFERENCE)))
+    if (!(p->type == TYPEPOINTER && (TYPE_POINTER(p)->qual & Q_REFERENCE)))
         return 0;
-    p = ((TypePointer *)p)->target;
+    p = TYPE_POINTER(p)->target;
     return p->type == TYPECLASS || p->type == TYPEENUM;
 }
 
@@ -322,12 +310,12 @@ static int IsSingleArg(FuncArg *p)
 
 static int IsMethod(DeclInfo *a, char f)
 {
-    return f && (((TypeMemberFunc *)a->thetype)->flags & FUNC_METHOD);
+    return f && (TYPE_METHOD(a->thetype)->flags & FUNC_METHOD);
 }
 
 static int IsNonStatic(DeclInfo *a)
 {
-    return !((TypeMemberFunc *)a->thetype)->is_static;
+    return !TYPE_METHOD(a->thetype)->is_static;
 }
 
 inline Boolean IsValidReturnType(Type *ctype)
@@ -558,8 +546,8 @@ int CDecl_CompleteType(Type *type)
     TypeClass *classType;
     switch ((signed char)type->type) {
         case TYPEPOINTER:
-            if ((((TypePointer *)type)->qual & Q_REFERENCE) != 0) {
-                type = ((TypePointer *)type)->target;
+            if ((TYPE_POINTER(type)->qual & Q_REFERENCE) != 0) {
+                type = TYPE_POINTER(type)->target;
                 if (type->type == TYPECLASS) {
                     break;
                 }
@@ -567,7 +555,7 @@ int CDecl_CompleteType(Type *type)
             return;
         case TYPEARRAY:
             do {
-                type = ((TypePointer *)type)->target;
+                type = TYPE_POINTER(type)->target;
             } while (type->type == TYPEARRAY);
             if (type->type == TYPECLASS) {
                 break;
@@ -1329,8 +1317,8 @@ void replace_type_placeholder(Type *type, Type *ctype)
                 type = TYPE_FUNC(type)->functype;
                 continue;
             case TYPETEMPLATE:
-                if (((TypeTemplDep *)type)->dtype == 3) {
-                    if (((TypeTemplDep *)type)->u.array.type == &type_placeholder) {
+                if (TYPE_TEMPLATE(type)->dtype == 3) {
+                    if (TYPE_TEMPLATE(type)->u.array.type == &type_placeholder) {
                         Boolean ok;
                         do {
                             ok = CanAllocObject(ctype);
@@ -1392,10 +1380,10 @@ void replace_type_placeholder(Type *type, Type *ctype)
                         } while (FALSE);
                         if (!ok)
                             ctype = (Type *)&stsignedchar;
-                        ((TypeTemplDep *)type)->u.array.type = ctype;
+                        TYPE_TEMPLATE(type)->u.array.type = ctype;
                         return;
                     }
-                    type = ((TypeTemplDep *)type)->u.array.type;
+                    type = TYPE_TEMPLATE(type)->u.array.type;
                     continue;
                 }
                 CError_ReportError(ERR_ILLEGAL_TYPE);
@@ -1438,12 +1426,12 @@ Boolean check_operator_declaration(DeclInfo *declaration, Boolean isMember)
     Type *resultType;
     int nonStaticMethod;
 
-    if (((TypeFunc *)declaration->thetype)->type != TYPEFUNC) {
+    if (TYPE_FUNC(declaration->thetype)->type != TYPEFUNC) {
         CError_ReportError(ERR_ILLEGAL_OPERATOR_DECLARATION);
         return 0;
     }
-    resultType = ((TypeFunc *)declaration->thetype)->functype;
-    if ((arguments = ((TypeFunc *)declaration->thetype)->args) != NULL) {
+    resultType = TYPE_FUNC(declaration->thetype)->functype;
+    if ((arguments = TYPE_FUNC(declaration->thetype)->args) != NULL) {
         if (arguments != &elipsis && arguments != &oldstyle) {
             argumentCount = 1;
             if (arguments->dexpr != NULL) {
@@ -1765,7 +1753,7 @@ void CDecl_ScanPointer(DeclInfo *declarator, NameSpace *nspace, char finish)
             pointerType->size = 4;
             pointerType->target = (Type *)type;
             declarator->thetype = (Type *)pointerType;
-            ((TypePointer *)declarator->thetype)->qual = qualifiers;
+            TYPE_POINTER(declarator->thetype)->qual = qualifiers;
         }
         switch (tk) {
             case TK_BITAND:
@@ -2019,7 +2007,7 @@ Object *find_or_create_function_object(ObjectList *list, DeclInfo *ref, Boolean 
         CError_ReportError(ERR_NAME_NOT_BEEN_DECLARED_NAMESPACE_CLASS);
     *found = 1;
     result = CParser_NewFunctionObject(ref);
-    CheckDefaultArgs(((TypeMemberFunc *)result->type)->args);
+    CheckDefaultArgs(TYPE_METHOD(result->type)->args);
     if (newfunc->flags & FUNC_PASCAL) {
         TypeMemberFunc *func2;
         for (l = list; l != NULL; l = l->next) {
@@ -2593,7 +2581,7 @@ void parse_resolved_member_function_decl(DeclInfo *di, Boolean define)
             CError_FATAL(2410);
         tclass = (TypeClass *)((NameSpaceObjectList *)di->resolvedObjects)->object;
         obj = (Object *)tclass;
-        if (((Object *)tclass)->otype != OT_OBJECT)
+        if (OBJECT(tclass)->otype != OT_OBJECT)
             CError_FATAL(2412);
     }
     if (!(tclass = obj->nspace->theclass)) {
@@ -3256,7 +3244,7 @@ void scanenum(DeclInfo *result)
     if (tk == '{') {
         decl = parse_enum_definition(NULL, NULL);
         result->thetype = (Type *)decl;
-        ((TypeEnum *)(result->thetype))->enumname = CParser_AppendUniqueNameFile("@enum");
+        TYPE_ENUM((result->thetype))->enumname = CParser_AppendUniqueNameFile("@enum");
         return;
     }
     if (tk == TK_IDENTIFIER) {
@@ -3280,7 +3268,7 @@ void scanenum(DeclInfo *result)
                 result->thetype = (Type *)decl;
             }
             if (cprep_cu[0xe7] != 0 && result->file->recordbrowseinfo != 0) {
-                CBrowse_RecordNameRange(cscope_current, ((TypeEnum *)result->thetype)->enumname, result->file,
+                CBrowse_RecordNameRange(cscope_current, TYPE_ENUM(result->thetype)->enumname, result->file,
                                         result->file2, result->sourceoffset, CPrep_GetCurrentTextOffset());
             }
             return;
@@ -3358,7 +3346,7 @@ void CDecl_ScanStructDeclarator(BigDeclInfo *member)
                 }
             }
             if (member->declinfo2.thetype->type == TYPECLASS &&
-                ((TypeClass *)member->declinfo2.thetype)->sominfo != NULL) {
+                TYPE_CLASS(member->declinfo2.thetype)->sominfo != NULL) {
                 CError_ReportError(ERR_SOM_CLASSES_CANNOT_CLASS_MEMBERS);
                 return;
             }
@@ -3744,12 +3732,12 @@ void scan_inline_definition(Object *object, TypeClass *classType)
     short token;
 
     object->qual |= Q_INLINE;
-    ((TypeFunc *)object->type)->flags |= FUNC_DEFINED;
+    TYPE_FUNC(object->type)->flags |= FUNC_DEFINED;
     CPrep_SaveFunctionBodyTokens(&declaration, NULL, 1);
     if (declaration.tokens != 0) {
-        if (((((TypeFunc *)object->type)->flags & FUNC_METHOD) != 0) &&
-            ((((TypeMemberFunc *)object->type)->theclass->flags & CLASS_IS_TEMPL) != 0)) {
-            ((TypeFunc *)object->type)->flags |= 0x8000000;
+        if (((TYPE_FUNC(object->type)->flags & FUNC_METHOD) != 0) &&
+            ((TYPE_METHOD(object->type)->theclass->flags & CLASS_IS_TEMPL) != 0)) {
+            TYPE_FUNC(object->type)->flags |= 0x8000000;
             CTemplateClass_AddTemplateArgumentOverride((TemplClass *)((TypeMemberFunc *)object->type)->theclass, object,
                                                        &member_foi, &declaration);
         } else {
@@ -4084,7 +4072,7 @@ void parse_friend_declaration(TemplClass *cls)
         if (!isClassDeclaration)
             CError_ReportError(ERR_ILLEGAL_FRIEND_DECLARATION);
         if (decl.thetype->type == TYPECLASS) {
-            if ((((TypeClass *)decl.thetype)->flags & CLASS_IS_TEMPL) == 0 ||
+            if ((TYPE_CLASS(decl.thetype)->flags & CLASS_IS_TEMPL) == 0 ||
                 CHECK_TEMPLATE_CLASS_SCOPE(decl.thetype, 1) != 0) {
                 if (!isTemplateClass)
                     CDecl_AddFriend(&cls->theclass, NULL, TYPE_CLASS(decl.thetype));
@@ -4351,21 +4339,21 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                                 md.declinfo2.thetype = CTemplTool_ResolveMemberSelfRefs(
                                     (TemplClass *)tclass, md.declinfo2.thetype, &md.declinfo2.qual);
                             if (tclass->sominfo) {
-                                if (((TypeFunc *)md.declinfo2.thetype)->args)
+                                if (TYPE_FUNC(md.declinfo2.thetype)->args)
                                     CError_ReportError(ERR_NO_PARAMETERS_ALLOWED_SOM_CLASS_CONSTRUCTORS);
                                 md.declinfo2.qual |= Q_VIRTUAL;
                             } else {
-                                if (((TypeFunc *)md.declinfo2.thetype)->args &&
-                                    !((TypeFunc *)md.declinfo2.thetype)->args->next &&
-                                    ((TypeFunc *)md.declinfo2.thetype)->args->type == (Type *)tclass) {
+                                if (TYPE_FUNC(md.declinfo2.thetype)->args &&
+                                    !TYPE_FUNC(md.declinfo2.thetype)->args->next &&
+                                    TYPE_FUNC(md.declinfo2.thetype)->args->type == (Type *)tclass) {
                                     CError_ReportError(ERR_ILLEGAL_COPY_CONSTRUCTOR);
-                                    ((TypeFunc *)md.declinfo2.thetype)->args = NULL;
+                                    TYPE_FUNC(md.declinfo2.thetype)->args = NULL;
                                 }
                                 if (tclass->flags & CLASS_HAS_VBASES)
                                     AddShortArg((TypeFunc *)md.declinfo2.thetype);
                                 md.declinfo2.qual &= ~Q_VIRTUAL;
                             }
-                            ((TypeFunc *)md.declinfo2.thetype)->flags |= FUNC_IS_CTOR;
+                            TYPE_FUNC(md.declinfo2.thetype)->flags |= FUNC_IS_CTOR;
                             md.declinfo2.name = constructor_name;
                             md.declinfo2.qual |= dsqual;
                             declare_member_function(decle, tclass, &md.declinfo2, access, 0, 0, 1, 0);
@@ -4421,7 +4409,7 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                 else
                     md.declinfo2.thetype = (Type *)&void_ptr;
                 scandeclarator(&md.declinfo2);
-                if (md.declinfo2.thetype->type == TYPEFUNC && !((TypeFunc *)md.declinfo2.thetype)->args) {
+                if (md.declinfo2.thetype->type == TYPEFUNC && !TYPE_FUNC(md.declinfo2.thetype)->args) {
                     if (!CScope_FindName(tclass->nspace, destructor_name)) {
                         if (tclass->sominfo) {
                             md.declinfo2.qual |= Q_VIRTUAL;
@@ -4429,7 +4417,7 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                             AddShortArg((TypeFunc *)md.declinfo2.thetype);
                         }
                         md.declinfo2.name = destructor_name;
-                        ((TypeFunc *)md.declinfo2.thetype)->flags |= FUNC_IS_DTOR;
+                        TYPE_FUNC(md.declinfo2.thetype)->flags |= FUNC_IS_DTOR;
                         md.declinfo2.qual |= dsqual;
                         declare_member_function(decle, tclass, &md.declinfo2, access, 1, 0, 1, 0);
                     } else {
@@ -5359,15 +5347,15 @@ void fill_class_layout_entries(ClassLayout *table, TypeClass *type, ObjBase **en
         obj = CScope_NextObjectIteratorObject(&scope);
         if (obj == NULL)
             break;
-        if (obj->type->type == TYPEFUNC && (((TypeFunc *)obj->type)->flags & FUNC_METHOD) != 0 &&
+        if (obj->type->type == TYPEFUNC && (TYPE_FUNC(obj->type)->flags & FUNC_METHOD) != 0 &&
             obj->datatype != DALIAS) {
-            if ((slot = ((TypeMemberFunc *)obj->type)->vtbl_index) > 0) {
+            if ((slot = TYPE_METHOD(obj->type)->vtbl_index) > 0) {
                 --slot;
                 if (slot >= table->lex_order_count || entries[slot] != NULL)
                     CError_FATAL(5811);
                 entries[slot] = OBJ_BASE(obj);
                 ++filled;
-                if (obj->datatype != DVFUNC && !((TypeMemberFunc *)obj->type)->is_static) {
+                if (obj->datatype != DVFUNC && !TYPE_METHOD(obj->type)->is_static) {
                     if (CClass_OverridesBaseMember(type, obj->name, obj)) {
                         if (is_pascal_object(obj))
                             CError_ReportError(ERR_VIRTUAL_FUNCTIONS_CANNOT_PASCAL_FUNCTIONS);
@@ -5384,23 +5372,23 @@ void fill_class_layout_entries(ClassLayout *table, TypeClass *type, ObjBase **en
                     } else if (slot < table->firstVirtualSlot) {
                         table->firstVirtualSlot = slot;
                     }
-                } else if (((TypeFunc *)obj->type)->flags & FUNC_PURE) {
+                } else if (TYPE_FUNC(obj->type)->flags & FUNC_PURE) {
                     CError_ReportError(ERR_PURE_FUNCTION_NOT_VIRTUAL, obj);
-                    ((TypeFunc *)obj->type)->flags &= ~FUNC_PURE;
+                    TYPE_FUNC(obj->type)->flags &= ~FUNC_PURE;
                 }
             } else if (slot != 0) {
                 CError_FATAL(5860);
             }
             if (type->sominfo == NULL)
-                ((TypeMemberFunc *)obj->type)->vtbl_index = 0;
+                TYPE_METHOD(obj->type)->vtbl_index = 0;
         }
     }
     if (type->action == 0) {
         for (i = 0; i < table->lex_order_count; ++i) {
             if ((member = OBJECT(entries[i])) != NULL && member->datatype == DVFUNC && (member->qual & Q_INLINE) == 0 &&
-                (((TypeFunc *)member->type)->flags & FUNC_PURE) == 0) {
+                (TYPE_FUNC(member->type)->flags & FUNC_PURE) == 0) {
                 type->action = 1;
-                ((TypeFunc *)member->type)->flags |= 4;
+                TYPE_FUNC(member->type)->flags |= 4;
                 break;
             }
         }

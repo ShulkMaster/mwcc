@@ -206,8 +206,10 @@ extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
 #if VERSION >= VERSION_GC_2_7
 extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
 #else
 extern unsigned char CParser_CheckTemplateClassScope(Type *type);
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type)
 #endif
 extern int parse_dtype_specifiers(DeclInfo *state);
 extern void CParser_ParseDeclSpec(DeclInfo *st, int arg2);
@@ -242,8 +244,12 @@ extern Type *CParser_GetBoolType(void);
 extern FuncArg *CParser_NewFuncArg(void);
 #if VERSION >= VERSION_GC_2_7
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType);
+#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
+    CParser_ParseOperatorName(token, allowConversion, parseConversionType)
 #else
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion);
+#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
+    CParser_ParseOperatorName(token, allowConversion)
 #endif
 extern void CParser_Cleanup(void);
 extern unsigned int CParser_NewClassAction(TypeClass *type);

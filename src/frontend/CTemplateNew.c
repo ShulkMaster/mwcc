@@ -665,7 +665,7 @@ void parse_template_member_definition(void *context, TypeClass *template_info, D
         CPrep_BufferTokensThroughSemicolon(&parsed_body, NULL);
     }
     if (parsed_body.tokens != 0) {
-        is_saved_function = object->type->type == TYPEFUNC && (((TypeFunc *)object->type)->flags & 1024) != 0;
+        is_saved_function = object->type->type == TYPEFUNC && (TYPE_FUNC(object->type)->flags & 1024) != 0;
         if (is_saved_function) {
             if (CTemplTool_EqualParams(object->u.templateFunction->params, context, 0) == 0) {
                 CError_ReportError(ERR_TEMPLATE_PARAMETER_MISMATCH);
@@ -751,9 +751,9 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
         }
 
         if (di.thetype->type == TYPETEMPLATE) {
-            if (tk == '(' && ((TypeTemplDep *)di.thetype)->dtype == 1 &&
-                (templclass = CTemplTool_GetSelfRefTemplate(((TypeTemplDep *)di.thetype)->u.qual.type)) &&
-                ((TypeTemplDep *)di.thetype)->u.qual.name == templclass->theclass.classname) {
+            if (tk == '(' && TYPE_TEMPLATE(di.thetype)->dtype == 1 &&
+                (templclass = CTemplTool_GetSelfRefTemplate(TYPE_TEMPLATE(di.thetype)->u.qual.type)) &&
+                TYPE_TEMPLATE(di.thetype)->u.qual.name == templclass->theclass.classname) {
                 if (tclass)
                     CError_ReportError(ERR_ILLEGAL_TEMPLATE_DECLARATION);
                 di.thetype = (Type *)&void_ptr;
@@ -855,7 +855,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                 return;
             }
 
-            if (((TypeTemplDep *)di.thetype)->dtype == 1 && !di.isType)
+            if (TYPE_TEMPLATE(di.thetype)->dtype == 1 && !di.isType)
                 CError_Warning(ERR_TYPENAME_MISSING_TEMPLATE_ARGUMENT_DEPENDENT_QUALIFIED);
         }
     }
@@ -1023,11 +1023,7 @@ void parse_explicit_template_instantiation(void)
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return;
         }
-#if VERSION >= VERSION_GC_2_7
-        if (!CParser_ParseOperatorName(NULL, 1, 1))
-#else
-        if (!CParser_ParseOperatorName(NULL, 1))
-#endif
+        if (!PARSE_OPERATOR_NAME(NULL, 1, 1))
             return;
         hasQualifiedName = 1;
     } else
@@ -1070,7 +1066,7 @@ void parse_explicit_template_instantiation(void)
         TemplateFunction *nameSpace;
 
         if ((object = (Object *)objects->object)->otype != OT_OBJECT || object->type->type != TYPEFUNC ||
-            (((TypeFunc *)object->type)->flags & 0x400) == 0)
+            (TYPE_FUNC(object->type)->flags & 0x400) == 0)
             continue;
         nameSpace = CTemplTool_GetFuncTempl(object);
         result = CTemplateFunc_FindOrCreateMatchedSpecialization(object, declaration.thetype, arguments, NULL);
@@ -1126,9 +1122,6 @@ void parse_explicit_template_specialization(void)
             CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_SPECIALIZATION);
     }
 }
-
-/* Namespace state for a template declaration. */
-/* Saved parser position. */
 
 void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass)
 {
@@ -1357,9 +1350,6 @@ Boolean CTemplateNew_InstantiateFunction(TemplateFunction *definition, TemplFunc
     return 1;
 }
 
-/* Source record used by template instantiation. */
-/* Working record passed to fn_004763e0. */
-
 void CTemplateNew_CompileObject(TemplClass *templateClass, TemplClassInst *context, TemplateMember *source,
                                 Object *object, Boolean reset)
 {
@@ -1430,9 +1420,9 @@ unsigned char instantiate_members(TemplClass *templ, TemplClassInst *state, char
     while (entry != NULL) {
         if (entry->type->type == TYPEFUNC) {
             if ((force != 0 || (entry->flags & 2) != 0) &&
-                (((TypeFunc *)entry->type)->flags & (FUNC_AUTO_GENERATED | FUNC_DEFINED)) == 0) {
+                (TYPE_FUNC(entry->type)->flags & (FUNC_AUTO_GENERATED | FUNC_DEFINED)) == 0) {
                 functionResult = CTemplateNew_004ed8e0_inline1(state, entry, force);
-                if (functionResult != 0 && (((TypeFunc *)entry->type)->flags & FUNC_DEFINED) != 0)
+                if (functionResult != 0 && (TYPE_FUNC(entry->type)->flags & FUNC_DEFINED) != 0)
                     changed = 1;
             }
         } else if (state->static_instantiated == 0 && entry->datatype == DDATA && (entry->qual & Q_INLINE_DATA) == 0 &&
@@ -1485,14 +1475,14 @@ Boolean CTemplateNew_InstantiatePendingTemplates(void)
                 found = CScope_FindName(entry->object->nspace, entry->object->name);
                 while (found != NULL) {
                     if (found->object->otype == OT_OBJECT &&
-                        iscpp_typeequal(entry->object->type, ((Object *)found->object)->type) != 0)
+                        iscpp_typeequal(entry->object->type, OBJECT(found->object)->type) != 0)
                         break;
                     found = found->next;
                 }
                 if ((found == NULL && (entry->object->flags & 2) != 0 &&
-                     (((TypeFunc *)entry->object->type)->flags & FUNC_DEFINED) == 0) ||
-                    (found != NULL && (((TypeFunc *)((Object *)found->object)->type)->flags & FUNC_DEFINED) == 0 &&
-                     (((Object *)found->object)->flags & 2) != 0)) {
+                     (TYPE_FUNC(entry->object->type)->flags & FUNC_DEFINED) == 0) ||
+                    (found != NULL && (TYPE_FUNC(((Object *)found->object)->type)->flags & FUNC_DEFINED) == 0 &&
+                     (OBJECT(found->object)->flags & 2) != 0)) {
                     entry->is_instantiated = 1;
                     if (CTemplateNew_InstantiateFunction(nspace, entry, 0))
                         result = 1;

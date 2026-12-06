@@ -19,24 +19,10 @@
 #include <string.h>
 
 #if VERSION >= VERSION_GC_2_7
-#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
-    CParser_ParseOperatorName(token, allowConversion, parseConversionType)
-#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1, flag2)
-#define PARSE_QUALIFIED_TEMPLDEP_TYPE(context, qualifier, flag1, flag2)                                                \
-    parse_qualified_templdep_type(context, qualifier, flag1, flag2)
-#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
-#define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, object, access)
 #define USES_USINGS(nspace, unqualified) ((nspace)->usings != NULL)
 #define STOPS_AT_QUALIFIED(result) ((result)->is_qualified)
 #define FIND_SCOPE_NAME(nspace, name) CScope_FindName(nspace, name)
 #else
-#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
-    CParser_ParseOperatorName(token, allowConversion)
-#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1)
-#define PARSE_QUALIFIED_TEMPLDEP_TYPE(context, qualifier, flag1, flag2)                                                \
-    parse_qualified_templdep_type(context, qualifier, flag1)
-#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type)
-#define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, access)
 #define USES_USINGS(nspace, unqualified) ((nspace)->usings != NULL && (unqualified))
 #define STOPS_AT_QUALIFIED(result) 0
 #define FIND_SCOPE_NAME(nspace, name) ListSearch(nspace, name)
@@ -247,7 +233,7 @@ static NameSpaceObjectList *ListSearch(NameSpace *scope, HashNameNode *key)
     return NULL;
 }
 
-#define OBJ(o) ((Object *)(o))
+#define OBJ(o) OBJECT((o))
 
 static inline NameSpaceObjectList *LookupInScope(HashNameNode *name, NameSpace *ns, NameSpaceObjectList **q, long *h)
 {
@@ -460,10 +446,10 @@ void CScope_SetFunctionScope(Object *function, CScopeSave *saved)
     cscope_currentfunc = function;
     cscope_currentclass = NULL;
     cscope_is_member_func = FALSE;
-    if ((((TypeMemberFunc *)function->type)->flags & FUNC_METHOD) != 0) {
-        cscope_currentclass = ((TypeMemberFunc *)function->type)->theclass;
+    if ((TYPE_METHOD(function->type)->flags & FUNC_METHOD) != 0) {
+        cscope_currentclass = TYPE_METHOD(function->type)->theclass;
         cscope_current = cscope_currentclass->nspace;
-        cscope_is_member_func = !((TypeMemberFunc *)function->type)->is_static;
+        cscope_is_member_func = !TYPE_METHOD(function->type)->is_static;
     } else {
         cscope_current = function->nspace;
     }
@@ -659,25 +645,25 @@ NameSpaceList *collect_type_namespaces(NameSpaceList *acc, Type *type)
         switch ((SInt8)type->type) {
             case TYPEPOINTER:
             case TYPEARRAY:
-                type = ((TypePointer *)type)->target;
+                type = TYPE_POINTER(type)->target;
                 continue;
             case TYPEENUM:
-                acc = fn_0049b300(acc, ((TypeEnum *)type)->nspace);
+                acc = fn_0049b300(acc, TYPE_ENUM(type)->nspace);
                 break;
             case TYPEFUNC:
-                for (arg = ((TypeFunc *)type)->args; arg != NULL; arg = arg->next) {
+                for (arg = TYPE_FUNC(type)->args; arg != NULL; arg = arg->next) {
                     if (arg->type != NULL)
                         acc = collect_type_namespaces(acc, arg->type);
                 }
-                type = ((TypeFunc *)type)->functype;
+                type = TYPE_FUNC(type)->functype;
                 continue;
             case TYPEMEMBERPOINTER:
-                acc = collect_type_namespaces(acc, ((TypeMemberPointer *)type)->ty1);
-                type = ((TypeMemberPointer *)type)->ty2;
+                acc = collect_type_namespaces(acc, TYPE_MEMBER_POINTER(type)->ty1);
+                type = TYPE_MEMBER_POINTER(type)->ty2;
                 if (type->type != TYPECLASS)
                     break;
             case TYPECLASS:
-                acc = fn_0049b300(acc, ((TypeClass *)type)->nspace);
+                acc = fn_0049b300(acc, TYPE_CLASS(type)->nspace);
                 break;
             case TYPEVOID:
             case TYPEINT:
@@ -726,8 +712,8 @@ NameSpaceObjectList *CScope_ArgumentDependentNameLookup(NameSpaceObjectList *res
     for (scope = namespaces; scope != NULL; scope = scope->next) {
         found = FindInScope(scope->nspace, name);
         for (member = found; member != NULL; member = member->next) {
-            if (member->object->otype == OT_OBJECT && ((Object *)member->object)->type->type == TYPEFUNC &&
-                (excludeMethods == 0 || (((TypeFunc *)((Object *)member->object)->type)->flags & FUNC_METHOD) == 0)) {
+            if (member->object->otype == OT_OBJECT && OBJECT(member->object)->type->type == TYPEFUNC &&
+                (excludeMethods == 0 || (TYPE_FUNC(((Object *)member->object)->type)->flags & FUNC_METHOD) == 0)) {
                 scan = results;
                 while (scan != NULL) {
                     if (scan->object->otype == OT_OBJECT) {
@@ -895,7 +881,7 @@ found:;
                     return;
                 }
                 if (copts.cplusplus && current->object->otype == OT_TYPE &&
-                    !iscpp_typeequal(((ObjType *)object)->type, ((ObjType *)current->object)->type)) {
+                    !iscpp_typeequal(OBJ_TYPE(object)->type, OBJ_TYPE(current->object)->type)) {
                     CError_ReportError(ERR_TYPENAME_REDEFINED);
                     return;
                 }
@@ -910,7 +896,7 @@ found:;
         }
         if (first->object->otype == OT_TYPETAG) {
             if (copts.cplusplus && kind == 1 &&
-                !iscpp_typeequal(((ObjType *)object)->type, ((ObjType *)first->object)->type)) {
+                !iscpp_typeequal(OBJ_TYPE(object)->type, OBJ_TYPE(first->object)->type)) {
                 CError_ReportError(ERR_TYPENAME_REDEFINED);
                 return;
             }
@@ -924,7 +910,7 @@ found:;
         }
         if (!copts.cplusplus)
             goto illegalOverload;
-        isFunction = kind == 5 && ((Object *)object)->type->type == TYPEFUNC;
+        isFunction = kind == 5 && OBJECT(object)->type->type == TYPEFUNC;
         if (isFunction)
             goto functions;
     illegalOverload:
@@ -939,7 +925,7 @@ found:;
         current->object = object;
         return;
     checkFunction:
-        isExistingFunction = kind == 5 && ((Object *)current->object)->type->type == TYPEFUNC;
+        isExistingFunction = kind == 5 && OBJECT(current->object)->type->type == TYPEFUNC;
         if (isExistingFunction)
             goto appendFunction;
         CError_ReportError(ERR_ILLEGAL_NAME_OVERLOADING);
@@ -1083,10 +1069,10 @@ NameSpace *get_object_list_nspace(ObjectList *objects, Boolean *flag)
             return NULL;
         switch (objects->object->otype) {
             case OT_TYPE:
-                type = ((ObjType *)objects->object)->type;
+                type = OBJ_TYPE(objects->object)->type;
                 break;
             case OT_TYPETAG:
-                type = ((ObjType *)objects->object)->type;
+                type = OBJ_TYPE(objects->object)->type;
                 break;
             case OT_NAMESPACE:
                 return ((ObjNameSpace *)objects->object)->nspace;
@@ -1166,10 +1152,10 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
             case 0:
                 if (found_class) {
                     if (list->object->otype == OT_TYPETAG && result->objects->object->otype == OT_TYPETAG &&
-                        ((ObjType *)list->object)->type->type == TYPECLASS &&
-                        ((ObjType *)result->objects->object)->type->type == TYPECLASS &&
-                        (((TypeClass *)((ObjType *)list->object)->type)->flags & CLASS_IS_TEMPL_INST) &&
-                        (((TypeClass *)((ObjType *)result->objects->object)->type)->flags & CLASS_IS_TEMPL_INST) &&
+                        OBJ_TYPE(list->object)->type->type == TYPECLASS &&
+                        OBJ_TYPE(result->objects->object)->type->type == TYPECLASS &&
+                        (TYPE_CLASS(((ObjType *)list->object)->type)->flags & CLASS_IS_TEMPL_INST) &&
+                        (TYPE_CLASS(((ObjType *)result->objects->object)->type)->flags & CLASS_IS_TEMPL_INST) &&
                         ((TemplClassInst *)((ObjType *)list->object)->type)->templ ==
                             ((TemplClassInst *)((ObjType *)result->objects->object)->type)->templ) {
                         data_00580de4 = ((TemplClassInst *)((ObjType *)result->objects->object)->type)->templ;
@@ -1202,7 +1188,7 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
                         }
                         found_class = tclass;
                         class_path_offset = offset;
-                        result->type = ((ObjType *)list->object)->type;
+                        result->type = OBJ_TYPE(list->object)->type;
                         return CScope_NewPath(tclass, NULL);
                     }
                 }
@@ -1365,17 +1351,17 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
                         continue;
                     switch (existing->object->otype) {
                         case OT_TYPE:
-                            if (((ObjType *)existing->object)->type != ((ObjType *)candidate->object)->type)
+                            if (OBJ_TYPE(existing->object)->type != OBJ_TYPE(candidate->object)->type)
                                 continue;
-                            if (((ObjType *)existing->object)->qual == ((ObjType *)candidate->object)->qual)
+                            if (OBJ_TYPE(existing->object)->qual == OBJ_TYPE(candidate->object)->qual)
                                 break;
                             continue;
                         case OT_TYPETAG:
-                            if (((ObjType *)existing->object)->type == ((ObjType *)candidate->object)->type)
+                            if (OBJ_TYPE(existing->object)->type == OBJ_TYPE(candidate->object)->type)
                                 break;
                             continue;
                         case OT_ENUMCONST:
-                            if (((ObjEnumConst *)existing->object)->type == ((ObjEnumConst *)candidate->object)->type)
+                            if (OBJ_ENUM_CONST(existing->object)->type == OBJ_ENUM_CONST(candidate->object)->type)
                                 break;
                             continue;
                         case OT_OBJECT:
@@ -1533,14 +1519,14 @@ Boolean set_parse_result_from_objects(NameResult *result, NameSpaceObjectList *o
                 CError_ReportError(ERR_ILLEGAL_USE_NAMESPACE_NAME);
                 return 0;
             case OT_TYPE:
-                result->type = ((ObjType *)objects->object)->type;
-                result->qual = ((ObjType *)objects->object)->qual;
+                result->type = OBJ_TYPE(objects->object)->type;
+                result->qual = OBJ_TYPE(objects->object)->qual;
                 result->object = objects->object;
                 result->name = name;
                 result->is_type = 1;
                 break;
             case OT_TYPETAG:
-                result->type = ((ObjType *)objects->object)->type;
+                result->type = OBJ_TYPE(objects->object)->type;
                 result->qual = 0;
                 result->object = objects->object;
                 result->name = name;
@@ -1685,7 +1671,7 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
     if ((p = FindInScope(scope, name)) != NULL) {
         while (p != NULL) {
             if (p->object->otype == OT_TYPETAG) {
-                out->type = ((ObjType *)p->object)->type;
+                out->type = OBJ_TYPE(p->object)->type;
                 return 1;
             }
             p = p->next;
@@ -1750,12 +1736,12 @@ Type *CScope_GetType(NameSpace *nspace, HashNameNode *name, UInt32 *qual)
             if (objects->object->otype == OT_TYPETAG) {
                 if (qual != NULL)
                     *qual = 0;
-                return ((ObjType *)objects->object)->type;
+                return OBJ_TYPE(objects->object)->type;
             }
             if (objects->object->otype == OT_TYPE) {
                 if (qual != NULL)
-                    *qual = ((ObjType *)objects->object)->qual;
-                return ((ObjType *)objects->object)->type;
+                    *qual = OBJ_TYPE(objects->object)->qual;
+                return OBJ_TYPE(objects->object)->type;
             }
         }
         if (ctx.lookup != NULL) {
@@ -1797,7 +1783,7 @@ Type *CScope_GetTagType(NameSpace *nspace, HashNameNode *name)
     do {
         for (objects = find_scope_object_list(&ctx, name); objects != NULL; objects = objects->next) {
             if (objects->object->otype == OT_TYPETAG)
-                return ((ObjType *)objects->object)->type;
+                return OBJ_TYPE(objects->object)->type;
         }
     } while (CScope_NSIteratorNext(&ctx));
     return NULL;
@@ -1993,7 +1979,7 @@ Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns)
                 CPrepTokenizer_GetNextToken();
                 tk = CPrepTokenizer_GetNextToken();
                 scope->is_qualified = 1;
-                ns = ((TypeClass *)scope->type)->nspace;
+                ns = TYPE_CLASS(scope->type)->nspace;
                 scope->type = NULL;
                 scope->object = NULL;
                 continue;
@@ -2462,7 +2448,7 @@ restart:
                 result->is_qualified = 1;
                 tk = CPrepTokenizer_GetNextToken();
             } else if (objects->object->otype == OT_TYPETAG) {
-                classType = ((ObjType *)objects->object)->type;
+                classType = OBJ_TYPE(objects->object)->type;
                 if (classType->type != TYPECLASS) {
                     if (token == 0x3c) {
                         result->type = classType;
@@ -2526,12 +2512,12 @@ restart:
                 result->is_qualified = 1;
                 tk = CPrepTokenizer_GetNextToken();
             } else if (objects->object->otype == OT_TYPE) {
-                objectType = ((ObjType *)objects->object)->type;
+                objectType = OBJ_TYPE(objects->object)->type;
                 if (objectType->type != TYPECLASS) {
 #if VERSION >= VERSION_GC_2_7
                     if (objectType->type == TYPETEMPLATE) {
-                        if (((TypeTemplDep *)objectType)->dtype == TEMPLDEP_ARGUMENT &&
-                            ((TypeTemplDep *)objectType)->u.pid.type == TPT_TEMPLATE) {
+                        if (TYPE_TEMPLATE(objectType)->dtype == TEMPLDEP_ARGUMENT &&
+                            TYPE_TEMPLATE(objectType)->u.pid.type == TPT_TEMPLATE) {
                             objectType = CTempl_ParseTemplTemplParam((TypeTemplDep *)objectType);
                             if (objectType->type != TYPETEMPLATE ||
                                 (token = CPrepTokenizer_GetNextTokenAndRestorePosition()) != 0x174) {
@@ -2944,7 +2930,7 @@ Type *CScope_GetLocalTagType(NameSpace *nspace, HashNameNode *name)
     for (list = CScope_FindName(nspace, name); list; list = list->next) {
 #endif
         if (list->object->otype == OT_TYPETAG)
-            return ((ObjType *)list->object)->type;
+            return OBJ_TYPE(list->object)->type;
     }
     return NULL;
 }
@@ -3146,11 +3132,11 @@ Boolean CScope_ParseMemberName(TypeClass *ctx, NameResult *node, Boolean flag)
     qualified_name:
         if (!CScope_ParseExprName(node))
             return 0;
-        if (node->type != NULL && node->type->type == TYPETEMPLATE && ((TypeTemplDep *)node->type)->dtype == 1) {
+        if (node->type != NULL && node->type->type == TYPETEMPLATE && TYPE_TEMPLATE(node->type)->dtype == 1) {
             if (flag)
                 return 1;
             CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE,
-                               ((TypeTemplDep *)node->type)->u.qual.name->name);
+                               TYPE_TEMPLATE(node->type)->u.qual.name->name);
             node->type = NULL;
             return 0;
         }
@@ -3227,8 +3213,8 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
     if (def->otype == OT_TYPE) {
         if (scope->theclass == NULL) {
             if ((lst = Scope_Find(scope, name)) != NULL) {
-                if (lst->object->otype == OT_TYPE && ((ObjType *)def)->type == ((ObjType *)lst->object)->type &&
-                    ((ObjType *)def)->qual == ((ObjType *)lst->object)->qual)
+                if (lst->object->otype == OT_TYPE && OBJ_TYPE(def)->type == OBJ_TYPE(lst->object)->type &&
+                    OBJ_TYPE(def)->qual == OBJ_TYPE(lst->object)->qual)
                     return;
             }
         }
@@ -3288,7 +3274,7 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
 
     if (def->otype == OT_OBJECT) {
         if (scope->theclass == NULL) {
-            for (lst = Scope_Find(scope, ((Object *)def)->name); lst != NULL; lst = lst->next) {
+            for (lst = Scope_Find(scope, OBJECT(def)->name); lst != NULL; lst = lst->next) {
                 if (lst->object->otype == OT_OBJECT) {
                     Object *target = (Object *)lst->object;
                     while (target->datatype == DALIAS)
@@ -3306,8 +3292,8 @@ void add_using_declaration(BClassList *bases, NameSpace *scope, ObjBase *def, Ha
             copy->u.alias.object = (Object *)def;
             copy->u.alias.member = NULL;
             copy->u.alias.offset = 0;
-            if (((TypeMemberFunc *)copy->type)->type == TYPEFUNC &&
-                (((TypeMemberFunc *)copy->type)->flags & FUNC_METHOD) && !((TypeMemberFunc *)copy->type)->is_static) {
+            if (TYPE_METHOD(copy->type)->type == TYPEFUNC && (TYPE_METHOD(copy->type)->flags & FUNC_METHOD) &&
+                !TYPE_METHOD(copy->type)->is_static) {
                 if (scope->theclass == NULL ||
                     (copy->u.alias.member = (BClassList *)CScope_GetClassAccessPath(CClass_GetPathCopy(bases, 1),
                                                                                     scope->theclass)) == NULL ||
@@ -3373,7 +3359,7 @@ void CScope_ParseUsingDeclaration(NameSpace *nspace, AccessType flag, Boolean un
             CError_ReportError(ERR_ILLEGAL_ACCESS_USING_DECLARATION);
             return;
         }
-        if (info.type != NULL && info.type->type == TYPETEMPLATE && ((TypeTemplDep *)info.type)->dtype == 1) {
+        if (info.type != NULL && info.type->type == TYPETEMPLATE && TYPE_TEMPLATE(info.type)->dtype == 1) {
 #if VERSION >= VERSION_GC_2_7
             CError_ASSERT(3578, isVirtual);
 #else
@@ -3385,9 +3371,9 @@ void CScope_ParseUsingDeclaration(NameSpace *nspace, AccessType flag, Boolean un
                 record->otype = OT_TYPE;
                 record->access = flag;
                 record->type = (Type *)info.type;
-                CScope_AddObject(nspace, ((TypeTemplDep *)info.type)->u.qual.name, (ObjBase *)record);
+                CScope_AddObject(nspace, TYPE_TEMPLATE(info.type)->u.qual.name, (ObjBase *)record);
             } else {
-                CTemplateClass_AppendFuncDeclaration((TemplClass *)nspace->theclass, ((TypeTemplDep *)info.type), flag);
+                CTemplateClass_AppendFuncDeclaration((TemplClass *)nspace->theclass, TYPE_TEMPLATE(info.type), flag);
             }
             tk = CPrepTokenizer_GetNextToken();
             if (tk != ';')

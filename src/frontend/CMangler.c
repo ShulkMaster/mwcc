@@ -26,22 +26,6 @@ static SInt32 ElemSize(TypePointer *t);
 
 static void MangleQualifiers(UInt32 q);
 
-static inline void appendObjectName(const void *name)
-{
-    AppendGListName(&data_00583548, name);
-}
-
-static inline unsigned int mangledNameHandle(void)
-{
-    return (unsigned int)*data_00583548.data;
-}
-
-static inline void appendMangledName(const void *name)
-{
-    AppendGListName(&data_00583548, name);
-}
-
-/* Compute (and cache) the link name of an object, following aliases. */
 static inline HashNameNode *CMangler_LinkName(Object *obj)
 {
     while (obj->datatype == DALIAS)
@@ -368,43 +352,11 @@ HashNameNode *CMangler_RTTIObjectName(Type *type, unsigned int flags)
 
 HashNameNode *CMangler_ThunkName(Object *input, int offset, int adjustment, int index)
 {
-    Object *object = input;
     char buffer[64];
-    unsigned char type;
     char **nameBuffer;
     HashNameNode *result;
     HashNameNode *name;
-    while ((type = object->datatype) == DALIAS)
-        object = object->u.alias.object;
-    switch (type) {
-        case DFUNC:
-        case DVFUNC:
-            if (!object->u.func.linkname)
-                object->u.func.linkname = CMangler_GetLinkName(object);
-            name = object->u.func.linkname;
-            break;
-        case DDATA:
-            if (!object->u.data.linkname)
-                object->u.data.linkname = get_object_link_name(object);
-            name = object->u.data.linkname;
-            break;
-        case DINLINEFUNC:
-            name = CMangler_GetLinkName(object);
-            break;
-        case DLOCAL:
-        case DABSOLUTE:
-        case DUNUSED:
-            name = object->name;
-            break;
-        default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(1110);
-#else
-            CError_FATAL(1012);
-#endif
-            name = NULL;
-            break;
-    }
+    name = CMangler_LinkName(input);
     data_00583548.size = 0;
     if (adjustment == 0) {
         if (index < 0)
@@ -1024,8 +976,7 @@ HashNameNode *CMangler_GetLinkName(Object *obj)
     data_00583548.size = 0;
     if (is_pascal_object(obj) && (nspace == NULL || nspace->theclass == NULL))
         return obj->name;
-    if ((obj->qual & Q_MANGLE_NAME) != 0 &&
-        (memcmp("main", obj->name->name, 5) != 0 || obj->nspace != cscope_root)) {
+    if ((obj->qual & Q_MANGLE_NAME) != 0 && (memcmp("main", obj->name->name, 5) != 0 || obj->nspace != cscope_root)) {
 #if VERSION >= VERSION_GC_2_7
         mangle_function_name(obj, nspace);
 #else
@@ -1043,44 +994,12 @@ HashNameNode *CMangler_GetLinkName(Object *obj)
 
 HashNameNode *CMangler_GetCovariantFunctionName(Object *object, Type *type)
 {
-    Object *target = object;
-    unsigned char datatype;
     char **buffer;
     HashNameNode *result;
-    while ((datatype = target->datatype) == DALIAS)
-        target = target->u.alias.object;
-    switch (datatype) {
-        case DFUNC:
-        case DVFUNC:
-            if (target->u.func.linkname == NULL)
-                target->u.func.linkname = CMangler_GetLinkName(target);
-            result = target->u.func.linkname;
-            break;
-        case DDATA:
-            if (target->u.data.linkname == NULL)
-                target->u.data.linkname = get_object_link_name(target);
-            result = target->u.data.linkname;
-            break;
-        case DINLINEFUNC:
-            result = CMangler_GetLinkName(target);
-            break;
-        case DLOCAL:
-        case DABSOLUTE:
-        case DUNUSED:
-            result = target->name;
-            break;
-        default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(1110);
-#else
-            CError_FATAL(1012);
-#endif
-            result = NULL;
-            break;
-    }
+    result = CMangler_LinkName(object);
     data_00583548.size = 0;
-    appendMangledName(result->name);
-    appendMangledName((unsigned char *)"@@");
+    AppendGListName(&data_00583548, result->name);
+    AppendGListName(&data_00583548, "@@");
     CMangler_MangleType(type, 0);
     AppendGListByte(&data_00583548, 0);
     COS_LockHandle(data_00583548.data);
@@ -1103,7 +1022,7 @@ HashNameNode *get_object_link_name(Object *object)
         return object->name;
 
     AppendGListData(&data_00583548, "", 0);
-    appendObjectName(object->name->name);
+    AppendGListName(&data_00583548, object->name->name);
     while (scope && !scope->name)
         scope = scope->parent;
     if (scope && (object->qual & Q_MANGLE_NAME)) {
@@ -1147,4 +1066,3 @@ HashNameNode *COptimizer_GetFunctionObject(Object *obj)
             return NULL;
     }
 }
-

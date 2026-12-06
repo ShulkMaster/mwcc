@@ -57,7 +57,7 @@ static void *data_00581cdc;
 #define FUNC_OVERRIDE_2 0x20000000
 #endif
 
-#define FT_PTR(o) TYPE_POINTER(((TypeMemberFunc *)(o)->type)->functype)
+#define FT_PTR(o) TYPE_POINTER(TYPE_METHOD((o)->type)->functype)
 
 static Boolean simple_base(TypeClass *a, TypeClass *b);
 static Boolean has_qual(UInt32 a, UInt32 b);
@@ -225,8 +225,8 @@ Object *CClass_AssignmentOperator(TypeClass *theclass)
 
     list = CScope_FindName(theclass->nspace, assignment_operator_name);
     while (list != NULL) {
-        if (list->object->otype == OT_OBJECT && ((Object *)list->object)->type->type == TYPEFUNC &&
-            (args = TYPE_FUNC(((Object *)list->object)->type)->args) != NULL && args->next != NULL &&
+        if (list->object->otype == OT_OBJECT && OBJECT(list->object)->type->type == TYPEFUNC &&
+            (args = TYPE_FUNC(OBJECT(list->object)->type)->args) != NULL && args->next != NULL &&
             args->next->next == NULL) {
             if (args->next->type->type == TYPECLASS && args->next->type == (Type *)theclass)
                 return (Object *)list->object;
@@ -355,8 +355,8 @@ void fn_004ebae0(TypeClass *type)
         while (member) {
             Type *memberType = member->type;
             while (memberType->type == TYPEARRAY)
-                memberType = ((TypePointer *)memberType)->target;
-            if (memberType->type == TYPECLASS && (((TypeClass *)memberType)->flags & 0x4000)) {
+                memberType = TYPE_POINTER(memberType)->target;
+            if (memberType->type == TYPECLASS && (TYPE_CLASS(memberType)->flags & 0x4000)) {
                 type->flags |= 0x4000;
                 return;
             }
@@ -1181,7 +1181,7 @@ static Object *CClass_FindFuncObject(NameSpace *nspace, HashNameNode *name)
     NameSpaceObjectList *list;
 
     for (list = CScope_FindName(nspace, name); list != NULL; list = list->next) {
-        if (((Object *)list->object)->otype == OT_OBJECT && ((Object *)list->object)->type->type == TYPEFUNC)
+        if (OBJECT(list->object)->otype == OT_OBJECT && OBJECT(list->object)->type->type == TYPEFUNC)
             return (Object *)list->object;
     }
     return NULL;
@@ -1372,7 +1372,7 @@ void check_hidden_inherited_virtual_functions(OverrideClass *layout, OverrideCla
                     if (obj == NULL)
                         break;
                     if (obj->name != b->object->name || obj->type->type != TYPEFUNC || obj->datatype == TYPEFUNC ||
-                        (((TypeFunc *)obj->type)->flags & 0x20))
+                        (TYPE_FUNC(obj->type)->flags & 0x20))
                         continue;
                     CError_Warning(ERR_HIDES_INHERITED_VIRTUAL_FUNCTION, obj, b->object);
                     break;
@@ -1799,7 +1799,7 @@ void CClass_CheckEnumAccess(BClassList *bases, ObjBase *object)
             return;
         }
     }
-    if (((ObjEnumConst *)object)->access != '\0' &&
+    if (OBJ_ENUM_CONST(object)->access != '\0' &&
         (enumType = (TypeEnum *)((ObjEnumConst *)object)->type)->type == TYPEENUM && enumType->nspace != NULL &&
         enumType->nspace->theclass != NULL) {
         CClass_CheckStaticAccess(NULL, enumType->nspace->theclass, object->access);

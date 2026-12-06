@@ -93,17 +93,26 @@ extern ENode *CExpr2_ConvertScalarOperand(ENode *result, Boolean integerOnly, Bo
 #if VERSION >= VERSION_GC_1_3
 extern ENode *CExpr_ConvertToIntegral(ENode *expr);
 extern ENode *CExpr_ConvertToCondition(ENode *expr);
+#define CONVERT_SCALAR_OPERAND(expr) CExpr_ConvertToCondition(expr)
+#else
+#define CONVERT_SCALAR_OPERAND(expr) CExpr2_ConvertScalarOperand(expr, 0, 0)
 #endif
 extern Object *CExpr_ConversionIteratorNext(ConversionIterator *ctx);
 extern void build_convertible_bases_tree(ConIterator *self);
 extern SInt32 check_standard_conversion(ENode *node, Type *ty, Boolean convert, Boolean checkAccess);
 extern ENode *CExpr_ConvertToBool(ENode *node, Boolean flag);
 extern SInt32 match_overloaded_function_pointer(NameSpaceObjectList *list, void *arg2, Type *type, UInt8 flag);
-extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node,
 #if VERSION >= VERSION_GC_2_7
-                                       Object *object,
-#endif
+extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node, Object *object,
                                        UInt8 access, Boolean checkAccess);
+#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
+    CExpr_GetClassAccessNode(scope, path, node, object, access, check)
+#else
+extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node, UInt8 access,
+                                       Boolean checkAccess);
+#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
+    CExpr_GetClassAccessNode(scope, path, node, access, check)
+#endif
 extern ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull);
 extern SInt32 check_member_pointer_conversion(Type *type, ENode *expr, Boolean convert);
 extern SInt16 compare_short_arrays_lexicographically(SInt16 *left, SInt16 *right, Boolean compareFifth);
@@ -166,7 +175,8 @@ extern UInt8 data_0058852b;
 extern TypeIntegral stsignedlong;
 extern struct ENode *scandelete(char mode);
 #if VERSION >= VERSION_GC_2_7
-extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode, char exclude);
+extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode,
+                        char exclude);
 extern Boolean fn_0054d5b0(short token, ENode *left, ENode *right, BinaryOperatorResult *out);
 #endif
 struct Type;

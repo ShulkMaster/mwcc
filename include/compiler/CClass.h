@@ -102,8 +102,10 @@ extern SInt16 CClass_GetBasePathLevel(void);
 extern void fn_004eb810(void);
 #if VERSION >= VERSION_GC_2_7
 extern void CClass_CheckBaseAccess(BClassList *bases, Object *object, char access);
+#define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, object, access)
 #else
 extern void CClass_CheckBaseAccess(BClassList *bases, char access);
+#define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, access)
 #endif
 extern Object *create_root_class_layout(TypeClass *type);
 extern void build_class_layout(TypeClass *type);

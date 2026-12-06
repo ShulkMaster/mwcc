@@ -85,8 +85,6 @@ static Boolean dispatching_deferred_node;
 static char data_005824c3;
 #pragma options align = reset
 
-
-
 static ENode *adjust(ENode *f, ENode *e);
 static ENode *get_input(SInt32 index);
 static SInt32 MemoFirst(ENode *key);
@@ -104,7 +102,7 @@ static inline TemplClassInst *CInline_0050ebf0_inline1(Object *v1)
     TypeClass *v5s;
     NameSpace *v7;
     TypeClass *v5;
-    v5 = (v5s = ((TypeMemberFunc *)v1->type)->theclass);
+    v5 = (v5s = TYPE_METHOD(v1->type)->theclass);
     if (v5s != NULL) {
         do {
             if ((v5->flags & CLASS_IS_TEMPL_INST) != 0) {
@@ -170,7 +168,6 @@ static inline Boolean CInline_Cleanup(Statement *stmt)
             case ST_RETURN:
                 if (stmt->expr == NULL)
                     break;
-                /* fall through */
             case ST_EXPRESSION:
             case ST_SWITCH:
             case ST_IFGOTO:
@@ -250,7 +247,7 @@ static inline void CInline_0050f240_inline2(Object *a0)
             *link = v6->next;
             ((CPrecNode *)v6)->next = pending_prec_nodes;
             pending_prec_nodes = (CPrecNode *)v6;
-            ((TypeFunc *)a0->type)->flags &= 0xff7fffff;
+            TYPE_FUNC(a0->type)->flags &= 0xff7fffff;
             return;
         }
         link = &v6->next;
@@ -317,17 +314,12 @@ static inline void CInline_SaveVars(ObjectList *ol, CInlineVar **cursor, UInt8 f
     }
 }
 
-static inline ENode *CInline_GetName0(ENode *name)
+static inline ENode *CInline_GetName(ENode *name)
 {
     evalMode = 2;
     memo_list = NULL;
     alloc_state = 1;
     return fn_00513240(name);
-}
-
-static inline ENode *CInline_GetName(ENode *name)
-{
-    return CInline_GetName0(name);
 }
 
 static inline void SaveName(IStmtRec *sp, ENode *name)
@@ -433,7 +425,7 @@ static inline Boolean InlineObjectModifiable(Object *obj)
     if (obj->datatype == DLOCAL && !(obj->flags & 2))
         return 0;
     if ((signed char)obj->type->type >= 11) {
-        if (((TypePointer *)obj->type)->qual & Q_CONST)
+        if (TYPE_POINTER(obj->type)->qual & Q_CONST)
             return 0;
     } else if (obj->qual & Q_CONST)
         return 0;
@@ -1422,7 +1414,6 @@ ENode *copy_result_reference(ENode *e)
                     if (args != NULL)
                         break;
                     CError_FATAL(1177);
-                    /* fall through */
                 default:
                     CError_FATAL(1178);
                     break;
@@ -2048,13 +2039,11 @@ Statement *generate_inline_statements(Object *function, Statement *tail, CInline
             case ST_IFGOTO:
             case ST_IFNGOTO:
                 node->expr = gen_expr(entry->data.operand);
-                /* fall through */
             case ST_GOTO:
                 add_chain(&chain, node, entry);
                 break;
             case ST_SWITCH:
                 node->expr = gen_expr(*(void **)entry->data.switchInfo);
-                /* fall through */
             case ST_ASM:
                 add_chain(&chain, node, entry);
                 break;
@@ -2353,7 +2342,6 @@ void fn_005114e0(ENode *node)
                     break;
                 }
             }
-                /* fall through */
             case EOBJLIST:
                 *node = *nullnode();
                 break;
@@ -2381,7 +2369,6 @@ void inline_statement_list(Statement *list)
                     case ST_RETURN:
                         if (statement->expr == NULL)
                             break;
-                        /* fall through */
                     case ST_EXPRESSION:
                     case ST_SWITCH:
                     case ST_IFGOTO:
@@ -2425,7 +2412,6 @@ void inline_statement_list(Statement *list)
             case ST_RETURN:
                 if (statement->expr == NULL)
                     break;
-                /* fall through */
             case ST_EXPRESSION:
             case ST_SWITCH:
             case ST_IFGOTO:
@@ -2502,11 +2488,11 @@ unsigned char fn_00511180(Object *function, Statement *statement)
 
     status = CMach_GetFunctionResultClass((TypeFunc *)function->type);
     if (status != 0) {
-        if (status != 1 || (((TypeFunc *)function->type)->functype->type == TYPECLASS &&
+        if (status != 1 || (TYPE_FUNC(function->type)->functype->type == TYPECLASS &&
                             CClass_Destructor((TypeClass *)((TypeFunc *)function->type)->functype) != NULL))
             return 0;
     }
-    for (arg = ((TypeFunc *)function->type)->args; arg != NULL; arg = arg->next) {
+    for (arg = TYPE_FUNC(function->type)->args; arg != NULL; arg = arg->next) {
         if (arg == &elipsis)
             return 0;
         if (arg == &oldstyle)
@@ -2527,7 +2513,7 @@ unsigned char fn_00511180(Object *function, Statement *statement)
                 if (statement->next == NULL) {
                     if (statement->expr != NULL)
                         break;
-                    if (((TypeFunc *)function->type)->functype == &stvoid)
+                    if (TYPE_FUNC(function->type)->functype == &stvoid)
                         break;
                 }
             default:
@@ -2612,7 +2598,8 @@ ExceptionAction *fn_005102f0(Statement *indexMap, Statement *info)
             case EAT_CATCHBLOCK:
                 copy->data.operands[0].value = CInline_GetObjectIndex(src->data.operands[0].object);
                 copy->data.operands[1].value = CInline_GetObjectIndex(src->data.operands[1].object);
-                copy->data.operands[2].value = CInline_GetStatementIndex(indexMap->next, src->data.operands[2].label->stmt);
+                copy->data.operands[2].value =
+                    CInline_GetStatementIndex(indexMap->next, src->data.operands[2].label->stmt);
                 copy->data.operands[3].value = src->data.operands[3].value;
                 copy->data.operands[4].value = src->data.operands[4].value;
                 copy->data.operands[5].value = src->data.operands[5].value;
@@ -2624,7 +2611,8 @@ ExceptionAction *fn_005102f0(Statement *indexMap, Statement *info)
             case EAT_SPECIFICATION:
                 copy->data.operands[0].value = src->data.operands[0].value;
                 copy->data.operands[1].value = src->data.operands[1].value;
-                copy->data.operands[2].value = CInline_GetStatementIndex(indexMap->next, src->data.operands[2].label->stmt);
+                copy->data.operands[2].value =
+                    CInline_GetStatementIndex(indexMap->next, src->data.operands[2].label->stmt);
                 copy->data.operands[3].value = CInline_GetObjectIndex(src->data.operands[3].object);
                 break;
             case EAT_TERMINATE:
@@ -2714,7 +2702,8 @@ void CInline_SaveInfo(CInlineInfo *out, Statement *list, Object *function)
                 expression = CInline_GetName(statement->expr);
                 fn_005130b0(expression, 0);
                 savedStatement->data.operand = expression;
-                savedStatement->secondaryOperand.targetIndex = CInline_GetStatementIndex(list->next, statement->label->stmt);
+                savedStatement->secondaryOperand.targetIndex =
+                    CInline_GetStatementIndex(list->next, statement->label->stmt);
                 break;
             case ST_SWITCH:
                 savedStatement->data.switchInfo = create_inline_switch_data(list->next, statement);
@@ -3028,12 +3017,7 @@ void add_undefined_function_object(Object *object)
     InlineObjectEntry *entry;
     InlineObjectEntry *newEntry;
     if (!(((object->datatype == DFUNC) || (object->datatype == DVFUNC)) && ((object->flags & OBJECT_DEFINED) == 0) &&
-          ((object->type->type != TYPEFUNC) ||
-#if VERSION >= VERSION_GC_2_7
-           ((TYPE_FUNC(object->type)->flags & 0x100000) == 0)))) {
-#else
-           ((TYPE_FUNC(object->type)->flags & 0x400) == 0)))) {
-#endif
+          ((object->type->type != TYPEFUNC) || ((TYPE_FUNC(object->type)->flags & FUNC_IS_TEMPL) == 0)))) {
         return;
     }
     entry = undefined_function_objects;
@@ -3117,9 +3101,6 @@ void forward_objref(ENode *expr)
     object = expr->data.objref;
     add_undefined_function_object(object);
 }
-
-/* Linked list node: next at 0x00, statement kind byte at 0x04, two
- * pointer members at 0x0a and 0x12. */
 
 void forward_statement_objrefs(Statement *stmt)
 {
@@ -3518,7 +3499,7 @@ void parse_inline_definition(struct CPrecNode *inlineInfo)
             declaration_token = *CPrep_GetLastBufferedToken();
             functionType = (TypeMemberFunc *)object->type;
             functionType->flags &= ~FUNC_DEFINED;
-            if (object->type->type == TYPEFUNC && (((TypeMemberFunc *)object->type)->flags & FUNC_METHOD) != 0 &&
+            if (object->type->type == TYPEFUNC && (TYPE_METHOD(object->type)->flags & FUNC_METHOD) != 0 &&
                 (methodClass = CInline_0050ebf0_inline1(object)) != NULL) {
                 CTemplateNew_ParseFuncDef(object, methodClass, NULL);
             } else {
@@ -3552,7 +3533,6 @@ unsigned char fn_0050ebc0(void)
     return 1;
 }
 
-/* Copy the node if it is a constant object reference. */
 static ENode *CInline_CopyConst(ENode *e)
 {
     ENode *r;
@@ -3569,7 +3549,6 @@ static ENode *CInline_CopyConst(ENode *e)
     return NULL;
 }
 
-/* Create the Object representing one inlined variable. */
 static Object *NewInlineVar(Type *type, SInt16 offset, UInt8 info)
 {
     Object *obj = CParser_NewLocalDataObject(NULL, 1);

@@ -56,23 +56,9 @@
 #include <string.h>
 #include "compiler/ENode.h"
 
-#if VERSION >= VERSION_GC_2_7
-#define CHECK_TEMPLATE_CLASS_SCOPE(type) CParser_CheckTemplateClassScope(type, 1)
-#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
-    CExpr_GetClassAccessNode(scope, path, node, object, access, check)
-#define CHECK_BASE_ACCESS(path, access) CClass_CheckBaseAccess(path, NULL, access)
-#else
-#define CHECK_TEMPLATE_CLASS_SCOPE(type) CParser_CheckTemplateClassScope(type)
-#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
-    CExpr_GetClassAccessNode(scope, path, node, access, check)
-#define CHECK_BASE_ACCESS(path, access) CClass_CheckBaseAccess(path, access)
-#endif
-
 #if VERSION >= VERSION_GC_1_3
-#define CONVERT_SCALAR_OPERAND(expr) CExpr_ConvertToCondition(expr)
 #define CONVERT_CONDITION(expr) CExpr_ConvertToCondition(expr)
 #else
-#define CONVERT_SCALAR_OPERAND(expr) CExpr2_ConvertScalarOperand(expr, 0, 0)
 #define CONVERT_CONDITION(expr) CExpr2_ConvertScalarOperand(expr, 0, 1)
 #endif
 
@@ -245,10 +231,10 @@ static inline ENode *materialize_temporary(ENode *base)
 
 static inline ENode *unwrap_reference(ENode *node)
 {
-    if (node->rtype->type != TYPEPOINTER || !(((TypePointer *)node->rtype)->qual & Q_REFERENCE))
+    if (node->rtype->type != TYPEPOINTER || !(TYPE_POINTER(node->rtype)->qual & Q_REFERENCE))
         return node;
     node = makemonadicnode(node, EINDIRECT);
-    node->rtype = ((TypePointer *)node->rtype)->target;
+    node->rtype = TYPE_POINTER(node->rtype)->target;
     return node;
 }
 
@@ -326,7 +312,7 @@ static inline ENode *dereference_reference_node(ENode *node)
 static inline char CExpr_IsMemberFunction(NameResult *candidates)
 {
     Object *object = (Object *)candidates->object;
-    return OBJECT(candidates->object)->type->type == TYPEFUNC && (((TypeMemberFunc *)object->type)->flags & 1024) != 0;
+    return OBJECT(candidates->object)->type->type == TYPEFUNC && (TYPE_METHOD(object->type)->flags & 1024) != 0;
 }
 
 ENode *CExpr_RewriteConst(ENode *enode)
@@ -916,7 +902,7 @@ ENode *CExpr_PointerGeneration(ENode *node)
         case TYPESTRUCT:
             switch ((signed char)node->rtype->type) {
                 case TYPEARRAY:
-                    node->data.monadic->rtype = (Type *)CDecl_NewPointerType(((TypeMemberPointer *)node->rtype)->ty1);
+                    node->data.monadic->rtype = (Type *)CDecl_NewPointerType(TYPE_MEMBER_POINTER(node->rtype)->ty1);
                     return node->data.monadic;
                 case TYPEFUNC:
                     return node->data.monadic;
@@ -1101,7 +1087,7 @@ ENode *CExpr_DoExplicitConversion(Type *classType, unsigned long qualifiers, ENo
         return do_typecast(node, classType, qualifiers);
     }
     CDecl_CompleteType((Type *)classType);
-    if ((((TypeClass *)classType)->flags & CLASS_COMPLETED) == 0) {
+    if ((TYPE_CLASS(classType)->flags & CLASS_COMPLETED) == 0) {
         CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, classType, 0);
     }
     CDecl_CheckObjectType(classType);
@@ -1114,7 +1100,8 @@ ENode *scan_explicit_conversion(Type *type, SInt32 qualifiers)
     ENodeList *argument;
     ENode *result;
 
-    if (type->type == TYPECLASS && (TYPE_CLASS(type)->flags & Q_VIRTUAL) != 0 && CHECK_TEMPLATE_CLASS_SCOPE(type) == 0)
+    if (type->type == TYPECLASS && (TYPE_CLASS(type)->flags & Q_VIRTUAL) != 0 &&
+        CHECK_TEMPLATE_CLASS_SCOPE(type, 1) == 0)
         type = (Type *)&stsignedint;
 
     if (tk == '(')
@@ -1195,7 +1182,7 @@ ENode *make_member_function_esetconst(NameResult *candidates)
                 if (candidate->object->otype == OT_OBJECT) {
                     listObject = OBJECT(candidate->object);
                     listMatches = OBJECT(candidate->object)->type->type == TYPEFUNC &&
-                                  (((TypeMemberFunc *)listObject->type)->flags & 1024) != 0;
+                                  (TYPE_METHOD(listObject->type)->flags & 1024) != 0;
                     if (listMatches) {
                         tail = (NameSpaceObjectList *)galloc(sizeof(NameSpaceObjectList));
                         first = tail;
@@ -1204,7 +1191,7 @@ ENode *make_member_function_esetconst(NameResult *candidates)
                             if (candidate->object->otype == OT_OBJECT) {
                                 nextObject = OBJECT(candidate->object);
                                 nextMatches = (functionType = OBJECT(candidate->object)->type)->type == TYPEFUNC &&
-                                              (((TypeMemberFunc *)nextObject->type)->flags & 1024) != 0;
+                                              (TYPE_METHOD(nextObject->type)->flags & 1024) != 0;
                                 if (nextMatches) {
                                     tail = tail->next = (NameSpaceObjectList *)galloc(sizeof(NameSpaceObjectList));
                                 copy_candidate:
@@ -1250,8 +1237,8 @@ ENode *CExpr_MakeNameLookupResultExpr(NameResult *p)
                     node->type = EINTCONST;
                     node->cost = 0;
                     node->flags = 0;
-                    node->rtype = ((ObjEnumConst *)p->object)->type;
-                    node->data.intval = ((ObjEnumConst *)p->object)->val;
+                    node->rtype = OBJ_ENUM_CONST(p->object)->type;
+                    node->data.intval = OBJ_ENUM_CONST(p->object)->val;
                     return node;
                 }
             case OT_MEMBERVAR:
@@ -1264,7 +1251,7 @@ ENode *CExpr_MakeNameLookupResultExpr(NameResult *p)
     }
     if (p->objects != NULL) {
         ENode *node = CExpr_NewENode(0x43);
-        node->rtype = ((Object *)p->objects->object)->type;
+        node->rtype = OBJECT(p->objects->object)->type;
         node->data.objlist.list = p->objects;
         return node;
     }
@@ -1818,8 +1805,8 @@ Type *scan_type_or_expression_type(void)
             tk = CPrepTokenizer_GetNextToken();
         }
         type = declaration.thetype;
-        if (type->type == TYPEPOINTER && (((TypePointer *)type)->qual & Q_REFERENCE) != 0) {
-            type = ((TypePointer *)type)->target;
+        if (type->type == TYPEPOINTER && (TYPE_POINTER(type)->qual & Q_REFERENCE) != 0) {
+            type = TYPE_POINTER(type)->target;
         }
     } else {
         expression = unary_expression();
@@ -1990,7 +1977,7 @@ ENode *scan_member_function_pointer_call(ENode *expr)
     ENodeList *argument;
     Object *object;
     ENodeList *arguments;
-    functionType = ((TypeMemberFunc *)((TypePointer *)expr->data.diadic.right->rtype)->target)->functype;
+    functionType = TYPE_METHOD(((TypePointer *)expr->data.diadic.right->rtype)->target)->functype;
     tk = (SInt16)CPrepTokenizer_GetNextToken();
     argument = CExpr_ScanExpressionList(1);
     if (tk != ')') {
@@ -2012,7 +1999,7 @@ ENode *scan_member_function_pointer_call(ENode *expr)
     operand = expr->data.diadic.right;
     next = operand->data.diadic.left;
     link->node = next;
-    expr = CExpr_GenericPtmfCall(object, ((TypePointer *)expr->data.diadic.right->rtype)->target, link);
+    expr = CExpr_GenericPtmfCall(object, TYPE_POINTER(expr->data.diadic.right->rtype)->target, link);
     tk = (SInt16)CPrepTokenizer_GetNextToken();
     return expr;
 }
@@ -2201,7 +2188,7 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                         }
                     }
                     expr = makemonadicnode(result, EINDIRECT);
-                    expr->rtype = ((TypePointer *)expr->rtype)->target;
+                    expr->rtype = TYPE_POINTER(expr->rtype)->target;
                 } while (0);
                 if (tk != ']')
                     CError_ReportErrorAndUpdateToken(ERR_RBRACKET_EXPECTED);
@@ -2260,13 +2247,13 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                 }
                 if (copts.cplusplus != 0 && copts.objective_c != 0 && CObjC_IsIdOrSelType(expr->rtype)) {
                     expr = makemonadicnode(expr, EINDIRECT);
-                    expr->rtype = ((TypePointer *)expr->rtype)->target;
+                    expr->rtype = TYPE_POINTER(expr->rtype)->target;
                     result = CObjCModern_TryParseMethodCall(NULL, expr);
                     if (result != NULL)
                         return result;
                 } else {
                     expr = makemonadicnode(expr, EINDIRECT);
-                    expr->rtype = ((TypePointer *)expr->rtype)->target;
+                    expr->rtype = TYPE_POINTER(expr->rtype)->target;
                 }
 
             case '.':
@@ -2280,13 +2267,13 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                 }
                 if ((allowSpecial = expr->rtype->type) == TYPECLASS) {
                     CDecl_CompleteType(expr->rtype);
-                    if (((TypeClass *)expr->rtype)->objcinfo != NULL && copts.cplusplus != 0) {
+                    if (TYPE_CLASS(expr->rtype)->objcinfo != NULL && copts.cplusplus != 0) {
                         classType = (TypeClass *)expr->rtype;
                         result = CObjCModern_TryParseMethodCall(classType, expr);
                         if (result != NULL)
                             return result;
                     }
-                    if (!(((TypeClass *)expr->rtype)->flags & CLASS_COMPLETED))
+                    if (!(TYPE_CLASS(expr->rtype)->flags & CLASS_COMPLETED))
                         CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, expr->rtype, 0);
                     tk = CPrepTokenizer_GetNextToken();
                     if (tk == TK_TEMPLATE)
@@ -2314,7 +2301,7 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                     }
                     continue;
                 }
-                if (allowSpecial != TYPESTRUCT || ((TypeStruct *)expr->rtype)->stype > STRUCT_TYPE_MAX) {
+                if (allowSpecial != TYPESTRUCT || TYPE_STRUCT(expr->rtype)->stype > STRUCT_TYPE_MAX) {
                     if (copts.cplusplus != 0) {
                         result = scan_pseudo_destructor_call(expr);
                         if (result != NULL)
@@ -2536,7 +2523,7 @@ ENode *getpointertomemberfunc(ENode *node, Type *targetType, Boolean initialize)
     if ((methods = (ObjectList *)memberRef->list)->next != NULL) {
         if (targetType != NULL) {
             if (targetType->type == TYPEMEMBERPOINTER) {
-                Type *functionTarget = ((TypeMemberPointer *)targetType)->ty1;
+                Type *functionTarget = TYPE_MEMBER_POINTER(targetType)->ty1;
                 for (candidate = methods; candidate != NULL; candidate = candidate->next) {
                     if (candidate->object->otype == OT_OBJECT &&
                         is_memberpointerequal(candidate->object->type, functionTarget) != 0) {
@@ -3031,7 +3018,7 @@ ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemb
                 if (reversed != 0) {
                     offset = -offset;
                 }
-                CHECK_BASE_ACCESS(path, ACCESSPUBLIC);
+                CHECK_BASE_ACCESS(path, NULL, ACCESSPUBLIC);
                 sourceSize = sourceType->size;
                 if (sourceSize == targetType->size) {
                     break;
@@ -5624,7 +5611,7 @@ ENode *CExpr_IntegralConstOrDepExpr(void)
             case TYPEINT:
                 return expr;
             case TYPEENUM:
-                expr->rtype = ((TypeEnum *)expr->rtype)->enumtype;
+                expr->rtype = TYPE_ENUM(expr->rtype)->enumtype;
                 return expr;
             default:
                 CError_FATAL(6597);
