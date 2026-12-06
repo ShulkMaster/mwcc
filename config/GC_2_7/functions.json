@@ -6630,14 +6630,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00436380",
+    "name": "CPrep_GetPFile",
     "address": "0x00436380",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00436390",
+    "name": "CPrep_GetBrowseFilePosition",
     "address": "0x00436390",
-    "size": 128
+    "size": 128,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_GetCurrentTextOffset",
@@ -6759,19 +6761,22 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439690",
+    "name": "parse_prep_setting",
     "address": "0x00439690",
-    "size": 330
+    "size": 330,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004397e0",
+    "name": "parse_unroll_pragma",
     "address": "0x004397e0",
-    "size": 330
+    "size": 330,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439930",
+    "name": "parse_optimization_level_pragma",
     "address": "0x00439930",
-    "size": 391
+    "size": 391,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043b790",
@@ -6861,9 +6866,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043b200",
+    "name": "expand_builtin_macro",
     "address": "0x0043b200",
-    "size": 655
+    "size": 655,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043b490",
@@ -6883,9 +6889,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043bc40",
+    "name": "find_identifier_end_after_optional_paren",
     "address": "0x0043bc40",
-    "size": 88
+    "size": 88,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "evaluate_pragma_option",
@@ -7057,9 +7064,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e450",
+    "name": "fn_0043f860",
     "address": "0x0043e450",
-    "size": 438
+    "size": 438,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_ResetBufferedTokenPosition",
@@ -7161,9 +7169,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043fb30",
+    "name": "CPrep_RegisterPredefinedMacros",
     "address": "0x0043fb30",
-    "size": 1131
+    "size": 1131,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043ffa0",
@@ -7177,34 +7186,40 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440010",
+    "name": "CPrep_GetEnabled",
     "address": "0x00440010",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440050",
+    "name": "CPrep_GetActive",
     "address": "0x00440050",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440090",
+    "name": "CPrep_GetOperation",
     "address": "0x00440090",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004400d0",
+    "name": "CPrep_GetSetting",
     "address": "0x004400d0",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440110",
+    "name": "CPrep_GetReserved15d",
     "address": "0x00440110",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440150",
+    "name": "CPrep_GetDependencyState",
     "address": "0x00440150",
-    "size": 67
+    "size": 67,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_004401a0",
@@ -7222,44 +7237,52 @@
     "size": 173
   },
   {
-    "name": "fn_00440390",
+    "name": "CPrep_GetFileIndex",
     "address": "0x00440390",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004403d0",
+    "name": "CPrep_GetDependencyOption",
     "address": "0x004403d0",
-    "size": 64
+    "size": 64,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440410",
+    "name": "CPrep_GetContextPayload",
     "address": "0x00440410",
-    "size": 67
+    "size": 67,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440460",
+    "name": "CPrep_GetResultValues",
     "address": "0x00440460",
-    "size": 87
+    "size": 87,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004404c0",
+    "name": "CPrep_CallCompilerCallbackWithValue",
     "address": "0x004404c0",
-    "size": 68
+    "size": 68,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440510",
+    "name": "CPrep_CallCompilerCallback",
     "address": "0x00440510",
-    "size": 51
+    "size": 51,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440550",
+    "name": "call_compiler_callback",
     "address": "0x00440550",
-    "size": 80
+    "size": 80,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004405a0",
+    "name": "CPrep_InvokeCompilerCallback",
     "address": "0x004405a0",
-    "size": 68
+    "size": 68,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_00441850",
@@ -13203,14 +13226,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d2490",
+    "name": "clear_global_and_return_argument",
     "address": "0x004d2490",
-    "size": 12
+    "size": 12,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d24a0",
+    "name": "clear_global_and_return_token",
     "address": "0x004d24a0",
-    "size": 12
+    "size": 12,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "classify_identifier_token",
@@ -13225,14 +13250,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d2940",
+    "name": "classify_w_keyword",
     "address": "0x004d2940",
-    "size": 168
+    "size": 168,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d29f0",
+    "name": "tokenize_v_keyword",
     "address": "0x004d29f0",
-    "size": 204
+    "size": 204,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "classify_u_keyword",
@@ -13241,9 +13268,10 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d2ba0",
+    "name": "scan_t_keyword",
     "address": "0x004d2ba0",
-    "size": 584
+    "size": 584,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "tokenize_s_keyword",
@@ -13252,14 +13280,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d2f90",
+    "name": "scan_r_keyword",
     "address": "0x004d2f90",
-    "size": 280
+    "size": 280,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d30b0",
+    "name": "scan_identifier",
     "address": "0x004d30b0",
-    "size": 280
+    "size": 280,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "scan_o_keyword",
@@ -13268,9 +13298,10 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d3320",
+    "name": "scan_n_keyword",
     "address": "0x004d3320",
-    "size": 296
+    "size": 296,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "classify_mutable_or_identifier",
@@ -13315,14 +13346,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d3aa0",
+    "name": "fn_00493ea0",
     "address": "0x004d3aa0",
-    "size": 504
+    "size": 504,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d3ca0",
+    "name": "scan_b_keyword",
     "address": "0x004d3ca0",
-    "size": 376
+    "size": 376,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "scan_identifier_or_keyword_a",
@@ -13373,14 +13406,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d44d0",
+    "name": "tokenize_and",
     "address": "0x004d44d0",
-    "size": 103
+    "size": 103,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d4540",
+    "name": "scan_bitor",
     "address": "0x004d4540",
-    "size": 103
+    "size": 103,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "scan_minus_token",
@@ -13467,9 +13502,10 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d5300",
+    "name": "return_unsigned_minus_six",
     "address": "0x004d5300",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "CPrepTokenizer_SkipToEndOfLine",
@@ -13514,9 +13550,10 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d6090",
+    "name": "CPrepTokenizer_PeekChar",
     "address": "0x004d6090",
-    "size": 32
+    "size": 32,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "fn_004d60b0",
@@ -13529,9 +13566,10 @@
     "size": 359
   },
   {
-    "name": "fn_004d6380",
+    "name": "fn_00496610",
     "address": "0x004d6380",
-    "size": 364
+    "size": 364,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "CPrepTokenizer_NextChar",

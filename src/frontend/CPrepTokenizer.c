@@ -19,11 +19,25 @@
 #if VERSION >= VERSION_GC_1_3
 #define MULTIBYTE_LINE_START(start, p) (start)
 #define SKIP_LINE_SPLICES(position, start) CPrepTokenizer_SkipLineSplices(position, start)
-#define IS_XOR_CANDIDATE(character) ((character) == 'x')
+#define IS_KEYWORD_CASE(character, lower) ((character) == (lower))
+#define PUNCTUATOR_SCANNER clear_global_and_return_token
+#define UPPER_N_SCANNER scan_n_keyword
+#define UPPER_P_SCANNER scan_identifier
+#define UPPER_X_SCANNER classify_identifier_or_xor_token
 #else
 #define MULTIBYTE_LINE_START(start, p) findSpliceLineStart((char *)(p))
 #define SKIP_LINE_SPLICES(position, start) CPrepTokenizer_SkipLineSplices(position)
-#define IS_XOR_CANDIDATE(character) 1
+#define IS_KEYWORD_CASE(character, lower) 1
+#define PUNCTUATOR_SCANNER clear_global_and_return_argument
+#define UPPER_N_SCANNER scan_identifier_and_expand_macro
+#define UPPER_P_SCANNER scan_identifier_and_expand_macro
+#define UPPER_X_SCANNER scan_identifier_and_expand_macro
+#endif
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
 #endif
 
 CInt64 token_integer;
@@ -90,11 +104,11 @@ static TokenScanner data_0055da98[256] = {
     (TokenScanner)tokenize_percent,
     (TokenScanner)tokenize_and,
     (TokenScanner)scan_character_constant,
-    (TokenScanner)clear_global_and_return_argument,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_star_or_mult_assign,
     (TokenScanner)scan_plus_token,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_minus_token,
     (TokenScanner)scan_dot_token,
     (TokenScanner)scan_div_assign,
@@ -109,11 +123,11 @@ static TokenScanner data_0055da98[256] = {
     (TokenScanner)scan_numeric_literal,
     (TokenScanner)scan_numeric_literal,
     (TokenScanner)tokenize_colon,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_less_token,
     (TokenScanner)tokenize_equals,
     (TokenScanner)scan_greater_token,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_at_token,
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
@@ -128,6 +142,9 @@ static TokenScanner data_0055da98[256] = {
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_quoted_literal,
     (TokenScanner)scan_identifier_and_expand_macro,
+    (TokenScanner)UPPER_N_SCANNER,
+    (TokenScanner)scan_identifier_and_expand_macro,
+    (TokenScanner)UPPER_P_SCANNER,
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
@@ -135,18 +152,15 @@ static TokenScanner data_0055da98[256] = {
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
+    (TokenScanner)UPPER_X_SCANNER,
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
-    (TokenScanner)scan_identifier_and_expand_macro,
-    (TokenScanner)scan_identifier_and_expand_macro,
-    (TokenScanner)scan_identifier_and_expand_macro,
-    (TokenScanner)scan_identifier_and_expand_macro,
-    (TokenScanner)clear_global_and_return_argument,
-    (TokenScanner)clear_global_and_return_argument,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
+    (TokenScanner)PUNCTUATOR_SCANNER,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_xor_operator,
     (TokenScanner)classify_identifier_token,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_identifier_or_keyword_a,
     (TokenScanner)scan_b_keyword,
     (TokenScanner)fn_00493ea0,
@@ -173,10 +187,10 @@ static TokenScanner data_0055da98[256] = {
     (TokenScanner)classify_identifier_or_xor_token,
     (TokenScanner)scan_identifier_and_expand_macro,
     (TokenScanner)scan_identifier_and_expand_macro,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)scan_bitor,
-    (TokenScanner)clear_global_and_return_argument,
-    (TokenScanner)clear_global_and_return_argument,
+    (TokenScanner)PUNCTUATOR_SCANNER,
+    (TokenScanner)PUNCTUATOR_SCANNER,
     (TokenScanner)return_unsigned_minus_six,
     (TokenScanner)return_unsigned_minus_six,
     (TokenScanner)return_unsigned_minus_six,
@@ -308,11 +322,6 @@ static TokenScanner data_0055da98[256] = {
     (TokenScanner)return_unsigned_minus_six,
 };
 #define KW(s, n) (memcmp(s, (char *)(data_00587fa0->name), n) == 0)
-
-static int cmpw(const void *a, const void *b, unsigned int n)
-{
-    return memcmp(a, b, n);
-}
 
 static inline void check_extended_cpp_keyword(void)
 {
@@ -978,6 +987,9 @@ UInt8 *CPrepTokenizer_ScanIdentifier(UInt8 *cursor)
     int length;
     char identifier[256];
 
+#if VERSION >= VERSION_GC_1_3
+    lineStart = cursor;
+#endif
     length = 0;
     while (1) {
         for (;;) {
@@ -993,6 +1005,7 @@ UInt8 *CPrepTokenizer_ScanIdentifier(UInt8 *cursor)
         if (copts.multibyteaware != '\0') {
             if (character != '\\')
                 break;
+#if VERSION < VERSION_GC_1_3
             lineStart = cursor;
             if (macro_expansion_depth == 0) {
                 while ((*lineStart != '\r') && ((char *)lineStart > data_00587fb0)) {
@@ -1003,6 +1016,7 @@ UInt8 *CPrepTokenizer_ScanIdentifier(UInt8 *cursor)
                     lineStart = lineStart - 1;
                 }
             }
+#endif
             lineStatus = COS_IsMultiByte(lineStart, cursor);
             if ((lineStatus != '\0') || (cursor[1] != '\r'))
                 break;
@@ -1184,8 +1198,12 @@ SInt16 parse_float_suffix(short suffix)
     }
 
     if ((suffix >= 'a' && suffix <= 'z') || (suffix >= 'A' && suffix <= 'Z') || suffix == '_' ||
-        (suffix >= '0' && suffix <= '9'))
+        (suffix >= '0' && suffix <= '9')) {
         CPrep_ReportError(0x69);
+#if VERSION >= VERSION_GC_2_7
+        floatType = 15;
+#endif
+    }
 
     return floatType;
 }
@@ -1329,11 +1347,13 @@ void CPrepTokenizer_SkipToDelimiter(SInt16 delimiter)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+unsigned char *skip_line(unsigned char *str)
+{
+    unsigned char *p = str;
+#else
 unsigned char *skip_line(unsigned char *p)
 {
-#if VERSION >= VERSION_GC_1_3
-    unsigned char *commentStart = p;
-#else
     unsigned char *q;
     unsigned char *start;
     unsigned char *back;
@@ -1354,7 +1374,7 @@ unsigned char *skip_line(unsigned char *p)
             case '\\':
                 if (copts.multibyteaware != 0) {
 #if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(commentStart, p - 1))
+                    if (COS_IsMultiByte(str, p - 1))
                         break;
 #else
                     start = p;
@@ -1395,21 +1415,18 @@ unsigned char *skip_line(unsigned char *p)
 
 Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
 {
-    UInt8 c;
-    UInt8 *q;
 #if VERSION >= VERSION_GC_1_3
     UInt8 *start = p - 1;
 
     currentTextPosition = start;
 #else
     UInt8 *f;
+    UInt8 *q;
 
     currentTextPosition = (p - 1);
 #endif
     for (;;) {
-        q = p++;
-        c = *q;
-        switch (c) {
+        switch (*p++) {
             case '\0':
             case '\r':
                 currentTextPosition = (p - 1);
@@ -1444,9 +1461,7 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
                         break;
 #endif
                 }
-                q = p++;
-                c = *q;
-                switch (c) {
+                switch (*p++) {
                     case '\0':
                         currentTextPosition = (p - 1);
                         return 0;
@@ -1477,10 +1492,10 @@ void CPrepTokenizer_SkipToEndOfLine(void)
     unsigned char *spliceLineStart;
 #endif
 
-    cursor = currentTextPosition;
 #if VERSION >= VERSION_GC_1_3
-    start = cursor;
+    start = currentTextPosition;
 #endif
+    cursor = currentTextPosition;
     for (;;) {
         switch (*cursor++) {
             case '\0':
@@ -1510,8 +1525,8 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 if (*cursor != '*')
                     break;
                 currentTextPosition = cursor - 1;
-                ++cursor;
                 data_00588523 = 1;
+                ++cursor;
                 for (;;) {
                     if ((ch = *cursor++) == '\0') {
                         if (macro_expansion_depth > 0 || cursor >= textend) {
@@ -1957,17 +1972,16 @@ unsigned int scan_plus_token(unsigned short token)
     return '+';
 }
 
-unsigned int scan_minus_token(volatile unsigned short token)
+unsigned int scan_minus_token(unsigned short token)
 {
     unsigned short lookahead;
     UInt8 *savedPosition;
     data_00588524 = 0;
     savedPosition = currentTextPosition;
     lookahead = CPrepTokenizer_NextChar();
-    token = lookahead;
     lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedPosition;
-    if (token == 61) {
+    if ((token = lookahead) == 61) {
         currentTextPosition = (UInt8 *)lookahead_position;
         return TK_SUB_ASSIGN;
     }
@@ -1992,7 +2006,7 @@ unsigned int scan_minus_token(volatile unsigned short token)
     return '-';
 }
 
-unsigned int scan_bitor(volatile unsigned short token)
+unsigned int scan_bitor(unsigned short token)
 {
     short nextToken;
     UInt8 *savedState;
@@ -2000,10 +2014,9 @@ unsigned int scan_bitor(volatile unsigned short token)
     data_00588524 = 0;
     savedState = currentTextPosition;
     nextToken = CPrepTokenizer_NextChar();
-    token = nextToken;
     lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedState;
-    if (token == 61) {
+    if ((token = nextToken) == 61) {
         currentTextPosition = (UInt8 *)lookahead_position;
         return TK_OR_ASSIGN;
     }
@@ -2014,7 +2027,7 @@ unsigned int scan_bitor(volatile unsigned short token)
     return TK_BITOR;
 }
 
-unsigned int tokenize_and(volatile unsigned short token)
+unsigned int tokenize_and(unsigned short token)
 {
     short nextToken;
     UInt8 *savedState;
@@ -2022,10 +2035,9 @@ unsigned int tokenize_and(volatile unsigned short token)
     data_00588524 = 0;
     savedState = currentTextPosition;
     nextToken = CPrepTokenizer_NextChar();
-    token = nextToken;
     lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedState;
-    if (token == 61) {
+    if ((token = nextToken) == 61) {
         currentTextPosition = (unsigned char *)lookahead_position;
         return TK_AND_ASSIGN;
     }
@@ -2059,22 +2071,30 @@ short scan_div_assign(short ch)
 unsigned int parse_zero_prefixed_number(SInt16 c)
 {
     char *p;
-    void *cursor;
     Boolean flag;
     char fflag;
 
+#if VERSION >= VERSION_GC_2_7
+    if (InlineAsm_gccmode && InlineAsm_labelref)
+        return scan_numeric_literal(c);
+#endif
     data_00588524 = 0;
-    cursor = currentTextPosition;
-    p = (char *)cursor - 1;
+    p = (char *)currentTextPosition - 1;
     c = CPrepTokenizer_NextChar();
     if (c == 'x' || c == 'X') {
-        cursor = currentTextPosition;
-        cursor = CInt64_ScanHexString(&token_integer, cursor, &flag);
-        currentTextPosition = cursor;
+        p = CInt64_ScanHexString(&token_integer, (char *)currentTextPosition, &flag);
+#if VERSION >= VERSION_GC_2_7
+        if ((char *)currentTextPosition == p)
+            CError_ReportError(ERR_ILLEGAL_TOKEN);
+#endif
+        currentTextPosition = (UInt8 *)p;
     } else if (copts.ANSIstrict == 0 && (c == 'b' || c == 'B')) {
-        cursor = currentTextPosition;
-        cursor = CInt64_ScanBinString(&token_integer, cursor, &flag);
-        currentTextPosition = cursor;
+        p = CInt64_ScanBinString(&token_integer, (char *)currentTextPosition, &flag);
+#if VERSION >= VERSION_GC_2_7
+        if ((char *)currentTextPosition == p)
+            CError_ReportError(ERR_ILLEGAL_TOKEN);
+#endif
+        currentTextPosition = (UInt8 *)p;
     } else {
         while (c >= '0' && c <= '9')
             c = CPrepTokenizer_NextChar();
@@ -2085,31 +2105,18 @@ unsigned int parse_zero_prefixed_number(SInt16 c)
                 currentTextPosition = CMach_FloatScan(p, &token_float, &fflag);
                 if (fflag)
                     CPrep_ReportError(0x9a);
-                cursor = currentTextPosition;
-                p = cursor;
-                c = CPrepTokenizer_NextChar();
-                cursor = currentTextPosition;
-                lookahead_position = cursor;
-                cursor = p;
-                currentTextPosition = cursor;
+                c = prepnextchar2();
                 token_value_kind_or_string_length = parse_float_suffix(c);
                 return -2;
-            default:
-                break;
         }
-        cursor = CInt64_ScanOctString(&token_integer, p, &flag);
-        currentTextPosition = cursor;
+        p = CInt64_ScanOctString(&token_integer, p, &flag);
+        currentTextPosition = (UInt8 *)p;
     }
     if (flag) {
         CPrep_ReportError(0x9a);
         token_integer = cint64_zero;
     }
-    cursor = currentTextPosition;
-    p = cursor;
-    c = CPrepTokenizer_NextChar();
-    lookahead_position = (char *)currentTextPosition;
-    cursor = p;
-    currentTextPosition = cursor;
+    c = prepnextchar2();
     token_value_kind_or_string_length = fn_004961c0(c, 1);
     return -1;
 }
@@ -2148,7 +2155,7 @@ int scan_dot_token(SInt16 c)
     return '.';
 }
 
-int scan_numeric_literal(void)
+int scan_numeric_literal(SInt16 ch)
 {
     UInt16 c;
     short token;
@@ -2443,7 +2450,7 @@ int classify_mutable_or_identifier(void)
     return TK_IDENTIFIER;
 }
 
-SInt32 scan_n_keyword(void)
+SInt32 scan_n_keyword(SInt16 character)
 {
     UInt8 *cursor;
     data_00588524 = 0;
@@ -2451,7 +2458,7 @@ SInt32 scan_n_keyword(void)
     currentTextPosition = CPrepTokenizer_ScanIdentifier(cursor);
     if (macrocheck != 0 && CPrep_ExpandMacro())
         return 0;
-    if (copts.cplusplus != 0) {
+    if (copts.cplusplus != 0 && IS_KEYWORD_CASE(character, 'n')) {
         if (KW("new", 4))
             return TK_NEW;
         if (KW("namespace", 10)) {
@@ -2494,7 +2501,7 @@ SInt32 scan_o_keyword(void)
     return TK_IDENTIFIER;
 }
 
-SInt32 scan_identifier(void)
+SInt32 scan_identifier(SInt16 character)
 {
     data_00588524 = 0;
     currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
@@ -2504,7 +2511,7 @@ SInt32 scan_identifier(void)
         if (memcmp("pascal", data_00587fa0->name, 7) == 0)
             return TK_PASCAL;
     }
-    if (copts.cplusplus != 0) {
+    if (copts.cplusplus != 0 && IS_KEYWORD_CASE(character, 'p')) {
         if (memcmp("private", data_00587fa0->name, 8) == 0)
             return TK_PRIVATE;
         if (memcmp("protected", data_00587fa0->name, 10) == 0)
@@ -2585,6 +2592,10 @@ SInt32 scan_t_keyword(void)
         return 0;
     if (KW("typedef", 8))
         return TK_TYPEDEF;
+#if VERSION >= VERSION_GC_2_7
+    if (copts.gcc_extensions && KW("typeof", 7))
+        return TK_UU_TYPEOF_UU;
+#endif
     if (copts.cplusplus != 0) {
         if (KW("this", 5))
             return TK_THIS;
@@ -2670,14 +2681,10 @@ int classify_w_keyword(void)
     if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
         return 0;
     }
-    if (cmpw("while", data_00587fa0->name, 6) == 0) {
+    if (KW("while", 6))
         return TK_WHILE;
-    }
-    if ((copts.cplusplus != '\0') && (copts.wchar_type != '\0')) {
-        if (cmpw("wchar_t", data_00587fa0->name, 8) == 0) {
-            return TK_WCHAR_T;
-        }
-    }
+    if (copts.cplusplus && copts.wchar_type && KW("wchar_t", 8))
+        return TK_WCHAR_T;
     return TK_IDENTIFIER;
 }
 
@@ -2688,7 +2695,7 @@ SInt16 classify_identifier_or_xor_token(SInt16 character)
     if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
         return 0;
     }
-    if (copts.cplusplus != '\0' && IS_XOR_CANDIDATE(character) && data_005884fd == '\0' && data_0058850f == '\0') {
+    if (copts.cplusplus != '\0' && IS_KEYWORD_CASE(character, 'x') && data_005884fd == '\0' && data_0058850f == '\0') {
         if (memcmp("xor", data_00587fa0->name, 4) == 0) {
             return '^';
         }
@@ -2781,6 +2788,14 @@ int classify_identifier_token(void)
     return TK_IDENTIFIER;
 }
 
+#if VERSION >= VERSION_GC_1_3
+unsigned int clear_global_and_return_token(unsigned int argument)
+{
+    data_00588524 = 0U;
+    return argument;
+}
+
+#endif
 unsigned int clear_global_and_return_argument(unsigned int argument)
 {
     data_00588524 = 0U;
@@ -2879,12 +2894,20 @@ void concatenate_string_tokens(char strip_terminator)
                         combined_length = 0x100;
                     }
                     buffer[0] = (char)(combined_length - 1);
+#if VERSION >= VERSION_GC_2_7
+                } else if (strip_terminator != 0) {
+                    CMach_InitIntMem(TYPE(&stwchar), cint64_zero, buffer + combined_length - stwchar.size);
+                } else {
+                    CMach_InitIntMem(TYPE(&stchar), cint64_zero, buffer + combined_length - stchar.size);
+                }
+#else
                 } else {
                     buffer[combined_length - 1] = 0;
                     if (strip_terminator != 0) {
                         buffer[combined_length - 2] = 0;
                     }
                 }
+#endif
                 record = bufferedTokenPosition - 1;
                 record->data.tkstring.data = buffer;
                 record->data.tkstring.size = combined_length;
@@ -2965,7 +2988,7 @@ short CPrepTokenizer_GetNextToken(void)
                     }
                     break;
                 default:
-                    CError_Internal("CPrepTokenizer.c", 2504);
+                    CError_Internal("CPrepTokenizer.c", ASSERT_LINE(2504, 3022));
             }
         }
         bufferedTokenPosition++;
