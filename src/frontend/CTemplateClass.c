@@ -38,6 +38,15 @@ static unsigned char qualtest(unsigned int a, unsigned int b)
     return (((a & 1) != 0) && ((b & 1) == 0)) || (((a & 2) != 0) && ((b & 2) == 0));
 }
 
+static DefAction *CTemplateClass_NewDefAction(TypeDeduce *ctx, TemplateAction *action)
+{
+    DefAction *defAction = lalloc(sizeof(DefAction));
+    defAction->next = ctx->defActions;
+    defAction->action = action;
+    ctx->defActions = defAction;
+    return defAction;
+}
+
 char *CTemplateClass_ParseDouble(char *value, double *result, char *error)
 {
     char *status;
@@ -225,7 +234,7 @@ void CTemplateClass_AppendObjectDeclaration(TemplClass *ctx, Object *obj)
 void CTemplateClass_CompleteClassLayout(TemplClass *state, ClassLayout *values)
 {
     state->lex_order_count = values->lex_order_count;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (values->has_vtable)
         state->flags |= 1;
 #else
@@ -813,7 +822,7 @@ TemplClass *CTemplateClass_CreateClassTemplateDeclaration(TypeClass *owner, Hash
     object->templ__params = NULL;
     CDecl_DefineClass(owner->nspace, arg1, &object->theclass, arg2, 0, 1);
     object->theclass.flags = FUNC_AUTO_GENERATED;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     object->align = copts.structalignment;
 #endif
 
@@ -957,7 +966,6 @@ void instantiate_enum(TypeDeduce *context, struct TemplateAction *entry)
     ObjEnumConst *firstItem;
     struct TemplateAction *firstCandidate;
     ObjEnumConst *copy;
-    struct DefAction *binding;
     TypeEnum *replacement;
     TypeEnum *original;
     ObjEnumConst *reference;
@@ -994,11 +1002,7 @@ void instantiate_enum(TypeDeduce *context, struct TemplateAction *entry)
         do {
             if (candidate->type == TAT_ENUMERATOR &&
                 (reference = candidate->u.enumerator.objenumconst)->type == (Type *)original) {
-                binding = (struct DefAction *)lalloc(20);
-                binding->next = context->defActions;
-                binding->action = entry;
-                context->defActions = binding;
-                binding->enumtype = replacement;
+                CTemplateClass_NewDefAction(context, entry)->enumtype = replacement;
                 return;
             }
             candidate = candidate->next;
@@ -1057,7 +1061,6 @@ void instantiate_ivars(TypeDeduce *ctx, TypeClass *dst, TemplClass *src)
     ObjMemberVar *p;
     ObjMemberVar *m;
     struct TemplateAction *q;
-    struct DefAction *r;
     ObjMemberVar **out;
 
     p = src->theclass.ivars;
@@ -1068,11 +1071,7 @@ void instantiate_ivars(TypeDeduce *ctx, TypeClass *dst, TemplClass *src)
         *m = *p;
         for (q = (ctx->tmclass)->actions; q != NULL; q = q->next) {
             if (q->type == TAT_OBJECTDEF && q->u.refobj == (ObjBase *)p) {
-                r = (struct DefAction *)lalloc(sizeof(struct DefAction));
-                r->next = ctx->defActions;
-                r->action = q;
-                ctx->defActions = r;
-                r->refobj = (ObjBase *)m;
+                CTemplateClass_NewDefAction(ctx, q)->refobj = (ObjBase *)m;
                 break;
             }
         }
@@ -1095,7 +1094,6 @@ void instantiate_objtype(TypeDeduce *context, ObjType *type, HashNameNode *name)
 {
     TemplateAction *pendingType;
     ObjType *instantiatedType;
-    DefAction *binding;
     NameSpaceObjectList *objects;
     NameSpaceObjectList *extra;
 
@@ -1110,11 +1108,7 @@ void instantiate_objtype(TypeDeduce *context, ObjType *type, HashNameNode *name)
     *instantiatedType = *type;
 
     if (pendingType != NULL) {
-        binding = (DefAction *)lalloc(20);
-        binding->next = context->defActions;
-        binding->action = pendingType;
-        context->defActions = binding;
-        binding->refobj = (ObjBase *)instantiatedType;
+        CTemplateClass_NewDefAction(context, pendingType)->refobj = (ObjBase *)instantiatedType;
     } else {
         instantiatedType->type = CTemplTool_DeduceTypeCopy(context, instantiatedType->type, &instantiatedType->qual);
     }
@@ -1141,7 +1135,6 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
     TemplateFunction *copy;
     struct TemplateFunction *function;
     struct TemplateFunction *copyFunction;
-    DefAction *pending;
     FuncArg *arg;
     TemplateAction *head;
 
@@ -1175,11 +1168,7 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
     ctx->nindex = (list->params)->pid.nindex;
 
     if (found != NULL) {
-        pending = lalloc(0x14);
-        pending->next = ctx->defActions;
-        pending->action = found;
-        ctx->defActions = pending;
-        pending->refobj = (ObjBase *)newobj;
+        CTemplateClass_NewDefAction(ctx, found)->refobj = (ObjBase *)newobj;
     } else {
         newobj->type = (Type *)CTemplTool_DeduceTypeCopy(ctx, (Type *)newobj->type, (UInt32 *)&newobj->qual);
     }
@@ -1205,7 +1194,6 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
     ObjectTemplated *obj;
     TemplateAction *matchingInstance;
     TemplateAction *instance;
-    DefAction *link;
 
     if (templ->nspace != TYPE_CLASS(ctx->tmclass)->nspace) {
         if (templ->datatype != DALIAS)
@@ -1224,11 +1212,7 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
     obj = galloc(sizeof(ObjectTemplated));
     obj->object = *templ;
     if (matchingInstance != NULL) {
-        link = lalloc(0x14);
-        link->next = ctx->defActions;
-        link->action = matchingInstance;
-        ctx->defActions = link;
-        link->refobj = (ObjBase *)obj;
+        CTemplateClass_NewDefAction(ctx, matchingInstance)->refobj = (ObjBase *)obj;
     } else {
         obj->object.type =
             (Type *)CTemplTool_DeduceTypeCopy(ctx, (Type *)obj->object.type, (UInt32 *)&obj->object.qual);
@@ -1244,11 +1228,7 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
             obj->object.u.data.linkname = NULL;
             for (instance = (ctx->tmclass)->actions; instance != NULL; instance = instance->next) {
                 if (instance->type == TAT_OBJECTINIT && instance->u.refobj == (ObjBase *)templ) {
-                    link = lalloc(0x14);
-                    link->next = ctx->defActions;
-                    link->action = instance;
-                    ctx->defActions = link;
-                    link->refobj = (ObjBase *)obj;
+                    CTemplateClass_NewDefAction(ctx, instance)->refobj = (ObjBase *)obj;
                     break;
                 }
             }
@@ -1423,6 +1403,22 @@ void instantiate_friend_declaration(TypeDeduce *ctx, struct TemplateFriend *decl
         instance.expltargs = CTemplTool_MakeGlobalTemplArgCopy(instance.expltargs);
         parameter = instance.expltargs;
         while (parameter != NULL) {
+#if VERSION >= VERSION_GC_1_3
+            switch (parameter->pid.type) {
+                case TPT_TYPE:
+                    if (CTemplTool_IsTemplateArgumentDependentType(parameter->data.typeparam.type))
+                        parameter->data.typeparam.type = CTemplTool_DeduceTypeCopy(
+                            ctx, parameter->data.typeparam.type, (UInt32 *)&parameter->data.typeparam.qual);
+                    break;
+                case TPT_NONTYPE:
+                    if (CTemplTool_IsTemplateArgumentDependentExpression(parameter->data.paramdecl.expr))
+                        parameter->data.paramdecl.expr = CTemplTool_DeduceExpr(ctx, parameter->data.paramdecl.expr);
+                    break;
+                case TPT_TEMPLATE:
+                default:
+                    CError_FATAL(ASSERT_LINE(1930, 1941));
+            }
+#else
             if (parameter->pid.type) {
                 if (CTemplTool_IsTemplateArgumentDependentType(parameter->data.typeparam.type))
                     parameter->data.typeparam.type = CTemplTool_DeduceTypeCopy(
@@ -1431,6 +1427,7 @@ void instantiate_friend_declaration(TypeDeduce *ctx, struct TemplateFriend *decl
                 if (CTemplTool_IsTemplateArgumentDependentExpression(parameter->data.paramdecl.expr))
                     parameter->data.paramdecl.expr = CTemplTool_DeduceExpr(ctx, parameter->data.paramdecl.expr);
             }
+#endif
             parameter = parameter->next;
         }
     }
@@ -1449,7 +1446,11 @@ void instantiate_friend_declaration(TypeDeduce *ctx, struct TemplateFriend *decl
         }
     } else {
         if (instance.thetype->type != TYPECLASS)
-            CError_FATAL(ASSERT_LINE(1881, 1941));
+#if VERSION >= VERSION_GC_1_3
+            CError_FATAL(ASSERT_LINE(1963, 1974));
+#else
+            CError_FATAL(1881);
+#endif
         CDecl_AddFriend(TYPE_CLASS(ctx->inst), NULL, TYPE_CLASS(instance.thetype));
     }
 }

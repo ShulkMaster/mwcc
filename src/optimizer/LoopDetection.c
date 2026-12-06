@@ -263,7 +263,9 @@ void LoopDetection_CreatePreheader(Loop *region)
     allocatedBlock->labels = NULL;
     allocatedBlock->predecessors = allocatedBlock->successors = NULL;
     allocatedBlock->instructions = allocatedBlock->reverse_instructions = NULL;
+#if VERSION < VERSION_GC_1_3
     allocatedBlock->line = -1;
+#endif
     allocatedBlock->instruction_count = 0;
     allocatedBlock->flags = 0;
     allocatedBlock->index = gPCodeBlockCount;
@@ -271,7 +273,11 @@ void LoopDetection_CreatePreheader(Loop *region)
     PCode_ResolveLabel(allocatedBlock, label);
     region->preheader = allocatedBlock;
     oldBlock = region->body;
+#if VERSION >= VERSION_GC_1_3
+    newBlock = region->preheader;
+#else
     (newBlock = region->preheader)->line = oldBlock->line;
+#endif
     if (oldBlock->labels == NULL) {
         PCode_ResolveLabel(oldBlock, PCode_NewLabel());
     }
@@ -873,7 +879,7 @@ void LoopDetection_ComputeLoopProperties(Loop *node)
         if (block != node->body && (block->successors->next != NULL || block->predecessors->next != NULL)) {
             node->skip_leaf_pass_4f = 0;
         }
-        if ((block->flags & 0x40) == 0x40) {
+        if ((block->flags & fPCBlockStatement) == fPCBlockStatement) {
             node->has_block_flag_40 = 1;
         }
 

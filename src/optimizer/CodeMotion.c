@@ -772,7 +772,9 @@ PCodeBlock *clone_block_with_bridge(Loop *region, PCodeBlock *insertionPoint, PC
     cloneBlock->labels = NULL;
     cloneBlock->predecessors = cloneBlock->successors = NULL;
     cloneBlock->instructions = cloneBlock->reverse_instructions = NULL;
+#if VERSION < VERSION_GC_1_3
     cloneBlock->line = -1;
+#endif
     cloneBlock->instruction_count = 0;
     cloneBlock->execution_weight = region->body->execution_weight;
     cloneBlock->flags = 0;
@@ -781,7 +783,9 @@ PCodeBlock *clone_block_with_bridge(Loop *region, PCodeBlock *insertionPoint, PC
     bridgeBlock->labels = NULL;
     bridgeBlock->predecessors = bridgeBlock->successors = NULL;
     bridgeBlock->instructions = bridgeBlock->reverse_instructions = NULL;
+#if VERSION < VERSION_GC_1_3
     bridgeBlock->line = -1;
+#endif
     bridgeBlock->instruction_count = 0;
     bridgeBlock->execution_weight = region->body->execution_weight;
     bridgeBlock->flags = 0;

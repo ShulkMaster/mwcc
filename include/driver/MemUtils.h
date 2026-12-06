@@ -20,7 +20,7 @@ extern void *xcalloc(const char *pool, unsigned int size);
 extern void *xrealloc(const char *detail, void *block, unsigned int size);
 extern char *xstrdup(const char *s);
 #endif
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void __stdcall xfree(void *ptr);
 #endif
 extern int __stdcall MemUtils_CallPluginEntry(Plugin *entry);

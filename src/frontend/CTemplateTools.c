@@ -328,7 +328,7 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
     FuncArg *destinationArg;
 
     if (destinationFunc->type != TYPEFUNC || sourceFunc->type != TYPEFUNC)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(524);
 #else
         CError_FATAL(396);
@@ -339,7 +339,7 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
 
     for (;;) {
         if (sourceArg == NULL || destinationArg == NULL || sourceArg == &elipsis || destinationArg == &elipsis) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_ASSERT(531, sourceArg == destinationArg);
 #else
             CError_ASSERT(403, sourceArg == destinationArg);
@@ -808,7 +808,7 @@ TemplArg *CTemplTool_MakeGlobalTemplArgCopy(TemplArg *p)
             res = cur = (TemplArg *)galloc(sizeof(TemplArg));
         }
         *cur = *p;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (cur->pid.type == 1 && cur->data.paramdecl.expr != NULL)
 #else
         if (cur->pid.type == 0 && cur->data.paramdecl.expr != NULL)
@@ -842,7 +842,7 @@ Boolean CTemplTool_TemplDepTypeCompare(TypeTemplDep *a, TypeTemplDep *b)
             return iscpp_typeequal(a->u.bitfield.type, b->u.bitfield.type) &&
                    CTemplTool_EqualExprTypes(a->u.bitfield.size, b->u.bitfield.size);
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(1286);
 #else
             CError_FATAL(1079);
@@ -1227,7 +1227,11 @@ void fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
                     break;
                 switch (argument->data.paramdecl.expr->type) {
                     case EOBJREF:
+#if VERSION >= VERSION_GC_1_3
+                        if (CParser_HasInternalLinkage2(argument->data.paramdecl.expr->data.objref))
+#else
                         if (CParser_HasInternalLinkage(argument->data.paramdecl.expr->data.objref))
+#endif
                             CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
                         break;
                     case EINTCONST:
@@ -1490,7 +1494,7 @@ static void CTemplateTools_SetFirstArgName(TypeMemberFunc *f)
     FuncArg *a;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(538, (a = f->args) != NULL);
 #else
         CError_ASSERT(410, (a = f->args) != NULL);
@@ -1505,14 +1509,14 @@ static FuncArg *CTemplateTools_FirstArg(TypeMemberFunc *f)
     FuncArg *a = f->args;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(502, a != NULL);
 #else
         CError_ASSERT(374, a != NULL);
 #endif
         a = a->next;
         if ((f->flags & FUNC_IS_CTOR) && (f->theclass->flags & CLASS_HAS_VBASES)) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_ASSERT(507, a != NULL);
 #else
             CError_ASSERT(379, a != NULL);

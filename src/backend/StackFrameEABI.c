@@ -9,6 +9,7 @@
 #include "compiler/CDecl.h"
 #include "compiler/CError.h"
 #include "compiler/CExpr2.h"
+#include "compiler/CFunc.h"
 #include "compiler/CObjC.h"
 #include "compiler/CodeGen.h"
 #include "compiler/ConstantPropagation.h"

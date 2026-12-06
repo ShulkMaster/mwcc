@@ -29,7 +29,7 @@
 #include <setjmp.h>
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define DUPLICATE_STRING(text) xstrdup(text)
 #else
 #define DUPLICATE_STRING(text) ClientGlue_DuplicateString(text)

@@ -15,7 +15,7 @@
 
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define RETURN_TYPE_FOLLOWS(p) (*(p) == '_')
 #else
 #define RETURN_TYPE_FOLLOWS(p) 0
@@ -893,7 +893,7 @@ void unmangle_function_parameters(int *context, MOutBuf *output, char *encoding)
                 put(output, "...", 3);
                 break;
             }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (*encoding == '_') {
                 encoding = unmangle_type(context, NULL, encoding + 1);
                 if (*encoding != '\0')
@@ -979,7 +979,7 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
                 ++name;
             break;
         case '_':
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (unmangle_symbol_prefix == '_')
                 ++name;
 #endif

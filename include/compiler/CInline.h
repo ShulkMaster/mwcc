@@ -72,7 +72,7 @@ struct IStmtRec {
     UInt8 flags;
     UInt16 value;
     UInt32 sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct HashNameNode *sourcefilepath;
 #endif
     struct ExceptionAction *exceptionActions;
@@ -133,7 +133,6 @@ struct MemoNode {
 };
 #pragma options align = reset
 extern Boolean anyerrors;
-extern ObjectList *locals;
 extern Boolean CInline_DispatchNextDeferredNode(void);
 extern void make_auto_generated_method(Object *func);
 extern void fn_0050ee60(Statement *stmt, Object *func, Boolean flag);

@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FREE_RECORD(ptr) xfree(ptr)
 #define ASSERT_LINE(old, current) (current)
 #else
@@ -34,7 +34,7 @@ void free_allocation_record(void *ptr)
     DropinFileRecord *allocation = ptr;
 
     if (allocation != NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (allocation->outputStorage != NULL) {
             Memory_FreeHandle(allocation->outputStorage);
             allocation->outputStorage = NULL;

@@ -52,12 +52,13 @@ enum {
     FUNC_CONVERSION = 0x40,
     FUNC_AUTO_GENERATED = 0x100,
     FUNC_INTRINSIC = 0x200,
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     FUNC_INLINE_PENDING = 0x200000,
 #else
     FUNC_INLINE_PENDING = 0x800000,
 #endif
 #if VERSION >= VERSION_GC_1_3
+    FUNC_NOTHROW = 0x400,
     FUNC_AUTO_INLINE = 0x800,
     FUNC_IS_CTOR = 0x1000,
     FUNC_IS_DTOR = 0x2000,
@@ -73,7 +74,7 @@ enum {
     FUNC_IS_TEMPL_INSTANCE = 0x8000000
 #endif
 };
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FUNC_CALL_CONV_MASK 0xF0000001
 #else
 #define FUNC_CALL_CONV_MASK 0x17000001
@@ -84,6 +85,10 @@ enum {
 #define IS_TYPE_ARRAY(ty) ((ty)->type == TYPEARRAY)
 #define IS_TYPE_BITFIELD(ty) ((ty)->type == TYPEBITFIELD)
 #define IS_TYPE_MEMBERPOINTER(ty) ((ty)->type == TYPEMEMBERPOINTER)
+#define IS_TYPE_4BYTES_MEMBERPOINTER(ty) ((ty)->type == TYPEMEMBERPOINTER && (ty)->size == 4)
+#define TYPE_FITS_IN_REGISTER(ty)                                                                                      \
+    ((ty)->type == TYPEINT || (ty)->type == TYPEENUM || (IS_TYPE_POINTER(ty) && (ty)->type != TYPEARRAY) ||            \
+     IS_TYPE_4BYTES_MEMBERPOINTER(ty))
 #define IS_TYPESTRUCT_VECTOR(ty) ((ty)->stype >= STRUCT_VECTOR_UCHAR && (ty)->stype <= STRUCT_VECTOR_PIXEL)
 #define IS_TYPE_VECTOR(ty) ((ty)->type == TYPESTRUCT && IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
 #define IS_TYPE_NONVECTOR_STRUCT(ty) ((ty)->type == TYPESTRUCT && !IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
@@ -296,6 +301,8 @@ struct TypeMemberPointer {
 };
 #pragma options align = reset
 enum { TEMPLDEP_ARGUMENT, TEMPLDEP_QUALNAME, TEMPLDEP_TEMPLATE, TEMPLDEP_ARRAY, TEMPLDEP_QUALTEMPL, TEMPLDEP_BITFIELD };
+#define TPT_TYPE 0
+#define TPT_NONTYPE 1
 #define TPT_TEMPLATE 2
 #pragma options align = mac68k
 struct TypeTemplDep {

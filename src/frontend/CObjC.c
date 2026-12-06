@@ -25,7 +25,7 @@
 #include <string.h>
 #include <stdio.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #else
 #define ASSERT_LINE(old, current) (old)
@@ -717,7 +717,7 @@ Object *CObjCModern_GetSelectorReference(HashEntry *p)
         else
             CScope_AddGlobalObject(obj);
         p->obj = obj;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         memclrw(local14, obj->type->size);
 #else
         memclrw(local14, 4);
@@ -1202,7 +1202,7 @@ TypeFunc *get_method_ftype(MethRec *spec)
         f->type = TYPEFUNC;
         f->functype = spec->rtype;
         f->qual = spec->rqual;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         f->flags = 0x4000;
         CDecl_SetFuncFlags(f, 1);
 #else
@@ -1477,7 +1477,7 @@ void parse_method_definition(TypeClass *object, CRec *kind, MethRec **methods)
     }
     function = method->function;
     CError_ASSERT(ASSERT_LINE(1631, 1627), function->type->type == TYPEFUNC);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if ((argument = ((TypeFunc *)function->type)->args) != NULL) {
 #else
     argument = arguments = ((TypeFunc *)function->type)->args;
@@ -1509,7 +1509,7 @@ void encode_class(TypeClass *cls, Boolean flag)
 {
     ObjMemberVar *iv;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (CClass_IsPODClass(cls)) {
 #else
     if (!(cls->flags & 0x4000)) {
@@ -2652,7 +2652,7 @@ void CObjC_ParseProtocol(void)
                         rec->methods = newItem;
                         (void)CObjCModern_RegisterMethodSelector(newItem);
                     }
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
                     else {
                         CError_ReportError(ERR_METHOD_REDECLARED, newItem);
                     }

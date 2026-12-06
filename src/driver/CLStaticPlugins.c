@@ -7,7 +7,7 @@
 #include "driver/libimp-eabi-ppc.h"
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void CLStaticPlugins_SetIdentifiers(SInt32 *architectureIdentifier, SInt32 *abiIdentifier)
 {
     *architectureIdentifier = 0x65505043;

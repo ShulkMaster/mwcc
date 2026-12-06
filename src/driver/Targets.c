@@ -9,7 +9,7 @@
 #include "driver/ParserFace.h"
 #include "driver/StringExtras.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
 #else
 #define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
@@ -66,7 +66,7 @@ Boolean Targets_MatchCommandLineOptions(int argc, char **argv)
 #undef CERROR_FILE
 #define CERROR_FILE __FILE__
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 Boolean Targets_RegisterOptionLists(void)
 #else
 int Targets_RegisterOptionLists(void)
@@ -76,7 +76,7 @@ int Targets_RegisterOptionLists(void)
     Option_ResetOptionLists();
     for (index = 0; index < pTool->numOptionLists; index++)
         Option_RegisterOptionList(pTool->optionLists[index]);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     fn_0041cd95();
 #endif
     return 1;

@@ -14,7 +14,7 @@
 #include "compiler/CObjC.h"
 #include "compiler/CompilerTools.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #else
 #define ASSERT_LINE(old, current) (old)
@@ -58,7 +58,7 @@ Object *get_or_create_type_name_object(CIRTypeName *entry, Type *ty)
 ENode *expand_compound_assignment(ENode *expr)
 {
     ENode *operation;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     UInt8 op;
 #else
     ENode *converted;
@@ -77,7 +77,7 @@ ENode *expand_compound_assignment(ENode *expr)
         Type *qualifiedType;
     } state;
     left = expr->data.diadic.left;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (left->type != EINDIRECT) {
         CError_ReportError(ERR_NOT_LVALUE);
         return nullnode();
@@ -89,7 +89,7 @@ ENode *expand_compound_assignment(ENode *expr)
         CError_FATAL(ASSERT_LINE(518, 527));
     }
     target = left->data.diadic.left;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     target->rtype = CDecl_NewPointerType(state.type);
 #endif
     if (target->type == EOBJREF) {
@@ -99,13 +99,13 @@ ENode *expand_compound_assignment(ENode *expr)
             state.qualifiedType = target->rtype;
             target = target->data.diadic.left;
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         target->rtype = CDecl_NewPointerType(state.type);
 #endif
         state.temporary = create_temp_object(target->rtype);
         state.setup = makediadicnode(create_objectnode(state.temporary), target, EASS);
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     switch (expr->type) {
         case EMULASS:
             op = EMUL;
@@ -152,7 +152,7 @@ ENode *expand_compound_assignment(ENode *expr)
         value = create_objectnode(state.direct);
     }
     value->rtype = state.type;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (value->rtype->type != TYPEPOINTER) {
         operation = CExpr_NewDyadicNode(value, op, expr->data.diadic.right);
         if (operation->rtype != expr->data.diadic.left->rtype) {

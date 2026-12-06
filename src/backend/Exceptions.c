@@ -653,7 +653,7 @@ int compact_exception_scope_entries(void)
         return 0;
 
     for (e = exception_scope_entries; e != NULL; e = e->next) {
-        if (((PCodeInstruction *)e->start)->block->flags & 0x10)
+        if (((PCodeInstruction *)e->start)->block->flags & fDeleted)
             RemoveEntry(e);
     }
 

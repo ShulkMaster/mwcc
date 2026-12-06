@@ -4,7 +4,7 @@
 #include "compiler/common.h"
 #include "compiler/CPrep.h"
 #include "version.h"
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #include "compiler/Coloring.h"
 #endif
 
@@ -28,7 +28,7 @@ struct VarInfo {
     UInt8 alignmentPadding;
 };
 #pragma options align = reset
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 enum VarInfoFlags { VarInfoFlag_HasRegister = 0x02, VarInfoFlag_RegisterPair = 0x04 };
 #pragma options align = mac68k
 struct VarInfoGC27 {

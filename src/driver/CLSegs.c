@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define CLSEGS_LINE_SHIFT 2
 #define FREE_SEGMENT(ptr) xfree(ptr)
 #else

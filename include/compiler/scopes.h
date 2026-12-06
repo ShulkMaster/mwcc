@@ -14,7 +14,7 @@ struct NameSpace {
     HashNameNode *name;
     NameSpaceList *usings;
     TypeClass *theclass;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     NameSpaceName *tparams;
 #endif
     union {
@@ -48,7 +48,6 @@ struct NameSpaceName {
 };
 #pragma options align = reset
 extern ObjectList *arguments;
-extern ObjectList *locals;
 
 #ifdef __cplusplus
 }

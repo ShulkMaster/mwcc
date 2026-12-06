@@ -55,7 +55,8 @@
     "src/runtime/globdest.c",
     "src/runtime/maincrt.c",
     "src/frontend/CObjC.c",
-    "src/frontend/CRTTI.c"
+    "src/frontend/CRTTI.c",
+    "src/backend/LiveVariables.c"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",

@@ -18,6 +18,13 @@
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
 #include "compiler/Exceptions.h"
+#include "version.h"
+
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 struct ClassList *base_path[64];
 SInt16 base_path_depth;
@@ -51,18 +58,32 @@ static void *data_00581cd8;
 static void *data_00581cdc;
 #pragma options align = reset
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FUNC_OVERRIDE_2 0x400000
 #else
 #define FUNC_OVERRIDE_2 0x20000000
 #endif
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSIGNMENT_PROMOTION CExpr_AssignmentPromotion
+#else
+#define ASSIGNMENT_PROMOTION oldassignmentpromotion
+#endif
+
 #define FT_PTR(o) TYPE_POINTER(TYPE_METHOD((o)->type)->functype)
 
+#if VERSION >= VERSION_GC_1_3
+#define IS_MORE_CV_QUALIFIED(a, b) CParser_IsMoreCVQualified(a, b)
+#else
+#define IS_MORE_CV_QUALIFIED(a, b) has_qual(b, a)
+#endif
+
 static Boolean simple_base(TypeClass *a, TypeClass *b);
+#if VERSION < VERSION_GC_1_3
 static Boolean has_qual(UInt32 a, UInt32 b);
 static Object *CClass_FindFuncObject(NameSpace *nspace, HashNameNode *name);
 static SInt32 vbase_offset(TypeClass *tclass, TypeClass *baseclass);
+#endif
 static SInt32 CClass_GetVBaseOffset(TypeClass *base);
 static SInt32 CL_FindVOffset(TypeClass *base);
 static SInt32 CL_FindOffset(TypeClass *base);
@@ -72,10 +93,14 @@ static inline CovarianceKind covariance(Type *a, UInt32 aq, Type *b, UInt32 bq, 
 {
     TypeClass *ca, *cb;
     if (a->type == TYPEPOINTER && b->type == TYPEPOINTER && TYPE_POINTER(a)->qual == TYPE_POINTER(b)->qual &&
-        !has_qual(aq, bq) && TPTR_TARGET(a)->type == TYPECLASS && TPTR_TARGET(b)->type == TYPECLASS) {
+        !IS_MORE_CV_QUALIFIED(bq, aq) && TPTR_TARGET(a)->type == TYPECLASS && TPTR_TARGET(b)->type == TYPECLASS) {
         ca = TYPE_CLASS(TPTR_TARGET(a));
         cb = TYPE_CLASS(TPTR_TARGET(b));
         if (ca != cb) {
+#if VERSION >= VERSION_GC_1_3
+            if (!CClass_IsBaseClass(cb, ca, NULL, errorflag, errorflag))
+                return OV_NONE;
+#else
             if ((cb->flags & (CLASS_COMPLETED | CLASS_IS_TEMPL_INST)) == 0x800)
                 CDecl_CompleteType((Type *)cb);
             if ((ca->flags & (CLASS_COMPLETED | CLASS_IS_TEMPL_INST)) == 0x800)
@@ -86,6 +111,7 @@ static inline CovarianceKind covariance(Type *a, UInt32 aq, Type *b, UInt32 bq, 
             base_path_status = 0;
             if (!find_base_path(cb, ca, 0, errorflag, errorflag))
                 return OV_NONE;
+#endif
         }
         if (!simple_base(cb, ca))
             return OV_COVARIANT;
@@ -147,8 +173,8 @@ UInt8 CClass_GetOverrideKind(TypeFunc *a, TypeFunc *b, Boolean errorflag)
 {
     if (!a->args || !b->args)
         return OV_NONE;
-    if ((a->flags & 0x17000001) != (b->flags & 0x17000001) || !is_arglistsame(a->args->next, b->args->next) ||
-        a->args->qual != b->args->qual)
+    if ((a->flags & FUNC_CALL_CONV_MASK) != (b->flags & FUNC_CALL_CONV_MASK) ||
+        !is_arglistsame(a->args->next, b->args->next) || a->args->qual != b->args->qual)
         return OV_NONE;
     if (!iscpp_typeequal(a->functype, b->functype)) {
         CovarianceKind kind = covariance(a->functype, a->qual, b->functype, b->qual, errorflag);
@@ -162,7 +188,7 @@ UInt8 CClass_GetOverrideKind(TypeFunc *a, TypeFunc *b, Boolean errorflag)
             case OV_COVARIANT:
                 return OV_COVARIANT;
             default:
-                CError_FATAL(239);
+                CError_FATAL(ASSERT_LINE(239, 225));
         }
     }
     return OV_NORMAL;
@@ -179,10 +205,12 @@ static Boolean simple_base(TypeClass *a, TypeClass *b)
     }
 }
 
+#if VERSION < VERSION_GC_1_3
 static Boolean has_qual(UInt32 a, UInt32 b)
 {
     return ((b & 1) && (a & 1) == 0) || ((b & 2) && (a & 2) == 0);
 }
+#endif
 
 Boolean CClass_IsEmpty(register TypeClass *type)
 {
@@ -218,6 +246,79 @@ Object *CClass_DefaultConstructor(TypeClass *cls)
     return NULL;
 }
 
+#if VERSION >= VERSION_GC_1_3
+Object *CClass_DummyDefaultConstructor(TypeClass *tclass)
+{
+    Object *ctor;
+    FuncArg *args;
+    NameSpaceObjectList *nsol;
+    HashNameNode *name;
+    TypeMemberFunc *tmethod;
+    Object *object;
+    ObjectList list;
+
+    ctor = NULL;
+
+    for (nsol = CScope_FindName(tclass->nspace, constructor_name); nsol; nsol = nsol->next) {
+        object = OBJECT(nsol->object);
+        if (object->otype == OT_OBJECT && object->type->type == TYPEFUNC) {
+            CError_ASSERT(305, args = TYPE_FUNC(object->type)->args);
+            args = args->next;
+            if ((tclass->flags & CLASS_HAS_VBASES) && !tclass->sominfo) {
+                CError_ASSERT(309, args);
+                args = args->next;
+            }
+            CError_ASSERT(312, args);
+
+            if (args->dexpr) {
+                if (ctor) {
+                    list.next = NULL;
+                    list.object = object;
+                    CError_OverloadedFunctionError(ctor, &list);
+                    break;
+                }
+                ctor = object;
+            }
+        }
+    }
+
+    if (!ctor) {
+        CError_ReportError(ERR_CLASS_NO_DEFAULT_CONSTRUCTOR);
+        return NULL;
+    }
+
+    name = GetHashNameNode("__defctor");
+    if ((nsol = CScope_FindName(tclass->nspace, name))) {
+        CError_ASSERT(339, nsol->object->otype == OT_OBJECT && OBJECT(nsol->object)->type->type == TYPEFUNC);
+        return OBJECT(nsol->object);
+    }
+
+    tmethod = galloc(sizeof(TypeMemberFunc));
+    memclrw(tmethod, sizeof(TypeMemberFunc));
+
+    tmethod->type = TYPEFUNC;
+    tmethod->functype = TYPE(&void_ptr);
+    tmethod->flags = FUNC_METHOD;
+    tmethod->theclass = tclass;
+    CDecl_SetFuncFlags(TYPE_FUNC(tmethod), 0);
+
+    if ((tclass->flags & CLASS_HAS_VBASES) && !tclass->sominfo)
+        CDecl_PrependFuncArg(TYPE_FUNC(tmethod), &stsignedshort);
+
+    CDecl_AddThisPointerArgument(TYPE_FUNC(tmethod), tclass);
+
+    object = CParser_NewCompilerDefFunctionObject();
+    object->type = TYPE(tmethod);
+    object->qual = Q_INLINE | Q_MANGLE_NAME;
+    object->nspace = tclass->nspace;
+    object->name = name;
+
+    CScope_AddObject(tclass->nspace, name, OBJ_BASE(object));
+    CParser_RegisterDummyCtorFunction(object, ctor);
+    return object;
+}
+#endif
+
 Object *CClass_AssignmentOperator(TypeClass *theclass)
 {
     NameSpaceObjectList *list;
@@ -250,10 +351,10 @@ Object *CClass_CopyConstructor(TypeClass *cls)
         Object *obj;
         if ((obj = (Object *)list->object)->otype == OT_OBJECT && IS_TYPE_FUNC(obj->type)) {
             FuncArg *arg;
-            CError_ASSERT(349, (arg = TYPE_FUNC(obj->type)->args) != NULL);
+            CError_ASSERT(ASSERT_LINE(349, 532), (arg = TYPE_FUNC(obj->type)->args) != NULL);
             arg = arg->next;
             if (cls->flags & CLASS_HAS_VBASES) {
-                CError_ASSERT(353, arg != NULL);
+                CError_ASSERT(ASSERT_LINE(353, 536), arg != NULL);
                 arg = arg->next;
             }
             if (arg != NULL && arg != &elipsis && (arg->next == NULL || arg->next->dexpr != NULL) &&
@@ -311,14 +412,129 @@ Boolean CClass_IsDestructor(Object *obj)
     return obj != NULL && obj->type->type == TYPEFUNC && (TYPE_FUNC(obj->type)->flags & FUNC_IS_DTOR) != 0;
 }
 
+#if VERSION >= VERSION_GC_1_3
+Boolean CClass_IsPODClass(TypeClass *tclass)
+{
+    NameSpaceObjectList *nsol;
+    Object *object;
+    ObjMemberVar *ivar;
+    Type *type;
+
+    if (tclass->vtable || tclass->bases || CClass_Destructor(tclass))
+        return 0;
+
+    for (nsol = CClass_Constructor(tclass); nsol; nsol = nsol->next) {
+        if (nsol->object->otype == OT_OBJECT && OBJECT(nsol->object)->type->type == TYPEFUNC &&
+            !(TYPE_FUNC(OBJECT(nsol->object)->type)->flags & FUNC_AUTO_GENERATED))
+            return 0;
+    }
+
+    object = CClass_AssignmentOperator(tclass);
+    if (object && !(TYPE_FUNC(object->type)->flags & FUNC_AUTO_GENERATED))
+        return 0;
+
+    for (ivar = tclass->ivars; ivar; ivar = ivar->next) {
+        if (ivar->access != ACCESSPUBLIC)
+            return 0;
+
+        type = ivar->type;
+        while (type->type == TYPEARRAY)
+            type = TPTR_TARGET(type);
+
+        switch ((SInt8)type->type) {
+            case TYPECLASS:
+                if (!CClass_IsPODClass(TYPE_CLASS(type)))
+                    return 0;
+                break;
+            case TYPEMEMBERPOINTER:
+                return 0;
+            case TYPEPOINTER:
+                if (TYPE_POINTER(type)->qual & Q_REFERENCE)
+                    return 0;
+                break;
+        }
+    }
+
+    return 1;
+}
+
+Boolean CClass_IsTrivialCopyClass(TypeClass *tclass)
+{
+    Object *object;
+    ClassList *base;
+    ObjMemberVar *ivar;
+    Type *type;
+
+    if (tclass->vtable || tclass->vbases || CClass_Destructor(tclass))
+        return 0;
+
+    object = CClass_CopyConstructor(tclass);
+    if (object && object->type->type == TYPEFUNC && !(TYPE_FUNC(object->type)->flags & FUNC_AUTO_GENERATED))
+        return 0;
+
+    for (base = tclass->bases; base; base = base->next) {
+        if (!CClass_IsTrivialCopyClass(base->base))
+            return 0;
+    }
+
+    for (ivar = tclass->ivars; ivar; ivar = ivar->next) {
+        type = ivar->type;
+        while (type->type == TYPEARRAY)
+            type = TPTR_TARGET(type);
+
+        if (type->type == TYPECLASS && !CClass_IsTrivialCopyClass(TYPE_CLASS(type)))
+            return 0;
+    }
+
+    return 1;
+}
+
+Boolean CClass_IsTrivialCopyAssignClass(TypeClass *tclass)
+{
+    Object *object;
+    ObjMemberVar *ivar;
+    Type *type;
+
+    if (tclass->vtable || tclass->bases || CClass_Destructor(tclass))
+        return 0;
+
+    object = CClass_AssignmentOperator(tclass);
+    if (object && !(TYPE_FUNC(object->type)->flags & FUNC_AUTO_GENERATED))
+        return 0;
+
+    for (ivar = tclass->ivars; ivar; ivar = ivar->next) {
+        type = ivar->type;
+        while (type->type == TYPEARRAY)
+            type = TPTR_TARGET(type);
+
+        if (type->type == TYPEPOINTER && (TYPE_POINTER(type)->qual & Q_REFERENCE))
+            return 0;
+        if (CParser_IsConst(type, ivar->qual))
+            return 0;
+        if (type->type == TYPECLASS && !CClass_IsTrivialCopyAssignClass(TYPE_CLASS(type)))
+            return 0;
+    }
+
+    return 1;
+}
+#endif
+
 Boolean CClass_ReferenceArgument(TypeClass *cls)
 {
+#if VERSION < VERSION_GC_1_3
     Object *obj;
     SInt32 result;
+#endif
 
     if ((cls->flags & (CLASS_COMPLETED | CLASS_IS_TEMPL_INST)) == 0x800)
         CDecl_CompleteType((Type *)cls);
 
+#if VERSION >= VERSION_GC_1_3
+    if (copts.simple_class_byval)
+        return !CClass_IsTrivialCopyClass(cls);
+
+    return CClass_Destructor(cls) != NULL || CClass_CopyConstructor(cls) != NULL;
+#else
     if (copts.simple_class_byval != 0)
         return (cls->flags & 0x4000) != 0;
 
@@ -329,8 +545,10 @@ Boolean CClass_ReferenceArgument(TypeClass *cls)
         result = 0;
 
     return result;
+#endif
 }
 
+#if VERSION < VERSION_GC_1_3
 void fn_004ebae0(TypeClass *type)
 {
     Object *found;
@@ -364,6 +582,7 @@ void fn_004ebae0(TypeClass *type)
         }
     }
 }
+#endif
 
 BClassList *CClass_GetPathCopy(BClassList *list, Boolean global)
 {
@@ -402,6 +621,7 @@ BClassList *CClass_AppendPath(BClassList *list, BClassList *tail)
     return list;
 }
 
+#if VERSION < VERSION_GC_1_3
 Boolean find_base_path(TypeClass *cls, TypeClass *base, SInt32 offset, Boolean check_access, Boolean report_ambiguity)
 {
     ClassList *base_entry = cls->bases;
@@ -494,6 +714,7 @@ SInt16 CClass_GetBasePathLevel(void)
 {
     return base_path_level;
 }
+#endif
 
 UInt8 get_path_access(BClassList *path)
 {
@@ -502,11 +723,7 @@ UInt8 get_path_access(BClassList *path)
     UInt8 access;
 
     if (path == NULL) {
-#if VERSION >= VERSION_GC_2_7
-        CError_FATAL(930);
-#else
-        CError_FATAL(752);
-#endif
+        CError_FATAL(ASSERT_LINE(752, 930));
     }
     access = 0;
     for (;;) {
@@ -522,11 +739,7 @@ UInt8 get_path_access(BClassList *path)
             base = base->next;
         }
         if (base == (ClassList *)0) {
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(939);
-#else
-            CError_FATAL(761);
-#endif
+            CError_FATAL(ASSERT_LINE(761, 939));
         }
         switch (base->access) {
             case ACCESSPUBLIC:
@@ -544,11 +757,7 @@ UInt8 get_path_access(BClassList *path)
             case ACCESSNONE:
                 return 3;
             default:
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(960);
-#else
-                CError_FATAL(782);
-#endif
+                CError_FATAL(ASSERT_LINE(782, 960));
         }
     }
     return access;
@@ -562,11 +771,7 @@ unsigned char CClass_IsMoreAccessiblePath(BClassList *path, BClassList *otherPat
         case 3:
             return 1;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(978);
-#else
-            CError_FATAL(800);
-#endif
+            CError_FATAL(ASSERT_LINE(800, 978));
         case 2:
             switch (get_path_access(path)) {
                 case 0:
@@ -576,11 +781,7 @@ unsigned char CClass_IsMoreAccessiblePath(BClassList *path, BClassList *otherPat
                 case 3:
                     return 0;
                 default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(987);
-#else
-                    CError_FATAL(809);
-#endif
+                    CError_FATAL(ASSERT_LINE(809, 987));
             }
         case 1:
             switch (get_path_access(path)) {
@@ -591,11 +792,7 @@ unsigned char CClass_IsMoreAccessiblePath(BClassList *path, BClassList *otherPat
                 case 3:
                     return 0;
                 default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(997);
-#else
-                    CError_FATAL(819);
-#endif
+                    CError_FATAL(ASSERT_LINE(819, 997));
             }
             return 0;
     }
@@ -673,6 +870,27 @@ BClassList *CClass_GetBasePath(TypeClass *type, TypeClass *target, SInt16 *flags
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+Boolean CClass_IsBaseClass(TypeClass *a, TypeClass *b, SInt16 *founddepth, Boolean pathcheckflag,
+                           Boolean ambigerrorflag)
+{
+    BClassList *path;
+    SInt16 depth;
+    Boolean isambigbase;
+
+    if ((path = CClass_GetBasePath(a, b, &depth, &isambigbase))) {
+        if (isambigbase && ambigerrorflag)
+            CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+        if (pathcheckflag)
+            CHECK_BASE_ACCESS(path, NULL, ACCESSPUBLIC);
+        if (founddepth)
+            *founddepth = depth;
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 TypeClass *CClass_GetQualifiedClass(void)
 {
     DeclInfo info;
@@ -684,6 +902,116 @@ TypeClass *CClass_GetQualifiedClass(void)
     return NULL;
 }
 
+#if VERSION >= VERSION_GC_1_3
+ENode *CClass_AccessPathCast(BClassList *path, ENode *expr, Boolean reverse)
+{
+    ClassList *base;
+    SInt32 offset;
+
+    while (path && path->next) {
+        base = TYPE_CLASS(path->type)->bases;
+        while (1) {
+            if (base->base == TYPE_CLASS(path->next->type))
+                break;
+            CError_ASSERT(1157, base = base->next);
+        }
+
+        if (base->is_virtual) {
+            if (reverse) {
+                CError_ReportError(ERR_ILLEGAL_TYPE_CAST);
+                break;
+            }
+            if (!base->base->sominfo) {
+                offset = base->offset;
+                if (offset && !canadd(expr, offset)) {
+                    expr = makediadicnode(expr, intconstnode((Type *)&stunsignedlong, offset), EADD);
+                    optimizecomm(expr);
+                }
+                expr->rtype = CDecl_NewPointerType(CDecl_NewPointerType((Type *)base->base));
+                expr = makemonadicnode(expr, EINDIRECT);
+                expr->rtype = expr->data.monadic->rtype;
+            }
+        } else {
+            offset = base->offset;
+            if (offset) {
+                if (reverse)
+                    offset = -offset;
+                if (!canadd(expr, offset)) {
+                    expr = makediadicnode(expr, intconstnode((Type *)&stunsignedlong, offset), EADD);
+                    optimizecomm(expr);
+                }
+            }
+        }
+
+        path = path->next;
+    }
+
+    return expr;
+}
+
+ENode *CClass_ClassPointerCast(ENode *expr, TypeClass *a, TypeClass *b, Boolean typconflag, Boolean ambigerrorflag,
+                               Boolean pathcheckflag)
+{
+    BClassList *path;
+    Boolean reverse;
+    SInt16 depth;
+    Boolean isambigbase;
+
+    reverse = 0;
+
+    if (a != b) {
+        if (!(path = CClass_GetBasePath(a, b, &depth, &isambigbase))) {
+            CError_ASSERT(1216, typconflag);
+            path = CClass_GetBasePath(b, a, &depth, &isambigbase);
+            reverse = 1;
+        }
+        if (path) {
+            if (isambigbase && ambigerrorflag)
+                CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+            if (pathcheckflag)
+                CHECK_BASE_ACCESS(path, NULL, ACCESSPUBLIC);
+            if (!(a->flags & CLASS_SINGLE_OBJECT) && !b->sominfo)
+                expr = CClass_AccessPathCast(path, expr, reverse);
+        }
+    }
+
+    if (typconflag && expr->type == EINDIRECT && expr->rtype->type == TYPEPOINTER)
+        expr = makemonadicnode(expr, ETYPCON);
+
+    return expr;
+}
+
+ENode *CClass_DirectBasePointerCast(ENode *expr, TypeClass *a, TypeClass *b)
+{
+    ClassList *base;
+    VClassList *vbase;
+    BClassList *path;
+    BClassList list1;
+    BClassList list2;
+    SInt16 depth;
+    Boolean isambigbase;
+
+    for (base = a->bases; base; base = base->next) {
+        if (base->base == b) {
+            list1.next = &list2;
+            list1.type = (Type *)a;
+            list2.next = NULL;
+            list2.type = (Type *)b;
+            return CClass_AccessPathCast(&list1, expr, 0);
+        }
+    }
+
+    for (vbase = a->vbases; vbase; vbase = vbase->next) {
+        if (vbase->base == b) {
+            CError_ASSERT(1273, path = CClass_GetBasePath(a, b, &depth, &isambigbase));
+            return CClass_AccessPathCast(path, expr, 0);
+        }
+    }
+
+    CError_FATAL(1277);
+    return expr;
+}
+#else
 ENode *CClass_AdjustBasePointer(ENode *expr, SInt16 count, Boolean reverse)
 {
     SInt16 i = 0;
@@ -782,6 +1110,7 @@ ENode *CClass_DirectBasePointerCast(ENode *expr, TypeClass *theclass, TypeClass 
     }
     return CClass_AdjustBasePointer(expr, base_path_level, 0);
 }
+#endif
 
 int CClass_GetPathOffset(BClassList *cl)
 {
@@ -830,7 +1159,7 @@ SInt32 CClass_VirtualBaseOffset(TypeClass *cls, TypeClass *base)
             return entry->offset;
         entry = entry->next;
     }
-    CError_FATAL(1182);
+    CError_FATAL(ASSERT_LINE(1182, 1342));
     return 0;
 }
 
@@ -844,7 +1173,7 @@ unsigned int CClass_VirtualBaseVTableOffset(TypeClass *type, TypeClass *base)
         classes = classes->next;
     }
 
-    CError_FATAL(1199);
+    CError_FATAL(ASSERT_LINE(1199, 1359));
     return 0;
 }
 
@@ -891,12 +1220,12 @@ OverrideClass *find_class_layout_by_class_and_offset(OverrideClass *layout, Type
 
 OverrideClass *create_class_layout(OverrideClass *root, TypeClass *cls, SInt32 offset, SInt32 voffset)
 {
-    OverrideClass *layout;
     ClassList *base;
-    CScopeObjectIterator scope;
     Object *object;
+    OverrideClass *layout;
     OverrideFunc *member;
     OverrideClassBase *derived;
+    CScopeObjectIterator scope;
 
     layout = lalloc((sizeof(*layout) + 1) & ~1);
     memclrw(layout, (sizeof(*layout) + 1) & ~1);
@@ -1014,11 +1343,7 @@ CClassNode *collect_override_return_class_types(CClassNode *types, TypeClass *tc
             if (obj->name == method->name && obj->datatype == DVFUNC &&
                 CClass_GetOverrideKind(TYPE_FUNC(obj->type), TYPE_FUNC(method->type), 0) == OVERRIDE_2) {
                 if (!(FT_PTR(obj)->type == TYPEPOINTER && TPTR_TARGET(FT_PTR(obj))->type == TYPECLASS))
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(1686);
-#else
-                    CError_FATAL(1526);
-#endif
+                    CError_FATAL(ASSERT_LINE(1526, 1686));
 
                 target = TPTR_TARGET(FT_PTR(obj));
 
@@ -1067,11 +1392,7 @@ ObjectList *prepend_base_method_copies(ObjectList *objects, Object *method, Type
         functype = (TypeMemberFunc *)method->type;
         if (functype->type != TYPEFUNC || (functype->flags & FUNC_METHOD) == 0 ||
             functype->functype->type != TYPEPOINTER)
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(1724);
-#else
-            CError_FATAL(1564);
-#endif
+            CError_FATAL(ASSERT_LINE(1564, 1724));
         pointertype = (TypePointer *)galloc(sizeof(TypePointer));
         *pointertype = *(TypePointer *)functype->functype;
         pointertype->target = (Type *)baseclass;
@@ -1104,14 +1425,15 @@ void CClass_DefineCovariantFuncs(Object *func, CInlineInfo *inlineInfo)
         Object *member;
         Type *returnType;
         NameSpace *functionScope;
-        CError_ASSERT(1594, found != NULL && found->next == NULL && OBJ_BASE(found->object)->otype == OT_OBJECT);
+        CError_ASSERT(ASSERT_LINE(1594, 1754),
+                      found != NULL && found->next == NULL && OBJ_BASE(found->object)->otype == OT_OBJECT);
         member = (Object *)found->object;
         returnType = CDecl_NewPointerType(returnClass->type);
         functionScope = CFunc_FuncGenSetup(&body, member);
         CInline_ReconstructFunction(member, inlineInfo, &body);
         for (statement = &body; statement != NULL; statement = statement->next) {
             if (statement->type == ST_RETURN && statement->expr != NULL) {
-                statement->expr = oldassignmentpromotion(statement->expr, returnType, statement->expr->flags & 3, 0);
+                statement->expr = ASSIGNMENT_PROMOTION(statement->expr, returnType, statement->expr->flags & 3, 0);
             }
         }
         CFunc_Gen(&body, member, 0);
@@ -1176,6 +1498,7 @@ void select_layout_member_overrides(OverrideClass *node)
     return;
 }
 
+#if VERSION < VERSION_GC_1_3
 static Object *CClass_FindFuncObject(NameSpace *nspace, HashNameNode *name)
 {
     NameSpaceObjectList *list;
@@ -1186,7 +1509,9 @@ static Object *CClass_FindFuncObject(NameSpace *nspace, HashNameNode *name)
     }
     return NULL;
 }
+#endif
 
+#if VERSION < VERSION_GC_1_3
 static SInt32 vbase_offset(TypeClass *tclass, TypeClass *baseclass)
 {
     VClassList *vbase;
@@ -1195,9 +1520,10 @@ static SInt32 vbase_offset(TypeClass *tclass, TypeClass *baseclass)
         if (vbase->base == baseclass)
             return vbase->offset;
     }
-    CError_FATAL(1182);
+    CError_FATAL(ASSERT_LINE(1182, 1342));
     return 0;
 }
+#endif
 
 void build_virtual_function_entries(OverrideClass *ctx)
 {
@@ -1215,30 +1541,31 @@ void build_virtual_function_entries(OverrideClass *ctx)
         return;
     for (entry = ctx->members; entry != NULL; entry = entry->next) {
         slot = CABI_GetVTableOffset(ctx->theclass) + (ctx->voffset + TYPE_METHOD(entry->object->type)->vtbl_index);
-        CError_ASSERT(1707, slot < vtable_size);
+        CError_ASSERT(ASSERT_LINE(1707, 1867), slot < vtable_size);
         if (data_00581caa[slot] != 0)
             continue;
         if (entry->selected != NULL) {
             func = entry->selected->object;
             if ((TYPE_METHOD(func->type)->flags & FUNC_OVERRIDE_2) != 0 &&
                 CClass_GetOverrideKind(TYPE_FUNC(entry->object->type), TYPE_FUNC(func->type), 0) == 2) {
-                CError_ASSERT(1727,
+                CError_ASSERT(ASSERT_LINE(1727, 1887),
                               TYPE_METHOD(entry->object->type)->functype->type == TYPEPOINTER &&
                                   TYPE_POINTER(TYPE_METHOD(entry->object->type)->functype)->target->type == TYPECLASS);
                 found = CScope_FindName(TYPE_METHOD(func->type)->theclass->nspace,
                                         CMangler_GetCovariantFunctionName(
                                             func, TYPE_POINTER(TYPE_METHOD(entry->object->type)->functype)->target));
-                CError_ASSERT(1594, found != NULL && found->next == NULL && found->object->otype == OT_OBJECT);
+                CError_ASSERT(ASSERT_LINE(1594, 1754),
+                              found != NULL && found->next == NULL && found->object->otype == OT_OBJECT);
                 func = (Object *)found->object;
             }
             diff = entry->selectedClass->offset - ctx->offset;
             if (diff != 0 && (TYPE_METHOD(func->type)->flags & FUNC_PURE) == 0) {
                 virtual_base_layout = NULL;
-                CError_ASSERT(1739, contains_base_layout(ctx, entry->selectedClass));
+                CError_ASSERT(ASSERT_LINE(1739, 1899), contains_base_layout(ctx, entry->selectedClass));
                 if (virtual_base_layout != NULL && (current_class->flags & CLASS_SOM_INIT) != 0) {
                     delta = ctx->offset - virtual_base_layout->offset;
                     off = CABI_GetCtorOffsetOffset(virtual_base_layout->theclass, NULL) - delta;
-                    CError_ASSERT(1746, off > 0);
+                    CError_ASSERT(ASSERT_LINE(1746, 1906), off > 0);
                     func = get_or_create_thunk_object(func, diff, 0, off);
                 } else {
                     func = get_or_create_thunk_object(func, diff, 0, -1);
@@ -1331,11 +1658,7 @@ void mark_vbases_has_override(OverrideClass *root, OverrideClass *node, unsigned
                 continue;
             virtual_base_layout = NULL;
             if (!contains_base_layout(node, entry->selectedClass))
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(2040);
-#else
-                CError_FATAL(1880);
-#endif
+                CError_FATAL(ASSERT_LINE(1880, 2040));
             if (virtual_base_layout == NULL)
                 continue;
             for (item = root->theclass->vbases; item != NULL; item = item->next) {
@@ -1343,11 +1666,7 @@ void mark_vbases_has_override(OverrideClass *root, OverrideClass *node, unsigned
                     break;
             }
             if (item == NULL)
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(2047);
-#else
-                CError_FATAL(1887);
-#endif
+                CError_FATAL(ASSERT_LINE(1887, 2047));
             item->has_override = 1;
         }
     }
@@ -1360,23 +1679,47 @@ void check_hidden_inherited_virtual_functions(OverrideClass *layout, OverrideCla
 {
     OverrideFunc *b;
     OverrideClassBase *d;
+#if VERSION >= VERSION_GC_1_3
+    Object *found;
+    Boolean isAlias;
+#endif
     Object *obj;
     CScopeObjectIterator iter;
 
     if (layout != base) {
         for (b = (OverrideFunc *)base->members; b != NULL; b = b->next) {
             if (b->selectedClass != layout) {
+#if VERSION >= VERSION_GC_1_3
+                found = NULL;
+                isAlias = 0;
+#endif
                 CScope_InitObjectIterator(&iter, layout->theclass->nspace);
                 for (;;) {
                     obj = CScope_NextObjectIteratorObject(&iter);
                     if (obj == NULL)
                         break;
-                    if (obj->name != b->object->name || obj->type->type != TYPEFUNC || obj->datatype == TYPEFUNC ||
+#if VERSION >= VERSION_GC_1_3
+                    if (obj->name == b->object->name && obj->type->type == TYPEFUNC) {
+                        if (obj->datatype != DALIAS) {
+                            if (!(TYPE_FUNC(obj->type)->flags & 0x20))
+                                found = obj;
+                        } else if (obj->u.alias.object == b->object) {
+                            isAlias = 1;
+                            break;
+                        }
+                    }
+#else
+                    if (obj->name != b->object->name || obj->type->type != TYPEFUNC || obj->datatype == DALIAS ||
                         (TYPE_FUNC(obj->type)->flags & 0x20))
                         continue;
                     CError_Warning(ERR_HIDES_INHERITED_VIRTUAL_FUNCTION, obj, b->object);
                     break;
+#endif
                 }
+#if VERSION >= VERSION_GC_1_3
+                if (found && !isAlias)
+                    CError_Warning(ERR_HIDES_INHERITED_VIRTUAL_FUNCTION, found, b->object);
+#endif
             }
         }
     }
@@ -1429,11 +1772,7 @@ void CClass_CheckOverrides(TypeClass *cls)
             break;
         }
         if (object->datatype == DVFUNC) {
-#if VERSION >= VERSION_GC_2_7
-            CError_ASSERT(2175, object->type->type == TYPEFUNC);
-#else
-            CError_ASSERT(1997, object->type->type == TYPEFUNC);
-#endif
+            CError_ASSERT(ASSERT_LINE(1997, 2175), object->type->type == TYPEFUNC);
             if (TYPE_FUNC(object->type)->flags & FUNC_OVERRIDE_2) {
                 linked = prepend_base_method_copies(linked, object, cls);
             }
@@ -1487,7 +1826,7 @@ void CClass_ClassAction(TypeClass *cls)
         if (copts.RTTI && (cls->flags & 0x2010) == 0)
             rtti_offset_table = CRTTI_BuildRTTIOffsetTable(cls, data_00581caa, rtti_offset_table);
 
-        CError_ASSERT(2314, cls->vtable->object->type->size == cls->vtable->size);
+        CError_ASSERT(ASSERT_LINE(2314, 2492), cls->vtable->object->type->size == cls->vtable->size);
 
         CInit_DeclareData(cls->vtable->object, data_00581caa, rtti_offset_table, cls->vtable->size);
     }
@@ -1538,18 +1877,10 @@ void CClass_MemberDef(Object *object, TypeClass *cls)
             }
             return;
         case 2:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(2682);
-#else
-            CError_FATAL(2504);
-#endif
+            CError_FATAL(ASSERT_LINE(2504, 2682));
             return;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(2701);
-#else
-            CError_FATAL(2523);
-#endif
+            CError_FATAL(ASSERT_LINE(2523, 2701));
             return;
     }
 }
@@ -1763,11 +2094,7 @@ void CClass_CheckStaticAccess(BClassList *type, TypeClass *owner, UInt8 access)
             CError_Warning(ERR_ILLEGAL_ACCESS_PROTECTED_PRIVATE_MEMBER);
             return;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(3013);
-#else
-            CError_FATAL(2970);
-#endif
+            CError_FATAL(ASSERT_LINE(2970, 3013));
             return;
     }
 }
@@ -1814,11 +2141,7 @@ static SInt32 CClass_GetVBaseOffset(TypeClass *base)
         if (v->base == base)
             return v->offset;
     }
-#if VERSION >= VERSION_GC_2_7
-    CError_FATAL(1342);
-#else
-    CError_FATAL(1182);
-#endif
+    CError_FATAL(ASSERT_LINE(1182, 1342));
     return 0;
 }
 
@@ -1828,7 +2151,7 @@ static SInt32 CL_FindVOffset(TypeClass *base)
     for (p = current_class->vbases; p != NULL; p = p->next)
         if (p->base == base)
             return p->voffset;
-    CError_FATAL(1199);
+    CError_FATAL(ASSERT_LINE(1199, 1359));
     return 0;
 }
 
@@ -1838,7 +2161,7 @@ static SInt32 CL_FindOffset(TypeClass *base)
     for (p = current_class->vbases; p != NULL; p = p->next)
         if (p->base == base)
             return p->offset;
-    CError_FATAL(1182);
+    CError_FATAL(ASSERT_LINE(1182, 1342));
     return 0;
 }
 
@@ -1851,19 +2174,79 @@ static TypeMemberFunc *copyMemberFunction(TypeMemberFunc *type)
 
 Type *copy_pointer_array_type(Type *type)
 {
-    TypePointer *copy;
+    Type *copy;
 
     switch ((SInt8)type->type) {
         case TYPEPOINTER:
         case TYPEARRAY:
-            copy = (TypePointer *)galloc(sizeof(TypePointer));
-            *copy = *(TypePointer *)type;
-            copy->target = copy_pointer_array_type(copy->target);
-            return (Type *)copy;
+            copy = galloc(sizeof(TypePointer));
+            *TYPE_POINTER(copy) = *TYPE_POINTER(type);
+            TPTR_TARGET(copy) = copy_pointer_array_type(TPTR_TARGET(copy));
+            return copy;
+#if VERSION >= VERSION_GC_1_3
+        case TYPEMEMBERPOINTER:
+            copy = galloc(sizeof(TypeMemberPointer));
+            *TYPE_MEMBER_POINTER(copy) = *TYPE_MEMBER_POINTER(type);
+            return copy;
+#endif
         default:
             return type;
     }
 }
+
+#if VERSION >= VERSION_GC_1_3
+Type *CClass_CombineClassAccessQualifiers(Type *type, UInt32 qual1, UInt32 qual2, UInt32 *outflags)
+{
+    Type *inner;
+
+    qual2 = qual2 & Q_CV;
+    if (qual1 & Q_MUTABLE)
+        qual2 &= ~Q_CONST;
+    qual1 = qual1 & Q_CV;
+
+    inner = type;
+    while (inner->type == TYPEARRAY)
+        inner = TPTR_TARGET(inner);
+
+    switch ((SInt8)inner->type) {
+        case TYPEMEMBERPOINTER:
+        case TYPEPOINTER:
+            if (qual2) {
+                type = copy_pointer_array_type(type);
+                inner = type;
+                while (inner->type == TYPEARRAY)
+                    inner = TPTR_TARGET(inner);
+
+                switch ((SInt8)inner->type) {
+                    case TYPEPOINTER:
+                        TYPE_POINTER(inner)->qual |= qual2;
+                        break;
+                    case TYPEMEMBERPOINTER:
+                        TYPE_MEMBER_POINTER(inner)->qual |= qual2;
+                        break;
+                    default:
+                        CError_FATAL(3125);
+                }
+            }
+            break;
+        default:
+            qual1 |= qual2;
+    }
+
+    *outflags = qual1;
+    return type;
+}
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define BITFIELD_CHAR_SIZE stsignedchar.size
+#define BITFIELD_SHORT_SIZE stsignedshort.size
+#define BITFIELD_LONG_SIZE stsignedlong.size
+#else
+#define BITFIELD_CHAR_SIZE 1
+#define BITFIELD_SHORT_SIZE 2
+#define BITFIELD_LONG_SIZE 4
+#endif
 
 void narrow_bitfield_type(Type **type, int *displacement)
 {
@@ -1889,6 +2272,20 @@ void narrow_bitfield_type(Type **type, int *displacement)
             case 24:
                 byteOffset = 3;
                 break;
+#if VERSION >= VERSION_GC_1_3
+            case 32:
+                byteOffset = 4;
+                break;
+            case 40:
+                byteOffset = 5;
+                break;
+            case 48:
+                byteOffset = 6;
+                break;
+            case 56:
+                byteOffset = 7;
+                break;
+#endif
             default:
                 byteOffset = -1;
         }
@@ -1912,11 +2309,19 @@ void narrow_bitfield_type(Type **type, int *displacement)
             case 16:
                 byteOffset = 2;
                 break;
+#if VERSION >= VERSION_GC_1_3
+            case 32:
+                byteOffset = 4;
+                break;
+            case 48:
+                byteOffset = 6;
+                break;
+#endif
             default:
                 byteOffset = -1;
         }
         if (byteOffset >= 0) {
-            if (baseType->size != 2) {
+            if (baseType->size != BITFIELD_SHORT_SIZE) {
                 if (is_unsigned(baseType))
                     *type = (Type *)&stunsignedshort;
                 else
@@ -1928,7 +2333,7 @@ void narrow_bitfield_type(Type **type, int *displacement)
         }
     }
     if (bitField->bitlength == 32 && bitField->offset == 0) {
-        if (baseType->size != 4) {
+        if (baseType->size != BITFIELD_LONG_SIZE) {
             if (is_unsigned(baseType))
                 *type = (Type *)&stunsignedlong;
             else
@@ -1937,7 +2342,7 @@ void narrow_bitfield_type(Type **type, int *displacement)
             *type = baseType;
         return;
     }
-    if (bitField->size == 1)
+    if (bitField->size == BITFIELD_CHAR_SIZE)
         return;
     firstBit = bitField->offset;
     lastBit = bitField->bitlength + firstBit - 1;
@@ -1952,13 +2357,23 @@ void narrow_bitfield_type(Type **type, int *displacement)
             narrowOffset = 2;
         if (narrowed->offset >= 24)
             narrowOffset = 3;
+#if VERSION >= VERSION_GC_1_3
+        if (narrowed->offset >= 32)
+            narrowOffset = 4;
+        if (narrowed->offset >= 40)
+            narrowOffset = 5;
+        if (narrowed->offset >= 48)
+            narrowOffset = 6;
+        if (narrowed->offset >= 56)
+            narrowOffset = 7;
+#endif
         *displacement += narrowOffset;
         narrowed->offset -= (long)narrowOffset << 3;
         narrowed->bitfieldtype = is_unsigned(baseType) ? (Type *)&stunsignedchar : (Type *)&stsignedchar;
         narrowed->size = narrowed->bitfieldtype->size;
         return;
     }
-    if (bitField->size == 2)
+    if (bitField->size == BITFIELD_SHORT_SIZE)
         return;
     if (bitField->bitlength < 16 && ((firstBit & 0xFFF0U) == (lastBit & 0xFFF0U))) {
         narrowed = galloc(sizeof(*narrowed));
@@ -1966,7 +2381,13 @@ void narrow_bitfield_type(Type **type, int *displacement)
         *type = (Type *)narrowed;
         wordOffset = 0;
         if (narrowed->offset >= 16)
-            wordOffset = 2;
+            wordOffset = BITFIELD_SHORT_SIZE;
+#if VERSION >= VERSION_GC_1_3
+        if (narrowed->offset >= 32)
+            wordOffset = 4;
+        if (narrowed->offset >= 48)
+            wordOffset = 6;
+#endif
         *displacement += wordOffset;
         narrowed->offset -= (long)wordOffset << 3;
         narrowed->bitfieldtype = is_unsigned(baseType) ? (Type *)&stunsignedshort : (Type *)&stsignedshort;
@@ -1978,8 +2399,12 @@ void narrow_bitfield_type(Type **type, int *displacement)
 ENode *CClass_AccessMember(ENode *node, Type *type, UInt32 quals, int value)
 {
     Type *savedtype;
+#if VERSION >= VERSION_GC_1_3
+    UInt32 flags;
+#else
     Type *t;
     Type *p;
+#endif
 
     savedtype = NULL;
     if (node->rtype->type == TYPECLASS && (TYPE_CLASS(node->rtype)->flags & CLASS_HANDLEOBJECT)) {
@@ -2005,6 +2430,10 @@ ENode *CClass_AccessMember(ENode *node, Type *type, UInt32 quals, int value)
     } else {
         node->rtype = type;
     }
+#if VERSION >= VERSION_GC_1_3
+    node->rtype = CClass_CombineClassAccessQualifiers(node->rtype, quals, node->flags & Q_CV, &flags);
+    node->flags = flags;
+#else
     if (quals & Q_MUTABLE)
         node->flags &= 0xfffe;
     t = node->rtype;
@@ -2024,5 +2453,6 @@ ENode *CClass_AccessMember(ENode *node, Type *type, UInt32 quals, int value)
     } else {
         node->flags |= quals & Q_CV;
     }
+#endif
     return node;
 }

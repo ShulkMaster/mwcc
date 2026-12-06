@@ -3100,7 +3100,7 @@ void Peephole_MergeAdjacentBlocks(Object *object, Boolean mergePrologue)
             continue;
         while (block->successors->payload.block == nextBlock && block->successors->next == NULL &&
                nextBlock->predecessors->payload.block == block && nextBlock->predecessors->next == NULL &&
-               !nextIsPrologue && (nextBlock->flags & 0x20) == 0 &&
+               !nextIsPrologue && (nextBlock->flags & fPCBlockFuncLevelAsm) == 0 &&
                block->instruction_count + nextBlock->instruction_count <= 100) {
             if (nextBlock->instruction_count > 0) {
                 nextInsn = nextBlock->instructions;
@@ -3129,7 +3129,7 @@ void Peephole_MergeAdjacentBlocks(Object *object, Boolean mergePrologue)
             block->next = nextBlock->next;
             if (block->next != NULL)
                 block->next->prev = block;
-            nextBlock->flags |= 0x10;
+            nextBlock->flags |= fDeleted;
             nextBlock = block->next;
             if (!mergePrologue)
                 nextIsPrologue = (nextBlock != NULL && (nextBlock->flags & 2) != 0);

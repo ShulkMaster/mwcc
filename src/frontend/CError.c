@@ -51,7 +51,7 @@
 #include <stdlib.h>
 #include <setjmp.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #define CERROR_STR_MAX 393
 #define ASSEMBLER_ERROR_PENDING() (data_005884fd != 0 && data_0058850f == 0)
@@ -225,7 +225,7 @@ void CError_BufferAppendString(StrBuf *eb, const char *str)
 
 static void CError_BufferTerminate(StrBuf *eb)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (eb->avail == 0)
         CError_BufferGrow(eb, 1);
 #endif
@@ -268,7 +268,7 @@ void append_targ_expr(StrBuf *buf, ENode *node)
 
 void append_ctstate_argument(StrBuf *context, TemplArg *record)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     switch (record->pid.type) {
         case 0:
             append_type(context, record->data.typeparam.type, record->data.typeparam.qual);
@@ -407,7 +407,7 @@ void append_function_args(StrBuf *buf, TypeMemberFunc *type, char skip)
     CError_BufferAppendChar(buf, '(');
     if ((arg = type->args) != NULL) {
         if (skip) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             qual = arg->qual;
 #endif
             arg = arg->next;
@@ -721,7 +721,7 @@ void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *
     }
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TemplArg *templargs,
                                          Type *type)
 #else
@@ -729,17 +729,17 @@ void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNod
 #endif
 {
     TypeMemberFunc *funcType;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     while (ns->is_templ && ns->parent)
         ns = ns->parent;
 #endif
     append_namespace_qualification(buf, ns);
     append_function_name(buf, ns, name, type);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     append_ctstate_list(buf, templargs);
 #endif
     if (type) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (!templargs && (TYPE_FUNC(type)->flags & FUNC_IS_TEMPL))
             CError_BufferAppendString(buf, "<...>");
 #endif
@@ -751,7 +751,7 @@ void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNod
 
 void append_object_name(StrBuf *sb, Object *obj)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (obj->type->type == TYPEFUNC) {
         append_qualified_function_signature(sb, obj->nspace, obj->name,
                                             obj->u.func.inst ? obj->u.func.inst->args : NULL, obj->type);
@@ -843,7 +843,7 @@ char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name,
     s.start = s.cursor = buf;
     s.avail = 255;
     s.size = s.avail;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     append_qualified_function_signature(&s, nspace, name, NULL, x);
 #else
     append_qualified_function_signature(&s, nspace, name, x);
@@ -908,7 +908,7 @@ void report_diagnostic(int message, char *argument, char force, char mode)
     char text[130];
     short value;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (CWDisplayLines(((struct CPrepCU *)cprep_cu)->context, line_count) != 0)
         CError_Longjmp();
 #endif
@@ -1227,7 +1227,7 @@ void CError_IllegalUseAbstractClass(TypeClass *type)
     Object *result;
 
     result = CClass_CheckPures(type);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (result == NULL)
         CError_ReportError(ERR_ILLEGAL_USE_ABSTRACT_CLASS_TYPE, type, NULL);
     else

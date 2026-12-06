@@ -32,6 +32,9 @@ union PCodeOperandValue {
 #define PCOp_MEMORY 5
 #define PCOp_LABEL 6
 #define PCOp_VR 9
+#if VERSION >= VERSION_GC_1_3
+#define PCOp_REGISTER 0
+#endif
 
 #pragma pack(push, 2)
 struct PCodeOperand {
@@ -41,6 +44,38 @@ struct PCodeOperand {
     struct Object *object;
     unsigned char unknown_0a[2];
 };
+struct PCodeArg {
+    unsigned char kind;
+#if VERSION >= VERSION_GC_1_3
+    signed char arg;
+#else
+    unsigned char arg;
+#endif
+    union {
+        struct {
+#if VERSION >= VERSION_GC_1_3
+            unsigned short effect;
+#endif
+            short reg;
+        } reg;
+        struct {
+            int value;
+            struct Object *obj;
+        } imm;
+        struct {
+            int offset;
+            struct Object *obj;
+        } mem;
+        struct {
+            struct PCodeLabel *label;
+        } label;
+        struct {
+            short offset;
+            struct PCodeLabel *labelA;
+            struct PCodeLabel *labelB;
+        } labeldiff;
+    } data;
+};
 struct PCodeLabelDifference {
     UInt8 kind;
     UInt8 negate;
@@ -49,6 +84,20 @@ struct PCodeLabelDifference {
     struct PCodeLabel *addLabel;
 };
 #pragma pack(pop)
+#if VERSION >= VERSION_GC_1_3
+#define PC_OP_IS_ANY_REGISTER(_op, _rclass) ((_op)->kind == PCOp_REGISTER && (_op)->arg == (_rclass))
+#define PC_OP_REG_EFFECT(_op) ((_op)->data.reg.effect)
+#define PC_OP_ADD_EFFECT(_op, _effect) ((_op)->data.reg.effect |= (_effect))
+#else
+#define PC_OP_IS_ANY_REGISTER(_op, _rclass) ((_op)->kind == (_rclass))
+#define PC_OP_REG_EFFECT(_op) ((signed char)(_op)->arg)
+#define PC_OP_ADD_EFFECT(_op, _effect) ((_op)->arg |= (_effect))
+#endif
+#define PC_OP_IS_READ_ANY_REGISTER(_op, _rclass)                                                                       \
+    (PC_OP_IS_ANY_REGISTER(_op, _rclass) && (PC_OP_REG_EFFECT(_op) & PCodeOperand_Use))
+#define PC_OP_IS_WRITE_ANY_REGISTER(_op, _rclass)                                                                      \
+    (PC_OP_IS_ANY_REGISTER(_op, _rclass) && (PC_OP_REG_EFFECT(_op) & PCodeOperand_Definition))
+
 #define PC_B 0
 #define PC_BL 1
 #define PC_BC 2
@@ -542,7 +591,7 @@ struct PCodeInstruction {
     struct PCodeBlock *block;
     int definitionStart;
     int useStart;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     unsigned int flags;
     struct Alias *alias;
     SInt32 sourceoffset;
@@ -554,32 +603,7 @@ struct PCodeInstruction {
     short operand_count;
     union {
         PCodeOperand operands[1];
-        struct PCodeAsmOperand {
-            unsigned char kind;
-            unsigned char arg;
-            union {
-                struct {
-                    short reg;
-                    int effect;
-                } reg;
-                struct {
-                    int value;
-                    struct Object *obj;
-                } imm;
-                struct {
-                    int offset;
-                    struct Object *obj;
-                } mem;
-                struct {
-                    struct PCodeLabel *label;
-                } label;
-                struct {
-                    short offset;
-                    struct PCodeLabel *labelA;
-                    struct PCodeLabel *labelB;
-                } labeldiff;
-            } data;
-        } assemblyOperands[1];
+        PCodeArg args[1];
     } operandData;
 };
 #pragma pack(pop)
@@ -603,13 +627,28 @@ struct PCodeBlock {
     PCodeInstruction *instructions;
     PCodeInstruction *reverse_instructions;
     int index;
+#if VERSION < VERSION_GC_1_3
     int line;
+#endif
     int code_offset;
     int execution_weight;
     short instruction_count;
+#if VERSION >= VERSION_GC_1_3
+    unsigned short flags;
+#else
     short flags;
+#endif
 };
 #pragma pack(pop)
+#if VERSION >= VERSION_GC_1_3
+#define fDeleted 0x20
+#define fPCBlockStatement 0x4000
+#define fPCBlockFuncLevelAsm 0x8000
+#else
+#define fDeleted 0x10
+#define fPCBlockStatement 0x40
+#define fPCBlockFuncLevelAsm 0x20
+#endif
 #pragma options align = mac68k
 struct PCodeLabel {
     struct PCodeLabel *next;
@@ -632,6 +671,9 @@ extern PCodeBlock *PCode_CreateBlock(void);
 extern void PCode_InsertInstructionBefore(PCodeInstruction *h, PCodeInstruction *n);
 extern PCodeInstruction *PCode_CloneInstruction(PCodeInstruction *instr);
 extern PCodeLabel *PCode_NewLabel(void);
+#if VERSION >= VERSION_GC_1_3
+extern int is_location_independent(PCodeInstruction *instr);
+#endif
 extern void PCode_ResetBlocks(void);
 extern void SpillCode_BuildBlockOrder(void);
 extern struct PCodeBlock **gPCodeBlockOrder;

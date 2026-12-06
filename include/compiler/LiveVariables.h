@@ -3,6 +3,9 @@
 
 #include "compiler/common.h"
 #include "version.h"
+#if VERSION >= VERSION_GC_1_3
+#include "compiler/Coloring.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,16 +20,17 @@ struct PCodeLiveness {
 };
 #pragma options align = reset
 extern struct PCodeLiveness *gPCodeBlockLiveness;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void SpillCode_InitializeLiveness(Object *func);
 extern void SpillCode_SolveLiveness(void);
 extern void SpillCode_BuildLocalLiveness(void);
+extern SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *rec, enum RegisterClass reg, UInt32 *live);
 #else
 extern void SpillCode_InitializeLiveness(Object *func, SInt32 mode, UInt32 nbits);
 extern void SpillCode_SolveLiveness(UInt32 nbits);
 extern void SpillCode_BuildLocalLiveness(int reg_class);
-#endif
 extern SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *rec, SInt16 reg, UInt32 *live);
+#endif
 
 #ifdef __cplusplus
 }

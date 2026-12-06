@@ -5,7 +5,7 @@
 
 #include "version.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FORMAT_RESOURCE_STRING(...) snprintf(resource_string_buffer, 256, __VA_ARGS__)
 #else
 #define FORMAT_RESOURCE_STRING(...) sprintf(resource_string_buffer, __VA_ARGS__)

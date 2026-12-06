@@ -1336,7 +1336,7 @@ Boolean Type_RequiresMemoryReturn(Type *type)
 }
 
 #if VERSION >= VERSION_GC_2_7
-CInt64 fn_004bfeb0(Type *type, Type *otherType, CInt64 value)
+CInt64 CMach_CalcVec2x32Convert(Type *type, Type *otherType, CInt64 value)
 {
     CInt64 result;
 

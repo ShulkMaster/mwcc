@@ -7,6 +7,7 @@
 #include "compiler/BE_elf.h"
 #include "compiler/CDecl.h"
 #include "compiler/CExpr2.h"
+#include "compiler/CFunc.h"
 #include "compiler/CodeGen.h"
 #include "compiler/PPCError.h"
 #include "compiler/InlineAsmRegisters.h"

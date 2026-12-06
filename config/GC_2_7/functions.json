@@ -6387,7 +6387,7 @@
     "size": 360
   },
   {
-    "name": "fn_0042ed50",
+    "name": "CodeGen_InsertSpecialMacros",
     "address": "0x0042ed50",
     "size": 269
   },
@@ -6872,9 +6872,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043b490",
+    "name": "CPrep_GetQuotedFileName",
     "address": "0x0043b490",
-    "size": 177
+    "size": 177,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_GetFileName",
@@ -6901,14 +6902,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043bea0",
+    "name": "CPrep_ExpandEnvVar",
     "address": "0x0043bea0",
-    "size": 222
+    "size": 222,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043bf80",
+    "name": "CPrep_CheckTarget",
     "address": "0x0043bf80",
-    "size": 180
+    "size": 180,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "undefine_macro",
@@ -7094,25 +7097,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e900",
+    "name": "CPrep_SaveFunctionBodyTokens",
     "address": "0x0043e900",
-    "size": 164
-  },
-  {
-    "name": "scan_braced_tokens",
-    "address": "0x0043e9a4",
-    "size": 254,
+    "size": 680,
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043eaa2",
-    "address": "0x0043eaa2",
-    "size": 262
-  },
-  {
-    "name": "fn_0043ebb0",
+    "name": "scan_braced_tokens",
     "address": "0x0043ebb0",
-    "size": 606
+    "size": 606,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_SetPosition",
@@ -7175,9 +7169,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043ffa0",
+    "name": "CPrep_InsertSpecialMacro",
     "address": "0x0043ffa0",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "validate_context_signature",
@@ -9778,7 +9773,7 @@
     "source": "src/optimizer/IroFlowgraph.c"
   },
   {
-    "name": "fn_00471e90",
+    "name": "PointerAnalysis_ParseFunctionModifiesSpecifier",
     "address": "0x00471e90",
     "size": 1321
   },
@@ -9903,7 +9898,7 @@
     "size": 1710
   },
   {
-    "name": "fn_004759d0",
+    "name": "PointerAnalysis_ParseExitPointsToSpecifier",
     "address": "0x004759d0",
     "size": 2318
   },
@@ -10013,7 +10008,7 @@
     "size": 460
   },
   {
-    "name": "fn_00479490",
+    "name": "PointerAnalysis_ParseEntryPointsToSpecifier",
     "address": "0x00479490",
     "size": 2145
   },
@@ -12279,7 +12274,7 @@
     "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004bfeb0",
+    "name": "CMach_CalcVec2x32Convert",
     "address": "0x004bfeb0",
     "size": 29,
     "source": "src/backend/CMachine.c"
@@ -13576,14 +13571,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d60b0",
+    "name": "CPrep_MatchChar2",
     "address": "0x004d60b0",
-    "size": 343
+    "size": 343,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d6210",
+    "name": "CPrep_MatchChar",
     "address": "0x004d6210",
-    "size": 359
+    "size": 359,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "fn_00496610",
@@ -14152,9 +14149,10 @@
     "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dcd50",
+    "name": "PCode_SetCodeOffsets",
     "address": "0x004dcd50",
-    "size": 39
+    "size": 39,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "fn_004dcd80",
@@ -14162,24 +14160,28 @@
     "size": 42
   },
   {
-    "name": "fn_004dcdb0",
+    "name": "PCode_InsertInstructionAfter",
     "address": "0x004dcdb0",
-    "size": 55
+    "size": 55,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dcdf0",
+    "name": "PCode_InsertInstructionBefore",
     "address": "0x004dcdf0",
-    "size": 57
+    "size": 57,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dce30",
+    "name": "PCode_UnlinkInstruction",
     "address": "0x004dce30",
-    "size": 64
+    "size": 64,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dce70",
+    "name": "PCode_AppendInstruction",
     "address": "0x004dce70",
-    "size": 65
+    "size": 65,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "PCode_UnlinkBlocksWithoutFlag4",
@@ -14194,9 +14196,10 @@
     "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dcf50",
+    "name": "PCode_AddSuccessor",
     "address": "0x004dcf50",
-    "size": 59
+    "size": 59,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "PCode_ResolveLabel",
@@ -14696,13 +14699,14 @@
   {
     "name": "CParser_ParseAttribute",
     "address": "0x004e68d0",
-    "size": 1472,
+    "size": 1468,
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e6e90",
+    "name": "CParser_ParseAttributeFunctionSummary",
     "address": "0x004e6e90",
-    "size": 326
+    "size": 326,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "TypedefDeclInfo",
@@ -14729,14 +14733,16 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7290",
+    "name": "CParser_HasInternalLinkage2",
     "address": "0x004e7290",
-    "size": 63
+    "size": 63,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e72d0",
+    "name": "CParser_HasInternalLinkage",
     "address": "0x004e72d0",
-    "size": 95
+    "size": 95,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParserIsVolatileExpr",
@@ -14855,19 +14861,22 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7e60",
+    "name": "CParser_IsSameOrMoreCVQualified",
     "address": "0x004e7e60",
-    "size": 104
+    "size": 104,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7ed0",
+    "name": "CParser_IsMoreCVQualified",
     "address": "0x004e7ed0",
-    "size": 85
+    "size": 85,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7f30",
+    "name": "CParser_GetOperator",
     "address": "0x004e7f30",
-    "size": 151
+    "size": 151,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_GetWCharType",
@@ -15008,9 +15017,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e91c0",
+    "name": "CParser_GetUnnamedNameSpaceName",
     "address": "0x004e91c0",
-    "size": 202
+    "size": 202,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_AppendUniqueNameFile",
@@ -18528,14 +18538,16 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052c2e0",
+    "name": "CClass_CombineClassAccessQualifiers",
     "address": "0x0052c2e0",
-    "size": 171
+    "size": 171,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052c390",
+    "name": "copy_pointer_array_type",
     "address": "0x0052c390",
-    "size": 463
+    "size": 463,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_CheckEnumAccess",
@@ -18610,9 +18622,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052cc80",
+    "name": "CClass_ClassDefaultFuncAction",
     "address": "0x0052cc80",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_CheckOverrides",
@@ -18705,19 +18718,22 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052dd20",
+    "name": "CClass_OverridesBaseMember",
     "address": "0x0052dd20",
-    "size": 131
+    "size": 131,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_VirtualBaseVTableOffset",
     "address": "0x0052ddb0",
-    "size": 58
+    "size": 58,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_VirtualBaseOffset",
     "address": "0x0052ddf0",
-    "size": 58
+    "size": 58,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_ClassDominates",
@@ -18732,17 +18748,19 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052dfd0",
+    "name": "CClass_DirectBasePointerCast",
     "address": "0x0052dfd0",
-    "size": 179
+    "size": 179,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e090",
+    "name": "CClass_ClassPointerCast",
     "address": "0x0052e090",
-    "size": 242
+    "size": 242,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "CClass_AdjustBasePointer",
+    "name": "CClass_AccessPathCast",
     "address": "0x0052e190",
     "size": 294,
     "source": "src/frontend/CClass.c"
@@ -18756,7 +18774,8 @@
   {
     "name": "CClass_IsBaseClass",
     "address": "0x0052e300",
-    "size": 127
+    "size": 127,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_GetBasePath",
@@ -18801,19 +18820,22 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e850",
+    "name": "CClass_IsTrivialCopyAssignClass",
     "address": "0x0052e850",
-    "size": 220
+    "size": 220,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e930",
+    "name": "CClass_IsTrivialCopyClass",
     "address": "0x0052e930",
-    "size": 208
+    "size": 208,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_IsPODClass",
     "address": "0x0052ea00",
-    "size": 283
+    "size": 283,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_IsDestructor",
@@ -18846,9 +18868,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052ec30",
+    "name": "CClass_CopyConstructor",
     "address": "0x0052ec30",
-    "size": 195
+    "size": 195,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_AssignmentOperator",
@@ -18864,7 +18887,8 @@
   {
     "name": "CClass_DummyDefaultConstructor",
     "address": "0x0052efe0",
-    "size": 480
+    "size": 480,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_DefaultConstructor",
@@ -18879,9 +18903,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052f390",
+    "name": "CClass_GetOverrideKind",
     "address": "0x0052f390",
-    "size": 461
+    "size": 461,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "get_or_create_thunk_object",
@@ -18896,9 +18921,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052f650",
+    "name": "CClass_Init",
     "address": "0x0052f650",
-    "size": 11
+    "size": 11,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "fn_0052f660",
@@ -23009,9 +23035,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057b9c0",
+    "name": "SpillCode_IsDeadInstruction",
     "address": "0x0057b9c0",
-    "size": 146
+    "size": 146,
+    "source": "src/backend/LiveVariables.c"
   },
   {
     "name": "SpillCode_InitializeLiveness",
@@ -23028,7 +23055,8 @@
   {
     "name": "SpillCode_BuildLocalLiveness",
     "address": "0x0057bea0",
-    "size": 262
+    "size": 262,
+    "source": "src/backend/LiveVariables.c"
   },
   {
     "name": "fn_0057bfb0",
@@ -23036,14 +23064,16 @@
     "size": 85
   },
   {
-    "name": "fn_0057c010",
+    "name": "SpillCode_FindRematerializations",
     "address": "0x0057c010",
-    "size": 244
+    "size": 244,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057c110",
+    "name": "SpillCode_MarkLastUses",
     "address": "0x0057c110",
-    "size": 393
+    "size": 393,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "fn_0057c2a0",

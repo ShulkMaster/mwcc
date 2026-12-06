@@ -21,7 +21,7 @@ static struct AccessPathEntry *data_0054d898 = NULL;
 
 #define EMPTYS ("")
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FIND_PATH_ASSERT_LINE 0xaf
 #define SEARCH_TYPE_ERROR_LINE 0x1d4
 #define ACCESS_PATH_VERBOSITY 2
@@ -61,7 +61,7 @@ void CLDependencies_FreeDeps(Deps *block)
     }
     paths = block->scope;
     CLAccessPaths_FreeItems(paths);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     xfree(block->scope);
 #endif
 }
@@ -213,7 +213,7 @@ unsigned char CLDependencies_FindFile(Deps *dependencies, char *file, char searc
     AccessPathEntry *value;
 
     found = 0;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (optsCompiler.includeSearch == 3 && searchFirst != 0) {
         set_access_path_from_include_stack();
     }
@@ -282,7 +282,7 @@ SInt32 CLDependencies_SetAccessPath(OSSpec *name, Boolean flag)
     OSPathSpec buffer;
     OSPathSpec *path;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (flag && name != NULL) {
         current_source_spec = name;
     }
@@ -303,7 +303,7 @@ SInt32 CLDependencies_SetAccessPath(OSSpec *name, Boolean flag)
         case 3:
             if (name != NULL) {
                 path = &name->path;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             } else if (current_source_spec != NULL) {
                 path = &current_source_spec->path;
 #endif
@@ -331,7 +331,7 @@ AccessPathEntry *get_access_path_entry(void)
     return data_0054d898;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void set_access_path_from_include_stack(void)
 {
     OSSpec spec;

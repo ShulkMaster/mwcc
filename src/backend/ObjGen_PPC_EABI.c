@@ -8,6 +8,7 @@
 #include "compiler/BE_elf.h"
 #include "compiler/BE_symbol.h"
 #include "compiler/CError.h"
+#include "compiler/CFunc.h"
 #include "compiler/CInit.h"
 #include "compiler/CMachine.h"
 #include "compiler/CMangler.h"

@@ -20,7 +20,7 @@
 
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define IS_BASE_CLASS(a, b) CClass_IsBaseClass(a, b, NULL, 0, 1)
 #define NEITHER_IS_FUNC(a, b) ((a)->type != TYPEFUNC && (b)->type != TYPEFUNC)
 #define RTTI_OFFSET_ASSERT_LINE 404
@@ -246,7 +246,7 @@ void *create_rtti_base_records(TypeClass *theclass)
     object = CParser_NewCompilerDefDataObject();
     object->name = CParser_GetUniqueName();
     object->type = CDecl_NewStructType(size, 4);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     object->qual = Q_CONST;
 #endif
     object->sclass = TK_STATIC;
@@ -301,7 +301,7 @@ Object *get_or_create_type_object(Type *type, SInt32 flags)
 {
     UInt8 buf[8];
     TypePointer typ;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     TypeMemberPointer memberTyp;
 #endif
     Object *str;
@@ -313,7 +313,7 @@ Object *get_or_create_type_object(Type *type, SInt32 flags)
     Object *obj;
     NameSpaceObjectList *found;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     switch ((SInt8)type->type) {
         case TYPEPOINTER:
             if (TYPE_POINTER(type)->qual & Q_CV) {
@@ -367,7 +367,7 @@ Object *get_or_create_type_object(Type *type, SInt32 flags)
         obj = CParser_NewCompilerDefDataObject();
         obj->name = namehash;
         obj->type = CDecl_NewStructType(sizeof(buf), 4);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         obj->qual = Q_CONST;
 #endif
         obj->sclass = TK_STATIC;
@@ -489,7 +489,7 @@ ENode *CRTTI_ParseTypeid(void)
     }
 
     tk = CPrepTokenizer_GetNextToken();
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if ((type = CParser_ParseTypeID(&qualifiers, NULL)) != NULL) {
 #else
     if (isdeclaration(1, 1, 1, ')') != 0) {
@@ -501,14 +501,14 @@ ENode *CRTTI_ParseTypeid(void)
             CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
         else
             tk = CPrepTokenizer_GetNextToken();
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
         type = typeInfo.thetype;
         qualifiers = typeInfo.qual;
 #endif
         if (type->type == TYPEPOINTER && (TYPE_POINTER(type)->qual & Q_REFERENCE) != 0)
             type = TYPE_POINTER(type)->target;
     } else {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         expr = CExpr_ParseCommaExpression();
 #else
         expr = s_expression();
@@ -519,7 +519,7 @@ ENode *CRTTI_ParseTypeid(void)
             tk = CPrepTokenizer_GetNextToken();
         type = expr->rtype;
         qualifiers = expr->flags & ENODE_FLAG_QUALS;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (type->type == TYPEPOINTER && (TYPE_POINTER(type)->qual & Q_REFERENCE) != 0)
             type = TYPE_POINTER(type)->target;
 #endif
@@ -668,7 +668,7 @@ ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode)
     set = wrap = err = 0;
 
     switch ((SInt8)type->type) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case TYPEINT:
         case TYPEENUM:
             if (mode == 2 && expr->rtype->type == TYPEPOINTER && type != (Type *)&stbool)
@@ -722,7 +722,7 @@ ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode)
         expr->flags = flags & 3;
         return expr;
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (!copts.old_argmatch)
         return CExpr_Convert(expr, type, flags, 1, 1);
 #endif
@@ -843,7 +843,7 @@ ENode *CRTTI_ParseExplicitTypecast(void)
 
     check_constness_casted_away(expr->rtype, expr->flags, conversion.thetype, conversion.qual);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (conversion.thetype->type == TYPEPOINTER && (TYPE_POINTER(conversion.thetype)->qual & Q_REFERENCE)) {
         if (expr->rtype->type == TYPECLASS && CExpr_CanImplicitlyConvert(expr, conversion.thetype, conversion.qual)) {
             expr = CExpr_Convert(expr, conversion.thetype, conversion.qual, 0, 1);
@@ -979,7 +979,7 @@ ENode *CRTTI_ParseConstCast(void)
             CError_ReportError(ERR_ILLEGAL_TYPE_CAST);
         result = do_typecast(result, conv.thetype, conv.qual);
     } else {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (!iscpp_typeequal(conv.thetype, result->rtype))
             CError_ReportError(ERR_ILLEGAL_TYPE_CAST);
         else

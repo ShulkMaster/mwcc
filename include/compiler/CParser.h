@@ -12,7 +12,7 @@ extern "C" {
 struct CParseCacheNode {
     struct CParseCacheNode *next;
     struct Object *object;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct Object *dummyObject;
 #endif
     struct ENode *expr;
@@ -201,7 +201,7 @@ extern void CParser_CheckAnonymousUnion(DeclInfo *context, char flag);
 extern Boolean CParser_IsAnonymousUnion(Type **ptype, Boolean flag);
 extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Type *CParser_ParseTypeID(UInt32 *qual, Boolean *flag);
 extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
 #define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
@@ -212,6 +212,9 @@ extern unsigned char CParser_CheckTemplateClassScope(Type *type);
 extern int parse_dtype_specifiers(DeclInfo *state);
 extern void CParser_ParseDeclSpec(DeclInfo *st, int arg2);
 extern void CParser_ParseAttribute(Type *type, DeclInfo *function);
+#if VERSION >= VERSION_GC_1_3
+extern void fn_004bf290(DeclInfo *declinfo);
+#endif
 extern void TypedefDeclInfo(DeclInfo *slot, Type *type, UInt32 quals);
 extern TypeIntegral *select_builtin_type(SInt16 token, SInt16 lengthModifier, SInt16 signModifier);
 extern Boolean CParser_TryParamList(int parserOption);
@@ -220,13 +223,29 @@ extern Boolean isdeclaration(Boolean option1, Boolean option2, Boolean option3, 
 extern unsigned char test_declaration(Boolean parseDeclaration, Boolean requireValue, Boolean declarationFlag,
                                       short terminator);
 extern void appendmember(TypeStruct *s, StructMember *m);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CParser_IsMoreCVQualified(UInt32 a, UInt32 b);
+extern Boolean CParser_IsSameOrMoreCVQualified(UInt32 a, UInt32 b);
+#endif
 extern Boolean is_unsigned(Type *type);
 extern SInt16 iscpp_typeequal(Type *t1, Type *t2);
 extern Boolean is_arglistsame(FuncArg *a, FuncArg *b);
 extern SInt16 CParser_CompareArgLists(FuncArg *a, FuncArg *b);
 extern SInt16 is_typeequal(Type *t1, Type *t2);
 extern Boolean is_arglist_default_promoted(FuncArg *arg);
+#if VERSION >= VERSION_GC_1_3
+extern Object *CParser_FindDeallocationObject(Type *type, FuncArg *args, Boolean useAlternate, Boolean skipLookup,
+                                              Boolean *withSize);
+#else
 extern Object *CParser_FindDeallocationObject(Type *type, Boolean useAlternate, Boolean skipLookup);
+#endif
+#if VERSION >= VERSION_GC_1_3
+#define FIND_DEALLOCATION_OBJECT(type, useAlternate, skipLookup, withSize)                                            \
+    CParser_FindDeallocationObject(type, NULL, useAlternate, skipLookup, withSize)
+#else
+#define FIND_DEALLOCATION_OBJECT(type, useAlternate, skipLookup, withSize)                                            \
+    CParser_FindDeallocationObject(type, useAlternate, skipLookup)
+#endif
 extern TypeIntegral *atomtype(void);
 extern Object *CParser_NewFunctionObject(volatile DeclInfo *param);
 extern Object *CParser_NewGlobalDataObject(DeclInfo *declaration);
@@ -240,7 +259,7 @@ extern SInt32 CParser_GetUniqueID(void);
 extern Type *CParser_GetWCharType(void);
 extern Type *CParser_GetBoolType(void);
 extern FuncArg *CParser_NewFuncArg(void);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType);
 #define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
     CParser_ParseOperatorName(token, allowConversion, parseConversionType)
@@ -261,6 +280,9 @@ extern void CParser_Setup(void);
 extern Boolean CParser_IsNullOrAtOrDollarPrefixedName(HashNameNode *name);
 extern void CParser_CallBackAction(Object *key);
 extern char CParser_HasInternalLinkage(Object *obj);
+#if VERSION >= VERSION_GC_1_3
+extern char CParser_HasInternalLinkage2(Object *obj);
+#endif
 extern UInt8 is_volatile_object(Object *object);
 extern UInt8 CParser_IsVolatile(Type *type, unsigned int qualifiers);
 extern StructMember *ismember(Type *type, HashNameNode *name);
@@ -274,6 +296,9 @@ extern UInt8 CParserIsVolatileExpr(ENode *node);
 extern Boolean CParserIsConstExpr(ENode *expr);
 extern Boolean is_const_object(Object *object);
 extern UInt8 CParser_IsConst(Type *type, unsigned int qual);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CParser_IsMoreCVQualified(UInt32 qual1, UInt32 qual2);
+#endif
 extern unsigned int CParser_GetTypeQualifiers(Type *type, unsigned int qual);
 extern Type *CParser_RemoveTopMostQualifiers(Type *type, UInt32 *qual);
 extern SInt32 CParser_GetOperator(UInt8 kind);

@@ -56,7 +56,7 @@ void PCode_ResetBlocks(void)
     gPCodeBlocks = gCurrentBlock = NULL;
     next_label_number = gPCodeBlockCount = 0;
     data_00587ffc = 1;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     initialize_aliases();
 #endif
 }
@@ -82,7 +82,7 @@ PCodeLabel *PCode_NewLabel(void)
     PCodeLabel *node;
 
     node = lalloc(sizeof(*node));
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     memclrw(node, sizeof(*node));
 #else
     node->next = NULL;
@@ -99,6 +99,9 @@ PCodeBlock *PCode_CreateBlock(void)
     PCodeBlock *block;
 
     block = lalloc(sizeof(*block));
+#if VERSION >= VERSION_GC_1_3
+    memclrw(block, sizeof(*block));
+#else
     block->next = NULL;
     block->prev = gCurrentBlock;
     block->labels = NULL;
@@ -108,12 +111,17 @@ PCodeBlock *PCode_CreateBlock(void)
     block->instructions = block->reverse_instructions;
     block->line = -1;
     block->instruction_count = 0;
+#endif
     block->execution_weight = data_00587ffc;
+#if VERSION < VERSION_GC_1_3
     block->flags = 0;
-    block->index = gPCodeBlockCount;
-    gPCodeBlockCount += 1U;
+#endif
+    block->index = gPCodeBlockCount++;
     if (gCurrentBlock != NULL) {
         gCurrentBlock->next = block;
+#if VERSION >= VERSION_GC_1_3
+        block->prev = gCurrentBlock;
+#endif
     } else {
         gPCodeBlocks = block;
     }
@@ -143,6 +151,9 @@ void PCode_AddSuccessor(PCodeBlock *block, PCodeLabel *name)
 {
     PCodeBlockLink *entry;
     entry = lalloc(sizeof(PCodeBlockLink));
+#if VERSION >= VERSION_GC_1_3
+    memclrw(entry, sizeof(PCodeBlockLink));
+#endif
     entry->payload = name->target;
     if (name->resolved == 0)
         name->target.pendingLinks = entry;
@@ -163,6 +174,9 @@ void PCode_BuildPredecessors(void)
             if (q != NULL) {
                 do {
                     n = lalloc(sizeof(PCodeBlockLink));
+#if VERSION >= VERSION_GC_1_3
+                    memclrw(n, sizeof(PCodeBlockLink));
+#endif
                     n->payload.block = p;
                     n->next = q->payload.block->predecessors;
                     q->payload.block->predecessors = n;
@@ -185,7 +199,7 @@ void PCode_UnlinkBlocksWithoutFlag4(void)
             p->prev->next = p->next;
             if (p->next != NULL)
                 p->next->prev = p->prev;
-            p->flags |= 0x10;
+            p->flags |= fDeleted;
         }
         p = p->next;
     }
@@ -244,6 +258,9 @@ void PCode_InsertInstructionBefore(PCodeInstruction *h, PCodeInstruction *n)
     n->next = h;
     n->previous = h->previous;
     h->previous = n;
+#if VERSION >= VERSION_GC_1_3
+    n->sourceoffset = h->sourceoffset;
+#endif
     n->block = o;
     o->instruction_count++;
     o->flags &= ~8;
@@ -259,6 +276,9 @@ void PCode_InsertInstructionAfter(PCodeInstruction *h, PCodeInstruction *n)
     n->previous = h;
     n->next = h->next;
     h->next = n;
+#if VERSION >= VERSION_GC_1_3
+    n->sourceoffset = h->sourceoffset;
+#endif
     n->block = c;
     c->instruction_count++;
     c->flags &= 0xfff7;
@@ -291,13 +311,16 @@ void SpillCode_BuildBlockOrder(void)
     PCodeBlock *current;
 
     gPCodeBlockOrder = lalloc(gPCodeBlockCount * sizeof(*gPCodeBlockOrder));
+#if VERSION >= VERSION_GC_1_3
+    memclrw(gPCodeBlockOrder, gPCodeBlockCount * sizeof(*gPCodeBlockOrder));
+#endif
     pcodeBlockOrderIndex = gPCodeBlockCount;
     for (current = gPCodeBlocks; current != NULL; current = current->next) {
         current->flags &= ~4;
     }
     stack = oalloc(gPCodeBlockCount * sizeof(*stack));
-    gPCodeBlocks->flags |= 4;
     depth = 0;
+    gPCodeBlocks->flags |= 4;
     stack[0].block = gPCodeBlocks;
     stack[0].cursor = gPCodeBlocks->successors;
     depth++;

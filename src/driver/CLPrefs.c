@@ -9,7 +9,7 @@
 #include <string.h>
 #include "version.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define COMPARE_IGNORE_CASE(left, right) ustrcmp(left, right)
 #else
 #define COMPARE_IGNORE_CASE(left, right) CLIO_CompareStringsIgnoreCase(left, right)

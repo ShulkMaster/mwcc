@@ -303,11 +303,13 @@ enum {
     ERR_EXPRESSION_NO_SIDE_EFFECT = 369,
     ERR_RESULT_FUNCTION_CALL_NOT_USED = 370,
     ERR_ILLEGAL_NON_TYPE_TEMPLATE_ARGUMENT = 371,
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
+    ERR_NO_MATCHING_DEALLOCATION_FUNCTION = 375,
+#endif
+#if VERSION >= VERSION_GC_1_3
     ERR_ILLEGAL_USE_ABSTRACT_CLASS_TYPE = 372,
     ERR_ILLEGAL_USE_TEMPLATE_PREFIX = 373,
     ERR_TEMPLATE_ARGUMENT_LIST_MISMATCH = 374,
-    ERR_NO_MATCHING_DEALLOCATION_FUNCTION = 375,
     ERR_ILLEGAL_OPERAND_TYPE = 376,
     ERR_ILLEGAL_OPERANDS_TYPES = 377,
     ERR_ILLEGAL_USE_DEFAULT_TEMPLATE_ARGUMENT = 378,
@@ -343,7 +345,7 @@ extern void append_instantiation_stack(StrBuf *buf);
 extern void append_templdep(StrBuf *buf, TypeTemplDep *node);
 extern void append_object_name(StrBuf *sb, Object *obj);
 extern void append_ctstate_argument(StrBuf *context, TemplArg *record);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TemplArg *templargs,
                                                 Type *type);
 #else

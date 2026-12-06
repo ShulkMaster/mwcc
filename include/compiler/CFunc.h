@@ -39,7 +39,7 @@ struct Statement {
     struct CLabel *label;
     struct ExceptionAction *dobjstack;
     SInt32 sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct HashNameNode *sourcefilepath;
 #endif
 };
@@ -131,6 +131,7 @@ extern UInt32 sourceoffset;
 extern struct HashNameNode *sourcefilepath;
 extern struct Statement *curstmt;
 extern struct CLabel *Labels;
+extern ObjectList *locals;
 extern struct ExceptionAction *cexcept_dobjstack;
 extern SInt32 curstmtvalue;
 extern struct HashNameNode *blank_argument_name;

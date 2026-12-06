@@ -46,7 +46,7 @@ int CLLoadAndCache_GetFileText(OSSpec *path, StorageHandle **outHandle, UInt8 *o
 
     buf = (StorageHandle *)Memory_NewHandle(size + 1);
     if (buf == NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         fprintf(stderr, "\n*** Out of memory\n");
         exit(-23);
 #else

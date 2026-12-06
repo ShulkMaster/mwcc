@@ -10,7 +10,7 @@ extern "C" {
 
 extern HashNameNode *COptimizer_GetFunctionObject(Object *obj);
 extern HashNameNode *CMangler_GetLinkName(Object *obj);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void mangle_function_name(Object *obj, NameSpace *chain);
 #else
 extern void mangle_function_name(HashNameNode *name, NameSpace *chain, Type *func);

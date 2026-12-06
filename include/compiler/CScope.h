@@ -30,7 +30,7 @@ struct NameResult {
     Boolean isambig;
     Boolean x1F;
     Boolean is_type;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     Boolean is_operator;
 #endif
 };
