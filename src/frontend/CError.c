@@ -54,7 +54,6 @@
 #if VERSION >= VERSION_GC_2_7
 #define ASSERT_LINE(old, current) (current)
 #define CERROR_STR_MAX 393
-#define FUNC_IS_TEMPL 0x100000
 #define ASSEMBLER_ERROR_PENDING() (data_005884fd != 0 && data_0058850f == 0)
 #define WARNINGS_SUPPRESSED() (trychain || copts.supress_warnings)
 #else

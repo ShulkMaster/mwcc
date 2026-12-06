@@ -3,6 +3,7 @@
 
 #include "version.h"
 #include "compiler/common.h"
+#include "compiler/CMachine.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -150,7 +151,7 @@ struct Object {
 #endif
             HashNameNode *linkname;
 #if VERSION >= VERSION_GC_2_7
-            UInt16 field_0x3a;
+            struct ExplicitRegisterBinding registerBinding;
 #endif
         } data;
         struct {
@@ -160,7 +161,7 @@ struct Object {
 #if VERSION >= VERSION_GC_1_3
             TemplFuncInstance *inst;
             UInt8 field_0x3a[8];
-            UInt8 field_0x42;
+            UInt8 interruptFlags;
             UInt8 field_0x43;
 #endif
         } func;

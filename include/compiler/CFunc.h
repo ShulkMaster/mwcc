@@ -130,6 +130,7 @@ extern void fn_0047b9a0(Statement *statement, Statement *expression);
 extern Statement *insert_conditional_goto_cleanup(Statement *statement);
 extern void CFunc_DestructorCleanup(Statement *first);
 extern void CFunc_GenerateDummyFunction(Object *functionObject);
+extern void CFunc_GenerateDummyCtorFunc(Object *func, Object *obj);
 extern void InitExpr_Register(ENode *expr, Object *cls);
 extern ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list);
 extern void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr);

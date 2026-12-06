@@ -1,6 +1,7 @@
 #ifndef COMPILER_TOKENS_H
 #define COMPILER_TOKENS_H
 
+#include "version.h"
 #include "compiler/common.h"
 
 #ifdef __cplusplus
@@ -11,6 +12,9 @@ extern "C" {
 struct FileOffsetInfo {
     CPrepFileInfo *file;
     SInt32 tokenline;
+#if VERSION >= VERSION_GC_2_7
+    SInt32 tokenoffset;
+#endif
     Boolean is_inline;
 };
 #pragma options align = reset

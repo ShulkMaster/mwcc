@@ -12,6 +12,9 @@ extern "C" {
 struct CParseCacheNode {
     struct CParseCacheNode *next;
     struct Object *object;
+#if VERSION >= VERSION_GC_2_7
+    struct Object *dummyObject;
+#endif
     struct ENode *expr;
 };
 #pragma options align = mac68k
@@ -256,6 +259,7 @@ extern void CParser_Cleanup(void);
 extern unsigned int CParser_NewClassAction(TypeClass *type);
 extern void CParser_NewCallBackAction(Object *object, TypeClass *theclass);
 extern void CParser_RegisterSingleExprFunction(Object *object, ENode *expr);
+extern void CParser_RegisterDummyCtorFunction(Object *object, Object *dummyObject);
 extern void CParser_RegisterNonGlobalClass(TypeClass *type);
 extern Object *CParser_NewCompilerDefFunctionObject(void);
 extern Object *CParser_NewCompilerDefDataObject(void);
