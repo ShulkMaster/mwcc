@@ -10,7 +10,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FREE_MEMORY(ptr) xfree(ptr)
 #define ASSERT_LINE(old, current) (current)
 #define SUBDIRECTORY_NAME_SIZE 256
@@ -30,7 +30,7 @@ AccessPathEntry *init_access_path_entry(OSPathSpec *src, AccessPathEntry *result
     *result->path = *src;
     result->children = NULL;
     result->auxiliary2 = 0;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     result->flags = 0;
 #endif
     return result;
@@ -110,7 +110,7 @@ Boolean CLAccessPaths_InsertItem(AccessPaths *paths, UInt16 index, void *value)
     UInt16 n;
     if (allocate_slot(paths, &n)) {
         if (index > n)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             index = n != 0 ? n - 1 : 0;
 #else
             index = n - 1;
@@ -126,7 +126,7 @@ unsigned char remove_access_path(AccessPaths *list, UInt16 index)
 {
     if (index >= list->count)
         return 0;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     free_access_path_entry(list->items[index]);
 #endif
     memmove(&list->items[index], &list->items[index + 1], MOVED_PATH_COUNT(list, index) * sizeof(*list->items));
@@ -134,7 +134,7 @@ unsigned char remove_access_path(AccessPaths *list, UInt16 index)
     return 1;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 unsigned char delete_access_path(AccessPaths *list, UInt16 index)
 {
     if (index >= list->count)

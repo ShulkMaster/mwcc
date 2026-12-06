@@ -14,7 +14,7 @@ struct CInit {
     ENode exprbuf;
     UInt8 state;
     UInt8 usesConstructorSyntax;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     SInt32 parenthesisDepth;
     struct Type *type;
 #else
@@ -129,7 +129,7 @@ extern Boolean fn_004d20e0(Type *type, ENode *initializer, SInt32 offset, char p
 extern Boolean initialize_class_object(Object *obj, Type *initObject, ENode *expr, SInt32 offset, Boolean parse);
 extern ENode *create_destructor_registration_call(Type *p1, Object *p2, ENode *p3);
 extern ENode *build_init_assignment(ENode *previous, ENode *base, SInt32 offset, Type *type, ENode *value);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object *ctor, Object *dtor,
                                             ENode *firstArg, SInt32 count);
 #endif
@@ -149,7 +149,7 @@ extern Boolean fn_004d3ba0(Type *type);
 extern UInt8 advance_initializer_state(CInit *ci);
 extern void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arg, UInt32 arg4, Boolean flag);
 extern void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, Boolean flag);
 #else
 extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, int flag);

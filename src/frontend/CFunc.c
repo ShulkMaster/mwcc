@@ -583,7 +583,7 @@ Statement *CFunc_InsertAfterStatement(int type, Statement *after)
     stmt->value = after->value;
     stmt->flags = 0;
     stmt->sourceoffset = after->sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     stmt->sourcefilepath = after->sourcefilepath;
 #endif
     stmt->dobjstack = after->dobjstack;

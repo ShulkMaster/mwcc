@@ -375,7 +375,7 @@ HashNameNode *CMangler_ThunkName(Object *input, int offset, int adjustment, int 
     return result;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static void CMangler_AppendTemplateArgumentList(TemplArg *list);
 static void CMangler_CheckTemplateArguments(TemplArg *list)
 {
@@ -628,7 +628,7 @@ void CMangler_MangleType(Type *type, UInt32 flags)
                 case IT_LONGDOUBLE:
                     AppendGListByte(&data_00583548, 'r');
                     return;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 case 17:
                     AppendGListByte(&data_00583548, '0');
                     return;
@@ -764,7 +764,7 @@ void CMangler_MangleType(Type *type, UInt32 flags)
                         AppendGListName(&data_00583548, "class");
                         return;
                     default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                         CError_FATAL(701);
 #else
                         CError_FATAL(626);
@@ -784,7 +784,7 @@ void CMangler_MangleType(Type *type, UInt32 flags)
             AppendGListName(&data_00583548, "1T");
             return;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(716);
 #else
             CError_FATAL(641);
@@ -840,7 +840,7 @@ void mangle_args(FuncArg *args)
     }
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void mangle_function_name(Object *obj, NameSpace *chain)
 {
     TypeFunc *func = TYPE_FUNC(obj->type);
@@ -977,7 +977,7 @@ HashNameNode *CMangler_GetLinkName(Object *obj)
     if (is_pascal_object(obj) && (nspace == NULL || nspace->theclass == NULL))
         return obj->name;
     if ((obj->qual & Q_MANGLE_NAME) != 0 && (memcmp("main", obj->name->name, 5) != 0 || obj->nspace != cscope_root)) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         mangle_function_name(obj, nspace);
 #else
         mangle_function_name(obj->name, nspace, obj->type);

@@ -66,7 +66,7 @@ extern ENode *CExpr_New_ESHR_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_ESHL_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_EMODULO_Node(ENode *left, ENode *right, Boolean suppressWarning);
 extern ENode *cast_expression(void);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemberPointer *targetType,
                                   Boolean checkAccess);
 #define POINTER_TO_MEMBER_CAST(value, sourceType, targetType, checkAccess)                                             \
@@ -104,7 +104,7 @@ extern ENode *make_member_function_esetconst(NameResult *candidates);
 extern ENode *scan_explicit_conversion(Type *type, SInt32 qualifiers);
 extern ENode *CExpr_DoExplicitConversion(Type *classType, unsigned long qualifiers, ENodeList *arguments);
 extern ENode *argumentpromotion(ENode *expression, Type *type, short qualifiers, int mode);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern ENode *CExpr_AssignmentPromotion(ENode *expression, Type *type, UInt32 qualifiers, Boolean flag);
 extern Boolean CExpr_CanImplicitlyConvert(ENode *expr, Type *type, UInt32 qualifiers);
 #endif
@@ -121,7 +121,7 @@ extern ENode *do_castnullcheck(ENode *node, ENode *label);
 extern ENode *CExpr_New_EBINNOT_Node(ENode *node);
 extern void make_static_method_setconst(ObjectList *objects);
 extern ENode *scan_member_function_pointer_call(ENode *expr);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Type *scan_type_or_expression_type(Boolean *isZero);
 #define SCAN_TYPE_OR_EXPRESSION_TYPE(isZero) scan_type_or_expression_type(isZero)
 #else
@@ -140,7 +140,7 @@ extern SInt16 canadd(ENode *p, UInt32 n);
 extern SInt16 add_to_expression_constant(ENode *node, CInt64 v);
 extern ENode *CExpr_New_EDIV_Node(ENode *left, ENode *right, Boolean flag);
 extern ENode *CExpr_New_EMUL_Node(ENode *lhs, ENode *rhs);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void unify_arithmetic_rtypes(ENode **leftp, char *opname, ENode **rightp, Boolean flag);
 #define UNIFY_ARITHMETIC_RTYPES(leftp, opname, rightp, flag) unify_arithmetic_rtypes(leftp, opname, rightp, flag)
 #else

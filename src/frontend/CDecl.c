@@ -30,7 +30,7 @@
 #define ASSERT_LINE(old, current) (old)
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define MEMBER_BROWSE_LINE() (CPrep_BrowserTokenOffset(&member_foi) + 1)
 #else
 #define MEMBER_BROWSE_LINE() (member_foi.tokenline + 1)
@@ -1549,7 +1549,7 @@ Boolean check_operator_declaration(DeclInfo *declaration, Boolean isMember)
                 CError_ReportError(ERR_ILLEGAL_OPERATOR_DECLARATION);
                 return 0;
             }
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
             if (argumentCount == 2 && (secondArgument->type != CABI_GetSizeTType() || isMember == 0)) {
                 CError_ReportError(ERR_ILLEGAL_OPERATOR_DECLARATION);
                 return 0;

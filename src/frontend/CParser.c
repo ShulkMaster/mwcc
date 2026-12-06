@@ -29,7 +29,7 @@
 #include "driver/COSToolsCLT.h"
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #define ATTRIBUTE_LIST_CONTINUES(token) ((token) == ',')
 #else
@@ -214,7 +214,7 @@ Object *CParser_NewRTFunc(Type *returnType, HashNameNode *name, char mangleName,
     function->type = TYPEFUNC;
     function->functype = returnType;
     function->args = arguments;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CDecl_SetFuncFlags(function, 0);
 #else
     fn_00504240(function);
@@ -474,7 +474,7 @@ SInt16 GetPrec(short token)
     return 0;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType)
 #else
 Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion)
@@ -520,7 +520,7 @@ Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion
         return 1;
     }
     if (allowConversion) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (parseConversionType) {
             memclrw(&nameData, sizeof(nameData));
             conversion_type_name(&nameData);
@@ -580,7 +580,7 @@ HashNameNode *CParser_GetUniqueName(void)
     SInt32 id;
 
     buf[0] = '@';
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     p = buf + 1;
     q = tmp;
 #else
@@ -2083,7 +2083,7 @@ TypeIntegral *select_builtin_type(SInt16 token, SInt16 lengthModifier, SInt16 si
 void TypedefDeclInfo(DeclInfo *slot, Type *type, UInt32 quals)
 {
     if (type->type == TYPEPOINTER) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (TYPE_POINTER(type)->qual & Q_REFERENCE) {
             slot->thetype = type;
             slot->qual &= ~(Q_CV | Q_REFERENCE | Q_RESTRICT);
@@ -2109,7 +2109,7 @@ void TypedefDeclInfo(DeclInfo *slot, Type *type, UInt32 quals)
         ((TypePointer *)slot->thetype)->qual |= slot->qual & (Q_CV | Q_REFERENCE | Q_RESTRICT);
         slot->qual &= ~(Q_CV | Q_REFERENCE | Q_RESTRICT);
         slot->qual |= quals & (Q_CV | Q_PASCAL | Q_REFERENCE | Q_ALIGNED_MASK);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     } else if (type->type == TYPEMEMBERPOINTER) {
         slot->thetype = (Type *)galloc(sizeof(TypeMemberPointer));
         *(TypeMemberPointer *)slot->thetype = *(TypeMemberPointer *)type;
@@ -2858,7 +2858,7 @@ int parse_dtype_specifiers(DeclInfo *state)
     return 0;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError)
 #else
 unsigned char CParser_CheckTemplateClassScope(Type *type)
@@ -2869,7 +2869,7 @@ unsigned char CParser_CheckTemplateClassScope(Type *type)
         space = cscope_current;
         for (;;) {
             if (space == NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 if (reportError)
 #endif
                     CError_ReportError(230U);
@@ -3317,14 +3317,14 @@ void CParser_RegisterSingleExprFunction(Object *object, ENode *expr)
     previous = single_expr_functions;
     entry->next = previous;
     entry->object = object;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     entry->dummyObject = NULL;
 #endif
     entry->expr = expr;
     single_expr_functions = entry;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void CParser_RegisterDummyCtorFunction(Object *object, Object *dummyObject)
 {
     CParseCacheNode *entry;
@@ -3346,7 +3346,7 @@ void fn_0048c290(void)
     while (single_expr_functions != NULL) {
         node = single_expr_functions;
         single_expr_functions = node->next;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (node->expr)
             CFunc_GenerateSingleExprFunc(node->object, node->expr);
         else
@@ -3379,7 +3379,7 @@ void fn_0048c220(char processInput)
         fn_0048c290();
         repeat = 0;
         if (processInput != 0) {
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
             freelheap();
 #endif
             if (class_type_links != NULL) {

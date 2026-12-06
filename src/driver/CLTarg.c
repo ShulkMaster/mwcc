@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include "version.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define FREE_TARGET(ptr) xfree(ptr)
 #else
 #define FREE_TARGET(ptr) free(ptr)

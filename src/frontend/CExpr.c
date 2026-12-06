@@ -56,7 +56,7 @@
 #include <string.h>
 #include "compiler/ENode.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #define ASSIGNMENT_PROMOTION CExpr_AssignmentPromotion
 #define SFPE_DOUBLE_PARAM_CLASS 4
@@ -420,7 +420,7 @@ void fn_004fb400(ENode *e)
     REPORT_ILLEGAL_OPERAND(e);
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void unify_arithmetic_rtypes(ENode **leftp, char *opname, ENode **rightp, Boolean flag)
 #else
 void unify_arithmetic_rtypes(ENode **leftp, ENode **rightp, SInt32 unused)
@@ -1674,7 +1674,7 @@ unsigned int encode_kind(unsigned char kind)
         case 24:
             return 39U;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(1976);
 #else
             CError_FATAL(1851);
@@ -1780,7 +1780,7 @@ SInt32 fn_004f8a40(Type *type)
     return result;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 Type *scan_type_or_expression_type(Boolean *isZero)
 #else
 Type *scan_type_or_expression_type(void)
@@ -2406,7 +2406,7 @@ static ENode *CExpr_ParseSizeof(void)
         return expr;
     }
     if (type->size == 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (copts.gcc_extensions && (type->type == TYPEFUNC || type->type == TYPEVOID))
             return intconstnode(CABI_GetSizeTType(), 1);
 #endif
@@ -2520,7 +2520,7 @@ void make_static_method_setconst(ObjectList *objects)
     result->data.overloadCandidates = matches;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static Type *CExpr_NewPTMType(EMemberInfo *member, Object *object)
 {
     TypeMemberPointer *memberPointer;
@@ -3049,7 +3049,7 @@ ENode *do_castnullcheck(ENode *node, ENode *label)
     return result;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemberPointer *targetType, Boolean checkAccess)
 #else
 ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemberPointer *targetType)

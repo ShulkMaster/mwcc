@@ -544,7 +544,7 @@ void Help_InitColumns(void)
     short thirdColumn;
     short lastColumn;
     if (!(help_output = (struct StorageHandle *)Memory_NewHandle(0))) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         fprintf(stderr, "\n*** Out of memory\n");
         exit(-23);
 #else

@@ -39,7 +39,7 @@ struct Statement {
     struct CLabel *label;
     struct ExceptionAction *dobjstack;
     SInt32 sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct HashNameNode *sourcefilepath;
 #endif
 };

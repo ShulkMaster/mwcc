@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include "version.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #else
 #define ASSERT_LINE(old, current) (old)
@@ -32,14 +32,14 @@ static char file_name_buffer[256];
 int store_mac_spec_entry(MacSpecEntry *entry)
 {
     unsigned int index = entry->index;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     unsigned int directory = index >> 8;
 #else
     unsigned int directory = index;
 #endif
     unsigned int slot = index & 0xff;
 
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     directory >>= 8;
 #endif
     if (directory >= directory_count) {
@@ -150,14 +150,14 @@ int find_or_create_spec_entry(OSPathSpec *spec, unsigned int *typePtr, unsigned 
     NameRegistryEntry *node;
     MacSpecEntry *rec;
     char *tok;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     char ch;
     Boolean terminal;
 #endif
 
     if (!OS_PathSpecToString(spec, buf, 0x104))
         return 0;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (!buf[0])
         return 0;
 #endif
@@ -175,7 +175,7 @@ int find_or_create_spec_entry(OSPathSpec *spec, unsigned int *typePtr, unsigned 
         CLIO_ReportAssertionFailure("*pb == OS_PATHSEP", "MacSpecs.c", ASSERT_LINE(264, 267));
     while (*p != '\0') {
         tok = p;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         while ((ch = *p) && ch != '\\')
 #else
         while (*p != '\0' && *p != '\\')
@@ -183,7 +183,7 @@ int find_or_create_spec_entry(OSPathSpec *spec, unsigned int *typePtr, unsigned 
             p++;
         *p = '\0';
         rec = find_or_create_child_entry(rec, tok);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         terminal = ch == 0;
         if (terminal)
             break;
@@ -240,7 +240,7 @@ int build_name_and_backslash_path(int a, int b, char *buffer1, char *buffer2)
     int n;
     MacSpecEntry *arr[256];
     MacSpecEntry *val;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     int len;
 #endif
     char *p;
@@ -268,7 +268,7 @@ int build_name_and_backslash_path(int a, int b, char *buffer1, char *buffer2)
     p = out2;
     *p++ = '\\';
     while (n--) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         len = strlen(arr[n]->name);
         if ((p - out2) + len + 1 > 0x104) {
             *p = 0;

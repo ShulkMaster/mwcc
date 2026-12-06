@@ -72,7 +72,7 @@ struct IStmtRec {
     UInt8 flags;
     UInt16 value;
     UInt32 sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct HashNameNode *sourcefilepath;
 #endif
     struct ExceptionAction *exceptionActions;

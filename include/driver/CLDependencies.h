@@ -67,7 +67,7 @@ extern UInt8 contains_dependency(DependencyCollection *collection, int key);
 extern void append_dependency_entry(DependencyCollection *v, int x, signed char flag);
 extern void CLDependencies_InsertDependencyIfAbsent(DependencyCollection *collection, SInt32 index, OSSpec *name,
                                                     unsigned char arg4, signed char arg5, char *result);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern SInt16 *CLT_filesp;
 extern CWFileSpec *(*CLT_filestack)[];
 extern OSSpec *current_source_spec;

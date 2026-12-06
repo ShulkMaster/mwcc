@@ -208,7 +208,7 @@ static inline UInt8 initializer_uses_constructor_syntax(const CInit *initializer
     return initializer->usesConstructorSyntax;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static inline SInt32 initializer_parenthesis_depth(const CInit *initializer)
 {
     return initializer->parenthesisDepth;
@@ -319,7 +319,7 @@ ENode *parse_initializer_expression(ENode *node)
             break;
         }
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     node = assignment_expression();
 #else
     node = conv_assignment_expression();
@@ -331,7 +331,7 @@ ENode *parse_initializer_expression(ENode *node)
 UInt8 advance_initializer_state(CInit *initializer)
 {
     DeclInfo declaration;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     SInt16 lookahead;
 #endif
 
@@ -346,7 +346,7 @@ UInt8 advance_initializer_state(CInit *initializer)
                 if (tk == '(') {
                     tk = CPrepTokenizer_GetNextToken();
                     CParser_GetDeclSpecs(&declaration, 1);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     initializer->type = declaration.thetype;
 #endif
                     if (tk == ')') {
@@ -359,7 +359,7 @@ UInt8 advance_initializer_state(CInit *initializer)
                     } else {
                         CError_ReportError(ERR_LPAREN_EXPECTED);
                     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     initializer->parenthesisDepth++;
                     lookahead = CPrepTokenizer_GetNextTokenAndRestorePosition();
                     if (lookahead == TK_UU_VECTOR ||
@@ -373,7 +373,7 @@ UInt8 advance_initializer_state(CInit *initializer)
                 }
             } else if (tk == '{') {
                 tk = CPrepTokenizer_GetNextToken();
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 initializer->parenthesisDepth = 0;
 #else
                 initializer_set_parenthesized(initializer, 0);
@@ -393,7 +393,7 @@ UInt8 advance_initializer_state(CInit *initializer)
             if (tk == ',') {
                 tk = CPrepTokenizer_GetNextToken();
             } else {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 if (initializer->parenthesisDepth != 0) {
                     if (tk != ')') {
                         CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
@@ -421,7 +421,7 @@ UInt8 advance_initializer_state(CInit *initializer)
             break;
 
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(389);
 #else
             CError_FATAL(368);
@@ -443,7 +443,7 @@ UInt8 advance_initializer_state(CInit *initializer)
                 return initializer->state;
             }
         case ')':
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (initializer_uses_constructor_syntax(initializer) != 0 &&
                 initializer_parenthesis_depth(initializer) != 0) {
                 if (initializer->parenthesisDepth > 1) {
@@ -683,7 +683,7 @@ void initialize_int(InitializerData *stage, ENode *expr, Type *type, UInt32 qual
         if (expr->type == EINTCONST) {
             CMach_InitIntMem(type, expr->data.intval, stage->buffer + stage->size);
         } else if (expr->type == ETYPCON && expr->data.monadic->rtype->type == TYPEPOINTER &&
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                    expr->rtype->size == 4 &&
 #else
                    expr->rtype->size == stunsignedlong.size &&
@@ -769,19 +769,19 @@ void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arra
             return;
     }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (iter->state == 2)
         iter->expr = CExpr_GeneratePointerAndRewriteConst(iter->expr);
 #endif
     if (iter->state == 2 && iter->expr->type == ESTRINGCONST && (isChar || isWideChar)) {
         if (iter->expr->rtype->type == TYPEPOINTER && arrayType->target->size != TPTR_TARGET(iter->expr->rtype)->size)
             CError_Warning(ERR_ILLEGAL_INITIALIZATION);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         stringSize = iter->expr->data.string.size;
 #endif
         if (incompleteArray) {
             arrayType->size = iter->expr->data.string.size;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (pool->capacity < stringSize) {
 #else
             if (pool->capacity < (stringSize = iter->expr->data.string.size)) {
@@ -796,7 +796,7 @@ void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arra
                 memset(block->buffer, 0, block->capacity);
                 pool = block;
             }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             memcpy(pool->buffer, iter->expr->data.string.data, stringSize);
             pool->size = stringSize;
         } else {
@@ -831,7 +831,7 @@ void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arra
             if (incompleteArray) {
                 arraySize = (index + 1) * elementSize;
                 pool->size = base + arraySize - elementSize - pool->offset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 if (pool->size + elementSize > pool->capacity) {
 #else
                 if (arraySize > pool->offset + pool->capacity) {
@@ -1076,7 +1076,7 @@ static inline void CInit_InitTypeBitfield(InitializerData *data, ENode *expr, Ty
 }
 
 void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual,
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                                        Boolean flag
 #else
                                        int flag
@@ -1084,7 +1084,7 @@ void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *ty
 
 )
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     ObjMemberVar *member;
     ObjMemberVar *next;
     ENode *initialExpr;
@@ -1125,7 +1125,7 @@ void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *ty
         case IK_TWO:
             if (!braced && kind == IK_TWO) {
                 if ((char)flag || (initialExpr = op->expr)->rtype == type
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     || CExpr_CanImplicitlyConvert(initialExpr, type, 0)
 #endif
                 ) {
@@ -1289,7 +1289,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
                     CInit_InitTypeBitfield(data, init->expr, TYPE_BITFIELD(type), qualifiers);
                     break;
                 default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     CError_FATAL(1542);
 #else
                     CError_FATAL(1474);
@@ -1322,7 +1322,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
             break;
 
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(1573);
 #else
             CError_FATAL(1505);
@@ -1360,7 +1360,7 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
     if (type->type == TYPESTRUCT_004d2700) {
         structKind = ((TypeStruct *)type)->stype;
         if (structKind >= 4 && structKind <= 14) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             state.usesConstructorSyntax = 1;
 #endif
             data->unknown9 = 1;
@@ -1374,7 +1374,7 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
                 data->unknown9 = 1;
         }
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     state.type = NULL;
     state.parenthesisDepth = 0;
 #endif
@@ -1386,7 +1386,7 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
             buffer = lalloc(size);
             block = data;
             while (block != NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_ASSERT(1647, block->offset + block->size <= size);
 #else
                 CError_ASSERT(1577, block->offset + block->size <= size);
@@ -1652,7 +1652,7 @@ void init_int(Type *type, ENode *node)
     if (node->type == EINTCONST) {
         CMach_InitIntMem(type, node->data.intval, cinit_state->buffer + cinit_state->expr_offset);
     } else if (node->type == ETYPCON && node->data.monadic->rtype->type == TYPEPOINTER &&
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                node->rtype->size == 4 && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
 #else
                node->rtype->size == stunsignedlong.size && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
@@ -1716,7 +1716,7 @@ void fn_004d1d90(Type *type, ENode *node)
             return;
 
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2082);
 #else
             CError_FATAL(2012);
@@ -1731,7 +1731,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
     SInt8 chars;
     SInt8 wide;
     SInt32 elemSize;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     SInt32 elemSize2;
 #endif
     Type *element;
@@ -2116,7 +2116,7 @@ void initialize_data_by_type(Type *node, UInt32 mode, Boolean flag)
             return;
 
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2482);
 #else
             CError_FATAL(2411);
@@ -2433,7 +2433,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
     SInt32 i;
     SInt32 offset;
     Object *arrayDtor;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     TypeFunc *arrayDtorType;
 #endif
     Object *registrationObject;
@@ -2445,13 +2445,13 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
     if (CClass_Constructor((TypeClass *)type) != NULL) {
         ctor = CClass_DefaultConstructor((TypeClass *)type);
         if (ctor == NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             ctor = CClass_DummyDefaultConstructor((TypeClass *)type);
             if (ctor == NULL) {
 #endif
                 CError_ReportError(ERR_CLASS_NO_DEFAULT_CONSTRUCTOR);
                 return;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             }
 #endif
         }
@@ -2485,7 +2485,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
         }
     } else {
         if (ctor != NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (staticInit == 0 && dtor == NULL) {
                 CInit_ConstructClassArray(NULL, (TypeClass *)type, ctor, dtor, create_objectrefnode(obj), count);
                 node = nullnode();
@@ -2499,7 +2499,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
                 node = CExpr_FuncCallSix(class_array_initializer, create_objectrefnode(obj), create_objectrefnode(ctor),
                                          dtorRef, intconstnode((Type *)&stunsignedlong, type->size),
                                          intconstnode((Type *)&stunsignedlong, count), NULL);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             }
 #endif
         } else {
@@ -2507,7 +2507,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
         }
         if (staticInit != 0) {
             if (dtor != NULL && copts.no_static_dtors == 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 arrayDtorType = (TypeFunc *)galloc(sizeof(TypeFunc));
                 memclrw(arrayDtorType, sizeof(TypeFunc));
                 arrayDtorType->type = TYPEFUNC;
@@ -2516,7 +2516,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
 #endif
                 arrayDtor = CParser_NewCompilerDefFunctionObject();
                 arrayDtor->name = CParser_AppendUniqueName("__arraydtor");
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 arrayDtor->type = (Type *)arrayDtorType;
 #else
                 arrayDtor->type = (Type *)&data_0055d5e8;
@@ -2570,7 +2570,7 @@ ENode *create_scopebegin_node(Type *type)
     return node;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object *ctor, Object *dtor, ENode *firstArg,
                                      SInt32 count)
 {
@@ -2760,7 +2760,7 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
     InitializerData initializer;
     DeclInfo declaration;
     ENode *reference, *expression, *result;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     ENode *constantNode;
 #endif
     Object *constantObject;
@@ -2769,7 +2769,7 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
     int index;
     int structureKind;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     fn_004d2700(&initializer, type, qualifiers, copts.cplusplus || copts.gcc_extensions || copts.c9x || object == NULL);
     if (object == NULL && cscope_currentfunc == NULL) {
         object = CParser_NewCompilerDefDataObject();
@@ -2873,7 +2873,7 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
     declaration.requireMangledName = 1;
     constantObject = CParser_NewGlobalDataObject(&declaration);
     constantObject->nspace = cscope_root;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (initializer.relocations || !CInit_IsZero(initializer.buffer, initializer.size))
         emit_object(constantObject, initializer.buffer, initializer.relocations, initializer.size, 1);
     else
@@ -2894,7 +2894,7 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
         result->flags = qualifiers & ENODE_FLAG_QUALS;
         expression = makecommaexpression(expression, result);
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     else if (type->type == TYPEARRAY) {
         expression = makecommaexpression(expression, create_objectnode(object));
     }
@@ -2920,12 +2920,12 @@ void fn_004cfc50(Object *object)
     if (initData.entries != NULL) {
         entry = initData.entries;
         for (expr = NULL; entry != NULL; entry = entry->next) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (entry->expression->type != EVECTOR128CONST)
 #endif
                 expr = build_init_assignment(expr, objectExpr, entry->offset, entry->type, entry->expression);
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (expr != NULL)
 #endif
             InitExpr_Register(expr, object);
@@ -2963,7 +2963,7 @@ void CInit_InitializeAutoData(Object *obj, void (*emitInitializer)(ENode *),
     if (simpleInitialization) {
         if (tk == '=' || (tk == '(' && copts.cplusplus != 0)) {
             ENode *expression;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (tk == '(') {
                 tk = CPrepTokenizer_GetNextToken();
                 expression = conv_assignment_expression();
@@ -3157,7 +3157,7 @@ void CInit_InitializeData(Object *obj)
         return;
     }
     if (!(tk == '=' || (tk == '(' && copts.cplusplus != 0))) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (obj->sclass == TK_EXTERN)
             return;
         if (copts.cplusplus == 0) {
@@ -3215,7 +3215,7 @@ void CInit_InitializeData(Object *obj)
                     cinit_state = ctx.next;
                     flag = 1;
                 }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 else
 #endif
                     CFunc_CheckClassCtors(TYPE_CLASS(a));

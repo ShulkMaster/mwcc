@@ -191,7 +191,7 @@ extern void CExcept_RegisterMemberArray(Statement *stmt, Object *object, SInt32 
                                         SInt32 size);
 extern void CExcept_ExceptionTansform(Statement *stmt);
 extern Statement *CExcept_ActionCleanup(ExceptionAction *input, Statement *statement);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern unsigned char fn_004e0ab0(Object *func, Statement *node);
 extern Boolean CExcept_CanThrowException(Object *object, Boolean flag);
 #else

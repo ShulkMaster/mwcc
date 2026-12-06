@@ -12,7 +12,7 @@ extern "C" {
 struct CParseCacheNode {
     struct CParseCacheNode *next;
     struct Object *object;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct Object *dummyObject;
 #endif
     struct ENode *expr;
@@ -201,7 +201,7 @@ extern void CParser_CheckAnonymousUnion(DeclInfo *context, char flag);
 extern Boolean CParser_IsAnonymousUnion(Type **ptype, Boolean flag);
 extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Type *CParser_ParseTypeID(UInt32 *qual, Boolean *flag);
 extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
 #define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
@@ -259,7 +259,7 @@ extern SInt32 CParser_GetUniqueID(void);
 extern Type *CParser_GetWCharType(void);
 extern Type *CParser_GetBoolType(void);
 extern FuncArg *CParser_NewFuncArg(void);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType);
 #define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
     CParser_ParseOperatorName(token, allowConversion, parseConversionType)

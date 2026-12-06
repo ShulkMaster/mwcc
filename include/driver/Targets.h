@@ -25,7 +25,7 @@ struct PtrList {
 extern int Targets_SetTool(ParserTool *tool);
 extern Boolean Targets_MatchTool(UInt32 type, UInt32 lang, UInt32 cpu, UInt32 os);
 extern Boolean Targets_MatchCommandLineOptions(int argc, char **argv);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Boolean Targets_RegisterOptionLists(void);
 #else
 extern int Targets_RegisterOptionLists(void);

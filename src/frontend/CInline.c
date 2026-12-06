@@ -56,7 +56,7 @@
 
 #include "compiler/ENode.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
 #else
 #define ASSERT_LINE(old, current) (old)
@@ -97,7 +97,7 @@ static char data_005824b5;
 static struct InlineNode *deferredInlineNodes;
 static struct CPrecNode *pending_prec_nodes;
 static struct InlineObjectEntry *undefined_function_objects;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static Object *cinline_generating_function;
 static Boolean cinline_generating_recursive;
 #endif
@@ -2912,7 +2912,7 @@ void generate_inline_code(Object *object, CInlineInfo *input, char mode)
     if ((copts.nosyminline != 0) || ((data_00587184 == 0 && (function_token_line == 0)))) {
         copts.filesyminfo = 0;
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     cinline_generating_function = object;
     cinline_generating_recursive = 0;
 #endif

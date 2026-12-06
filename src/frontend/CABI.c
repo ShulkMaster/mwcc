@@ -1881,7 +1881,7 @@ ENode *CABI_DestroyObject(Object *dtor, ENode *objexpr, UInt8 mode, Boolean flag
             val = 0;
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2791);
 #else
             CError_FATAL(2751);

@@ -18,7 +18,7 @@
 #include "compiler/CompilerTools.h"
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define USES_USINGS(nspace, unqualified) ((nspace)->usings != NULL)
 #define STOPS_AT_QUALIFIED(result) ((result)->is_qualified)
 #define FIND_SCOPE_NAME(nspace, name) CScope_FindName(nspace, name)
@@ -38,7 +38,7 @@ static UInt32 class_path_offset;
 static UInt8 data_00580dec;
 static SInt8 data_00580ded;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static Boolean CScope_CheckDtorName(TypeClass *tclass, Boolean *flag);
 #endif
 
@@ -115,10 +115,10 @@ static ObjectList *CScope_CopyList(ObjectList *list)
 
 static void CScope_NSIteratorInit(CScopeNSIterator *iterator, NameSpace *nspace, NameResult *result)
 {
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     memclrw(result, 0x22);
 #endif
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (nspace->usings) {
 #else
     if (nspace->usings && !result->is_qualified) {
@@ -136,7 +136,7 @@ static Boolean CScope_NSIteratorNext(CScopeNSIterator *iterator)
 {
     if (iterator->lookup)
         return (iterator->lookup = iterator->lookup->next) != NULL;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (iterator->result->is_qualified)
         return 0;
 #endif
@@ -346,7 +346,7 @@ static inline NameSpaceLookupList *CScope_FindUsingScope(NameSpaceLookupList *sc
             if (scope->nspace == ancestor)
                 return scope;
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CError_FATAL(853);
 #else
     CError_FATAL(835);
@@ -512,7 +512,7 @@ NameSpaceObjectList *CScope_FindName(NameSpace *space, HashNameNode *name)
 {
     NameSpaceName *entry;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     for (entry = space->tparams; entry != NULL; entry = entry->next) {
         if (entry->name == name)
             return &entry->first;
@@ -537,7 +537,7 @@ NameSpaceObjectList *CScope_FindName(NameSpace *space, HashNameNode *name)
 NameSpaceName *CScope_FindNameSpaceName(NameSpace *nameSpace, HashNameNode *name)
 {
     NameSpaceName *node;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     for (node = nameSpace->tparams; node != NULL; node = node->next) {
         if (node->name == name)
             return node;
@@ -585,7 +585,7 @@ NameSpaceObjectList *CScope_InsertName(NameSpace *scope, HashNameNode *name)
     NameSpaceName *tail;
     target = scope;
     if (target->is_hash != 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(387);
 #else
         CError_FATAL(369);
@@ -674,7 +674,7 @@ NameSpaceList *collect_type_namespaces(NameSpaceList *acc, Type *type)
             case TYPETEMPLDEPEXPR:
                 break;
             default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_FATAL(494);
 #else
                 CError_FATAL(476);
@@ -806,7 +806,7 @@ Boolean CScope_IsStdNameSpace(NameSpace *nspace)
 UInt8 CScope_IsEmptyNameSpace(NameSpace *nameSpace)
 {
     if (nameSpace->is_hash != '\0') {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(664);
 #else
         CError_FATAL(646);
@@ -819,7 +819,7 @@ void CScope_MergeNameSpace(NameSpace *dest, NameSpace *source)
 {
     NameSpaceName *last;
     if (dest->is_hash != 0 || source->is_hash != 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(678);
 #else
         CError_FATAL(660);
@@ -1077,7 +1077,7 @@ NameSpace *get_object_list_nspace(ObjectList *objects, Boolean *flag)
             case OT_NAMESPACE:
                 return ((ObjNameSpace *)objects->object)->nspace;
             default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_FATAL(1052);
 #else
                 CError_FATAL(1032);
@@ -1117,7 +1117,7 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
 
     ns = tclass->nspace;
     name = class_member_name;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if ((list = CScope_FindName(ns, name))) {
 #else
     if ((list = CScope_FindMemberName(name, ns))) {
@@ -1194,7 +1194,7 @@ BClassList *find_class_member_path(NameResult *result, TypeClass *tclass, SInt32
                 }
                 break;
             default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_FATAL(1202);
 #else
                 CError_FATAL(1182);
@@ -1291,7 +1291,7 @@ BClassList *find_base_class_path(TypeClass *theclass, TypeClass *target, unsigne
 
 NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *name, NameSpace **outscope)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     NameSpaceObjectList *entry;
 #endif
     NameSpaceObjectList *matches;
@@ -1300,13 +1300,13 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
     Boolean copied;
     NameSpaceList *namespaceEntry;
     NameSpaceObjectList *result;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     NameSpaceName *scanname;
 #else
     long index;
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (context->nspace != NULL) {
         for (scanname = context->nspace->tparams; scanname != NULL; scanname = scanname->next) {
             if (scanname->name == name)
@@ -1329,12 +1329,12 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
         result = NULL;
         scope = NULL;
     }
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     (void)index;
 #endif
     copied = 0;
     for (namespaceEntry = context->namespaces; namespaceEntry != NULL; namespaceEntry = namespaceEntry->next) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if ((matches = CScope_FindName(namespaceEntry->nspace, name)) == NULL)
 #else
         if ((matches = LookupInScope3(name, namespaceEntry->nspace)) == NULL)
@@ -1365,7 +1365,7 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
                                 break;
                             continue;
                         case OT_OBJECT:
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
                             if (OBJ(existing->object)->type->type == TYPEFUNC)
                                 continue;
                             if (OBJ(candidate->object)->type->type == TYPEFUNC)
@@ -1393,7 +1393,7 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
                 if (existing != NULL)
                     continue;
                 if (!copied) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     result = (NameSpaceObjectList *)CScope_CopyList((ObjectList *)result);
 #else
                     NameSpaceObjectList *entry;
@@ -1423,7 +1423,7 @@ NameSpaceObjectList *fn_0049a000(NameSpaceLookupList *context, HashNameNode *nam
 #endif
                     copied = 1;
                 }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 {
                     if (IsFunc((Object *)candidate->object)) {
                         for (entry = result; entry != NULL; entry = entry->next) {
@@ -1551,7 +1551,7 @@ UInt8 CScope_FindQualifiedClassMember(NameResult *holder, TypeClass *type, HashN
     success = find_and_append_class_member_path(holder, type->nspace, name, 0);
     if (success) {
         if ((objects = holder->objects) == NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(1780);
 #else
             CError_FATAL(1723);
@@ -1629,7 +1629,7 @@ NameSpaceObjectList *find_namespace_object(NameResult *state, NameSpace *nspace,
         }
         return NULL;
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if ((result = FindInScope(nspace, name)) != NULL) {
 #else
     lookupResult = (result = (NameSpaceObjectList *)lookup(nspace, name));
@@ -1682,7 +1682,7 @@ Boolean find_type_name_in_scope(NameResult *out, NameSpace *scope, HashNameNode 
         offset = 0;
         for (nl = CScope_BuildNameSpaceLookupList(scope); nl != NULL; nl = nl->next) {
             for (ol = nl->namespaces; ol != NULL; ol = ol->next) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 for (p = FindInScope(ol->nspace, name); p != NULL; p = p->next) {
                     if (p->object->otype == OT_TYPETAG) {
                         obj = ol->nspace;
@@ -1899,7 +1899,7 @@ Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns)
     isDestructor = 0;
     for (;;) {
         switch (tk) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             case TK_TEMPLATE:
                 if ((tk = CPrepTokenizer_GetNextToken()) != TK_IDENTIFIER) {
                     CError_ReportError(ERR_IDENTIFIER_EXPECTED);
@@ -1925,7 +1925,7 @@ Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns)
                 name = data_00587fa0;
                 break;
             case TK_COMPL:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 if (!CScope_CheckDtorName(ns->theclass, &isDestructor))
                     return 0;
                 name = destructor_name;
@@ -1998,7 +1998,7 @@ Boolean CScope_ParseExprName(NameResult *scope)
     NameSpaceObjectList *entry;
     NameSpace *nspace;
     NameSpace *found;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     Boolean flag;
 #endif
 
@@ -2184,7 +2184,7 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
     NameSpace *scope;
     NameSpaceObjectList *result;
     Boolean more;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CScopeSave save;
     SInt16 op;
 #endif
@@ -2252,7 +2252,7 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
         CError_FATAL(2305);
 #endif
     switch (tk) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case TK_OPERATOR:
             CScope_SetNameSpaceScope(scope, &save);
             if (!CParser_ParseOperatorName(&op, 1, 1)) {
@@ -2721,7 +2721,7 @@ Boolean CScope_FindObject(NameSpace *nspace, NameResult *result, HashNameNode *n
     NameSpaceObjectList *list;
     CScopeNSIterator iterator;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     memclrw(result, sizeof(*result));
 #endif
     CScope_NSIteratorInit(&iterator, nspace, result);
@@ -2762,7 +2762,7 @@ NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNode *nam
                 return entry;
             }
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     } while (CScope_NSIteratorNext(&state));
 #else
         if (state.lookup != NULL) {
@@ -2924,7 +2924,7 @@ Type *CScope_GetLocalTagType(NameSpace *nspace, HashNameNode *name)
 {
     NameSpaceObjectList *list;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     for (list = FindInScope(nspace, name); list; list = list->next) {
 #else
     for (list = CScope_FindName(nspace, name); list; list = list->next) {
@@ -2954,7 +2954,7 @@ Boolean CScope_FindTypeName(NameSpace *nspace, HashNameNode *name, NameResult *r
         item = find_scope_object_list(&state, name);
         while (item != NULL) {
             switch (item->object->otype) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 case OT_NAMESPACE:
                     result->nspace = ((ObjNameSpace *)item->object)->nspace;
                     return 1;
@@ -3084,7 +3084,7 @@ BClassList *CScope_GetClassAccessPath(BClassList *classes, TypeClass *base)
             }
             tail = tail->next;
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(3217);
 #else
         CError_FATAL(3053);
@@ -3093,7 +3093,7 @@ BClassList *CScope_GetClassAccessPath(BClassList *classes, TypeClass *base)
     return NULL;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static Boolean CScope_CheckDtorName(TypeClass *tclass, Boolean *flag)
 {
     if ((tk = CPrepTokenizer_GetNextToken()) != TK_IDENTIFIER)
@@ -3124,7 +3124,7 @@ static Boolean CScope_CheckDtorName(TypeClass *tclass, Boolean *flag)
 Boolean CScope_ParseMemberName(TypeClass *ctx, NameResult *node, Boolean flag)
 {
     Boolean result;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     NameSpaceObjectList *list;
     Boolean dtorflag;
 #endif
@@ -3174,7 +3174,7 @@ Boolean CScope_ParseMemberName(TypeClass *ctx, NameResult *node, Boolean flag)
             goto qualified_name;
         } while (0);
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     else if (tk == '~') {
         memclrw(node, sizeof(*node));
         if (CScope_CheckDtorName(ctx, &dtorflag)) {
@@ -3482,7 +3482,7 @@ void CScope_ParseNameSpaceAlias(HashNameNode *name)
     NameSpaceObjectList *list;
     ObjNameSpace *objns;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (!(list = FindInScope(cscope_current, name))) {
 #else
     if (!(list = CScope_FindName(cscope_current, name))) {

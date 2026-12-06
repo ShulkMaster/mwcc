@@ -234,7 +234,7 @@ void CTemplateClass_AppendObjectDeclaration(TemplClass *ctx, Object *obj)
 void CTemplateClass_CompleteClassLayout(TemplClass *state, ClassLayout *values)
 {
     state->lex_order_count = values->lex_order_count;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (values->has_vtable)
         state->flags |= 1;
 #else
@@ -822,7 +822,7 @@ TemplClass *CTemplateClass_CreateClassTemplateDeclaration(TypeClass *owner, Hash
     object->templ__params = NULL;
     CDecl_DefineClass(owner->nspace, arg1, &object->theclass, arg2, 0, 1);
     object->theclass.flags = FUNC_AUTO_GENERATED;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     object->align = copts.structalignment;
 #endif
 

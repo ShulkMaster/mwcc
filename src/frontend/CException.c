@@ -33,7 +33,7 @@ static struct TemporaryObject *temporary_object_list;
 static struct Statement *data_00581c36;
 static struct ExceptionAction *currentDobjstack;
 static struct ExceptionAction *current_dobjstack;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static Boolean cexcept_serialize;
 static Boolean cexcept_hastrycatch;
 static Boolean cexcept_expandtrycatch;
@@ -89,7 +89,7 @@ static Statement *InsertPrevStatement(int type)
 {
     Statement *stmt = CFunc_InsertAfterStatement(type, data_00581c36);
     stmt->sourceoffset = stmt->next->sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     stmt->sourcefilepath = stmt->next->sourcefilepath;
 #endif
     stmt->dobjstack = currentDobjstack;
@@ -197,7 +197,7 @@ static Statement *CExcept_DestroyLocal(ExceptionAction *action, Statement *state
     if (offset != 0)
         expr = makediadicnode(expr, intconstnode((Type *)&stunsignedlong, offset), EADD);
     expr = CABI_DestroyObject(dtor, expr, 1, 1, 0);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CError_ASSERT(687, expr->type == EFUNCCALL && expr->data.funccall.funcref->type == EOBJREF);
 #else
     CError_ASSERT(609, expr->type == EFUNCCALL && expr->data.funccall.funcref->type == EOBJREF);
@@ -217,7 +217,7 @@ static Object *CException_StdType(void *name)
     Object *type;
     obj = CScope_FindObjectList(&lookup, GetHashNameNode(name));
     if (obj == NULL || (type = (Object *)obj->object)->otype != 5 || type->datatype != DLOCAL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(580);
 #else
         CError_FATAL(502);
@@ -230,7 +230,7 @@ static Object *CException_StdType(void *name)
 void CExcept_Setup(void)
 {
     cexcept_dobjstack = NULL;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     cached_objects = NULL;
 #endif
     exception_cleanup_registered = 0U;
@@ -283,7 +283,7 @@ void CExcept_CheckStackRefs(ExceptionAction *node)
             case EAT_TERMINATE:
                 break;
             default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_FATAL(192);
 #else
                 CError_FATAL(131);
@@ -381,7 +381,7 @@ Boolean CExcept_ActionCompare(ExceptionAction *left, ExceptionAction *right)
             case EAT_SPECIFICATION:
                 return left->data.specification.ids == right->data.specification.ids;
             default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_FATAL(314);
 #else
                 CError_FATAL(253);
@@ -412,7 +412,7 @@ unsigned char CExcept_ActionNeedsDestruction(ExceptionAction *entry)
         case EAT_DESTROYBASE:
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(363);
 #else
             CError_FATAL(302);
@@ -482,7 +482,7 @@ void CExcept_RegisterDeleteObject(Statement *expr, Object *first, Object *second
 
 void insert_exception_action(Statement *stmt, ExceptionAction *action)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     ExceptionAction *catchScan;
 #endif
     ExceptionAction *act;
@@ -611,7 +611,7 @@ void CExcept_RegisterMember(Statement *statement, Object *objectptr, SInt32 offs
         node->data.member.objectptr = objectptr;
         node->data.member.offset = offset;
     } else {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(632, condition->type == TYPE(&stsignedshort));
 #else
         CError_ASSERT(554, &condition->type->type == &stsignedshort.type);
@@ -694,7 +694,7 @@ Statement *CExcept_ActionCleanup(ExceptionAction *cleanup, Statement *statement)
             }
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(827);
 #else
             CError_FATAL(749);
@@ -738,7 +738,7 @@ void fn_004e2940(TypeClass *exceptionData)
     while (entry != NULL) {
         if (entry->is_global == 0 && entry->is_templ == 0 && entry->name == NULL) {
             if (cscope_currentfunc == NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_FATAL(868);
 #else
                 CError_FATAL(790);
@@ -855,7 +855,7 @@ ENode *create_type_stringconst(Type *type, UInt32 qualifiers, Boolean flag)
             if (TYPE_POINTER(type)->qual & Q_CV) {
                 unqualifiedPointer = *TYPE_POINTER(type);
                 unqualifiedPointer.qual = 0;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
                 manglingQualifiers = 0;
 #endif
                 type = (Type *)&unqualifiedPointer;
@@ -868,7 +868,7 @@ ENode *create_type_stringconst(Type *type, UInt32 qualifiers, Boolean flag)
 
     AppendGListByte(&data_00583548, 0);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     node = CExpr_NewENode(ESTRINGCONST);
     node->rtype = CDecl_NewPointerType((Type *)&stchar);
     node->data.string.size = data_00583548.size;
@@ -957,7 +957,7 @@ ENode *create_call_with_arg_and_default_args(Object *func, TypeClass *cls, ENode
     ENode *call;
     ENodeList *p;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CError_ASSERT(1169, IS_TYPE_FUNC(func->type) && (fa = TYPE_FUNC(func->type)->args) != 0 && (fa = fa->next) != 0);
 #else
     CError_ASSERT(1092, IS_TYPE_FUNC(func->type) && (fa = TYPE_FUNC(func->type)->args) != 0 && (fa = fa->next) != 0);
@@ -967,7 +967,7 @@ ENode *create_call_with_arg_and_default_args(Object *func, TypeClass *cls, ENode
     list = call->data.funccall.args;
 
     if (cls->flags & CLASS_HAS_VBASES) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(1179, (fa = fa->next) != 0);
 #else
         CError_ASSERT(1102, (fa = fa->next) != 0);
@@ -983,7 +983,7 @@ ENode *create_call_with_arg_and_default_args(Object *func, TypeClass *cls, ENode
     p->next = NULL;
     p->node = arg;
     while ((fa = fa->next) != NULL) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(1195, fa->dexpr != 0);
 #else
         CError_ASSERT(1118, fa->dexpr != 0);
@@ -991,7 +991,7 @@ ENode *create_call_with_arg_and_default_args(Object *func, TypeClass *cls, ENode
         p->next = (ENodeList *)lalloc(8);
         p = p->next;
         p->next = NULL;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         p->node = CExpr_GetDefaultArgument(call->data.funccall.funcref, fa);
 #else
         p->node = fn_00513040(fa->dexpr, 0);
@@ -1082,7 +1082,7 @@ void fn_004e1fb0(Statement *firstScope, Statement *insertionScope, Statement *la
             entry->data.catch_block.label = entries->handlerEntry->label;
             if (entries->exceptionType != NULL) {
                 stringNode = create_type_stringconst(entries->exceptionType, entries->declarationData, 0);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 CError_ASSERT(1086, stringNode->type == ESTRINGCONST);
 #else
                 CError_ASSERT(1009, stringNode->type == ESTRINGCONST);
@@ -1104,7 +1104,7 @@ void fn_004e1fb0(Statement *firstScope, Statement *insertionScope, Statement *la
         if ((current = scope->dobjstack) != originalList) {
             for (;;) {
                 if (current == NULL)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     CError_FATAL(1404);
 #else
                     CError_FATAL(1320);
@@ -1132,7 +1132,7 @@ void fn_004e1fb0(Statement *firstScope, Statement *insertionScope, Statement *la
             replacementList = scopeEntry;
         }
         scope = scope->next;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(1426, scope);
 #endif
     }
@@ -1233,7 +1233,7 @@ void CExcept_ScanTryBlock(void *context, char rethrow)
     previous = NULL;
 
     for (;;) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CPrep_GetFileOffsetInfo2(&function_fileinfo, &sourceoffset, &sourcefilepath);
 #else
         sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo);
@@ -1353,7 +1353,7 @@ ENode *fn_004e1940(ENode *node)
         ExceptionAction *stmt;
         type->object = obj;
         type->initializationFlag = NULL;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(1749, node->data.objref->otype == OT_OBJECT &&
                                 (type->classObject = CClass_Destructor((TypeClass *)node->data.objref)) != 0);
 #else
@@ -1372,7 +1372,7 @@ ENode *fn_004e1940(ENode *node)
     return node;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static ENode *CExcept_TransInitTryCatch(ENode *expr, Boolean isCond)
 {
     Statement *stmt;
@@ -1614,7 +1614,7 @@ ENode *rewrite_funccall_temporaries(ENode *node, Boolean reverse)
         temporary->initializationFlag = NULL;
         if (temporaryExpr->data.temp.type->type != TYPECLASS ||
             !(temporary->classObject = CClass_Destructor((TypeClass *)temporaryExpr->data.temp.type)))
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2046);
 #else
             CError_FATAL(1825);
@@ -1703,7 +1703,7 @@ ENode *rewrite_expr_temporaries(ENode *expr)
         case ENEWEXCEPTION:
         case ENEWEXCEPTIONARRAY:
             return lower_newexception(expr, 1);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case EINITTRYCATCH:
             return CExcept_TransInitTryCatch(expr, 1);
 #endif
@@ -1752,7 +1752,7 @@ ENode *rewrite_expr_temporaries(ENode *expr)
         case EXORASS:
         case EORASS:
         case ECOMMA:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case EROTL:
         case EROTR:
 #endif
@@ -1781,7 +1781,7 @@ ENode *rewrite_expr_temporaries(ENode *expr)
         case EVECTOR128CONST:
             return expr;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2236);
 #else
             CError_FATAL(2016);
@@ -1798,7 +1798,7 @@ ENode *fn_004e1050(ENode *expression)
         case ENEWEXCEPTION:
         case ENEWEXCEPTIONARRAY:
             return lower_newexception(expression, 0);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case EINITTRYCATCH:
             return CExcept_TransInitTryCatch(expression, 0);
 #endif
@@ -1877,7 +1877,7 @@ ENode *fn_004e1050(ENode *expression)
         case EVECTOR128CONST:
             return expression;
         default:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2350);
 #else
             CError_FATAL(2127);
@@ -1897,7 +1897,7 @@ Statement *generate_temporary_object_destruction(Statement *arg)
             current_dobjstack->data.local.object == p->object)
             current_dobjstack = current_dobjstack->next;
         else
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2374);
 #else
             CError_FATAL(2151);
@@ -1924,7 +1924,7 @@ Statement *generate_temporary_object_destruction(Statement *arg)
 
 void insert_temporary_object_destruction(Statement *statement, char flag1, char flag2)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     Statement *last;
     Statement *previous;
     Statement *next;
@@ -2136,7 +2136,7 @@ void setup_exception_specification(struct Statement *statements, struct ExceptSp
     handler_index = 0;
     for (handler = handlers; handler != NULL; handler = handler->next) {
         expression = create_type_stringconst(handler->type, handler->qual, 0);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_ASSERT(1086, expression->type == ESTRINGCONST);
 #else
         CError_ASSERT(1009, expression->type == ESTRINGCONST);
@@ -2163,7 +2163,7 @@ void setup_exception_specification(struct Statement *statements, struct ExceptSp
 
 void fn_004e0b20(ENode *expr)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     ENode *funcref = expr->data.funccall.funcref;
     if (ENODE_IS(funcref, EOBJREF)) {
         Object *func = funcref->data.objref;
@@ -2178,7 +2178,7 @@ void fn_004e0b20(ENode *expr)
 }
 
 unsigned char fn_004e0ab0(
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     Object *func,
 #endif
     Statement *node)
