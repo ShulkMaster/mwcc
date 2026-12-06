@@ -2,6 +2,7 @@
 #define COMPILER_CPREPTOKENIZER_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -58,8 +59,12 @@ extern short scan_div_assign(short ch);
 extern short scan_xor_operator(short ch);
 extern short scan_greater_token(short ch);
 extern short scan_less_token(short ch);
+#if VERSION >= VERSION_GC_1_3
+extern unsigned int read_escaped_character(UInt8 *str);
+#else
 extern unsigned int read_escaped_character(void);
-extern short fn_004961c0(short suffix, int unused);
+#endif
+extern short fn_004961c0(short suffix, Boolean flag);
 extern UInt8 *CPrepTokenizer_ScanIdentifier(UInt8 *cursor);
 extern SInt16 CPrepTokenizer_PeekChar(void);
 extern short CPrepTokenizer_NextChar(void);
@@ -86,10 +91,19 @@ extern int fn_00495640(void);
 extern void CPrepTokenizer_SkipToEndOfLine(void);
 extern Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote);
 extern unsigned char *skip_line(unsigned char *p);
+#if VERSION >= VERSION_GC_1_3
+extern void CPrep_MatchChar(char ch, Boolean flag);
+extern char *CPrep_MatchChar2(char *start, char ch, Boolean flag);
+#else
 extern void CPrepTokenizer_SkipToDelimiter(SInt16 delimiter);
 extern void CPrepTokenizer_SkipToChar(short c);
+#endif
 extern SInt16 parse_float_suffix(short c);
+#if VERSION >= VERSION_GC_1_3
+extern short fn_00496610(UInt8 *str, char report);
+#else
 extern short fn_00496610(char report);
+#endif
 extern struct Float token_float;
 extern SInt32 token_value_kind_or_string_length;
 extern struct StorageHandle *string_literal_storage;

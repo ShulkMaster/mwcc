@@ -29,11 +29,12 @@
 #include "driver/CWPluginsPrivate.h"
 #include "driver/Memory.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #include "driver/cc-eabi-ppc.h"
 #endif
 #include <time.h>
 
+#include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
@@ -41,14 +42,30 @@
 
 #if VERSION >= VERSION_GC_2_7
 #define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective(1)
-#define CACHED_NAME_NODE(entry) ((entry)->name->nameNode)
-#define CACHED_MOD_DATE(entry) ((entry)->name->fileModDate)
-#define VAR_INFO_SIZE sizeof(VarInfoGC27)
 #else
 #define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective()
+#endif
+
+#if VERSION >= VERSION_GC_2_7
+#define VAR_INFO_SIZE sizeof(VarInfoGC27)
+#else
+#define VAR_INFO_SIZE sizeof(VarInfo)
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define SKIP_TO_CHAR(c) CPrep_MatchChar(c, 0)
+#define SKIP_TO_DELIMITER(c) CPrep_MatchChar(c, 1)
+#else
+#define SKIP_TO_CHAR(c) CPrepTokenizer_SkipToChar(c)
+#define SKIP_TO_DELIMITER(c) CPrepTokenizer_SkipToDelimiter(c)
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define CACHED_NAME_NODE(entry) ((entry)->name->nameNode)
+#define CACHED_MOD_DATE(entry) ((entry)->name->fileModDate)
+#else
 #define CACHED_NAME_NODE(entry) ((entry)->value)
 #define CACHED_MOD_DATE(entry) ((entry)->auxiliaryValue)
-#define VAR_INFO_SIZE sizeof(VarInfo)
 #endif
 
 #if VERSION >= VERSION_GC_2_7
@@ -57,6 +74,14 @@
 #define ASSERT_LINE(old, v13, current) (v13)
 #else
 #define ASSERT_LINE(old, v13, current) (old)
+#endif
+
+#if VERSION >= VERSION_GC_2_7
+#define MWERKS_VERSION_STRING "0x2407"
+#elif VERSION >= VERSION_GC_1_3
+#define MWERKS_VERSION_STRING "0x2406"
+#else
+#define MWERKS_VERSION_STRING "0x2301"
 #endif
 
 MacroStack macro_stack[128];
@@ -521,7 +546,6 @@ typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
 
 static void LogName(const unsigned char *name);
 static void pop_macro_expansion_state(void);
-static void pop_macro_state(void);
 static void CPrep_PushState(void *obj);
 static void CPrep_Fatal(void);
 static void CPrep_PopState(void);
@@ -1337,7 +1361,7 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
     textend = (UInt8 *)currentPFile->textbuffer + currentPFile->textlength;
     if (data_0058850f != 0 && copts.simple_prepdump == 0)
         EMIT_FILE_LINE_DIRECTIVE();
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     data_005df25c = NULL;
 #endif
     return 1;
@@ -1997,7 +2021,7 @@ void CPrep_PopFile(void)
         return;
     fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
     currentPFile->textbuffer = NULL;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (data_005df25c != NULL && data_005df25c->textbuffer != NULL) {
         fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textbuffer);
         data_005df25c->textbuffer = NULL;
@@ -2047,7 +2071,7 @@ void fn_0043f1f0(FileOffsetInfo *name)
             return;
         }
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (currentName == data_005df25c) {
         if (((CPrepCU *)cprep_cu)->precompiling != 1)
             fn_0048b160(data_005df25c->nameNode, data_005df25c->fileModDate, 0);
@@ -2059,7 +2083,7 @@ void fn_0043f1f0(FileOffsetInfo *name)
     newEntry->next = data_0057f9ca;
     data_0057f9ca = newEntry;
     newEntry->name = name->file;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     newEntry->value = fn_00441850(&newEntry->name->textfile, &newEntry->auxiliaryValue);
 #endif
     if (((CPrepCU *)cprep_cu)->precompiling != 1)
@@ -2749,7 +2773,7 @@ void define_macro(void)
                     break;
                 case '"':
                 case '\'':
-                    CPrepTokenizer_SkipToDelimiter(ch);
+                    SKIP_TO_DELIMITER(ch);
                     AppendGListData(&macro_text, start, currentTextPosition - start);
                     break;
                 case '#':
@@ -2888,6 +2912,92 @@ void undefine_macro(void)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+static Boolean CPrep_CheckTarget(void)
+{
+    Boolean result;
+
+    if (!CPrep_ScanMacroExpandedChar()) {
+        CError_ReportError(ERR_UNEXPECTED_END_LINE);
+        return 0;
+    }
+    if (CPrepTokenizer_ScanToken() != '(') {
+        CError_ReportError(ERR_LPAREN_EXPECTED);
+        return 0;
+    }
+    if (!CPrep_ScanMacroExpandedChar()) {
+        CError_ReportError(ERR_UNEXPECTED_END_LINE);
+        return 0;
+    }
+    if (CPrepTokenizer_ScanToken() != TK_STRING) {
+        CError_ReportError(ERR_UNEXPECTED_TOKEN);
+        return 0;
+    }
+
+    result = strcmp(compiler_plugin_cu.targetName, string_token_data) == 0;
+
+    if (!CPrep_ScanMacroExpandedChar()) {
+        CError_ReportError(ERR_UNEXPECTED_END_LINE);
+        return 0;
+    }
+    if (CPrepTokenizer_ScanToken() != ')') {
+        CError_ReportError(ERR_RPAREN_EXPECTED);
+        return 0;
+    }
+    return result;
+}
+
+static char *CPrep_ExpandEnvVar(char *buffer)
+{
+    char *value;
+    char c;
+    int count;
+
+    count = 0;
+    if (!CPrep_ScanMacroExpandedChar()) {
+        CError_ReportError(ERR_UNEXPECTED_END_LINE);
+        return NULL;
+    }
+    if (CPrepTokenizer_ScanToken() != '(') {
+        CError_ReportError(ERR_LPAREN_EXPECTED);
+        return NULL;
+    }
+    if (!CPrep_ScanMacroExpandedChar()) {
+        CError_ReportError(ERR_UNEXPECTED_END_LINE);
+        return NULL;
+    }
+    if (CPrepTokenizer_GetToken() != TK_IDENTIFIER) {
+        CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+        return NULL;
+    }
+
+    value = getenv(data_00587fa0->name);
+    *buffer++ = '"';
+    if (value) {
+        while (count < 512 && (c = *value) != 0) {
+            count++;
+            *buffer++ = *value++;
+            if (c == '\\') {
+                *buffer++ = '\\';
+                count++;
+            }
+        }
+    }
+    *buffer++ = '"';
+    *buffer = 0;
+
+    if (!CPrep_ScanMacroExpandedChar()) {
+        CError_ReportError(ERR_UNEXPECTED_END_LINE);
+        return NULL;
+    }
+    if (CPrepTokenizer_ScanToken() != ')') {
+        CError_ReportError(ERR_RPAREN_EXPECTED);
+        return NULL;
+    }
+    return buffer;
+}
+#endif
+
 Boolean evaluate_pragma_option(void)
 {
     OptionEntry *option;
@@ -3012,7 +3122,7 @@ char *expand_macros_in_text(Macro *state, char *text)
             case '"':
             case '\'':
                 quotedText = currentTextPosition++;
-                CPrepTokenizer_SkipToChar((char)*quotedText);
+                SKIP_TO_CHAR((char)*quotedText);
                 AppendGListData(&macro_text, quotedText, currentTextPosition - quotedText);
                 continue;
 
@@ -3173,10 +3283,8 @@ char *expand_macros_in_text(Macro *state, char *text)
                 AppendGListByte(&macro_text, *currentTextPosition++);
                 continue;
         }
-        if (macro_expansion_depth >= initialDepth) {
-            pop_macro_state();
-            data_00588523 = 1;
-        }
+        if (macro_expansion_depth >= initialDepth)
+            CPrep_PopMacro();
     checkDepth:
         if (macro_expansion_depth >= initialDepth)
             continue;
@@ -3193,18 +3301,6 @@ allocateResult:
     savedText = aalloc(size);
     memcpy(savedText, *macro_text.data, size);
     return savedText;
-}
-
-static void pop_macro_state(void)
-{
-    macro_expansion_depth--;
-    if (macro_expansion_depth == 0 && data_0057fcee != 0)
-        freeaheap();
-    currentTextPosition = (UInt8 *)macro_stack[macro_expansion_depth].pos;
-    macro_text_start = macro_stack[macro_expansion_depth].macname;
-    if (macro_stack[macro_expansion_depth].macro != NULL)
-        macro_stack[macro_expansion_depth].macro->isExpanding = 0;
-    macrocheck = macro_stack[macro_expansion_depth].macrocheck;
 }
 
 static void CPrep_PushState(void *obj)
@@ -3227,44 +3323,136 @@ static void CPrep_Fatal(void)
     data_005884fd = save;
 }
 
-char *CPrep_GetFileName(char *param1, Boolean param2, Boolean param3)
+char *CPrep_GetFileName(char *buffer, Boolean useMainFile, Boolean quote)
 {
-    UInt8 buf[256];
+    UInt8 name[256];
     int len;
     char *p;
     int i;
 
-    COS_FileGetFSSpecInfo(&data_0057f94a[param2 ? 0 : current_file_index]->textfile, NULL, NULL, buf);
-    len = buf[0];
-    if (param1 == NULL)
-        param1 = galloc(len + 3);
-    p = param1;
-    if (param3)
+    COS_FileGetFSSpecInfo(&data_0057f94a[useMainFile ? 0 : current_file_index]->textfile, NULL, NULL, name);
+    len = name[0];
+    if (buffer == NULL)
+        buffer = galloc(len + 3);
+    p = buffer;
+    if (quote)
         *p++ = '"';
     i = 0;
-    while (i < len) {
-        i++;
-        *p++ = buf[i];
-    }
-    if (param3)
+    while (i < len)
+        *p++ = name[++i];
+    if (quote)
         *p++ = '"';
     *p = 0;
-    return param1;
+    return buffer;
 }
 
+#if VERSION >= VERSION_GC_2_7
+static void CPrep_GetQuotedFileName(char *buffer)
+{
+    UInt8 name[256];
+    UInt8 *src;
+    int length;
+    int count;
+
+    if (copts.fullpath_file) {
+        COS_FileGetPathName(name, &data_0057f94a[current_file_index]->textfile, NULL);
+    } else {
+        COS_FileGetFSSpecInfo(&data_0057f94a[current_file_index]->textfile, NULL, NULL, name);
+        src = name;
+        for (length = *src; length > 0; length--) {
+            src[0] = src[1];
+            src++;
+        }
+        *src = 0;
+    }
+
+    src = name;
+    *buffer++ = '"';
+    count = 1;
+    while (*src && count < 250) {
+        if (*src == '\\' || *src == '"') {
+            *buffer++ = '\\';
+            count++;
+        }
+        *buffer++ = *src++;
+        count++;
+    }
+    *buffer++ = '"';
+    *buffer = 0;
+}
+#endif
+
+#pragma sym reset
+
+#if VERSION >= VERSION_GC_1_3
+char *expand_builtin_macro(Macro *macro)
+{
+    char buf[512];
+    char smallbuf[32];
+    char *strptr;
+    struct tm *tm;
+
+    if (macro == &data_0054fe5c) {
+        return evaluate_pragma_option() ? "1" : "0";
+    } else if (macro == &ide_target_macro) {
+        return CPrep_CheckTarget() ? "1" : "0";
+    } else if (macro == &data_0054fd08) {
+        sprintf(buf, "%ld", data_00587ef0);
+    do_string:
+        strptr = aalloc(strlen(buf) + 1);
+        strcpy(strptr, buf);
+        return strptr;
+    } else if (macro == &data_0054fd1c) {
+#if VERSION >= VERSION_GC_2_7
+        CPrep_GetQuotedFileName(buf);
+#else
+        CPrep_GetFileName(buf, 0, 1);
+#endif
+        goto do_string;
+    } else if (macro == &data_0054fd30) {
+        tm = localtime(&data_0057f9d4);
+        strftime(buf, 64, "\"%b ", tm);
+        strftime(smallbuf, 32, "%d", tm);
+        if (smallbuf[0] == '0')
+            smallbuf[0] = ' ';
+        strcat(buf, smallbuf);
+        strftime(smallbuf, 32, " %Y\"", tm);
+        strcat(buf, smallbuf);
+        goto do_string;
+    } else if (macro == &data_0054fd44) {
+        strftime(buf, 64, "\"%H:%M:%S\"", localtime(&data_0057f9d4));
+        goto do_string;
+    } else if (macro == &data_0054fd58) {
+        return "1";
+    } else if (macro == &data_0054fd6c || macro == &data_0054fdf8) {
+        return MWERKS_VERSION_STRING;
+    } else if (macro == &cplusplus_predefined_macro) {
+        return "199711L";
+    } else if (macro == &data_0054fe84) {
+        return copts.direct_to_som ? "1" : "0";
+    } else if (macro == &data_0054feac) {
+        return copts.ecplusplus ? "1" : "0";
+    } else if (macro == &stdc_version_macro) {
+        return copts.c9x ? "199901L" : "199409L";
+    } else if (macro == &stdc_hosted_macro) {
+        return "0";
+    } else if (macro == &env_var_macro) {
+        CPrep_ExpandEnvVar(buf);
+        goto do_string;
+    } else {
+        return CodeGen_ExpandSpecialMacro(macro);
+    }
+}
+#else
 char *expand_builtin_macro(Macro *macro)
 {
     char buffer[256];
     char datePart[32];
-    UInt8 filename[256];
-    char *cursor;
-    int length;
-    int index;
     char *text;
     short enabled;
     Boolean result;
 
-    switch (*((UInt8 *)macro + 0xe)) {
+    switch (macro->flag) {
         case 1:
             sprintf(buffer, "%ld", data_00587ef0);
         copy_ret:
@@ -3277,21 +3465,7 @@ char *expand_builtin_macro(Macro *macro)
             }
 
         case 2:
-            cursor = buffer;
-            COS_FileGetFSSpecInfo(&data_0057f94a[current_file_index]->textfile, NULL, NULL, filename);
-            length = filename[0];
-            if (cursor == NULL)
-                cursor = galloc(length + 3);
-            text = cursor;
-            *cursor = '"';
-            text++;
-            index = 0;
-            while (index < length) {
-                index++;
-                *text++ = filename[index];
-            }
-            *text = '"';
-            text[1] = 0;
+            CPrep_GetFileName(buffer, 0, 1);
             goto copy_ret;
 
         case 3: {
@@ -3312,7 +3486,7 @@ char *expand_builtin_macro(Macro *macro)
 
         case 6:
         case 0xd:
-            return "0x2301";
+            return MWERKS_VERSION_STRING;
 
         case 5:
         case 0xe:
@@ -3367,6 +3541,9 @@ char *expand_builtin_macro(Macro *macro)
             return "";
     }
 }
+#endif
+
+#pragma sym off
 
 UInt8 *expand_macro(Macro *macro)
 {
@@ -3444,7 +3621,7 @@ UInt8 *expand_macro(Macro *macro)
                             case 0x22:
                             case 0x27:
                                 tokenStart = currentTextPosition - 1;
-                                CPrepTokenizer_SkipToChar(token);
+                                SKIP_TO_CHAR(token);
                                 AppendGListData(&macro_text, tokenStart, currentTextPosition - tokenStart);
                                 goto tokenFinished;
                             case ')':
@@ -3521,7 +3698,7 @@ UInt8 *expand_macro(Macro *macro)
                 currentTextPosition = (UInt8 *)text;
                 text--;
                 result = text;
-                CPrepTokenizer_SkipToChar(token);
+                SKIP_TO_CHAR(token);
                 text = (char *)currentTextPosition;
                 currentTextPosition = savedInput;
                 AppendGListData(&macro_text, result, text - result);

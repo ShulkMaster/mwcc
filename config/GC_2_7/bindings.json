@@ -71,6 +71,7 @@
   "_CanCreateObject": "0x53be30",
   "_ClientGlue_InitializeAndParseCommandLine": "0x00405310",
   "_CodeGen_CheckAltivecStypeMatch": "0x42f780",
+  "_CodeGen_ExpandSpecialMacro": "0x0042ebe0",
   "_CodeGen_ParseDeclspecSection": "0x00432490",
   "_InlineAsm_labelref": "0x005ef3a0",
   "__DAT_0058843e": "0x005ef1b0",

@@ -476,7 +476,7 @@ struct CPrepCU {
     UInt16 mainFileAttributes;
     SInt32 platformCode1;
     SInt32 platformCode0;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     char *targetName;
 #endif
 };
@@ -577,7 +577,7 @@ struct PragmaSettings {
 struct PrepNameCacheEntry {
     struct PrepNameCacheEntry *next;
     struct CPrepFileInfo *name;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     HashNameNode *value;
     SInt32 auxiliaryValue;
 #endif
@@ -604,7 +604,7 @@ extern void parse_align_pragma(void);
 extern void parse_inline_limit(void);
 extern void parse_pragma_option(int directive);
 extern char *expand_builtin_macro(Macro *obj);
-extern char *CPrep_GetFileName(char *param1, Boolean param2, Boolean param3);
+extern char *CPrep_GetFileName(char *buffer, Boolean useMainFile, Boolean quote);
 extern char *expand_macros_in_text(Macro *state, char *text);
 extern Boolean evaluate_pragma_option(void);
 extern void define_macro(void);
@@ -674,7 +674,7 @@ extern SInt32 line_count;
 extern struct TStreamElement *bufferedTokenPosition;
 extern UInt8 *token_start;
 extern struct CPrepFileInfo *currentPFile;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern CPrepFileInfo *data_005df25c;
 #endif
 extern UInt8 *cprep_cu;

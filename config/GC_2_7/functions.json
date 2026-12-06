@@ -6872,9 +6872,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043b490",
+    "name": "CPrep_GetQuotedFileName",
     "address": "0x0043b490",
-    "size": 177
+    "size": 177,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_GetFileName",
@@ -6901,14 +6902,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043bea0",
+    "name": "CPrep_ExpandEnvVar",
     "address": "0x0043bea0",
-    "size": 222
+    "size": 222,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043bf80",
+    "name": "CPrep_CheckTarget",
     "address": "0x0043bf80",
-    "size": 180
+    "size": 180,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "undefine_macro",
@@ -13568,14 +13571,16 @@
     "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d60b0",
+    "name": "CPrep_MatchChar2",
     "address": "0x004d60b0",
-    "size": 343
+    "size": 343,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
-    "name": "fn_004d6210",
+    "name": "CPrep_MatchChar",
     "address": "0x004d6210",
-    "size": 359
+    "size": 359,
+    "source": "src/frontend/CPrepTokenizer.c"
   },
   {
     "name": "fn_00496610",
