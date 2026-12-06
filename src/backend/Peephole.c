@@ -926,7 +926,7 @@ int bypass_extsb_for_low_byte_rotated_mask(PCodeInstruction *instruction, int re
     if (previous->opcode == PC_EXTSB &&
         ((short)previous->operandData.operands[0].value.reg == instruction->operandData.operands[0].value.reg ||
          (register_mask & (1 << (short)previous->operandData.operands[0].value.reg)) == 0) &&
-        (previous->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0 &&
+        (previous->flags & fRecordBit) == 0 &&
         fn_004cb6b0_inline1(instruction->previous, previous, &previous->operandData.operands[1], 2) == 0 &&
         fn_004cb6b0_inline1(instruction->previous, previous, &previous->operandData.operands[0], 1) == 0 &&
         (RotatedMask(instruction) & 0xFFFFFF00) == 0) {
@@ -1432,7 +1432,7 @@ int replace_with_reaching_li(PCodeInstruction *instruction, int register_mask)
     if (previous->opcode == PC_LI &&
         (previous->operandData.operands[0].value.reg == instruction->operandData.operands[0].value.reg ||
          ((1 << previous->operandData.operands[0].value.reg) & register_mask) == 0) &&
-        (instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+        (instruction->flags & fRecordBit) == 0) {
         result = fn_004c9f80_inline1(instruction, previous);
         if (result == 0) {
             instruction->opcode = PC_LI;
@@ -1785,7 +1785,7 @@ int combine_mulli(struct PCodeInstruction *state, int register_mask)
         PCodeInstruction *rewrite = state;
         if ((instruction->operandData.operands[0].value.reg == rewrite->operandData.operands[0].value.reg ||
              (1 << instruction->operandData.operands[0].value.reg & register_mask) == 0) &&
-            (instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+            (instruction->flags & fRecordBit) == 0) {
             result = fn_004c8f00_inline1(state->previous, instruction, &instruction->operandData.operands[1],
                                          PCodeOperand_Definition);
             if (result == 0) {

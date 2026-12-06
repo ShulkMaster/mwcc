@@ -110,7 +110,7 @@ extern Boolean initialize_from_assignment(Object *obj, Boolean flag);
 extern void find_dtor_temp_arg(ENode *e);
 extern void emit_indirect_assignment(Type *type, ENode *expr, Boolean flag);
 extern ENode *create_temp_object_expr(Type *type, Boolean reportError);
-extern ENode *create_scopebegin_node(Type *type);
+extern ENode *create_scopebegin_node(Type *type, Boolean flag);
 extern void fn_004cfc50(Object *object);
 extern void initialize_class_array(Object *obj, Type *type, Boolean flag);
 extern void CInit_ExportConst(Object *obj);

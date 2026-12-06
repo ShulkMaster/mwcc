@@ -1112,7 +1112,7 @@ void move_instructions_to_preheader(Loop *node)
             bitvectorcopy(available_definitions, definitions, codeMotionEntryCount);
             for (instruction = block->instructions; instruction != NULL; instruction = next_instruction) {
                 next_instruction = instruction->next;
-                if ((instruction->flags & PCodeInstruction_SkipCodeMotion) != 0)
+                if ((instruction->flags & fIsBranch) != 0)
                     continue;
                 if (instruction->operand_count == 0)
                     continue;
@@ -1465,7 +1465,7 @@ void build_use_definition_entries(int include_implicit)
     CMInit();
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         for (instruction = block->instructions; instruction != NULL; instruction = instruction->next) {
-            if ((instruction->flags & PCodeInstruction_SkipCodeMotion) != 0)
+            if ((instruction->flags & fIsBranch) != 0)
                 continue;
             if (instruction->operand_count == 0)
                 continue;
@@ -1519,8 +1519,8 @@ void build_use_definition_entries(int include_implicit)
 
             if (include_implicit == 0)
                 continue;
-            if ((instruction->flags & PCodeInstruction_ImplicitUse) != 0) {
-                if ((instruction->flags & PCodeInstruction_NullObjectMemory) != 0) {
+            if ((instruction->flags & fIsRead) != 0) {
+                if ((instruction->flags & fIsPtrOp) != 0) {
                     for (object_node = gCodeMotionAllocationList_005870fc; object_node != NULL;
                          object_node = object_node->allocation_next) {
                         if (is_object_access_compatible(instruction, (object = object_node->object))) {
@@ -1548,8 +1548,8 @@ void build_use_definition_entries(int include_implicit)
                     link->next = found->use_entries;
                     found->use_entries = link;
                 }
-            } else if ((instruction->flags & PCodeInstruction_ImplicitDefinition) != 0) {
-                if ((instruction->flags & PCodeInstruction_NullObjectMemory) != 0) {
+            } else if ((instruction->flags & fIsWrite) != 0) {
+                if ((instruction->flags & fIsPtrOp) != 0) {
                     for (object_node = gCodeMotionAllocationList_005870fc; object_node != NULL;
                          object_node = object_node->allocation_next) {
                         if (is_object_access_compatible(instruction, (object = object_node->object))) {
@@ -1577,7 +1577,7 @@ void build_use_definition_entries(int include_implicit)
                     link->next = found->definition_entries;
                     found->definition_entries = link;
                 }
-            } else if ((instruction->flags & PCodeInstruction_GPRFixedRange) != 0) {
+            } else if ((instruction->flags & fIsCall) != 0) {
                 for (object_node = gCodeMotionAllocationList_005870fc; object_node != NULL;
                      object_node = object_node->allocation_next) {
                     object = fixed_object = object_node->object;
@@ -1861,8 +1861,8 @@ void COpt_SetLoopCodeMotionMode(int mode)
 
         for (block = gPCodeBlocks; block != NULL; block = block->next) {
             for (instruction = block->instructions; instruction != NULL; instruction = instruction->next) {
-                if ((instruction->flags & PCodeInstruction_GPRResultMask) != 0 &&
-                    (instruction->flags & PCodeInstruction_NullObjectMemory) == 0) {
+                if ((instruction->flags & (fIsRead | fIsWrite)) != 0 &&
+                    (instruction->flags & fIsPtrOp) == 0) {
                     COpt_00524b20(instruction->operandData.operands[2].object);
                 }
             }

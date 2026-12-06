@@ -125,7 +125,7 @@ static PipelineStage data_00583010;
 SInt32 get_latency(PCodeInstruction *p)
 {
     SInt32 n = data_00578340[p->opcode].latency;
-    if (p->flags & fRecordBit) {
+    if (PCODE_FLAG_SET_F(p) & fRecordBit) {
         n += 2;
     }
     if (p->opcode == 0x27 || p->opcode == 0x36) {

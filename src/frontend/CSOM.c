@@ -19,6 +19,7 @@
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
 #include "driver/COSToolsCLT.h"
+#include "version.h"
 #include <stdio.h>
 
 #include <string.h>
@@ -54,16 +55,6 @@ static TypeClass *GetOwner(void)
         o = NULL;
     }
     return o;
-}
-
-static inline TypeClass *CSOM_004e4a30_inline1(void)
-{
-    TypeClass *v0;
-    if (((int)(v0 = cscope_current->theclass)) == 0 || v0->sominfo == NULL) {
-        CError_ReportError(ERR_ILLEGAL_USE_PRAGMA_OUTSIDE_SOM_CLASS);
-        v0 = (TypeClass *)0;
-    }
-    return v0;
 }
 
 static inline Object *MakeKinds(SOMClassBuildState *info)
@@ -1274,7 +1265,7 @@ void CSOM_ParseMethodNameList(void)
     struct SOMPragmaNames names;
     int keywordLength;
     keywordLength = sizeof("list");
-    if (!(theclass = CSOM_004e4a30_inline1())) {
+    if (!(theclass = GetOwner())) {
         return;
     }
     token = CPrep_ExpectEndLine(0);
@@ -1917,11 +1908,7 @@ ENode *CSOM_CreateMemberAccessExpr(BClassList *classList, ObjMemberVar *request,
                 break;
             }
         }
-        CClass_CheckBaseAccess(classList,
-#if VERSION >= VERSION_GC_2_7
-                               NULL,
-#endif
-                               request->access);
+        CHECK_BASE_ACCESS(classList, NULL, request->access);
         if (request->has_path != 0)
             classList = ((ObjMemberVarPath *)request)->path;
         while (classList->next != NULL)

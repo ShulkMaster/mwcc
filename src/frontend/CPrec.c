@@ -21,8 +21,20 @@
 #include "driver/COSToolsCLT.h"
 #include "driver/CWPluginsPrivate.h"
 #include "driver/cc-eabi-ppc.h"
+#include "version.h"
 #include <string.h>
 #include <stdio.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, gc13, gc27) (gc27)
+#define PRECOMPILED_HEADER_VERSION 0x1419
+#elif VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, gc13, gc27) (gc13)
+#define PRECOMPILED_HEADER_VERSION 0x417
+#else
+#define ASSERT_LINE(old, gc13, gc27) (old)
+#define PRECOMPILED_HEADER_VERSION 0x412
+#endif
 
 struct TemplateFunction *templateFunctions;
 struct PendingFunction *pending_functions;
@@ -477,7 +489,7 @@ static inline SInt32 CPrec_GetTypePatch(Type *type)
         case TYPEOBJCID:
         case TYPETEMPLDEPEXPR:
         default:
-            CError_FATAL(2691);
+            CError_FATAL(ASSERT_LINE(2691, 2796, 2812));
             return 0;
     }
 }
@@ -548,14 +560,14 @@ static inline void CPrec_AppendOffset(void *key)
 
     if (key != NULL) {
         if ((r = CPrec_FindRecord(key)) == NULL)
-            CError_FATAL(621);
+            CError_FATAL(ASSERT_LINE(621, 644, 660));
         if (data_00581c28) {
             np = (SerializedBucketEntry *)lalloc(8);
             np->offset = prec_position;
             np->next = serialized_bucket_entries;
             serialized_bucket_entries = np;
             if ((np->offset & 0x80000001) != 0)
-                CError_FATAL(628);
+                CError_FATAL(ASSERT_LINE(628, 651, 667));
         }
         CPrec_AppendLong((UInt32)r->image_position);
     } else {
@@ -643,23 +655,16 @@ unsigned int CException_HashType(Type *type)
 #pragma auto_inline off
 CPrecWrittenEntry *fn_004e0680(void *key)
 {
-    CPrecKey hashKey;
-    unsigned int index;
-    CPrecWrittenEntry *entry;
+    union {
+        void *pp;
+        UInt8 b[4];
+    } u;
+    CPrecWrittenEntry *e;
 
-    hashKey.v = (UInt32)key;
-    index = hashKey.b[0];
-    index += (unsigned int)key;
-    index += hashKey.b[1];
-    index += hashKey.b[2];
-    index += hashKey.b[3];
-    index &= 0x3fff;
-    entry = written_entry_buckets[index];
-    while (entry != NULL) {
-        if (entry->object == key)
-            return entry;
-        entry = entry->next;
-    }
+    u.pp = key;
+    for (e = written_entry_buckets[(u.b[0] + (UInt32)key + u.b[1] + u.b[2] + u.b[3]) & 0x3fff]; e != NULL; e = e->next)
+        if (e->object == key)
+            return e;
     return NULL;
 }
 #pragma auto_inline reset
@@ -667,15 +672,15 @@ CPrecWrittenEntry *fn_004e0680(void *key)
 #pragma auto_inline off
 void add_written_type_entry(Type *key, int imagePosition)
 {
-    CPrecKey keyBytes;
+    union {
+        void *pp;
+        UInt8 b[4];
+    } u;
     CPrecWrittenEntry **slot;
     CPrecWrittenEntry *entry;
-    unsigned int hash;
 
-    keyBytes.v = (UInt32)key;
-    hash = keyBytes.b[0] + (UInt32)key + keyBytes.b[1] + keyBytes.b[2] + keyBytes.b[3];
-    hash &= 16383U;
-    slot = &written_entry_buckets[hash];
+    u.pp = key;
+    slot = &written_entry_buckets[(u.b[0] + (UInt32)key + u.b[1] + u.b[2] + u.b[3]) & 0x3fff];
     entry = (CPrecWrittenEntry *)lalloc(sizeof(CPrecWrittenEntry));
     entry->object = key;
     entry->image_position = (UInt8 *)imagePosition;
@@ -988,10 +993,10 @@ int add_serialized_bucket_entry(SInt32 offset, SInt32 listIndex)
     if (data_00581c28 != 0) {
         node = (SerializedBucketEntry *)lalloc(sizeof(*node));
         node->offset = offset;
-        CError_ASSERT(484, (node->offset & 0x80000001) == 0);
+        CError_ASSERT(ASSERT_LINE(484, 507, 523), (node->offset & 0x80000001) == 0);
         if (listIndex < 0) {
             listIndex = ~listIndex;
-            CError_ASSERT(490, listIndex < serialized_bucket_count);
+            CError_ASSERT(ASSERT_LINE(490, 513, 529), listIndex < serialized_bucket_count);
             node->next = serialized_buckets[listIndex].list;
             listId = 0;
             serialized_buckets[listIndex].list = node;
@@ -1001,7 +1006,7 @@ int add_serialized_bucket_entry(SInt32 offset, SInt32 listIndex)
             listId = listIndex;
         }
         offset -= flushed_size;
-        CError_ASSERT(502, offset >= 0 && offset <= precompiled_buffer.size);
+        CError_ASSERT(ASSERT_LINE(502, 525, 541), offset >= 0 && offset <= precompiled_buffer.size);
         *(SInt32 *)((char *)*precompiled_buffer.data + offset) = listId;
     }
 }
@@ -1014,14 +1019,14 @@ int patch_object_reference(SInt32 location, HashNameNode *object)
         SerializedBucketEntry *reference;
         SInt32 index;
 
-        CError_ASSERT(520, entry = CPrec_Find((SInt32)object));
+        CError_ASSERT(ASSERT_LINE(520, 543, 559), entry = CPrec_Find((SInt32)object));
         reference = (SerializedBucketEntry *)lalloc(sizeof(SerializedBucketEntry));
         reference->offset = location;
         reference->next = serialized_bucket_entries;
         serialized_bucket_entries = reference;
-        CError_ASSERT(525, (reference->offset & 0x80000001) == 0);
+        CError_ASSERT(ASSERT_LINE(525, 548, 564), (reference->offset & 0x80000001) == 0);
         index = location - flushed_size;
-        CError_ASSERT(529, index >= 0 && index <= precompiled_buffer.size);
+        CError_ASSERT(ASSERT_LINE(529, 552, 568), index >= 0 && index <= precompiled_buffer.size);
         *(void **)(*precompiled_buffer.data + index) = entry->image_position;
     }
 }
@@ -1401,8 +1406,8 @@ unsigned int write_except_spec_list(ExceptSpecList *record)
             }
             referenceOffset = prec_position;
             add_serialized_bucket_entry(recordOffset, prec_position);
-            record = record->next;
             recordOffset = referenceOffset;
+            record = record->next;
         } while (record != NULL);
     }
     return startOffset;
@@ -1432,7 +1437,7 @@ FuncArg *write_func_args(FuncArg *arg, Boolean naming)
         if (arg->type) {
             add_serialized_bucket_entry((SInt32)&current->type, (SInt32)write_type(arg->type));
         } else
-            CError_FATAL(1142);
+            CError_FATAL(ASSERT_LINE(1142, 1167, 1183));
         if (!arg->next)
             break;
         if ((entry = CPrec_FindAddrPatch(arg->next))) {
@@ -1544,7 +1549,7 @@ int write_templdep(TypeTemplDep *node)
             add_serialized_bucket_entry(position + 12, reference);
             break;
         default:
-            CError_FATAL(1270);
+            CError_FATAL(ASSERT_LINE(1270, 1295, 1311));
     }
     return position;
 }
@@ -1578,8 +1583,8 @@ ClassList *write_class_list(ClassList *x)
 unsigned int write_vclasslist(VClassList *record)
 {
     SInt32 startOffset;
-    SInt32 typeOffset;
     SInt32 recordOffset;
+    SInt32 nextOffset;
 
     if (data_00581c28 != '\0') {
         while ((prec_position & 3) != 0) {
@@ -1594,8 +1599,7 @@ unsigned int write_vclasslist(VClassList *record)
             AppendGListData(&precompiled_buffer, record, sizeof(*record));
         }
         prec_position += sizeof(*record);
-        typeOffset = write_type((Type *)record->base);
-        add_serialized_bucket_entry(recordOffset + 4, typeOffset);
+        add_serialized_bucket_entry(recordOffset + 4, write_type((Type *)record->base));
         if (record->next == NULL)
             break;
         if (data_00581c28 != '\0') {
@@ -1604,9 +1608,9 @@ unsigned int write_vclasslist(VClassList *record)
                 prec_position += 1;
             }
         }
-        typeOffset = prec_position;
-        add_serialized_bucket_entry(recordOffset, typeOffset);
-        recordOffset = typeOffset;
+        nextOffset = prec_position;
+        add_serialized_bucket_entry(recordOffset, nextOffset);
+        recordOffset = nextOffset;
         record = record->next;
     }
     return startOffset;
@@ -1656,7 +1660,6 @@ unsigned int serialize_entry_list(ClassFriend *record)
 unsigned int write_prec_type_entries(struct PrecTypeEntry *entry)
 {
     SInt32 firstOffset;
-    SInt32 typeOffset;
     SInt32 entryOffset;
     SInt32 nextEntryOffset;
 
@@ -1673,8 +1676,7 @@ unsigned int write_prec_type_entries(struct PrecTypeEntry *entry)
             AppendGListData(&precompiled_buffer, entry, sizeof(*entry));
         }
         prec_position += sizeof(*entry);
-        typeOffset = write_type((Type *)entry->type);
-        add_serialized_bucket_entry(entryOffset + sizeof(entry->next), typeOffset);
+        add_serialized_bucket_entry(entryOffset + sizeof(entry->next), write_type((Type *)entry->type));
         if (entry->next == NULL)
             break;
         if (data_00581c28 != '\0') {
@@ -2240,7 +2242,7 @@ TStreamElement *append_saved_prep_tokens(TStreamElement *recs, SInt32 n)
             case -1:
                 break;
             default:
-                CError_ASSERT(1974, rp->tokentype >= 0);
+                CError_ASSERT(ASSERT_LINE(1974, 2063, 2079), rp->tokentype >= 0);
                 break;
         }
     }
@@ -2379,7 +2381,7 @@ unsigned int write_prec_input_record(TemplateFriend *record)
     }
     if (record->stream.firsttoken != NULL) {
         TStreamElement *entries = append_saved_prep_tokens(record->stream.firsttoken, record->stream.tokens);
-        add_serialized_bucket_entry(offset + 0x28, (SInt32)entries);
+        add_serialized_bucket_entry(offset + offsetof(TemplateFriend, stream.firsttoken), (SInt32)entries);
     }
     return offset;
 }
@@ -2447,7 +2449,7 @@ SInt32 serialize_template_class_declarations(TemplateAction *list)
                                             dispatch_obj_by_otype(declaration->u.refobj));
                 break;
             default:
-                CError_FATAL(2313);
+                CError_FATAL(ASSERT_LINE(2313, 2410, 2426));
                 break;
         }
         if (declaration->next == NULL)
@@ -2745,7 +2747,7 @@ int write_type(Type *type)
                     case TYPEVOID:
                     case TYPETEMPLDEPEXPR:
                     default:
-                        CError_FATAL(2691);
+                        CError_FATAL(ASSERT_LINE(2691, 2796, 2812));
                         baseOffset = 0;
                 }
             }
@@ -2790,7 +2792,7 @@ int write_type(Type *type)
         case TYPEVOID:
         case TYPETEMPLDEPEXPR:
         default:
-            CError_FATAL(2691);
+            CError_FATAL(ASSERT_LINE(2691, 2796, 2812));
             return 0;
     }
 }
@@ -2866,7 +2868,7 @@ SInt32 serialize_cpsi_list(ExceptionAction *item)
             case EAT_TERMINATE:
                 break;
             default:
-                CError_FATAL(2800);
+                CError_FATAL(ASSERT_LINE(2800, 2905, 2921));
                 break;
         }
         if (!item->next)
@@ -2882,7 +2884,7 @@ unsigned int write_member_func_ref(EMemberInfo *entry)
 {
     SInt32 offset;
 
-    CError_FATAL(2848);
+    CError_FATAL(ASSERT_LINE(2848, 2953, 2969));
     if (data_00581c28) {
         while (prec_position & 3) {
             AppendGListByte(&precompiled_buffer, 0);
@@ -2898,7 +2900,7 @@ unsigned int write_member_func_ref(EMemberInfo *entry)
     if (entry->expr)
         add_serialized_bucket_entry(offset + 4, write_enode(entry->expr));
     if (entry->templargs)
-        CError_FATAL(2863);
+        CError_FATAL(ASSERT_LINE(2863, 2968, 2984));
     add_serialized_bucket_entry(offset + 8, write_namespace_object_list(entry->list));
     return offset;
 }
@@ -2995,7 +2997,7 @@ SInt32 write_enode(ENode *node)
             break;
         case EOBJLIST:
             add_serialized_bucket_entry(offset + 10, write_namespace_object_list(node->data.objlist.list));
-            CError_ASSERT(2938, node->data.objlist.templargs == 0);
+            CError_ASSERT(ASSERT_LINE(2938, 3043, 3059), node->data.objlist.templargs == 0);
             if ((name = node->data.objlist.name) != NULL) {
                 name->id = 1;
                 patch_object_reference(offset + 18, name);
@@ -3073,7 +3075,7 @@ SInt32 write_enode(ENode *node)
                 case 0:
                     break;
                 default:
-                    CError_FATAL(3025);
+                    CError_FATAL(ASSERT_LINE(3025, 3136, 3152));
                     break;
             }
             break;
@@ -3087,7 +3089,7 @@ SInt32 write_enode(ENode *node)
         case EVECTOR128CONST:
             break;
         default:
-            CError_FATAL(3031);
+            CError_FATAL(ASSERT_LINE(3031, 3142, 3158));
             break;
     }
     return offset;
@@ -3180,7 +3182,7 @@ UInt32 write_prec_recs(IStmtRec *recs, SInt16 count)
                     break;
                 }
                 default:
-                    CError_FATAL(3141);
+                    CError_FATAL(ASSERT_LINE(3141, 3261, 3328));
                     break;
             }
             index++;
@@ -3272,7 +3274,7 @@ SInt32 write_enum_const(ObjEnumConst *enumConst)
         append_enum_const(enumConst);
         if (data_00581c28) {
             if (enumConst->access == 255)
-                CError_FATAL(3228);
+                CError_FATAL(ASSERT_LINE(3228, 3349, 3416));
             enumConst->access = 255;
         }
         name = enumConst->name;
@@ -3430,45 +3432,48 @@ UInt32 write_object(Object *obj)
     obj->debugInfo.symbol = NULL;
 
     if ((obj->qual & Q_IS_TEMPLATED) != 0 && obj->datatype != DALIAS) {
-        append_data_and_count_size(obj, 0x3a);
-        add_serialized_bucket_entry(offset + 0x36, write_object(((ObjectTemplated *)obj)->parent));
+        append_data_and_count_size(obj, sizeof(ObjectTemplated));
+        add_serialized_bucket_entry(offset + offsetof(ObjectTemplated, parent),
+                                    write_object(((ObjectTemplated *)obj)->parent));
     } else
-        append_data_and_count_size(obj, 0x36);
+        append_data_and_count_size(obj, sizeof(Object));
 
     if (obj->nspace != NULL)
-        add_serialized_bucket_entry(offset + 6, get_namespace_patch(obj->nspace));
+        add_serialized_bucket_entry(offset + offsetof(Object, nspace), get_namespace_patch(obj->nspace));
 
     if ((name = obj->name) != NULL)
-        patch_name_reference(offset + 0xa, name);
+        patch_name_reference(offset + offsetof(Object, name), name);
 
-    add_serialized_bucket_entry(offset + 0xe, write_type(obj->type));
+    add_serialized_bucket_entry(offset + offsetof(Object, type), write_type(obj->type));
 
     switch (obj->datatype) {
         case DLOCAL:
-            CError_FATAL(3459);
+            CError_FATAL(ASSERT_LINE(3459, 3580, 3647));
             break;
         case DFUNC:
         case DVFUNC: {
             Type *type;
             DefArgCtorInfo *defarg;
-            if ((type = obj->type)->type == TYPEFUNC && (((TypeFunc *)type)->flags & 0x400) != 0)
-                add_serialized_bucket_entry(offset + 0x26, (SInt32)write_template_function(obj->u.templateFunction));
+            if ((type = obj->type)->type == TYPEFUNC && (((TypeFunc *)type)->flags & FUNC_IS_TEMPL) != 0)
+                add_serialized_bucket_entry(offset + offsetof(Object, u.templateFunction),
+                                            (SInt32)write_template_function(obj->u.templateFunction));
             else if ((obj->qual & Q_INLINE) != 0 && obj->u.func.u != NULL)
-                add_serialized_bucket_entry(offset + 0x26, serialize_cprec_rec((CInlineInfo *)obj->u.func.u));
+                add_serialized_bucket_entry(offset + offsetof(Object, u.func.u),
+                                            serialize_cprec_rec((CInlineInfo *)obj->u.func.u));
             if ((defarg = obj->u.func.defargdata) != NULL) {
                 UInt32 defargOffset = align_to_four_byte_boundary();
                 fn_004e0010(defarg, sizeof(*defarg));
                 add_serialized_bucket_entry(defargOffset, write_object(defarg->default_func));
                 add_serialized_bucket_entry(defargOffset + 4, write_enode(defarg->default_arg));
-                add_serialized_bucket_entry(offset + 0x2a, defargOffset);
+                add_serialized_bucket_entry(offset + offsetof(Object, u.func.defargdata), defargOffset);
             }
             if ((name = obj->u.func.linkname) != NULL)
-                patch_name_reference(offset + 0x2e, name);
+                patch_name_reference(offset + offsetof(Object, u.func.linkname), name);
             break;
         }
         case DDATA: {
             if (obj->u.data.info != NULL)
-                CError_FATAL(3494);
+                CError_FATAL(ASSERT_LINE(3494, 3622, 3689));
             if ((obj->qual & Q_INLINE_DATA) != 0) {
                 switch ((SInt8)obj->type->type) {
                     case TYPEFLOAT:
@@ -3479,11 +3484,11 @@ UInt32 write_object(Object *obj)
                     case TYPEPOINTER:
                         break;
                     default:
-                        CError_FATAL(3510);
+                        CError_FATAL(ASSERT_LINE(3510, 3638, 3705));
                 }
             }
             if ((name = obj->u.data.linkname) != NULL)
-                patch_name_reference(offset + 0x32, name);
+                patch_name_reference(offset + offsetof(Object, u.data.linkname), name);
             break;
         }
         case DINLINEFUNC: {
@@ -3496,7 +3501,7 @@ UInt32 write_object(Object *obj)
             data = obj->u.ifunc.data;
             dataOffset = append_alignment_padding();
             append_data_and_count_size(data, size);
-            add_serialized_bucket_entry(offset + 0x26, dataOffset);
+            add_serialized_bucket_entry(offset + offsetof(Object, u.ifunc.data), dataOffset);
             if ((xref = obj->u.ifunc.xrefs) != NULL) {
                 SInt32 next;
                 append_alignment_padding();
@@ -3513,19 +3518,20 @@ UInt32 write_object(Object *obj)
                     current = next;
                     xref = xref->next;
                 }
-                add_serialized_bucket_entry(offset + 0x2e, first);
+                add_serialized_bucket_entry(offset + offsetof(Object, u.ifunc.xrefs), first);
             }
             break;
         }
         case DALIAS:
-            add_serialized_bucket_entry(offset + 0x26, write_object(obj->u.alias.object));
+            add_serialized_bucket_entry(offset + offsetof(Object, u.alias.object), write_object(obj->u.alias.object));
             if (obj->u.alias.member != NULL)
-                add_serialized_bucket_entry(offset + 0x2a, write_bclass_list(obj->u.alias.member));
+                add_serialized_bucket_entry(offset + offsetof(Object, u.alias.member),
+                                            write_bclass_list(obj->u.alias.member));
             break;
         case DABSOLUTE:
             break;
         default:
-            CError_FATAL(3549);
+            CError_FATAL(ASSERT_LINE(3549, 3677, 3744));
     }
 
     if (data_00581c28 != 0)
@@ -3538,7 +3544,7 @@ SInt32 dispatch_obj_by_otype(ObjBase *obj)
 {
     switch (obj->otype) {
         default:
-            CError_FATAL(3566);
+            CError_FATAL(ASSERT_LINE(3566, 3694, 3761));
         case OT_ENUMCONST: {
             ObjEnumConst *enumobj = (ObjEnumConst *)obj;
             return write_enum_const(enumobj);
@@ -3672,7 +3678,7 @@ void serialize_namespace_usings_and_hash(void)
     SInt32 bucket;
     SInt32 nameOffset;
 
-    CError_ASSERT(3777, cscope_root->is_hash);
+    CError_ASSERT(ASSERT_LINE(3777, 3905, 3972), cscope_root->is_hash);
 
     if ((usingEntry = cscope_root->usings) != NULL) {
         if (data_00581c28) {
@@ -3722,8 +3728,8 @@ void serialize_namespace_usings_and_hash(void)
 unsigned int write_csomrefnode_list(struct CSOMRefNode *record)
 {
     unsigned int listOffset;
-    SInt32 offset;
     SInt32 recordOffset;
+    SInt32 nextOffset;
 
     if (data_00581c28 != 0) {
         while ((prec_position & 3) != 0) {
@@ -3738,10 +3744,8 @@ unsigned int write_csomrefnode_list(struct CSOMRefNode *record)
             AppendGListData(&precompiled_buffer, record, 0x12);
         }
         prec_position += 0x12;
-        offset = write_object(record->object);
-        add_serialized_bucket_entry(recordOffset + 4, offset);
-        offset = write_type((Type *)record->theclass);
-        add_serialized_bucket_entry(recordOffset + 8, offset);
+        add_serialized_bucket_entry(recordOffset + 4, write_object(record->object));
+        add_serialized_bucket_entry(recordOffset + 8, write_type((Type *)record->theclass));
         if (record->next == NULL)
             break;
         if (data_00581c28 != 0) {
@@ -3750,9 +3754,9 @@ unsigned int write_csomrefnode_list(struct CSOMRefNode *record)
                 prec_position += 1;
             }
         }
-        offset = prec_position;
-        add_serialized_bucket_entry(recordOffset, offset);
-        recordOffset = offset;
+        nextOffset = prec_position;
+        add_serialized_bucket_entry(recordOffset, nextOffset);
+        recordOffset = nextOffset;
         record = record->next;
     }
     return listOffset;
@@ -3806,8 +3810,8 @@ PendingBuffer *serialize_pending_buffers(PendingBuffer *item)
 unsigned int serialize_pending_object_class_list(struct CallbackAction *entry)
 {
     SInt32 firstOffset;
-    SInt32 valueOffset;
     SInt32 recordOffset;
+    SInt32 valueOffset;
 
     if (data_00581c28 != '\0') {
         while ((prec_position & 3) != 0) {
@@ -3822,10 +3826,8 @@ unsigned int serialize_pending_object_class_list(struct CallbackAction *entry)
             AppendGListData(&precompiled_buffer, entry, sizeof(*entry));
         }
         prec_position += sizeof(*entry);
-        valueOffset = write_object(entry->obj);
-        add_serialized_bucket_entry(recordOffset + 4, valueOffset);
-        valueOffset = write_type((Type *)entry->tclass);
-        add_serialized_bucket_entry(recordOffset + 8, valueOffset);
+        add_serialized_bucket_entry(recordOffset + 4, write_object(entry->obj));
+        add_serialized_bucket_entry(recordOffset + 8, write_type((Type *)entry->tclass));
         if (entry->next == NULL)
             break;
         if (data_00581c28 != '\0') {
@@ -3951,11 +3953,8 @@ void write_serialized_buckets(void)
     if (0 < serialized_bucket_count) {
         do {
             entryCount = 0;
-            entry = serialized_buckets[bucketIndex].list;
-            while (entry != NULL) {
-                entry = entry->next;
-                entryCount = entryCount + 1;
-            }
+            for (entry = serialized_buckets[bucketIndex].list; entry != NULL; entry = entry->next)
+                entryCount++;
             if (entryCount != 0) {
                 if (data_00581c28 != '\0') {
                     AppendGListLong(&precompiled_buffer, entryCount);
@@ -4339,7 +4338,7 @@ SInt32 write_serialized_bucket_offsets(void)
     p = serialized_bucket_entries;
     count = prev = 0;
     while (p != NULL) {
-        CError_ASSERT(4207, (p->offset & 0x80000001) == 0);
+        CError_ASSERT(ASSERT_LINE(4207, 4339, 4406), (p->offset & 0x80000001) == 0);
         delta = p->offset - prev;
         value = p->offset;
         if (delta >= -128 && delta <= 126) {
@@ -4613,7 +4612,7 @@ SInt16 write_precompiled_file(void)
     prec_header = galloc(0x50e8);
     memclrw(prec_header, 0x50e8);
     prec_header->magic = (SInt32)0xbeefface;
-    prec_header->version = 0x412;
+    prec_header->version = PRECOMPILED_HEADER_VERSION;
     prec_header->kind = 2;
     prec_header->flag = copts.check_header_flags;
     prec_header->cplusplus = copts.cplusplus;
@@ -4770,9 +4769,8 @@ void decompress_precompiled_header(void)
         if ((n = *src++) >= 0xe0) {
             n -= 0xe0;
             do {
-                n--;
                 *dst++ = 0;
-            } while (n >= 0);
+            } while (--n >= 0);
         } else {
             do {
                 *dst++ = *src++;
@@ -4916,46 +4914,41 @@ static void CPrec_ReadData(SInt32 offset, void *buffer, SInt32 size)
 
 void restore_macro_lists(void)
 {
-    int entry;
-    int entry_count;
-    Macro **lists;
-    long saved_offset;
-    Macro *node;
-    SInt32 *saved_lists;
-    int list_index;
-    UInt8 *arena;
-    lists = macro_buckets;
-    arena = precompiled_header_base;
-    saved_lists = prec_header->macroOffsets;
-    list_index = 0;
+    int i;
+    int j;
+    int count;
+    UInt8 *buffer;
+    SInt32 *prec_table;
+    Macro **table;
+    Macro *macro;
+    SInt32 offset;
+
+    buffer = precompiled_header_base;
+    prec_table = prec_header->macroOffsets;
+    table = macro_buckets;
+
+    i = 0;
     do {
-        node = *lists;
-        if (node != NULL) {
-            do {
-                node->name = GetHashNameNode(node->name->name);
-                entry_count = node->nargs & 32767;
-                entry = 1;
-                while (entry < entry_count) {
-                    node->args[entry - 1] = GetHashNameNode(node->args[entry - 1]->name);
-                    entry = entry + 1;
-                }
-                node = node->next;
-            } while (node != NULL);
+        for (macro = *table; macro; macro = macro->next) {
+            macro->name = GetHashNameNode(macro->name->name);
+            count = macro->nargs & 0x7FFF;
+            for (j = 1; j < count; j++)
+                macro->args[j - 1] = GetHashNameNode(macro->args[j - 1]->name);
         }
-        if ((saved_offset = *saved_lists) != 0) {
-            if (*lists != NULL) {
-                node = (Macro *)(arena + saved_offset);
-                while (node->next != NULL) {
-                    node = node->next;
-                }
-                node->next = *lists;
+
+        if ((offset = *prec_table)) {
+            if (*table) {
+                macro = (Macro *)(buffer + offset);
+                while (macro->next)
+                    macro = macro->next;
+                macro->next = *table;
             }
-            *lists = (Macro *)(arena + saved_offset);
+            *table = (Macro *)(buffer + offset);
         }
-        list_index = list_index + 1;
-        saved_lists = saved_lists + 1;
-        lists = lists + 1;
-    } while (list_index < 2048);
+
+        prec_table++;
+        table++;
+    } while (++i < 0x800);
 }
 
 void CPrec_LoadPrecompiledHeader(short file, UInt8 *buffer)
@@ -4988,7 +4981,7 @@ void CPrec_LoadPrecompiledHeader(short file, UInt8 *buffer)
 
     if (prec_header->magic != 0xbeefface)
         CError_FatalError(ERR_ILLEGAL_DATA_PRECOMPILED_HEADER);
-    if (prec_header->version != 0x412)
+    if (prec_header->version != PRECOMPILED_HEADER_VERSION)
         CError_FatalError(ERR_ILLEGAL_PRECOMPILED_HEADER_VERSION);
     if (prec_header->kind != 2)
         CError_FatalError(ERR_ILLEGAL_PRECOMPILED_HEADER_COMPILER_FLAGS_TARGET);
@@ -4999,8 +4992,8 @@ void CPrec_LoadPrecompiledHeader(short file, UInt8 *buffer)
     apply_relocations();
     apply_object_patches();
 
-    offsets = prec_header->hashNameOffsets;
     hashEntries = data_00587f88;
+    offsets = prec_header->hashNameOffsets;
     base = precompiled_header_base;
     index = 0;
     do {
@@ -5027,7 +5020,7 @@ void CPrec_LoadPrecompiledHeader(short file, UInt8 *buffer)
     restore_macro_lists();
     patch_buffered_token_locations();
 
-    CError_ASSERT(4845, cscope_root->is_hash != 0);
+    CError_ASSERT(ASSERT_LINE(4845, 4981, 5048), cscope_root->is_hash != 0);
     {
         SInt32 namespaceOffset;
         UInt8 *namespaceBase;

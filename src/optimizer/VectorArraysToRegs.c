@@ -144,7 +144,7 @@ void fn_0052d8d0(struct AggregateRecord *analysis)
         instruction = (PCodeInstruction *)block->instructions;
         if (instruction != NULL) {
             do {
-                if ((instruction->flags & PCodeInstruction_SkipCodeMotion) == 0 && instruction->operand_count != 0) {
+                if ((instruction->flags & fIsBranch) == 0 && instruction->operand_count != 0) {
                     operand = (PCodeOperand *)&instruction->operandData.operands;
                     remaining = instruction->operand_count;
                     while (remaining--) {
@@ -210,7 +210,7 @@ void VectorArraysToRegs_BuildLoadIndexEntries(struct AggregateRecord *argument)
             entry = load_index_entries + (entryStart + entryCount - 1);
             instruction = block->reverse_instructions;
             while (instruction != NULL) {
-                if ((instruction->flags & PCodeInstruction_SkipCodeMotion) == 0 && instruction->operand_count != 0) {
+                if ((instruction->flags & fIsBranch) == 0 && instruction->operand_count != 0) {
                     if (instruction->opcode == PC_ADDI) {
                         operand = &instruction->operandData.operands[2];
                         registerIndex = instruction->operandData.operands[0].value.reg;
@@ -288,7 +288,7 @@ void VectorArraysToRegs_ComputeGenKill(struct AggregateRecord *entries)
         object_index = block_entry_start[block->index];
         instruction = block->instructions;
         while (instruction != NULL) {
-            if ((instruction->flags & PCodeInstruction_SkipCodeMotion) == 0 && instruction->operand_count != 0) {
+            if ((instruction->flags & fIsBranch) == 0 && instruction->operand_count != 0) {
                 reference = &instruction->operandData.operands[0];
                 reference_count = instruction->operand_count;
                 while (reference_count--) {

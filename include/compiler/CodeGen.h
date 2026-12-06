@@ -31,6 +31,7 @@ extern void CodeGen_ParseDeclspecSection(HashNameNode *node, DeclInfo *value);
 extern void CodeGen_EmitLoadAndBranchFunction(Object *function, Object *branchTarget, Object *table, SInt32 offset);
 extern char CodeGen_IsRegisteredObject(ObjBase *object);
 extern void CodeGen_InitializeLists(void);
+extern int fn_004344c0(PCodeArg arg);
 extern void fn_00434660(Boolean initializationOptions);
 extern void CodeGen_GenThunk(Object *stmt, Object *func, SInt32 a, SInt32 flag, SInt32 b);
 extern void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean context, Boolean zero);

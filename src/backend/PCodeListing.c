@@ -1,5 +1,6 @@
 #define CERROR_FILE "PCodeListing.c"
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/PCodeListing.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -31,23 +32,22 @@ static inline void formatdataflowset(char *name, UInt32 *vec, UInt32 size)
 
 static inline void FormatFirstOperand(PCodeInstruction *instruction, char *out)
 {
-    {
-        const char *sign;
-        int *symbol;
-        if (instruction->operandData.operands[0].kind == PCOp_MEMORY) {
-            sprintf(out, "%.200s", COptimizer_GetFunctionObject(instruction->operandData.operands[0].object)->name);
-        } else if (instruction->operandData.operands[0].kind != PCOp_LABEL) {
-            if (instruction->operandData.operands[0].value.signed_value >= 0)
-                sign = "+";
-            else
-                sign = "";
-            sprintf(out, "*%s%ld", sign, instruction->operandData.operands[0].value.unsigned_value);
-        } else {
-            if ((symbol = (int *)((int *)instruction->operandData.operands[0].value.signed_value)[1]) == NULL)
-                sprintf(out, "B<unknown>");
-            else
-                sprintf(out, "B%ld", symbol[7]);
-        }
+    const char *sign;
+    PCodeBlock *target;
+
+    if (instruction->operandData.operands[0].kind == PCOp_MEMORY) {
+        sprintf(out, "%.200s", COptimizer_GetFunctionObject(instruction->operandData.operands[0].object)->name);
+    } else if (instruction->operandData.operands[0].kind != PCOp_LABEL) {
+        if (instruction->operandData.operands[0].value.signed_value >= 0)
+            sign = "+";
+        else
+            sign = "";
+        sprintf(out, "*%s%ld", sign, instruction->operandData.operands[0].value.unsigned_value);
+    } else {
+        if ((target = instruction->operandData.operands[0].value.label->target.block) == NULL)
+            sprintf(out, "B<unknown>");
+        else
+            sprintf(out, "B%ld", target->index);
     }
 }
 
@@ -1099,18 +1099,18 @@ static void PrintOp0(PCodeInstruction *p, char *out)
 {
     unsigned char t = p->operandData.operands[0].kind;
     const char *sign;
-    int *q;
-    if (t == 5) {
+    PCodeBlock *target;
+    if (t == PCOp_MEMORY) {
         sprintf(out, "%.200s", COptimizer_GetFunctionObject(p->operandData.operands[0].object)->name);
-    } else if (t != 6) {
+    } else if (t != PCOp_LABEL) {
         sign = p->operandData.operands[0].value.signed_value >= 0 ? "+" : "";
         sprintf(out, "*%s%ld", sign, p->operandData.operands[0].value.signed_value);
     } else {
-        q = (int *)((int *)p->operandData.operands[0].value.signed_value)[1];
-        if (q == NULL)
+        target = p->operandData.operands[0].value.label->target.block;
+        if (target == NULL)
             sprintf(out, "B<unknown>");
         else
-            sprintf(out, "B%ld", q[7]);
+            sprintf(out, "B%ld", target->index);
     }
 }
 

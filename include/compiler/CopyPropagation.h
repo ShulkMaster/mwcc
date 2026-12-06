@@ -38,13 +38,13 @@ extern void CopyPropagation_ComputeGenKill(void);
 extern UInt32 *block_copy_counts;
 extern SInt32 copyCount;
 extern SInt32 *blockCopyStartIndices;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern int (*is_copy_instruction)(struct PCodeInstruction *instruction);
 #endif
 extern struct CodeMotionRec *code_motion_records;
 extern struct CopyPropagationBitSets *copyPropagationBitSets;
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void COpt_CopyPropagation(Object *function, SInt32 mode);
 #else
 extern void COpt_CopyPropagation(SInt32 mode);

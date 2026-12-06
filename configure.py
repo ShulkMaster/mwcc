@@ -121,19 +121,20 @@ def main():
     out += [f"build lib/ok {' '.join(LIBRARY_OBJECTS.values())} lib/win32sdk/KERNEL32.LIB: download", "  tool = lib"]
     # (a version built with other compilers or options maps the sources' to its own: config/<version>/config.json
     # "compilers", and "flags", option by option; "sources" replaces a source's settings in that version)
-    host = lambda settings: config.get("compilers", {}).get(settings["compiler"], settings["compiler"])
+    host = lambda compiler: config.get("compilers", {}).get(compiler, compiler)
     flag = lambda option: config.get("flags", {}).get(option, option)
-    for compiler in sorted({host(s) for s in sources.values()}):
+    built = {source: {**settings, "compiler": host(settings["compiler"]), **config.get("sources", {}).get(source, {})}
+             for source, settings in sources.items()}
+    for compiler in sorted({s["compiler"] for s in built.values()}):
         out += [f"build build/compilers/{compiler}/mwcc.exe: download", f"  tool = {compiler}"]
     objects = []
-    for source, settings in sources.items():
-        settings = {**settings, **config.get("sources", {}).get(source, {})}
+    for source, settings in built.items():
         obj = f"build/{version}/compiled/{source}.obj"
-        compiler = f"build/compilers/{host(settings)}/mwcc.exe"
+        compiler = f"build/compilers/{settings['compiler']}/mwcc.exe"
         args = ["-c", *map(flag, settings["flags"]), f"-DVERSION={VERSIONS.index(version)}",
                 *(f"-I{d}" for d in settings.get("include_dirs", [])), "-Iinclude", "-i-",
                 *(f"-I{d}" for d in settings.get("system_include_dirs", [])), "-Iinclude/libc"]
-        if host(settings) == "pro4":
+        if settings["compiler"] == "pro4":
             out += [f"build {obj}: mwcc_pro4 {source} | $wibo {compiler} || lib/ok",
                     f"  cflags = {shlex.join(pro4_arguments([*args, source, '-o', obj]))}"]
         else:

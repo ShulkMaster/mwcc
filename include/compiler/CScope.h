@@ -66,7 +66,7 @@ extern int CScope_InitObjectIterator(CScopeObjectIterator *save, NameSpace *obj)
 extern Boolean CScope_PossibleTypeName(HashNameNode *arg);
 extern NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNode *arg);
 extern Boolean CScope_ParseElaborateName(NameResult *s);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Boolean CScope_ParseQualifiedNameSpace(NameResult *result, Boolean flag1, Boolean flag2);
 #define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1, flag2)
 #else
@@ -76,7 +76,7 @@ extern Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag);
 extern Boolean CScope_ParseDeclName(NameResult *lookup);
 extern Boolean CScope_ParseExprName(NameResult *scope);
 extern Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean flag1, Boolean flag2);
 #define PARSE_QUALIFIED_TEMPLDEP_TYPE(context, qualifier, flag1, flag2)                                                \
     parse_qualified_templdep_type(context, qualifier, flag1, flag2)

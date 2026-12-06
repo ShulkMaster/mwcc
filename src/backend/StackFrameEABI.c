@@ -664,12 +664,12 @@ void restore_vrs(PCodeBlock *block)
             offset = size - (i - 1) * 16;
             if (size - (i - 1) * 16 != 0) {
                 PCodeUtilities_EmitInstruction(PC_LI, 0, offset);
-                Operands_AllocateGPR(PCodeInstruction_ObjectFlag2);
+                Operands_AllocateGPR(fIsVolatile);
                 PCodeUtilities_EmitInstruction(PC_LVX, 0x20 - i, stack_base_reg, 0);
-                Operands_AllocateGPR(PCodeInstruction_ObjectFlag2);
+                Operands_AllocateGPR(fIsVolatile);
             } else {
                 PCodeUtilities_EmitInstruction(PC_LVX, 0x20 - i, 0, stack_base_reg);
-                Operands_AllocateGPR(PCodeInstruction_ObjectFlag2);
+                Operands_AllocateGPR(fIsVolatile);
             }
         }
     } else {

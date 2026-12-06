@@ -1789,7 +1789,7 @@ Type *CScope_GetTagType(NameSpace *nspace, HashNameNode *name)
     return NULL;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean flag1, Boolean flag2)
 #else
 Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean flag1)
@@ -1801,7 +1801,7 @@ Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Bool
     SInt32 savedState;
 
     CPrep_GetBufferedTokenPosition(&savedState);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CError_ASSERT(2026, CPrepTokenizer_GetNextToken() == 0x174);
 #else
     CError_ASSERT(1967, CPrepTokenizer_GetNextToken() == 0x174);
@@ -1820,7 +1820,7 @@ Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Bool
             context->type = (Type *)node;
             return 1;
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         else if (token == TK_TEMPLATE) {
             if (CPrepTokenizer_GetNextToken() != TK_IDENTIFIER) {
                 CError_ReportError(ERR_IDENTIFIER_EXPECTED);
@@ -1860,7 +1860,7 @@ Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Bool
                 qualifier = (Type *)node;
                 continue;
             }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (token == 0x3c && !flag2) {
 #else
             if (token == 0x3c) {
@@ -2056,7 +2056,7 @@ Boolean CScope_ParseExprName(NameResult *scope)
         if (scope->type != NULL)
             return 1;
         if (scope->nspace == NULL)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2313);
 #else
             CError_FATAL(2185);
@@ -2067,7 +2067,7 @@ Boolean CScope_ParseExprName(NameResult *scope)
     }
 
     switch (tk) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case TK_TEMPLATE:
             if (!scope->is_qualified)
                 CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_PREFIX);
@@ -2086,7 +2086,7 @@ Boolean CScope_ParseExprName(NameResult *scope)
             CPrep_UngetToken();
             break;
         case TK_COMPL:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (!CScope_CheckDtorName(scope->nspace->theclass, &flag))
                 return 0;
             if (flag) {
@@ -2246,7 +2246,7 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
     if (lookup->type != NULL)
         return 1;
     if ((scope = lookup->nspace) == NULL)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         CError_FATAL(2435);
 #else
         CError_FATAL(2305);
@@ -2337,7 +2337,7 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
             lookup->nspace = iterator.lookup != NULL ? iterator.lookup->nspace : iterator.nspace;
             return set_parse_result_from_objects(lookup, result, name);
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     } while (CScope_NSIteratorNext(&iterator));
 #else
         if (iterator.lookup != NULL) {
@@ -2363,7 +2363,7 @@ Boolean CScope_ParseDeclName(NameResult *lookup)
 
 #define TCE(t) ((TemplClassInst *)(t))
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 Boolean CScope_ParseQualifiedNameSpace(NameResult *result, Boolean flag1, Boolean flag2)
 #else
 Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag1)
@@ -2372,7 +2372,7 @@ Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag1)
     Type *classType;
     HashNameNode *name;
     NameSpace *found;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     SInt32 tokenValue;
 #endif
     CScopeNSIterator iterator;
@@ -2392,7 +2392,7 @@ Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag1)
     }
 restart:
     if (tk != TK_IDENTIFIER) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (tk != TK_TEMPLATE)
             return found != NULL;
         if (!result->is_qualified)
@@ -2408,7 +2408,7 @@ restart:
     name = data_00587fa0;
     token = CPrepTokenizer_GetNextTokenAndRestorePosition();
     data_00587fa0 = name;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (token != 0x174 && token != 0x3c)
 #else
     tokenValue = token;
@@ -2434,7 +2434,7 @@ restart:
         for (objects = find_scope_object_list(&iterator, name); objects != NULL; objects = objects->next) {
             if (objects->object->otype == OT_NAMESPACE) {
                 if (found != NULL && found->theclass != NULL)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     CError_FATAL(2565);
 #else
                     CError_FATAL(2423);
@@ -2457,7 +2457,7 @@ restart:
                     CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
                     return 0;
                 }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             parse_class:
 #endif
                 if (token == 0x3c) {
@@ -2471,7 +2471,7 @@ restart:
                 tk = CPrepTokenizer_GetNextToken();
                 if (tk == '<') {
                     if ((TCE(classType)->theclass.flags & CLASS_IS_TEMPL) == 0)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                         CError_FATAL(2609);
 #else
                         CError_FATAL(2467);
@@ -2496,7 +2496,7 @@ restart:
                     CDecl_CompleteType(templateType);
                 } else {
                     if (tk != TK_COLON_COLON)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                         CError_FATAL(2632);
 #else
                         CError_FATAL(2490);
@@ -2505,7 +2505,7 @@ restart:
                         CHECK_TEMPLATE_CLASS_SCOPE(classType, 1)) {
                         result->nspace = found = TCE(classType)->theclass.nspace;
                     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     CDecl_CompleteType(classType);
 #endif
                 }
@@ -2514,7 +2514,7 @@ restart:
             } else if (objects->object->otype == OT_TYPE) {
                 objectType = OBJ_TYPE(objects->object)->type;
                 if (objectType->type != TYPECLASS) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     if (objectType->type == TYPETEMPLATE) {
                         if (TYPE_TEMPLATE(objectType)->dtype == TEMPLDEP_ARGUMENT &&
                             TYPE_TEMPLATE(objectType)->u.pid.type == TPT_TEMPLATE) {
@@ -2540,7 +2540,7 @@ restart:
                     CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
                     return 0;
                 }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                 if (token == 0x3c && (TCE(objectType)->theclass.flags & CLASS_IS_TEMPL)) {
                     classType = objectType;
                     goto parse_class;
@@ -2552,7 +2552,7 @@ restart:
                     return 1;
                 }
                 if (tk != TK_COLON_COLON)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                     CError_FATAL(2686);
 #else
                     CError_FATAL(2525);
@@ -2659,7 +2659,7 @@ Boolean CScope_ParseElaborateName(NameResult *result)
         if (result->type != NULL)
             return 1;
         if (result->nspace == NULL)
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             CError_FATAL(2760);
 #else
             CError_FATAL(2600);

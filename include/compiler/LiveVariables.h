@@ -24,12 +24,12 @@ extern struct PCodeLiveness *gPCodeBlockLiveness;
 extern void SpillCode_InitializeLiveness(Object *func);
 extern void SpillCode_SolveLiveness(void);
 extern void SpillCode_BuildLocalLiveness(void);
-extern SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *rec, enum RegisterClass reg, UInt32 *live);
+extern SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *instruction, enum RegisterClass regClass, UInt32 *live);
 #else
-extern void SpillCode_InitializeLiveness(Object *func, SInt32 mode, UInt32 nbits);
+extern void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nbits);
 extern void SpillCode_SolveLiveness(UInt32 nbits);
-extern void SpillCode_BuildLocalLiveness(int reg_class);
-extern SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *rec, SInt16 reg, UInt32 *live);
+extern void SpillCode_BuildLocalLiveness(int coloring_class);
+extern SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *instruction, SInt16 regClass, UInt32 *live);
 #endif
 
 #ifdef __cplusplus

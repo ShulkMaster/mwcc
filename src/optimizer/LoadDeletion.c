@@ -67,7 +67,7 @@ void LoadDeletion_RecordImmediateLoadLiveness(void)
             instruction = block->reverse_instructions;
             if (instruction != NULL) {
                 do {
-                    if ((instruction->flags & PCodeInstruction_SkipCodeMotion) == 0 &&
+                    if ((instruction->flags & fIsBranch) == 0 &&
                         instruction->operand_count != 0) {
                         if (instruction->opcode == PC_LI) {
                             registerIndex = instruction->operandData.operands[0].value.reg;

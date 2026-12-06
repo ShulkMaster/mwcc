@@ -230,8 +230,8 @@ void fn_0051ffc0(void)
     InsertObjectIndex(&objectIndex, data_00582c44);
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         for (instruction = block->instructions; instruction != NULL; instruction = instruction->next) {
-            if ((instruction->flags & PCodeInstruction_GPRResultMask) != 0 &&
-                (instruction->flags & PCodeInstruction_NullObjectMemory) == 0)
+            if ((instruction->flags & (fIsRead | fIsWrite)) != 0 &&
+                (instruction->flags & fIsPtrOp) == 0)
                 InsertObjectIndex(&objectIndex, instruction->operandData.operands[2].object);
         }
     }
@@ -718,8 +718,8 @@ void create_register_value_record(PCodeInstruction *instruction)
         ++input_index;
         ++input;
     }
-    if ((flags = instruction->flags) & PCodeInstruction_ImplicitUse) {
-        related = fn_0051f320_inline1((flags & PCodeInstruction_NullObjectMemory)
+    if ((flags = instruction->flags) & fIsRead) {
+        related = fn_0051f320_inline1((flags & fIsPtrOp)
                                           ? data_00582c44
                                           : (Object *)instruction->operandData.operands[2].object);
         value->related_index = related->index.index;
@@ -883,7 +883,7 @@ void assign_object_value_index(PCodeInstruction *entry)
     instruction_flags = instruction->flags;
     operand = &instruction->operandData.operands[2];
     object = (Object *)instruction->operandData.operands[2].object;
-    if ((instruction_flags & PCodeInstruction_ObjectFlag2) != 0) {
+    if ((instruction_flags & fIsVolatile) != 0) {
         return;
     }
     if (object->datatype == DDATA || PCodeUtilities_Require(object) != 0 ||
@@ -1519,7 +1519,7 @@ void traverse_single_predecessor_successors(PCodeBlock *node)
     value_index_threshold = savedIndex;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void ValueNumbering_PerformValueNumbering(Object *function, int options)
 #else
 void ValueNumbering_PerformValueNumbering(int options)

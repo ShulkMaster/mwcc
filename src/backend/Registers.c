@@ -17,11 +17,9 @@
 #include "compiler/StackFrameEABI.h"
 #include <string.h>
 #include "version.h"
-#if VERSION >= VERSION_GC_2_7
 #include "compiler/RegisterInfo.h"
-#endif
 
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
 
 SInt32 gUseVirtualRegisterNumbers_00587f00;
 short gFPRCoalesceLast;
@@ -41,69 +39,6 @@ static UInt8 gUsedPhysicalVR[32];
 static short gSaveSpan;
 static unsigned char gSavedUsedPhysicalRegisters[32];
 static char lbl_00581392[14];
-
-static void Registers_RestoreClassState(unsigned char *used, short *save_span)
-{
-    *save_span = gSaveSpan;
-    memcpy(used, gSavedUsedPhysicalRegisters, 32);
-}
-
-static void Registers_SaveClassState(const unsigned char *used, short save_span)
-{
-    gSaveSpan = save_span;
-    memcpy(gSavedUsedPhysicalRegisters, used, 32);
-}
-
-static void Registers_Require(int condition, int line)
-{
-    if (!condition) {
-        CError_Internal("Registers.c", line);
-    }
-}
-
-static void Registers_RecordPhysicalUse(unsigned char *used, short reg, int scan_floor, int saved_floor,
-                                        short *save_span, short *available_saved)
-{
-    int first_used;
-    int free_count;
-    int scan;
-
-    if (used[reg] != 0) {
-        return;
-    }
-
-    used[reg] = 1;
-    first_used = 32;
-    free_count = 0;
-    for (scan = 31; scan >= scan_floor; scan--) {
-        if (used[scan] == 1) {
-            first_used = scan;
-        }
-        if (scan > saved_floor && used[scan] == 0) {
-            free_count++;
-        }
-    }
-    *save_span = (short)(32 - first_used);
-    *available_saved = (short)free_count;
-}
-
-static int Registers_ObjectUsesFPRs(Object *object)
-{
-    return copts.operandsDebug && object->type->type == TYPEFLOAT;
-}
-
-static short Registers_FindFree(unsigned char *used, int first, void (*bind)(Object *, short))
-{
-    int reg;
-
-    for (reg = 31; reg >= first; reg--) {
-        if (used[reg] == 0) {
-            bind(NULL, (short)reg);
-            return (short)reg;
-        }
-    }
-    return -1;
-}
 
 static unsigned int Registers_BuildColorMask(const unsigned char *used, int last_register)
 {

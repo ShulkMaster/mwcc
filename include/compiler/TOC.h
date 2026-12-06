@@ -2,6 +2,7 @@
 #define COMPILER_TOC_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +43,9 @@ extern void fn_0049d710(ENode *node, Type *targetType, int ignored);
 extern unsigned char is_small_splat_or_table_vector(long value, Type *type);
 extern void TOC_EmitMemberPointerConstants(void);
 extern Object *TOC_GetFloatObject(Type *type, Float *value);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean fn_004e0740(Object *obj);
+#endif
 extern Object *fn_0049f230(Object *object, SInt32 a, SInt32 b);
 extern void fn_0049ebb0(ENode *expr);
 extern void add_initial_object(void *object);

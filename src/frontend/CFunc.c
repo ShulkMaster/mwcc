@@ -28,8 +28,14 @@
 #include <stdio.h>
 
 #if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#define FUNC_OVERRIDE_2 0x400000
+#define UPDATE_SOURCE_POSITION() CPrep_GetFileOffsetInfo2(&function_fileinfo, &sourceoffset, &sourcefilepath)
 #define CONVERT_CHECKED_CONDITION(dst, expr) dst = CONVERT_CONDITION(expr)
 #else
+#define ASSERT_LINE(old, current) (old)
+#define FUNC_OVERRIDE_2 0x20000000
+#define UPDATE_SOURCE_POSITION() (sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo))
 #define CONVERT_CHECKED_CONDITION(dst, expr)                                                                           \
     do {                                                                                                               \
         dst = CONVERT_CONDITION(expr);                                                                                 \
@@ -564,7 +570,7 @@ Statement *CFunc_AppendStatement(int kind)
     stmt->value = curstmtvalue;
     stmt->flags = 0;
     stmt->sourceoffset = sourceoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     stmt->sourcefilepath = sourcefilepath;
 #endif
     stmt->dobjstack = cexcept_dobjstack;
@@ -1014,7 +1020,7 @@ void CFunc_DestructorCleanup(Statement *first)
             case ST_ASM:
                 break;
             default:
-                CError_FATAL(1246);
+                CError_FATAL(ASSERT_LINE(1246, 1045));
                 break;
         }
     }
@@ -1060,7 +1066,7 @@ void CFunc_DestructorCleanup(Statement *first)
                     case ST_GOTOEXPR:
                         break;
                     default:
-                        CError_FATAL(1310);
+                        CError_FATAL(ASSERT_LINE(1310, 1109));
                         break;
                 }
                 switch (next->type) {
@@ -1083,7 +1089,7 @@ void CFunc_DestructorCleanup(Statement *first)
                             stmt = next;
                         break;
                     default:
-                        CError_FATAL(1339);
+                        CError_FATAL(ASSERT_LINE(1339, 1138));
                         break;
                 }
         }
@@ -1219,7 +1225,7 @@ void declare_local_object(DeclInfo *declaration, TStreamElement *declarationToke
                 CError_ReportError(ERR_ILLEGAL_NAME_OVERLOADING);
                 break;
             default:
-                CError_FATAL(1541);
+                CError_FATAL(ASSERT_LINE(1541, 1344));
                 break;
             case OT_TYPETAG:
                 break;
@@ -1245,7 +1251,7 @@ void declare_local_object(DeclInfo *declaration, TStreamElement *declarationToke
                     CError_ReportError(ERR_ILLEGAL_NAME_OVERLOADING);
                     break;
                 default:
-                    CError_FATAL(1578);
+                    CError_FATAL(ASSERT_LINE(1578, 1381));
                     break;
                 case OT_TYPETAG:
                     break;
@@ -1350,11 +1356,11 @@ void declare_local_object(DeclInfo *declaration, TStreamElement *declarationToke
                                                  register_destructor_object);
                         if (object->type != declaration->thetype) {
                             if (object->type->type == TYPESTRUCT || object->type->type == TYPECLASS) {
-                                CError_ASSERT(1675, cscope_current->is_hash == 0);
+                                CError_ASSERT(ASSERT_LINE(1675, 1478), cscope_current->is_hash == 0);
                                 entry = CScope_FindNameSpaceName(cscope_current, object->name);
-                                CError_ASSERT(1676, entry != 0);
-                                CError_ASSERT(1677, entry->first.object == (ObjBase *)object);
-                                CError_ASSERT(1678, entry->first.next == 0);
+                                CError_ASSERT(ASSERT_LINE(1676, 1479), entry != 0);
+                                CError_ASSERT(ASSERT_LINE(1677, 1480), entry->first.object == (ObjBase *)object);
+                                CError_ASSERT(ASSERT_LINE(1678, 1481), entry->first.next == 0);
                                 entry->name = CParser_AppendUniqueName(object->name->name);
                                 found = CParser_NewAliasObject(object, 0);
                                 found->type = declaration->thetype;
@@ -1373,7 +1379,7 @@ void declare_local_object(DeclInfo *declaration, TStreamElement *declarationToke
             break;
         }
         default:
-            CError_FATAL(1701);
+            CError_FATAL(ASSERT_LINE(1701, 1504));
     }
 }
 
@@ -1387,7 +1393,7 @@ ENode *parse_declarations(char mode, int singleDeclaration, char allowEmpty, cha
     deferred_expression = NULL;
     data_00580882 = singleDeclaration;
     while ((char)singleDeclaration != 0 || isdeclaration(copts.cplusplus, 0, 0, 0)) {
-        sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo);
+        UPDATE_SOURCE_POSITION();
         memclrw(&declarationState, sizeof(declarationState));
         declarationState.requireMangledName = data_0058088c;
         CParser_GetDeclSpecs(&declarationState, 0);
@@ -1541,7 +1547,7 @@ ENode *initialize_argument_object(ENode *initData, Type *type, UInt32 flags)
             break;
     }
     if (argument == NULL)
-        CError_FATAL(1958);
+        CError_FATAL(ASSERT_LINE(1958, 1907));
     object = argument->object;
 
     node = CExpr_IsTempConstruction(initData, type, &local);
@@ -1608,7 +1614,7 @@ void parse_statement(StatementContext *context)
     CLabel *breakLabel;
     CLabel *continueLabel;
 
-    sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo);
+    UPDATE_SOURCE_POSITION();
     switch (tk) {
         case TK_RETURN:
             tk = CPrepTokenizer_GetNextToken();
@@ -2216,7 +2222,7 @@ void CFunc_CompoundStatement(struct StatementContext *context)
         while (tk != '}') {
             parse_statement(context);
         }
-        sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo);
+        UPDATE_SOURCE_POSITION();
         tk = CPrepTokenizer_GetNextToken();
     } else {
         parse_statement(context);
@@ -2267,7 +2273,7 @@ void create_local_object_copy(Object *func, TypeIntegral *type, Type *type2, Boo
     func->type = flag ? CDecl_NewPointerType((Type *)type) : (Type *)type;
     list = CScope_FindName(cscope_current, newfunc->name);
     if (list == NULL || list->object != (ObjBase *)func)
-        CError_FATAL(2577);
+        CError_FATAL(ASSERT_LINE(2577, 2527));
     list->object = (ObjBase *)newfunc;
     listnode = (ObjectList *)lalloc(sizeof(ObjectList));
     listnode->object = newfunc;
@@ -2321,7 +2327,11 @@ void CFunc_SetupNewFuncArgs(Object *func, FuncArg *args)
             if ((obj->type->type == TYPECLASS && CClass_ReferenceArgument(TYPE_CLASS(obj->type))) ||
                 CMach_PassResultInHiddenArg(obj->type)) {
                 obj->type = CDecl_NewPointerType(obj->type);
+#if VERSION >= VERSION_GC_1_3
+                TYPE_POINTER(obj->type)->qual = Q_REFERENCE | Q_RESTRICT;
+#else
                 TYPE_POINTER(obj->type)->qual = Q_REFERENCE;
+#endif
             }
             if (obj->name == unnamed_name && copts.ANSIstrict != 0 && copts.cplusplus == 0 &&
                 (func->qual & Q_MANGLE_NAME) == 0)
@@ -2493,7 +2503,7 @@ void setup_function_arguments(Object *function, DeclInfo *body, Statement *state
         newEntry->object = result;
         if (CABI_GetStructResultArgumentIndex(TYPE_FUNC(function->type)) != 0) {
             if (arguments == NULL)
-                CError_FATAL(2846);
+                CError_FATAL(ASSERT_LINE(2846, 2797));
             newEntry->next = (arguments)->next;
             (arguments)->next = newEntry;
         } else {
@@ -2544,7 +2554,7 @@ void CFunc_Gen(Statement *context, Object *object, unsigned int options)
 
     flags = TYPE_METHOD(object->type)->flags;
 
-    if ((flags & 0x20000000U) != 0U && anyerrors == 0U) {
+    if ((flags & FUNC_OVERRIDE_2) != 0U && anyerrors == 0U) {
         CInline_SaveInfo(&buf, context, object);
         flag = 1;
     } else {
@@ -2743,7 +2753,7 @@ void parse_ctor_initializers(void)
                 }
                 break;
             default:
-                CError_FATAL(3316);
+                CError_FATAL(ASSERT_LINE(3316, 3286));
         }
         entry->next = ctor_chain;
         ctor_chain = entry;
@@ -2769,7 +2779,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
     Boolean oldStyleArguments;
 
     if (func->type->type != TYPEFUNC)
-        (void)CError_FATAL(3402);
+        (void)CError_FATAL(ASSERT_LINE(3402, 3373));
     if (TYPE_FUNC(func->type)->flags & FUNC_AUTO_GENERATED)
         CError_ReportError(ERR_OBJECT_REDEFINED, func);
     if ((TYPE_FUNC(func->type)->flags & FUNC_DEFINED) && func->datatype != DINLINEFUNC)
@@ -2789,7 +2799,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
         CClass_MemberDef(func, cscope_currentclass);
     func_errors = 0;
     data_0058088c = definition->requireMangledName;
-    CError_ASSERT(3421, func->type->type == TYPEFUNC);
+    CError_ASSERT(ASSERT_LINE(3421, 3392), func->type->type == TYPEFUNC);
     if (definition->oldStyleParameters && (func->qual & Q_ASM))
         CError_ReportError(ERR_ILLEGAL_TYPE_QUALIFIERS);
     if (cprep_cu[0xe0] == 1 && !(func->qual & Q_INLINE))
@@ -2823,7 +2833,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
     }
     if (CClass_IsConstructor(func)) {
         if (cscope_currentclass == NULL)
-            CError_FATAL(3466);
+            CError_FATAL(ASSERT_LINE(3466, 3445));
         parse_ctor_initializers();
         fn_00476e70(cscope_currentclass, ctor_chain);
     }
@@ -2856,7 +2866,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
         }
         if (curstmt->type != ST_RETURN && curstmt->type != ST_GOTO) {
             previousStatement = curstmt;
-            sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo);
+            UPDATE_SOURCE_POSITION();
             returnStatement = (Statement *)lalloc(sizeof(*returnStatement));
             returnStatement->next = NULL;
             returnStatement->type = ST_RETURN;
@@ -2896,7 +2906,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
             CExcept_ExceptionTansform(&state);
             function_token_line = CPrep_UpdateTokenLine(&function_fileinfo);
             oldStyleArguments = definition->oldStyleParameters;
-            if ((TYPE_FUNC(func->type)->flags & 0x20000000) && !anyerrors) {
+            if ((TYPE_FUNC(func->type)->flags & FUNC_OVERRIDE_2) && !anyerrors) {
                 CInline_SaveInfo(&savedState, &state, func);
                 hasSavedState = savedStateCopy = 1;
             } else {
@@ -2968,7 +2978,7 @@ void CFunc_GenerateDummyFunction(Object *functionObject)
     }
     CFunc_WarnUnused();
     CExcept_ExceptionTansform(&statements);
-    if ((TYPE_FUNC(functionObject->type)->flags & 0x20000000) != 0 && anyerrors == '\0') {
+    if ((TYPE_FUNC(functionObject->type)->flags & FUNC_OVERRIDE_2) != 0 && anyerrors == '\0') {
         CInline_SaveInfo(&inlineState, &statements, functionObject);
         restoreInlineState = TRUE;
     } else {
@@ -2997,16 +3007,11 @@ void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr)
         savedNamespace = CFunc_FuncGenSetup(&stmt, func);
         oldflag = copts.filesyminfo;
         copts.filesyminfo = 0;
-        node = (Statement *)lalloc(0x1a);
-        node->next = NULL;
-        node->type = ST_EXPRESSION;
-        node->value = curstmtvalue;
-        node->flags = 0;
-        node->sourceoffset = sourceoffset;
-        node->dobjstack = cexcept_dobjstack;
-        curstmt->next = node;
-        curstmt = node;
+        node = CFunc_AppendStatement(ST_EXPRESSION);
         node->expr = expr;
+#if VERSION >= VERSION_GC_2_7
+        CFunc_AppendStatement(ST_RETURN)->expr = NULL;
+#endif
         if (cscope_currentclass != NULL && cscope_currentclass->sominfo != NULL)
             CSOM_GenerateSomselfAssignment(cscope_currentclass, &stmt);
         CFunc_WarnUnused();

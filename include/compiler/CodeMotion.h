@@ -9,10 +9,6 @@
 extern "C" {
 #endif
 
-enum PCodeInstructionFlagMasks {
-    PCodeInstruction_GPRResultMask = 0x0018,
-    PCodeInstruction_DeadCodeBarrierMask = 0x00020434
-};
 #pragma pack(push, 2)
 union CodeMotionEntryValue {
     short reg;

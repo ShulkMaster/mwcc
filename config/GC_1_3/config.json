@@ -139,7 +139,9 @@
     "src/runtime/globdest.c",
     "src/runtime/maincrt.c",
     "src/runtime/runinit.c",
-    "src/runtime/stackall.c"
+    "src/runtime/stackall.c",
+    "src/backend/Coloring.c",
+    "src/backend/InterferenceGraph.c"
   ],
   "content_literal_sources": [
     "src/frontend/Unmangle.c",

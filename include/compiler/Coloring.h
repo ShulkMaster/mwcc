@@ -54,12 +54,15 @@ struct InterferenceNode {
 };
 #pragma pack(pop)
 extern void Coloring_AllocateRegisters(Object *function);
+#if VERSION >= VERSION_GC_1_3
+extern void Coloring_CommitAssignments(void);
+extern int Coloring_SelectColors(InterferenceNode *node);
+extern InterferenceNode *Coloring_SimplifyGraph(void);
+extern void Coloring_MarkSpecialRegisters(enum RegisterClass reg_class);
+#else
 extern void Coloring_CommitAssignments(int reg_class, int register_count);
 extern int Coloring_SelectColors(int register_class, InterferenceNode *node);
 extern InterferenceNode *Coloring_SimplifyGraph(int allocation, int register_count, int node_count);
-#if VERSION >= VERSION_GC_2_7
-extern void Coloring_MarkSpecialRegisters(char reg_class);
-#else
 extern void Coloring_SetupVRs(void);
 extern void Coloring_SetupFPRs(void);
 extern void Coloring_SetupGPRs(void);

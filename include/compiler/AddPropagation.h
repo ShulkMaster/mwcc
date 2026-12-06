@@ -31,7 +31,7 @@ extern SInt32 add_propagation_entry_count;
 extern int *add_propagation_block_bit_indices;
 extern struct CodeBits *addPropagationBlockBits;
 extern struct AddPropagationEntry *add_propagation_entries;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void COpt_AddPropagation(Object *function);
 #else
 extern void COpt_AddPropagation(void);

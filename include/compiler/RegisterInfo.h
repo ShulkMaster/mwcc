@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern short last_exception_register[RegClassMax];
 extern short first_fe_temporary_register[RegClassMax];
 extern short _FP_;
@@ -26,6 +26,8 @@ extern void asm_used_register(enum RegisterClass rclass, short reg);
 extern void retain_register(Object *obj, enum RegisterClass rclass, short reg);
 extern void retain_GPR_pair(Object *obj, short reg, short regHi);
 extern int is_register_object(Object *obj);
+extern short fn_004d1140(Object *obj);
+extern SInt32 fn_004d0190(Object *obj);
 extern int GetABIFirstNonVolatile(enum RegisterClass rclass);
 extern char GetRegisterClassName(enum RegisterClass rclass);
 extern void setup_diagnostic_reg_strings(void);
@@ -38,6 +40,7 @@ extern void open_fe_temp_registers(void);
 extern void set_last_exception_registers(void);
 extern void save_before_coloring_nonvolatile_registers(enum RegisterClass rclass);
 extern void reset_nonvolatile_registers(enum RegisterClass rclass);
+extern int fn_004d0c40(Object *object);
 extern void init_endian(void);
 extern void update_asm_nonvolatile_registers(void);
 #endif

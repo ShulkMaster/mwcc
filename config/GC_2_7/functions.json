@@ -20,7 +20,8 @@
   {
     "name": "?ExX86_FindExceptionRecord@@YAXPADPAUExceptionInfo@@@Z",
     "address": "0x00401150",
-    "size": 403
+    "size": 403,
+    "source": "src/runtime/ExceptionX86.cpp"
   },
   {
     "name": "?ExX86_CurrentAction@@YAGPBUActionIterator@@@Z",
@@ -155,13 +156,8 @@
   {
     "name": "?ExX86_ThrowHandler@@YAXPAUThrowContext@@@Z",
     "address": "0x00401af0",
-    "size": 459,
+    "size": 467,
     "source": "src/runtime/ExceptionX86.cpp"
-  },
-  {
-    "name": "fn_00401cbb",
-    "address": "0x00401cbb",
-    "size": 8
   },
   {
     "name": "__throw",
@@ -178,23 +174,26 @@
   {
     "name": "?what@bad_exception@std@@UBEPBDXZ",
     "address": "0x00401d60",
-    "size": 16
+    "size": 16,
+    "source": "src/runtime/ExceptionX86.cpp"
   },
   {
     "name": "??_Eexception@std@@UAE@I@Z",
     "address": "0x00401d70",
-    "size": 67,
+    "size": 68,
     "source": "src/runtime/ExceptionX86.cpp"
   },
   {
     "name": "?what@exception@std@@UBEPBDXZ",
     "address": "0x00401dc0",
-    "size": 16
+    "size": 16,
+    "source": "src/runtime/ExceptionX86.cpp"
   },
   {
     "name": "__get_MSL_init_count",
     "address": "0x00401dd0",
-    "size": 6
+    "size": 6,
+    "source": "src/msl/startup.win32.c"
   },
   {
     "name": "_CRTStartup",
@@ -205,22 +204,26 @@
   {
     "name": "_InitializeThreadDataIndex",
     "address": "0x00401fb0",
-    "size": 61
+    "size": 61,
+    "source": "src/msl/ThreadLocalData.c"
   },
   {
     "name": "_DisposeThreadDataIndex",
     "address": "0x00401ff0",
-    "size": 39
+    "size": 39,
+    "source": "src/msl/ThreadLocalData.c"
   },
   {
     "name": "_InitializeThreadData",
     "address": "0x00402020",
-    "size": 66
+    "size": 66,
+    "source": "src/msl/ThreadLocalData.c"
   },
   {
     "name": "_InitializeMainThreadData",
     "address": "0x00402070",
-    "size": 35
+    "size": 35,
+    "source": "src/msl/ThreadLocalData.c"
   },
   {
     "name": "_GetThreadLocalData",
@@ -237,7 +240,8 @@
   {
     "name": "atexit",
     "address": "0x00402140",
-    "size": 58
+    "size": 58,
+    "source": "src/msl/abort_exit.c"
   },
   {
     "name": "exit",
@@ -248,17 +252,20 @@
   {
     "name": "__exit",
     "address": "0x004021f0",
-    "size": 97
+    "size": 97,
+    "source": "src/msl/abort_exit.c"
   },
   {
     "name": "_FreeCommandLine",
     "address": "0x00402260",
-    "size": 58
+    "size": 58,
+    "source": "src/runtime/setupargs.c"
   },
   {
     "name": "_MemFailure",
     "address": "0x004022a0",
-    "size": 21
+    "size": 21,
+    "source": "src/runtime/setupargs.c"
   },
   {
     "name": "_SetupArgs",
@@ -281,22 +288,26 @@
   {
     "name": "?dthandler@std@@YAXXZ",
     "address": "0x00402620",
-    "size": 12
+    "size": 12,
+    "source": "src/runtime/NMWException.cpp"
   },
   {
     "name": "?duhandler@std@@YAXXZ",
     "address": "0x00402630",
-    "size": 12
+    "size": 12,
+    "source": "src/runtime/NMWException.cpp"
   },
   {
     "name": "?terminate@std@@YAXXZ",
     "address": "0x00402640",
-    "size": 13
+    "size": 13,
+    "source": "src/runtime/NMWException.cpp"
   },
   {
     "name": "?unexpected@std@@YAXXZ",
     "address": "0x00402650",
-    "size": 13
+    "size": 13,
+    "source": "src/runtime/NMWException.cpp"
   },
   {
     "name": "__throw_catch_compare",
@@ -308,12 +319,13 @@
     "name": "parse_format",
     "address": "0x00402780",
     "size": 804,
-    "source": "src/msl/scanf.c"
+    "source": "src/msl/printf.c"
   },
   {
     "name": "long2str",
     "address": "0x00402ab0",
-    "size": 453
+    "size": 453,
+    "source": "src/msl/printf.c"
   },
   {
     "name": "longlong2str",
@@ -398,7 +410,8 @@
   {
     "name": "snprintf",
     "address": "0x00403ce0",
-    "size": 66
+    "size": 66,
+    "source": "src/msl/printf.c"
   },
   {
     "name": "sprintf",
@@ -414,32 +427,32 @@
   {
     "name": "??3@YAXPAX@Z",
     "address": "0x00403de0",
-    "size": 20
-  },
-  {
-    "name": "fn_00403df4",
-    "address": "0x00403df4",
-    "size": 14
+    "size": 34,
+    "source": "src/runtime/delop.cpp"
   },
   {
     "name": "__init_critical_regions",
     "address": "0x00403e10",
-    "size": 35
+    "size": 35,
+    "source": "src/msl/critical_regions.win32.c"
   },
   {
     "name": "__kill_critical_regions",
     "address": "0x00403e40",
-    "size": 35
+    "size": 35,
+    "source": "src/msl/critical_regions.win32.c"
   },
   {
     "name": "__begin_critical_region",
     "address": "0x00403e70",
-    "size": 20
+    "size": 20,
+    "source": "src/msl/critical_regions.win32.c"
   },
   {
     "name": "__end_critical_region",
     "address": "0x00403e90",
-    "size": 20
+    "size": 20,
+    "source": "src/msl/critical_regions.win32.c"
   },
   {
     "name": "Block_construct",
@@ -490,14 +503,16 @@
     "source": "src/msl/alloc.c"
   },
   {
-    "name": "fn_00404300",
+    "name": "link",
     "address": "0x00404300",
-    "size": 63
+    "size": 63,
+    "source": "src/msl/alloc.c"
   },
   {
-    "name": "fn_00404340",
+    "name": "unlink",
     "address": "0x00404340",
-    "size": 57
+    "size": 57,
+    "source": "src/msl/alloc.c"
   },
   {
     "name": "link_new_block",
@@ -506,9 +521,10 @@
     "source": "src/msl/alloc.c"
   },
   {
-    "name": "fn_004043d0",
+    "name": "allocate_from_var_pools",
     "address": "0x004043d0",
-    "size": 145
+    "size": 145,
+    "source": "src/msl/alloc.c"
   },
   {
     "name": "deallocate_from_var_pools",
@@ -681,7 +697,8 @@
   {
     "name": "strerror",
     "address": "0x004050f0",
-    "size": 18
+    "size": 18,
+    "source": "src/msl/string.c"
   },
   {
     "name": "__strerror",
@@ -690,54 +707,64 @@
     "source": "src/msl/string.c"
   },
   {
-    "name": "fn_004051b0",
+    "name": "ClientGlue_AddResourceStrings",
     "address": "0x004051b0",
-    "size": 98
+    "size": 98,
+    "source": "src/driver/ClientGlue.c"
   },
   {
-    "name": "fn_00405220",
+    "name": "ClientGlue_AddPlugin",
     "address": "0x00405220",
-    "size": 27
+    "size": 27,
+    "source": "src/driver/ClientGlue.c"
   },
   {
-    "name": "fn_00405240",
+    "name": "ClientGlue_CreateAndAddPlugin",
     "address": "0x00405240",
-    "size": 30
-  },
-  {
-    "name": "fn_00405260",
-    "address": "0x00405260",
-    "size": 30
+    "size": 30,
+    "source": "src/driver/ClientGlue.c"
   },
   {
     "name": "fn_00405280",
-    "address": "0x00405280",
-    "size": 22
+    "address": "0x00405260",
+    "size": 30,
+    "source": "src/driver/ClientGlue.c"
   },
   {
     "name": "fn_004052a0",
-    "address": "0x004052a0",
-    "size": 12
+    "address": "0x00405280",
+    "size": 22,
+    "source": "src/driver/ClientGlue.c"
   },
   {
-    "name": "fn_004052b0",
-    "address": "0x004052b0",
-    "size": 22
+    "name": "fn_004052c0",
+    "address": "0x004052a0",
+    "size": 12,
+    "source": "src/driver/ClientGlue.c"
   },
   {
     "name": "fn_004052d0",
+    "address": "0x004052b0",
+    "size": 22,
+    "source": "src/driver/ClientGlue.c"
+  },
+  {
+    "name": "ClientGlue_SetNamesAndRun",
     "address": "0x004052d0",
-    "size": 60
+    "size": 60,
+    "source": "src/driver/ClientGlue.c"
   },
   {
-    "name": "fn_00405310",
+    "name": "ClientGlue_InitializeAndParseCommandLine",
     "address": "0x00405310",
-    "size": 6
+    "size": 6,
+    "source": "src/driver/ClientGlue.c"
   },
   {
-    "name": "fn_00405320",
+    "name": "fn_00405340",
     "address": "0x00405320",
-    "size": 14
+    "size": 14,
+    "source": "src/driver/ClientGlue.c"
   },
   {
     "name": "fn_0040534e",
@@ -838,42 +865,50 @@
   {
     "name": "isalpha",
     "address": "0x00405830",
-    "size": 18
+    "size": 18,
+    "source": "src/msl/ctype.c"
   },
   {
     "name": "tolower",
     "address": "0x00405850",
-    "size": 27
+    "size": 27,
+    "source": "src/msl/ctype.c"
   },
   {
     "name": "toupper",
     "address": "0x00405870",
-    "size": 27
+    "size": 27,
+    "source": "src/msl/ctype.c"
   },
   {
-    "name": "fn_00405890",
+    "name": "_rt_mul64",
     "address": "0x00405890",
-    "size": 44
+    "size": 44,
+    "source": "src/runtime/LongLongx86.c"
   },
   {
-    "name": "fn_004058c0",
+    "name": "_rt_divu64",
     "address": "0x004058c0",
-    "size": 113
+    "size": 113,
+    "source": "src/runtime/LongLongx86.c"
   },
   {
-    "name": "fn_00405940",
+    "name": "_rt_modu64",
     "address": "0x00405940",
-    "size": 125
+    "size": 125,
+    "source": "src/runtime/LongLongx86.c"
   },
   {
-    "name": "fn_004059c0",
+    "name": "_rt_cmpu64",
     "address": "0x004059c0",
-    "size": 21
+    "size": 21,
+    "source": "src/runtime/LongLongx86.c"
   },
   {
-    "name": "fn_004059e0",
+    "name": "_rt_cmps64",
     "address": "0x004059e0",
-    "size": 48
+    "size": 48,
+    "source": "src/runtime/LongLongx86.c"
   },
   {
     "name": "__scalenum",
@@ -896,7 +931,8 @@
   {
     "name": "mbtowc",
     "address": "0x00405cd0",
-    "size": 56
+    "size": 56,
+    "source": "src/msl/mbstring.c"
   },
   {
     "name": "wctomb",
@@ -931,7 +967,8 @@
   {
     "name": "fgetwc",
     "address": "0x00406370",
-    "size": 12
+    "size": 12,
+    "source": "src/msl/wchar_io.c"
   },
   {
     "name": "ungetwc",
@@ -948,12 +985,8 @@
   {
     "name": "?_V@@YAXPAX@Z",
     "address": "0x00406490",
-    "size": 20
-  },
-  {
-    "name": "fn_004064a4",
-    "address": "0x004064a4",
-    "size": 14
+    "size": 34,
+    "source": "src/runtime/delarrop.cpp"
   },
   {
     "name": "__sys_alloc",
@@ -970,7 +1003,8 @@
   {
     "name": "_strnicmp",
     "address": "0x00406530",
-    "size": 108
+    "size": 108,
+    "source": "src/msl/extras.c"
   },
   {
     "name": "GetHandle",
@@ -985,9 +1019,10 @@
     "source": "src/msl/sysenv.win32.c"
   },
   {
-    "name": "fn_00406650",
+    "name": "fn_00406610",
     "address": "0x00406650",
-    "size": 6
+    "size": 6,
+    "source": "src/driver/Resources.c"
   },
   {
     "name": "Resources_OpenResourceFile",
@@ -1085,19 +1120,22 @@
     "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_004080e0",
+    "name": "append_identifier_list_node",
     "address": "0x004080e0",
-    "size": 94
+    "size": 94,
+    "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_00408140",
+    "name": "Resources_RemoveIdentifier",
     "address": "0x00408140",
-    "size": 113
+    "size": 113,
+    "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_004081c0",
+    "name": "Resources_FindIdentifierById",
     "address": "0x004081c0",
-    "size": 45
+    "size": 45,
+    "source": "src/driver/Resources.c"
   },
   {
     "name": "Resources_FindIdentifier",
@@ -1118,19 +1156,22 @@
     "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_004084f0",
+    "name": "fn_00408510",
     "address": "0x004084f0",
-    "size": 11
+    "size": 11,
+    "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_00408500",
+    "name": "open_resource_fork",
     "address": "0x00408500",
-    "size": 276
+    "size": 276,
+    "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_00408620",
+    "name": "open_resource_file",
     "address": "0x00408620",
-    "size": 210
+    "size": 210,
+    "source": "src/driver/Resources.c"
   },
   {
     "name": "Resources_GetHand",
@@ -1139,14 +1180,16 @@
     "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_00408740",
+    "name": "Resources_ClearError",
     "address": "0x00408740",
-    "size": 12
+    "size": 12,
+    "source": "src/driver/Resources.c"
   },
   {
-    "name": "fn_00408750",
+    "name": "close_resource_file",
     "address": "0x00408750",
-    "size": 93
+    "size": 93,
+    "source": "src/driver/Resources.c"
   },
   {
     "name": "fn_004087d0",
@@ -1436,14 +1479,16 @@
     "source": "src/driver/CLPlugins.c"
   },
   {
-    "name": "fn_0040a950",
+    "name": "return_zero",
     "address": "0x0040a950",
-    "size": 5
+    "size": 5,
+    "source": "src/driver/CLMain.c"
   },
   {
-    "name": "fn_0040a960",
+    "name": "get_data_and_size",
     "address": "0x0040a960",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/CLMain.c"
   },
   {
     "name": "fn_0040a980",
@@ -1456,19 +1501,22 @@
     "size": 17
   },
   {
-    "name": "fn_0040a9c0",
+    "name": "fn_0040a730",
     "address": "0x0040a9c0",
-    "size": 104
+    "size": 104,
+    "source": "src/driver/CLMain.c"
   },
   {
-    "name": "fn_0040aa30",
+    "name": "fn_0040a7a0",
     "address": "0x0040aa30",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/CLMain.c"
   },
   {
-    "name": "fn_0040aa40",
+    "name": "set_listlink_next_to_global",
     "address": "0x0040aa40",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/CLMain.c"
   },
   {
     "name": "fn_0040a7c0",
@@ -1625,9 +1673,10 @@
     "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040be40",
+    "name": "get_data_pointer_and_constant",
     "address": "0x0040be40",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/ParserFace.c"
   },
   {
     "name": "fn_0040be59",
@@ -1640,79 +1689,94 @@
     "size": 19
   },
   {
-    "name": "fn_0040be7f",
+    "name": "fn_0040bc70",
     "address": "0x0040be7f",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040be8e",
+    "name": "set_list_link_next_to_global",
     "address": "0x0040be8e",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040be9d",
+    "name": "match_tool",
     "address": "0x0040be9d",
-    "size": 38
+    "size": 38,
+    "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040bec3",
+    "name": "store_boolean_result",
     "address": "0x0040bec3",
-    "size": 28
+    "size": 28,
+    "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040bedf",
+    "name": "dispatch_plugin_request",
     "address": "0x0040bedf",
-    "size": 200
+    "size": 200,
+    "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040bfb0",
+    "name": "get_name_and_length",
     "address": "0x0040bfb0",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040bfd0",
+    "name": "set_next_to_global",
     "address": "0x0040bfd0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040bfe0",
+    "name": "copy_global_to_value",
     "address": "0x0040bfe0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040bff0",
+    "name": "get_stored_value",
     "address": "0x0040bff0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c000",
+    "name": "fn_0040be10",
     "address": "0x0040c000",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c010",
+    "name": "fn_0040be20",
     "address": "0x0040c010",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c020",
+    "name": "fn_0040be30",
     "address": "0x0040c020",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c030",
+    "name": "set_listnode_next_to_global",
     "address": "0x0040c030",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c040",
+    "name": "set_link_next_to_global",
     "address": "0x0040c040",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c050",
+    "name": "get_global_name_and_length",
     "address": "0x0040c050",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
     "name": "fn_0040c070",
@@ -1725,19 +1789,22 @@
     "size": 16
   },
   {
-    "name": "fn_0040c090",
+    "name": "fn_0040bea0",
     "address": "0x0040c090",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c0a0",
+    "name": "get_data_pointer",
     "address": "0x0040c0a0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c0b0",
+    "name": "set_shared_data",
     "address": "0x0040c0b0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
     "name": "fn_0040bed0",
@@ -1752,49 +1819,58 @@
     "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c190",
+    "name": "get_stored_name_and_length",
     "address": "0x0040c190",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1b0",
+    "name": "fn_0040bfc0",
     "address": "0x0040c1b0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1c0",
+    "name": "get_global_value",
     "address": "0x0040c1c0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1d0",
+    "name": "fn_0040bff0",
     "address": "0x0040c1d0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1e0",
+    "name": "fn_0040c010",
     "address": "0x0040c1e0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1f0",
+    "name": "set_next_from_global",
     "address": "0x0040c1f0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c200",
+    "name": "get_buffer",
     "address": "0x0040c200",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c210",
+    "name": "set_list_link_next",
     "address": "0x0040c210",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c220",
+    "name": "fn_0040c050",
     "address": "0x0040c220",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
     "name": "fn_0040c060",
@@ -1809,9 +1885,10 @@
     "source": "src/driver/libimp-eabi-ppc.c"
   },
   {
-    "name": "fn_0040c250",
+    "name": "find_temp_info",
     "address": "0x0040c250",
-    "size": 35
+    "size": 35,
+    "source": "src/msl/file_io.win32.c"
   },
   {
     "name": "__open_file",
@@ -1886,19 +1963,22 @@
     "source": "src/msl/buffer_io.c"
   },
   {
-    "name": "fn_0040c6b0",
+    "name": "__read_string",
     "address": "0x0040c6b0",
-    "size": 6
+    "size": 6,
+    "source": "src/msl/string_io.c"
   },
   {
-    "name": "fn_0040c6c0",
+    "name": "__write_string",
     "address": "0x0040c6c0",
-    "size": 3
+    "size": 3,
+    "source": "src/msl/string_io.c"
   },
   {
-    "name": "fn_0040c6d0",
+    "name": "__close_string",
     "address": "0x0040c6d0",
-    "size": 3
+    "size": 3,
+    "source": "src/msl/string_io.c"
   },
   {
     "name": "fclose",
@@ -1984,9 +2064,10 @@
     "source": "src/driver/ParserHelpers.c"
   },
   {
-    "name": "fn_0040d1de",
+    "name": "fn_0040cff6",
     "address": "0x0040d1de",
-    "size": 12
+    "size": 12,
+    "source": "src/driver/ParserHelpers.c"
   },
   {
     "name": "fn_0040d002",
@@ -2476,9 +2557,10 @@
     "source": "src/msl/file_pos.c"
   },
   {
-    "name": "fn_004101d0",
+    "name": "ftell",
     "address": "0x004101d0",
-    "size": 12
+    "size": 12,
+    "source": "src/msl/file_pos.c"
   },
   {
     "name": "_fseek",
@@ -2529,14 +2611,16 @@
     "source": "src/msl/time.c"
   },
   {
-    "name": "fn_00410700",
+    "name": "clock",
     "address": "0x00410700",
-    "size": 6
+    "size": 6,
+    "source": "src/msl/time.c"
   },
   {
-    "name": "clock",
+    "name": "difftime",
     "address": "0x00410710",
-    "size": 48
+    "size": 48,
+    "source": "src/msl/time.c"
   },
   {
     "name": "mktime",
@@ -2568,9 +2652,10 @@
     "source": "src/msl/time.c"
   },
   {
-    "name": "fn_004108b0",
+    "name": "week_num",
     "address": "0x004108b0",
-    "size": 61
+    "size": 61,
+    "source": "src/msl/time.c"
   },
   {
     "name": "fn_004108f0",
@@ -2613,9 +2698,10 @@
     "source": "src/msl/wctype.c"
   },
   {
-    "name": "fn_004118f0",
+    "name": "OS_GetErrText",
     "address": "0x004118f0",
-    "size": 126
+    "size": 126,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00411970",
@@ -2623,34 +2709,40 @@
     "size": 21
   },
   {
-    "name": "fn_00411990",
+    "name": "OS_Create",
     "address": "0x00411990",
-    "size": 102
+    "size": 102,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411a00",
+    "name": "OS_Status",
     "address": "0x00411a00",
-    "size": 69
+    "size": 69,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411a50",
+    "name": "OS_SetFileType",
     "address": "0x00411a50",
-    "size": 5
+    "size": 5,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411a60",
+    "name": "OS_GetFileTime",
     "address": "0x00411a60",
-    "size": 142
+    "size": 142,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411af0",
+    "name": "OS_SetFileTime",
     "address": "0x00411af0",
-    "size": 166
+    "size": 166,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411ba0",
+    "name": "OS_Open",
     "address": "0x00411ba0",
-    "size": 151
+    "size": 151,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00411c40",
@@ -2663,49 +2755,58 @@
     "size": 2
   },
   {
-    "name": "fn_00411d60",
+    "name": "OS_Read",
     "address": "0x00411d60",
-    "size": 44
+    "size": 44,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411d90",
+    "name": "OS_Seek",
     "address": "0x00411d90",
-    "size": 53
+    "size": 53,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411dd0",
+    "name": "OS_Tell",
     "address": "0x00411dd0",
-    "size": 45
+    "size": 45,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411e00",
+    "name": "OS_Close",
     "address": "0x00411e00",
-    "size": 29
+    "size": 29,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411e20",
+    "name": "OS_GetSize",
     "address": "0x00411e20",
-    "size": 41
+    "size": 41,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411e50",
+    "name": "OS_SetSize",
     "address": "0x00411e50",
-    "size": 93
+    "size": 93,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411eb0",
+    "name": "OS_Delete",
     "address": "0x00411eb0",
-    "size": 61
+    "size": 61,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411ef0",
+    "name": "OS_Mkdir",
     "address": "0x00411ef0",
-    "size": 69
+    "size": 69,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411f40",
+    "name": "OS_Rmdir",
     "address": "0x00411f40",
-    "size": 61
+    "size": 61,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "ensure_trailing_backslash",
@@ -2714,9 +2815,10 @@
     "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00411fb0",
+    "name": "OS_GetCWD",
     "address": "0x00411fb0",
-    "size": 45
+    "size": 45,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "redirect_standard_handle_to_file",
@@ -2725,9 +2827,10 @@
     "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412070",
+    "name": "OS_Execute",
     "address": "0x00412070",
-    "size": 688
+    "size": 688,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00412320",
@@ -2755,14 +2858,16 @@
     "size": 664
   },
   {
-    "name": "fn_00412910",
+    "name": "OS_MakeFileSpec",
     "address": "0x00412910",
-    "size": 59
+    "size": 59,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412950",
+    "name": "OS_MakePathSpec",
     "address": "0x00412950",
-    "size": 446
+    "size": 446,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00412b10",
@@ -2770,9 +2875,10 @@
     "size": 132
   },
   {
-    "name": "fn_00412ba0",
+    "name": "OS_SpecToString",
     "address": "0x00412ba0",
-    "size": 171
+    "size": 171,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "OS_PathSpecToString",
@@ -2787,44 +2893,52 @@
     "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412d30",
+    "name": "OS_EqualSpec",
     "address": "0x00412d30",
-    "size": 60
+    "size": 60,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412d70",
+    "name": "OS_EqualPathSpec",
     "address": "0x00412d70",
-    "size": 18
+    "size": 18,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412d90",
+    "name": "OS_EqualNameSpec",
     "address": "0x00412d90",
-    "size": 18
+    "size": 18,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412db0",
+    "name": "OS_IsDir",
     "address": "0x00412db0",
-    "size": 109
+    "size": 109,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412e20",
+    "name": "OS_IsFile",
     "address": "0x00412e20",
-    "size": 109
+    "size": 109,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412e90",
+    "name": "OS_IsLink",
     "address": "0x00412e90",
-    "size": 5
+    "size": 5,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412ea0",
+    "name": "OS_ResolveLink",
     "address": "0x00412ea0",
-    "size": 28
+    "size": 28,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00412ec0",
+    "name": "OS_OpenDir",
     "address": "0x00412ec0",
-    "size": 163
+    "size": 163,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00412f70",
@@ -2832,19 +2946,22 @@
     "size": 528
   },
   {
-    "name": "fn_00413180",
+    "name": "OS_CloseDir",
     "address": "0x00413180",
-    "size": 63
+    "size": 63,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004131c0",
+    "name": "OS_GetMilliseconds",
     "address": "0x004131c0",
-    "size": 7
+    "size": 7,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004131d0",
+    "name": "OS_GetTime",
     "address": "0x004131d0",
-    "size": 55
+    "size": 55,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00413210",
@@ -2852,39 +2969,46 @@
     "size": 59
   },
   {
-    "name": "fn_00413250",
+    "name": "OS_ResizeHandle",
     "address": "0x00413250",
-    "size": 85
+    "size": 85,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004132b0",
+    "name": "OS_LockHandle",
     "address": "0x004132b0",
-    "size": 38
+    "size": 38,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004132e0",
+    "name": "OS_UnlockHandle",
     "address": "0x004132e0",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004132f0",
+    "name": "OS_FreeHandle",
     "address": "0x004132f0",
-    "size": 51
+    "size": 51,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00413330",
+    "name": "OS_GetHandleSize",
     "address": "0x00413330",
-    "size": 54
+    "size": 54,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00413370",
+    "name": "OS_InvalidateHandle",
     "address": "0x00413370",
-    "size": 20
+    "size": 20,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00413390",
+    "name": "OS_ValidHandle",
     "address": "0x00413390",
-    "size": 18
+    "size": 18,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_004133b0",
@@ -2892,14 +3016,16 @@
     "size": 330
   },
   {
-    "name": "fn_00413500",
+    "name": "OS_TimeToMac",
     "address": "0x00413500",
-    "size": 330
+    "size": 330,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_00413650",
+    "name": "OS_MacToTime",
     "address": "0x00413650",
-    "size": 311
+    "size": 311,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "fn_00413790",
@@ -2913,14 +3039,16 @@
     "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004137f0",
+    "name": "OS_LoadMacResourceFork",
     "address": "0x004137f0",
-    "size": 189
+    "size": 189,
+    "source": "src/driver/MsDos.c"
   },
   {
-    "name": "fn_004138b0",
+    "name": "MacSpecs_IsByteInDBCSCharacter",
     "address": "0x004138b0",
-    "size": 98
+    "size": 98,
+    "source": "src/driver/MsDos.c"
   },
   {
     "name": "store_mac_spec_entry",
@@ -2971,9 +3099,10 @@
     "source": "src/driver/MacSpecs.c"
   },
   {
-    "name": "fn_00413ee0",
+    "name": "parse_value_and_offset",
     "address": "0x00413ee0",
-    "size": 88
+    "size": 88,
+    "source": "src/driver/MacSpecs.c"
   },
   {
     "name": "fn_00413f40",
@@ -2986,9 +3115,10 @@
     "size": 195
   },
   {
-    "name": "fn_004140e0",
+    "name": "fn_00413670",
     "address": "0x004140e0",
-    "size": 168
+    "size": 168,
+    "source": "src/driver/MacSpecs.c"
   },
   {
     "name": "fn_00414190",
@@ -3001,9 +3131,10 @@
     "size": 92
   },
   {
-    "name": "fn_004142a0",
+    "name": "MacSpecs_MakeResourceForkSpec",
     "address": "0x004142a0",
-    "size": 287
+    "size": 287,
+    "source": "src/driver/MacSpecs.c"
   },
   {
     "name": "Memory_GetSizeAddress",
@@ -3108,99 +3239,118 @@
     "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_004149f0",
+    "name": "Files_CallWithFileSpecFromPath",
     "address": "0x004149f0",
-    "size": 76
+    "size": 76,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414a40",
+    "name": "Files_OpenFileFromPath",
     "address": "0x00414a40",
-    "size": 74
+    "size": 74,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414a90",
+    "name": "Files_OpenFileByPath",
     "address": "0x00414a90",
-    "size": 74
+    "size": 74,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414ae0",
+    "name": "Files_DeleteFileFromPath",
     "address": "0x00414ae0",
-    "size": 63
+    "size": 63,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414b20",
+    "name": "Files_GetFileIdentifierInfoFromPath",
     "address": "0x00414b20",
-    "size": 69
+    "size": 69,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414b70",
+    "name": "Files_CreateFile",
     "address": "0x00414b70",
-    "size": 184
+    "size": 184,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414c30",
+    "name": "Files_OpenFile",
     "address": "0x00414c30",
-    "size": 172
+    "size": 172,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414ce0",
+    "name": "Files_DeleteFile",
     "address": "0x00414ce0",
-    "size": 128
+    "size": 128,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414d60",
+    "name": "get_file_identifier_info",
     "address": "0x00414d60",
-    "size": 127
+    "size": 127,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414de0",
+    "name": "set_record_identifier",
     "address": "0x00414de0",
-    "size": 114
+    "size": 114,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414e60",
+    "name": "Files_Read",
     "address": "0x00414e60",
-    "size": 51
+    "size": 51,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414ea0",
+    "name": "Files_Write",
     "address": "0x00414ea0",
-    "size": 51
+    "size": 51,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414ee0",
+    "name": "Files_Close",
     "address": "0x00414ee0",
-    "size": 142
+    "size": 142,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414f70",
+    "name": "Files_GetSize",
     "address": "0x00414f70",
-    "size": 46
+    "size": 46,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414fa0",
+    "name": "Files_SetSize",
     "address": "0x00414fa0",
-    "size": 46
+    "size": 46,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414fd0",
+    "name": "Files_Tell",
     "address": "0x00414fd0",
-    "size": 46
+    "size": 46,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00415000",
+    "name": "Files_SetPosition",
     "address": "0x00415000",
-    "size": 267
+    "size": 267,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00415110",
+    "name": "Files_UpdateRecordQuery",
     "address": "0x00415110",
-    "size": 288
+    "size": 288,
+    "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00415230",
+    "name": "fn_00414710",
     "address": "0x00415230",
-    "size": 214
+    "size": 214,
+    "source": "src/driver/Files.c"
   },
   {
     "name": "fn_00415310",
@@ -3220,9 +3370,10 @@
     "source": "src/driver/TextUtils.c"
   },
   {
-    "name": "fn_00415660",
+    "name": "CLIO_ConvertPascalToCString",
     "address": "0x00415660",
-    "size": 34
+    "size": 34,
+    "source": "src/driver/TextUtils.c"
   },
   {
     "name": "fn_00415690",
@@ -3230,9 +3381,10 @@
     "size": 372
   },
   {
-    "name": "fn_00415810",
+    "name": "CLIO_GetResourceCString",
     "address": "0x00415810",
-    "size": 31
+    "size": 31,
+    "source": "src/driver/TextUtils.c"
   },
   {
     "name": "report_user_break",
@@ -3265,14 +3417,16 @@
     "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_00415990",
+    "name": "fn_00414e20",
     "address": "0x00415990",
-    "size": 22
+    "size": 22,
+    "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_004159b0",
+    "name": "clear_global_byte",
     "address": "0x004159b0",
-    "size": 10
+    "size": 10,
+    "source": "src/driver/CLIO.c"
   },
   {
     "name": "write_text_buffer",
@@ -3287,9 +3441,10 @@
     "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_00415b60",
+    "name": "CLIO_WriteTextFile",
     "address": "0x00415b60",
-    "size": 153
+    "size": 153,
+    "source": "src/driver/CLIO.c"
   },
   {
     "name": "fn_00415090",
@@ -3298,9 +3453,10 @@
     "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_00415c90",
+    "name": "CLIO_AppendStorageToFile",
     "address": "0x00415c90",
-    "size": 153
+    "size": 153,
+    "source": "src/driver/CLIO.c"
   },
   {
     "name": "fn_004151c0",
@@ -3309,19 +3465,22 @@
     "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_00415d40",
+    "name": "fn_004151d0",
     "address": "0x00415d40",
-    "size": 1
+    "size": 1,
+    "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_00415d50",
+    "name": "fn_004151e0",
     "address": "0x00415d50",
-    "size": 1
+    "size": 1,
+    "source": "src/driver/CLIO.c"
   },
   {
-    "name": "fn_00415d60",
+    "name": "fn_004151f0",
     "address": "0x00415d60",
-    "size": 14
+    "size": 14,
+    "source": "src/driver/CLIO.c"
   },
   {
     "name": "reset_column_and_append_prefix",
@@ -3448,13 +3607,8 @@
   {
     "name": "extract_diagnostic_source_line",
     "address": "0x00416e80",
-    "size": 193,
+    "size": 198,
     "source": "src/driver/CLIO.c"
-  },
-  {
-    "name": "fn_00416f41",
-    "address": "0x00416f41",
-    "size": 5
   },
   {
     "name": "CLIO_ReportDiagnostic",
@@ -3466,6 +3620,12 @@
     "name": "fn_0041720e",
     "address": "0x0041720e",
     "size": 6
+  },
+  {
+    "name": "_chkstk",
+    "address": "0x00417220",
+    "size": 55,
+    "source": "src/runtime/stackall.c"
   },
   {
     "name": "_stack_alloc",
@@ -3513,14 +3673,16 @@
     "size": 18
   },
   {
-    "name": "fn_00417400",
+    "name": "CLProj_AppendString",
     "address": "0x00417400",
-    "size": 65
+    "size": 65,
+    "source": "src/driver/StringExtras.c"
   },
   {
-    "name": "fn_00417450",
+    "name": "CLProj_CopyStringBounded",
     "address": "0x00417450",
-    "size": 60
+    "size": 60,
+    "source": "src/driver/StringExtras.c"
   },
   {
     "name": "ustrcmp",
@@ -3622,9 +3784,10 @@
     "source": "src/driver/CLPluginRequests.cpp"
   },
   {
-    "name": "fn_00418300",
+    "name": "CLPluginRequests_AppendMacFileTypesTable",
     "address": "0x00418300",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/CLPluginRequests.cpp"
   },
   {
     "name": "allocate_license_slot",
@@ -3687,14 +3850,16 @@
     "source": "src/driver/CLLicenses.c"
   },
   {
-    "name": "fn_00418910",
+    "name": "CLToolExec_AppendArgument",
     "address": "0x00418910",
-    "size": 60
+    "size": 60,
+    "source": "src/driver/CLToolExec.c"
   },
   {
-    "name": "fn_00418950",
+    "name": "append_command_line_arguments",
     "address": "0x00418950",
-    "size": 134
+    "size": 134,
+    "source": "src/driver/CLToolExec.c"
   },
   {
     "name": "fn_004189e0",
@@ -3737,14 +3902,16 @@
     "size": 311
   },
   {
-    "name": "fn_004194c0",
+    "name": "OS_GetFileNamePtr",
     "address": "0x004194c0",
-    "size": 28
+    "size": 28,
+    "source": "src/driver/Generic.c"
   },
   {
-    "name": "fn_004194e0",
+    "name": "OS_MakeSpec2",
     "address": "0x004194e0",
-    "size": 168
+    "size": 168,
+    "source": "src/driver/Generic.c"
   },
   {
     "name": "fn_00419590",
@@ -3767,24 +3934,28 @@
     "size": 535
   },
   {
-    "name": "fn_00419b00",
+    "name": "OS_FindFileInPath",
     "address": "0x00419b00",
-    "size": 226
+    "size": 226,
+    "source": "src/driver/Generic.c"
   },
   {
-    "name": "fn_00419bf0",
+    "name": "OS_FindProgram",
     "address": "0x00419bf0",
-    "size": 368
+    "size": 368,
+    "source": "src/driver/Generic.c"
   },
   {
-    "name": "fn_00419d60",
+    "name": "OS_CopyHandle",
     "address": "0x00419d60",
-    "size": 117
+    "size": 117,
+    "source": "src/driver/Generic.c"
   },
   {
-    "name": "fn_00419de0",
+    "name": "OS_AppendHandle",
     "address": "0x00419de0",
-    "size": 107
+    "size": 107,
+    "source": "src/driver/Generic.c"
   },
   {
     "name": "CLProj_InitializeCWD",
@@ -3809,14 +3980,16 @@
     "size": 97
   },
   {
-    "name": "fn_0041a080",
+    "name": "add_or_copy_pref_panel_storage",
     "address": "0x0041a080",
-    "size": 112
+    "size": 112,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041a0f0",
+    "name": "set_file_output_name_and_kind",
     "address": "0x0041a0f0",
-    "size": 182
+    "size": 182,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
     "name": "fn_0041a1b0",
@@ -3829,24 +4002,28 @@
     "size": 24
   },
   {
-    "name": "fn_0041a240",
+    "name": "add_overlay_group",
     "address": "0x0041a240",
-    "size": 174
+    "size": 174,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041a2f0",
+    "name": "append_file_to_overlay",
     "address": "0x0041a2f0",
-    "size": 157
+    "size": 157,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041a390",
+    "name": "lookup_path_index",
     "address": "0x0041a390",
-    "size": 104
+    "size": 104,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041a400",
+    "name": "set_lookup_paths_name_and_value",
     "address": "0x0041a400",
-    "size": 98
+    "size": 98,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
     "name": "??0PluginB@@QAE@XZ",
@@ -3855,14 +4032,16 @@
     "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041a4f0",
+    "name": "CLFileOps_GetScaledTicks",
     "address": "0x0041a4f0",
-    "size": 23
+    "size": 23,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041a510",
+    "name": "fn_00419620",
     "address": "0x0041a510",
-    "size": 7
+    "size": 7,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
     "name": "dispatch_output_storage_by_mask",
@@ -3877,9 +4056,10 @@
     "source": "src/driver/CLFileOps.cpp"
   },
   {
-    "name": "fn_0041aae0",
+    "name": "setup_file_request",
     "address": "0x0041aae0",
-    "size": 38
+    "size": 38,
+    "source": "src/driver/CLFileOps.cpp"
   },
   {
     "name": "setup_preprocessing_output",
@@ -4001,19 +4181,22 @@
     "source": "src/driver/DropInCompilerLinkerPrivate.c"
   },
   {
-    "name": "fn_0041c3b0",
+    "name": "fn_0041bcb0",
     "address": "0x0041c3b0",
-    "size": 56
+    "size": 56,
+    "source": "src/driver/DropInCompilerLinkerPrivate.c"
   },
   {
-    "name": "fn_0041c3f0",
+    "name": "dispatch_request_callback",
     "address": "0x0041c3f0",
-    "size": 56
+    "size": 56,
+    "source": "src/driver/DropInCompilerLinkerPrivate.c"
   },
   {
-    "name": "fn_0041c430",
+    "name": "DropInCompilerLinkerPrivate_CallArgumentValue",
     "address": "0x0041c430",
-    "size": 72
+    "size": 72,
+    "source": "src/driver/DropInCompilerLinkerPrivate.c"
   },
   {
     "name": "validate_parser_context",
@@ -4121,14 +4304,16 @@
     "source": "src/driver/Option.c"
   },
   {
-    "name": "fn_0041c96f",
+    "name": "fn_0041c1e2",
     "address": "0x0041c96f",
-    "size": 9
+    "size": 9,
+    "source": "src/driver/Option.c"
   },
   {
-    "name": "fn_0041c978",
+    "name": "fn_0041c1eb",
     "address": "0x0041c978",
-    "size": 6
+    "size": 6,
+    "source": "src/driver/Option.c"
   },
   {
     "name": "Option_Push",
@@ -4280,14 +4465,16 @@
     "source": "src/driver/Option.c"
   },
   {
-    "name": "fn_0041e53b",
+    "name": "format_and_dispatch_option_message",
     "address": "0x0041e53b",
-    "size": 172
+    "size": 172,
+    "source": "src/driver/Option.c"
   },
   {
-    "name": "fn_0041e5e7",
+    "name": "report_option_message",
     "address": "0x0041e5e7",
-    "size": 172
+    "size": 172,
+    "source": "src/driver/Option.c"
   },
   {
     "name": "forward_varargs",
@@ -4517,9 +4704,10 @@
     "source": "src/driver/cc-eabi-ppc.c"
   },
   {
-    "name": "fn_0041fa60",
+    "name": "format_message_and_longjmp",
     "address": "0x0041fa60",
-    "size": 12
+    "size": 12,
+    "source": "src/driver/libimp-eabi-ppc.c"
   },
   {
     "name": "fn_0041e970",
@@ -4699,14 +4887,16 @@
     "source": "src/msl/strtoul.c"
   },
   {
-    "name": "fn_00421620",
+    "name": "strtol",
     "address": "0x00421620",
-    "size": 166
+    "size": 166,
+    "source": "src/msl/strtoul.c"
   },
   {
-    "name": "fn_004216d0",
+    "name": "atoi",
     "address": "0x004216d0",
-    "size": 18
+    "size": 18,
+    "source": "src/msl/strtoul.c"
   },
   {
     "name": "fn_004216f0",
@@ -4720,9 +4910,10 @@
     "source": "src/driver/TargetOptimizer-ppc-eabi.c"
   },
   {
-    "name": "fn_00421940",
+    "name": "fn_00420700",
     "address": "0x00421940",
-    "size": 1
+    "size": 1,
+    "source": "src/driver/TargetOptimizer-ppc-eabi.c"
   },
   {
     "name": "fn_00420710",
@@ -4737,9 +4928,10 @@
     "source": "src/driver/TargetOptimizer-ppc-eabi.c"
   },
   {
-    "name": "fn_00421aa0",
+    "name": "TargetOptimizer_ppc_eabi_InitOperationRecord",
     "address": "0x00421aa0",
-    "size": 141
+    "size": 141,
+    "source": "src/driver/TargetOptimizer-ppc-eabi.c"
   },
   {
     "name": "fn_00421b30",
@@ -4747,9 +4939,10 @@
     "size": 83
   },
   {
-    "name": "fn_00421b90",
+    "name": "TargetOptimizer_ppc_eabi_UnloadOperationRecord",
     "address": "0x00421b90",
-    "size": 97
+    "size": 97,
+    "source": "src/driver/TargetOptimizer-ppc-eabi.c"
   },
   {
     "name": "abs",
@@ -4764,14 +4957,16 @@
     "source": "src/msl/arith.c"
   },
   {
-    "name": "fn_00421c80",
+    "name": "__add",
     "address": "0x00421c80",
-    "size": 68
+    "size": 68,
+    "source": "src/msl/arith.c"
   },
   {
-    "name": "fn_00421cd0",
+    "name": "__ladd",
     "address": "0x00421cd0",
-    "size": 68
+    "size": 68,
+    "source": "src/msl/arith.c"
   },
   {
     "name": "__lmul",
@@ -4803,14 +4998,10 @@
     "size": 2
   },
   {
-    "name": "fn_00421f60",
+    "name": "__get_clock",
     "address": "0x00421f60",
-    "size": 218
-  },
-  {
-    "name": "fn_00422040",
-    "address": "0x00422040",
-    "size": 2
+    "size": 226,
+    "source": "src/msl/time.win32.c"
   },
   {
     "name": "__to_gm_time",
@@ -4863,9 +5054,10 @@
     "size": 88
   },
   {
-    "name": "fn_00422db0",
+    "name": "fn_00421af0",
     "address": "0x00422db0",
-    "size": 39
+    "size": 39,
+    "source": "src/driver/MacFileTypes.c"
   },
   {
     "name": "fn_00422de0",
@@ -4873,19 +5065,22 @@
     "size": 186
   },
   {
-    "name": "fn_00422ea0",
+    "name": "MacFileTypes_GetFileType",
     "address": "0x00422ea0",
-    "size": 308
+    "size": 308,
+    "source": "src/driver/MacFileTypes.c"
   },
   {
-    "name": "fn_00422fe0",
+    "name": "fn_00421d30",
     "address": "0x00422fe0",
-    "size": 18
+    "size": 18,
+    "source": "src/driver/MacFileTypes.c"
   },
   {
-    "name": "fn_00423000",
+    "name": "parse_format",
     "address": "0x00423000",
-    "size": 721
+    "size": 721,
+    "source": "src/msl/scanf.c"
   },
   {
     "name": "__sformatter",
@@ -5142,9 +5337,10 @@
     "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00424d90",
+    "name": "UCBFindAndLoadFile",
     "address": "0x00424d90",
-    "size": 640
+    "size": 640,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_00425010",
@@ -5157,24 +5353,28 @@
     "size": 78
   },
   {
-    "name": "fn_00425200",
+    "name": "UCBGetSegmentInfo",
     "address": "0x00425200",
-    "size": 120
+    "size": 120,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00425280",
+    "name": "UCBGetOverlay1GroupInfo",
     "address": "0x00425280",
-    "size": 154
+    "size": 154,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00425320",
+    "name": "UCBGetOverlay1FileInfo",
     "address": "0x00425320",
-    "size": 105
+    "size": 105,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00425390",
+    "name": "UCBGetOverlay1Info",
     "address": "0x00425390",
-    "size": 126
+    "size": 126,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_00425410",
@@ -5182,19 +5382,22 @@
     "size": 615
   },
   {
-    "name": "fn_00425680",
+    "name": "UCBAlert",
     "address": "0x00425680",
-    "size": 328
+    "size": 328,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_004257d0",
+    "name": "UCBShowStatus",
     "address": "0x004257d0",
-    "size": 207
+    "size": 207,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_004258a0",
+    "name": "UCBUserBreak",
     "address": "0x004258a0",
-    "size": 57
+    "size": 57,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_004258e0",
@@ -5242,9 +5445,10 @@
     "size": 905
   },
   {
-    "name": "fn_00426670",
+    "name": "UCBAllocateMemory",
     "address": "0x00426670",
-    "size": 73
+    "size": 73,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_004266c0",
@@ -5252,49 +5456,58 @@
     "size": 57
   },
   {
-    "name": "fn_00426700",
+    "name": "UCBAllocMemHandle",
     "address": "0x00426700",
-    "size": 71
+    "size": 71,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426750",
+    "name": "UCBFreeMemHandle",
     "address": "0x00426750",
-    "size": 68
+    "size": 68,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_004267a0",
+    "name": "UCBGetMemHandleSize",
     "address": "0x004267a0",
-    "size": 76
+    "size": 76,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_004267f0",
+    "name": "UCBResizeMemHandle",
     "address": "0x004267f0",
-    "size": 94
+    "size": 94,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426850",
+    "name": "UCBLockMemHandle",
     "address": "0x00426850",
-    "size": 54
+    "size": 54,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426890",
+    "name": "UCBUnlockMemHandle",
     "address": "0x00426890",
-    "size": 42
+    "size": 42,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_004268c0",
+    "name": "UCBGetTargetName",
     "address": "0x004268c0",
-    "size": 56
+    "size": 56,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426900",
+    "name": "UCBPreDialog",
     "address": "0x00426900",
-    "size": 32
+    "size": 32,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426920",
+    "name": "UCBPostDialog",
     "address": "0x00426920",
-    "size": 32
+    "size": 32,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_00426940",
@@ -5312,19 +5525,22 @@
     "size": 676
   },
   {
-    "name": "fn_00426c70",
+    "name": "UCBSecretAttachHandle",
     "address": "0x00426c70",
-    "size": 42
+    "size": 42,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426ca0",
+    "name": "UCBSecretDetachHandle",
     "address": "0x00426ca0",
-    "size": 73
+    "size": 73,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
-    "name": "fn_00426cf0",
+    "name": "UCBSecretPeekHandle",
     "address": "0x00426cf0",
-    "size": 73
+    "size": 73,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_00426d40",
@@ -5332,9 +5548,10 @@
     "size": 210
   },
   {
-    "name": "fn_00426e20",
+    "name": "UCBCheckinLicense",
     "address": "0x00426e20",
-    "size": 49
+    "size": 49,
+    "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
     "name": "fn_00426e60",
@@ -5344,7 +5561,7 @@
   {
     "name": "??0PluginA@@QAE@KH@Z",
     "address": "0x00426e80",
-    "size": 69,
+    "size": 70,
     "source": "src/driver/CLDropinCallbacks_V10.cpp"
   },
   {
@@ -5372,14 +5589,16 @@
     "source": "src/runtime/newop.cpp"
   },
   {
-    "name": "fn_00426fc0",
+    "name": "UCBCachePrecompiledHeader",
     "address": "0x00426fc0",
-    "size": 107
+    "size": 107,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
-    "name": "fn_00427030",
+    "name": "UCBLoadObjectData",
     "address": "0x00427030",
-    "size": 104
+    "size": 104,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
     "name": "fn_004270a0",
@@ -5387,14 +5606,16 @@
     "size": 538
   },
   {
-    "name": "fn_004272c0",
+    "name": "UCBFreeObjectData",
     "address": "0x004272c0",
-    "size": 105
+    "size": 105,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
-    "name": "fn_00427330",
+    "name": "UCBDisplayLines",
     "address": "0x00427330",
-    "size": 57
+    "size": 57,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
     "name": "fn_00427370",
@@ -5433,9 +5654,10 @@
     "size": 1338
   },
   {
-    "name": "fn_00427cd0",
+    "name": "UCBSBMfiles",
     "address": "0x00427cd0",
-    "size": 32
+    "size": 32,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
     "name": "fn_00427cf0",
@@ -5453,14 +5675,16 @@
     "size": 102
   },
   {
-    "name": "fn_00428050",
+    "name": "UCBOSAlert",
     "address": "0x00428050",
-    "size": 154
+    "size": 154,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
-    "name": "fn_004280f0",
+    "name": "UCBOSErrorMessage",
     "address": "0x004280f0",
-    "size": 183
+    "size": 183,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
     "name": "fn_004281b0",
@@ -5468,9 +5692,10 @@
     "size": 67
   },
   {
-    "name": "fn_00428200",
+    "name": "UCBGetSuggestedObjectFileSpec",
     "address": "0x00428200",
-    "size": 110
+    "size": 110,
+    "source": "src/driver/CLCompilerLinkerDropin_V10.cpp"
   },
   {
     "name": "fn_00428270",
@@ -5643,14 +5868,16 @@
     "source": "src/driver/CLSegs.c"
   },
   {
-    "name": "fn_00428dc0",
+    "name": "CLSegs_GetValue",
     "address": "0x00428dc0",
-    "size": 59
+    "size": 59,
+    "source": "src/driver/CLSegs.c"
   },
   {
-    "name": "fn_00428e00",
+    "name": "CLSegs_GetCount",
     "address": "0x00428e00",
-    "size": 38
+    "size": 38,
+    "source": "src/driver/CLSegs.c"
   },
   {
     "name": "CLDependencies_InitDeps",
@@ -5856,9 +6083,10 @@
     "source": "src/driver/CLBrowser.c"
   },
   {
-    "name": "fn_0042a2b0",
+    "name": "CLBrowser_InitCache",
     "address": "0x0042a2b0",
-    "size": 31
+    "size": 31,
+    "source": "src/driver/CLBrowser.c"
   },
   {
     "name": "fn_0042a2d0",
@@ -5884,9 +6112,10 @@
     "source": "src/driver/CLBrowser.c"
   },
   {
-    "name": "fn_0042a4ed",
+    "name": "return_true",
     "address": "0x0042a4ed",
-    "size": 4
+    "size": 4,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "fn_00428f61",
@@ -5895,9 +6124,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042a510",
+    "name": "return_unsigned_zero",
     "address": "0x0042a510",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "format_num_parm",
@@ -5906,9 +6136,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042a69d",
+    "name": "fn_0042910d",
     "address": "0x0042a69d",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "fn_00429110",
@@ -5923,9 +6154,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042a9f1",
+    "name": "fn_00429462",
     "address": "0x0042a9f1",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "set_file_code",
@@ -5940,9 +6172,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042ab59",
+    "name": "fn_004295ca",
     "address": "0x0042ab59",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "copy_idparm_arg",
@@ -5957,9 +6190,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042ac5e",
+    "name": "fn_004296d1",
     "address": "0x0042ac5e",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "validate_id_arg",
@@ -5974,14 +6208,16 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042ad4c",
+    "name": "fn_004297bf",
     "address": "0x0042ad4c",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042ad4f",
+    "name": "parse_on_off",
     "address": "0x0042ad4f",
-    "size": 111
+    "size": 111,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "get_on_off_option_info",
@@ -5990,14 +6226,16 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042ae1a",
+    "name": "fn_00429896",
     "address": "0x0042ae1a",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042ae1d",
+    "name": "set_on_off",
     "address": "0x0042ae1d",
-    "size": 111
+    "size": 111,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "get_filepath_name_flags_value",
@@ -6006,9 +6244,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042aec8",
+    "name": "fn_0042994d",
     "address": "0x0042aec8",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "set_filepath",
@@ -6017,9 +6256,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042af9b",
+    "name": "zero_unsigned_int_outputs",
     "address": "0x0042af9b",
-    "size": 31
+    "size": 31,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "is_mask_entry_unchanged",
@@ -6034,9 +6274,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042b254",
+    "name": "clear_unsigned_outputs",
     "address": "0x0042b254",
-    "size": 31
+    "size": 31,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "is_dest_unchanged_by_val_xor",
@@ -6051,9 +6292,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042b408",
+    "name": "zero_unsigned_outputs",
     "address": "0x0042b408",
-    "size": 31
+    "size": 31,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "const_matches_dest",
@@ -6067,9 +6309,10 @@
     "size": 343
   },
   {
-    "name": "fn_0042b61b",
+    "name": "zero_outputs",
     "address": "0x0042b61b",
-    "size": 31
+    "size": 31,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "compare_setstring_value",
@@ -6090,9 +6333,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042b6f5",
+    "name": "fn_0042a192",
     "address": "0x0042b6f5",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "invoke_float_parameter_callback",
@@ -6107,9 +6351,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042b7be",
+    "name": "fn_0042a263",
     "address": "0x0042b7be",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "fn_0042a266",
@@ -6124,9 +6369,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042bb95",
+    "name": "get_unsigned_zero",
     "address": "0x0042bb95",
-    "size": 3
+    "size": 3,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "evaluate_conditional_branch",
@@ -6159,9 +6405,10 @@
     "source": "src/driver/Parameter.c"
   },
   {
-    "name": "fn_0042bcf1",
+    "name": "fn_0042a797",
     "address": "0x0042bcf1",
-    "size": 9
+    "size": 9,
+    "source": "src/driver/Parameter.c"
   },
   {
     "name": "is_non_text_file",
@@ -6433,9 +6680,10 @@
     "source": "src/backend/CodeGen.c"
   },
   {
-    "name": "fn_0042f850",
+    "name": "CodeGen_MakeAltivecCall",
     "address": "0x0042f850",
-    "size": 18
+    "size": 18,
+    "source": "src/backend/CodeGen.c"
   },
   {
     "name": "fn_0042f870",
@@ -6503,9 +6751,10 @@
     "source": "src/backend/Intrinsics.c"
   },
   {
-    "name": "fn_00432870",
+    "name": "CodeGen_IsRegisteredObject",
     "address": "0x00432870",
-    "size": 12
+    "size": 12,
+    "source": "src/backend/CodeGen.c"
   },
   {
     "name": "fn_00434660",
@@ -6648,9 +6897,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00436460",
+    "name": "GetF8",
     "address": "0x00436460",
-    "size": 8
+    "size": 8,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CPrep_ParseDirective",
@@ -7308,9 +7558,10 @@
     "size": 50
   },
   {
-    "name": "fn_00440810",
+    "name": "CTool_EndianConvertWord32",
     "address": "0x00440810",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CompilerTools.c"
   },
   {
     "name": "CTool_EndianConvertWord16",
@@ -7324,9 +7575,10 @@
     "size": 620
   },
   {
-    "name": "fn_00440b00",
+    "name": "CToLowercase",
     "address": "0x00440b00",
-    "size": 54
+    "size": 54,
+    "source": "src/frontend/CompilerTools.c"
   },
   {
     "name": "memclrw",
@@ -7365,9 +7617,10 @@
     "source": "src/frontend/CompilerTools.c"
   },
   {
-    "name": "fn_00440c90",
+    "name": "locklheap",
     "address": "0x00440c90",
-    "size": 8
+    "size": 8,
+    "source": "src/frontend/CompilerTools.c"
   },
   {
     "name": "oalloc",
@@ -7616,9 +7869,10 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004421b0",
+    "name": "COS_LockHandle",
     "address": "0x004421b0",
-    "size": 11
+    "size": 11,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_LockHandleHi",
@@ -7627,14 +7881,16 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004421d0",
+    "name": "COS_UnlockHandle",
     "address": "0x004421d0",
-    "size": 11
+    "size": 11,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004421e0",
+    "name": "COS_GetTicks",
     "address": "0x004421e0",
-    "size": 6
+    "size": 6,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_GetString",
@@ -7643,9 +7899,10 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_00442210",
+    "name": "COS_IsMultiByte",
     "address": "0x00442210",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_FileNew",
@@ -7666,24 +7923,28 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004422c0",
+    "name": "COS_FileGetSize",
     "address": "0x004422c0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004422d0",
+    "name": "COS_FileRead",
     "address": "0x004422d0",
-    "size": 21
+    "size": 21,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004422f0",
+    "name": "COS_FileWrite",
     "address": "0x004422f0",
-    "size": 21
+    "size": 21,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_00442310",
+    "name": "COS_FileGetPos",
     "address": "0x00442310",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_FileSetPos",
@@ -7692,9 +7953,10 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_00442340",
+    "name": "COS_FileClose",
     "address": "0x00442340",
-    "size": 11
+    "size": 11,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_FileGetFSSpecInfo",
@@ -7715,9 +7977,10 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_00442480",
+    "name": "CompilerTools_GetTicks",
     "address": "0x00442480",
-    "size": 23
+    "size": 23,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "swap_tagged_records",
@@ -7774,9 +8037,10 @@
     "source": "src/msl/wcstold.c"
   },
   {
-    "name": "fn_00443460",
+    "name": "__strtold",
     "address": "0x00443460",
-    "size": 1595
+    "size": 1595,
+    "source": "src/msl/strtold.c"
   },
   {
     "name": "strtod",
@@ -7855,9 +8119,10 @@
     "source": "src/driver/ErrMgr.c"
   },
   {
-    "name": "fn_00444330",
+    "name": "CError_GetErrorString",
     "address": "0x00444330",
-    "size": 64
+    "size": 64,
+    "source": "src/driver/ErrMgr.c"
   },
   {
     "name": "fn_00444370",
@@ -7943,10 +8208,9 @@
     "size": 389
   },
   {
-    "name": "emit_fpr_comparison",
+    "name": "fn_00447a60",
     "address": "0x00447a60",
-    "size": 389,
-    "source": "src/backend/InstrSelection.c"
+    "size": 389
   },
   {
     "name": "emit_gpr_pair_multiply",
@@ -7984,10 +8248,9 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "InstrSelection_EmitUnaryGPRInstruction",
+    "name": "fn_00448970",
     "address": "0x00448970",
-    "size": 315,
-    "source": "src/backend/InstrSelection.c"
+    "size": 315
   },
   {
     "name": "fn_004b37b0",
@@ -8002,9 +8265,10 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_00448f90",
+    "name": "emit_fpr_comparison",
     "address": "0x00448f90",
-    "size": 381
+    "size": 381,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_00449110",
@@ -8034,21 +8298,21 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_0044bda0",
+    "name": "get_function_type_operand",
     "address": "0x0044bda0",
-    "size": 52
-  },
-  {
-    "name": "generate_comparison_branch",
-    "address": "0x0044bde0",
-    "size": 420,
-    "source": "src/backend/CodeGen.c"
+    "size": 52,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "emit_conditional_funccall",
-    "address": "0x0044bf90",
-    "size": 780,
+    "address": "0x0044bde0",
+    "size": 420,
     "source": "src/backend/InstrSelection.c"
+  },
+  {
+    "name": "fn_0044bf90",
+    "address": "0x0044bf90",
+    "size": 780
   },
   {
     "name": "fn_0044c2a0",
@@ -8067,9 +8331,10 @@
     "size": 143
   },
   {
-    "name": "fn_0044c6b0",
+    "name": "emit_binary_fpr_instruction",
     "address": "0x0044c6b0",
-    "size": 309
+    "size": 309,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044c7f0",
@@ -8092,9 +8357,10 @@
     "size": 372
   },
   {
-    "name": "fn_0044cd50",
+    "name": "InstrSelection_EmitUnaryGPRInstruction",
     "address": "0x0044cd50",
-    "size": 143
+    "size": 143,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044cde0",
@@ -8282,10 +8548,9 @@
     "source": "src/backend/Intrinsics.c"
   },
   {
-    "name": "Operands_ConvertSignedIntegerToFloat",
+    "name": "fn_00453e10",
     "address": "0x00453e10",
-    "size": 916,
-    "source": "src/backend/Operands.c"
+    "size": 916
   },
   {
     "name": "generate_postinc_postdec",
@@ -8321,9 +8586,10 @@
     "size": 143
   },
   {
-    "name": "fn_00454b30",
+    "name": "IroDump_DumpExpressions",
     "address": "0x00454b30",
-    "size": 158
+    "size": 158,
+    "source": "src/optimizer/IroDump.c"
   },
   {
     "name": "dump_flowgraph",
@@ -8378,9 +8644,10 @@
     "source": "src/optimizer/IroEval.c"
   },
   {
-    "name": "fn_00455da0",
+    "name": "fn_00454f80",
     "address": "0x00455da0",
-    "size": 494
+    "size": 494,
+    "source": "src/optimizer/IroEval.c"
   },
   {
     "name": "mark_adjacent_compare_cases",
@@ -8399,9 +8666,10 @@
     "size": 68
   },
   {
-    "name": "fn_00456360",
+    "name": "find_leftmost_leaf",
     "address": "0x00456360",
-    "size": 675
+    "size": 675,
+    "source": "src/optimizer/IroEval.c"
   },
   {
     "name": "IRO_EvaluateConditionals",
@@ -8482,9 +8750,10 @@
     "source": "src/optimizer/IroTransform.c"
   },
   {
-    "name": "fn_00457f30",
+    "name": "canonicalize_diadic_expression",
     "address": "0x00457f30",
-    "size": 140
+    "size": 140,
+    "source": "src/optimizer/IroTransform.c"
   },
   {
     "name": "fn_00457fc0",
@@ -8492,10 +8761,10 @@
     "size": 699
   },
   {
-    "name": "check_and_add_spill_node",
+    "name": "collect_eadd_terms",
     "address": "0x00458280",
     "size": 514,
-    "source": "src/backend/Scheduler.c"
+    "source": "src/optimizer/IroTransform.c"
   },
   {
     "name": "fn_00458490",
@@ -8518,10 +8787,9 @@
     "size": 992
   },
   {
-    "name": "fn_00454f80",
+    "name": "fn_00458db0",
     "address": "0x00458db0",
-    "size": 466,
-    "source": "src/optimizer/IroEval.c"
+    "size": 466
   },
   {
     "name": "fn_00458f90",
@@ -8588,14 +8856,16 @@
     "size": 105
   },
   {
-    "name": "fn_0045d050",
+    "name": "rewrite_diadic_as_rtype_matched_monadic",
     "address": "0x0045d050",
-    "size": 91
+    "size": 91,
+    "source": "src/optimizer/IroTransform.c"
   },
   {
-    "name": "fn_0045d0b0",
+    "name": "rewrite_diadic_as_monadic",
     "address": "0x0045d0b0",
-    "size": 91
+    "size": 91,
+    "source": "src/optimizer/IroTransform.c"
   },
   {
     "name": "fn_0045d110",
@@ -8833,9 +9103,10 @@
     "size": 451
   },
   {
-    "name": "fn_00462e70",
+    "name": "IroVars_ClearObjectVarRecords",
     "address": "0x00462e70",
-    "size": 34
+    "size": 34,
+    "source": "src/optimizer/IroVars.c"
   },
   {
     "name": "fn_00462ea0",
@@ -9218,9 +9489,10 @@
     "size": 420
   },
   {
-    "name": "fn_004690b0",
+    "name": "IroUtil_CopyLinearRangeToList",
     "address": "0x004690b0",
-    "size": 58
+    "size": 58,
+    "source": "src/optimizer/IroUtil.c"
   },
   {
     "name": "IroUtil_FindLabel",
@@ -9229,9 +9501,10 @@
     "source": "src/optimizer/IroUtil.c"
   },
   {
-    "name": "fn_00469130",
+    "name": "IroUtil_AppendLinear",
     "address": "0x00469130",
-    "size": 46
+    "size": 46,
+    "source": "src/optimizer/IroUtil.c"
   },
   {
     "name": "IroUtil_InitList",
@@ -9290,10 +9563,9 @@
     "source": "src/optimizer/IroUtil.c"
   },
   {
-    "name": "IroUtil_ClearZeroOperands",
+    "name": "fn_004695c0",
     "address": "0x004695c0",
-    "size": 27,
-    "source": "src/optimizer/IroUtil.c"
+    "size": 27
   },
   {
     "name": "fn_0045ac60",
@@ -9302,9 +9574,10 @@
     "source": "src/optimizer/IROUseDef.c"
   },
   {
-    "name": "fn_004698f0",
+    "name": "IroUtil_ClearZeroOperands",
     "address": "0x004698f0",
-    "size": 18
+    "size": 18,
+    "source": "src/optimizer/IroUtil.c"
   },
   {
     "name": "fn_00469910",
@@ -9327,9 +9600,10 @@
     "size": 227
   },
   {
-    "name": "fn_00469c10",
+    "name": "IroUtil_MoveLinearRangeBeforeObject",
     "address": "0x00469c10",
-    "size": 60
+    "size": 60,
+    "source": "src/optimizer/IroUtil.c"
   },
   {
     "name": "fn_00469c50",
@@ -9399,9 +9673,10 @@
     "size": 35
   },
   {
-    "name": "fn_0046a5a0",
+    "name": "IroDump_GetObjRef",
     "address": "0x0046a5a0",
-    "size": 38
+    "size": 38,
+    "source": "src/optimizer/IroDump.c"
   },
   {
     "name": "IRO_CommonSubs",
@@ -9695,9 +9970,10 @@
     "source": "src/optimizer/IroPropagate.c"
   },
   {
-    "name": "fn_00470da0",
+    "name": "IroPropagate_IsRegisterEligible",
     "address": "0x00470da0",
-    "size": 35
+    "size": 35,
+    "source": "src/optimizer/IroPropagate.c"
   },
   {
     "name": "fn_00470dd0",
@@ -10895,9 +11171,10 @@
     "size": 307
   },
   {
-    "name": "fn_004a0d50",
+    "name": "create_cond_left_add_assignment",
     "address": "0x004a0d50",
-    "size": 297
+    "size": 297,
+    "source": "src/optimizer/IroLoop.c"
   },
   {
     "name": "create_loop_iteration_count",
@@ -10996,9 +11273,10 @@
     "size": 559
   },
   {
-    "name": "fn_004a4be0",
+    "name": "flatten_linear_to_elm_list",
     "address": "0x004a4be0",
-    "size": 574
+    "size": 574,
+    "source": "src/optimizer/IroLoop.c"
   },
   {
     "name": "rewrite_selected_monadic_references",
@@ -11490,9 +11768,10 @@
     "size": 61
   },
   {
-    "name": "fn_004b2fa0",
+    "name": "ObjGen_PPC_EABI_GetSectionBuffer",
     "address": "0x004b2fa0",
-    "size": 8
+    "size": 8,
+    "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
     "name": "ObjGen_PPC_EABI_EmitDescriptorWithRelocations",
@@ -11664,9 +11943,10 @@
     "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
-    "name": "fn_004b5550",
+    "name": "fn_0048b1e0",
     "address": "0x004b5550",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
     "name": "fn_004b5560",
@@ -11680,19 +11960,22 @@
     "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
-    "name": "fn_004b56b0",
+    "name": "fn_0048b2c0",
     "address": "0x004b56b0",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
-    "name": "fn_004b56c0",
+    "name": "fn_0048b2d0",
     "address": "0x004b56c0",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
-    "name": "fn_004b56d0",
+    "name": "fn_0048b2e0",
     "address": "0x004b56d0",
-    "size": 41
+    "size": 41,
+    "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
     "name": "ObjGen_PPC_EABI_FinalizeOutputBuffers",
@@ -11758,9 +12041,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6a70",
+    "name": "CExpr_NewClass",
     "address": "0x004b6a70",
-    "size": 367
+    "size": 367,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "build_array_allocation_expression",
@@ -11769,9 +12053,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7560",
+    "name": "CExpr_NewExceptionSafeAlloc",
     "address": "0x004b7560",
-    "size": 427
+    "size": 427,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "make_class_member_or_global_call",
@@ -11780,25 +12065,28 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "check_function_return_type",
+    "name": "parse_pointer_and_array_declarator",
     "address": "0x004b7810",
     "size": 419,
-    "source": "src/frontend/CDecl.c"
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b79c0",
+    "name": "fn_0046cea0",
     "address": "0x004b79c0",
-    "size": 108
+    "size": 108,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7a30",
+    "name": "CExpr_PlacementDeleteCall",
     "address": "0x004b7a30",
-    "size": 302
+    "size": 302,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7b60",
+    "name": "CExpr_CopyPlacementNewArg",
     "address": "0x004b7b60",
-    "size": 147
+    "size": 147,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "make_call_with_optional_size_arg",
@@ -11962,9 +12250,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bbbe0",
+    "name": "InitLookup",
     "address": "0x004bbbe0",
-    "size": 63
+    "size": 63,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "build_convertible_bases_tree",
@@ -12237,9 +12526,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004beda0",
+    "name": "fn_004743d0",
     "address": "0x004beda0",
-    "size": 260
+    "size": 260,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004beeb0",
@@ -12291,9 +12581,10 @@
     "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004bff70",
+    "name": "CMach_FloatIsPowerOf2",
     "address": "0x004bff70",
-    "size": 333
+    "size": 333,
+    "source": "src/backend/CMachine.c"
   },
   {
     "name": "CMach_GetCPU",
@@ -12404,19 +12695,22 @@
     "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004c12c0",
+    "name": "CMach_FloatIsNegOne",
     "address": "0x004c12c0",
-    "size": 26
+    "size": 26,
+    "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004c12e0",
+    "name": "CMach_FloatIsOne",
     "address": "0x004c12e0",
-    "size": 26
+    "size": 26,
+    "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004c1300",
+    "name": "CMach_FloatIsZero",
     "address": "0x004c1300",
-    "size": 26
+    "size": 26,
+    "source": "src/backend/CMachine.c"
   },
   {
     "name": "CMachine_RoundFloatToType",
@@ -12500,9 +12794,10 @@
     "size": 277
   },
   {
-    "name": "fn_004c2910",
+    "name": "fn_004a9c70",
     "address": "0x004c2910",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/StackFrameEABI.c"
   },
   {
     "name": "CInt64_PrintDec",
@@ -12641,19 +12936,22 @@
     "source": "src/frontend/CInt64.c"
   },
   {
-    "name": "fn_004c35b0",
+    "name": "CInt64_GreaterEqual",
     "address": "0x004c35b0",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInt64.c"
   },
   {
-    "name": "fn_004c3680",
+    "name": "CInt64_LessEqualU",
     "address": "0x004c3680",
-    "size": 79
+    "size": 79,
+    "source": "src/frontend/CInt64.c"
   },
   {
-    "name": "fn_004c36d0",
+    "name": "CInt64_LessEqual",
     "address": "0x004c36d0",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInt64.c"
   },
   {
     "name": "CInt64_GreaterU",
@@ -12662,9 +12960,10 @@
     "source": "src/frontend/CInt64.c"
   },
   {
-    "name": "fn_004c37f0",
+    "name": "CInt64_Greater",
     "address": "0x004c37f0",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInt64.c"
   },
   {
     "name": "CInt64_LessU",
@@ -12673,9 +12972,10 @@
     "source": "src/frontend/CInt64.c"
   },
   {
-    "name": "fn_004c3910",
+    "name": "CInt64_Less",
     "address": "0x004c3910",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInt64.c"
   },
   {
     "name": "CInt64_ShrU",
@@ -12707,9 +13007,10 @@
     "source": "src/frontend/CInt64.c"
   },
   {
-    "name": "fn_004c3d00",
+    "name": "CInt64_DivU",
     "address": "0x004c3d00",
-    "size": 39
+    "size": 39,
+    "source": "src/frontend/CInt64.c"
   },
   {
     "name": "CInt64_Div",
@@ -12805,10 +13106,9 @@
     "size": 478
   },
   {
-    "name": "StructMoves_PrepareOperandForOffset",
+    "name": "fn_004cdfc0",
     "address": "0x004cdfc0",
-    "size": 215,
-    "source": "src/optimizer/StructMoves.c"
+    "size": 215
   },
   {
     "name": "emit_record_form_condition",
@@ -12937,9 +13237,10 @@
     "source": "src/backend/Intrinsics.c"
   },
   {
-    "name": "fn_004cfda0",
+    "name": "Intrinsics_IsMonadicObjrefTypeFuncFlag200Set",
     "address": "0x004cfda0",
-    "size": 55
+    "size": 55,
+    "source": "src/backend/Intrinsics.c"
   },
   {
     "name": "update_asm_nonvolatile_registers",
@@ -13182,9 +13483,10 @@
     "size": 38
   },
   {
-    "name": "fn_004d1d60",
+    "name": "BE_symbol_ResetSymbolTail",
     "address": "0x004d1d60",
-    "size": 11
+    "size": 11,
+    "source": "src/backend/BE_symbol.c"
   },
   {
     "name": "CPrepTokenizer_GetToken",
@@ -13997,9 +14299,10 @@
     "source": "src/frontend/CScope.c"
   },
   {
-    "name": "fn_004db580",
+    "name": "CScope_Cleanup",
     "address": "0x004db580",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CScope.c"
   },
   {
     "name": "CScope_Setup",
@@ -14054,9 +14357,10 @@
     "source": "src/backend/BE_elf.c"
   },
   {
-    "name": "fn_004dc0e0",
+    "name": "BE_elf_FreeSectionBuffers",
     "address": "0x004dc0e0",
-    "size": 40
+    "size": 40,
+    "source": "src/backend/BE_elf.c"
   },
   {
     "name": "BE_elf_InitSectionsAndFileSymbol",
@@ -14350,9 +14654,10 @@
     "source": "src/backend/TOC.c"
   },
   {
-    "name": "fn_004e01a0",
+    "name": "TOC_EnumerateObjectCodeOffsets",
     "address": "0x004e01a0",
-    "size": 51
+    "size": 51,
+    "source": "src/backend/TOC.c"
   },
   {
     "name": "get_or_create_label_object",
@@ -14373,10 +14678,9 @@
     "source": "src/backend/DWARF.c"
   },
   {
-    "name": "DWARF_AddVar",
+    "name": "TOC_GetFloatObject",
     "address": "0x004e0580",
-    "size": 348,
-    "source": "src/backend/DWARF.c"
+    "size": 348
   },
   {
     "name": "fn_0049f230",
@@ -14412,10 +14716,9 @@
     "source": "src/backend/TOC.c"
   },
   {
-    "name": "Operands_EmitTypedGPRMemoryInstruction",
+    "name": "fn_004e0c70",
     "address": "0x004e0c70",
-    "size": 516,
-    "source": "src/backend/Operands.c"
+    "size": 516
   },
   {
     "name": "fn_004e0e80",
@@ -14423,19 +14726,22 @@
     "size": 1339
   },
   {
-    "name": "fn_004e13c0",
+    "name": "Operands_EmitAddress",
     "address": "0x004e13c0",
-    "size": 148
+    "size": 148,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1460",
+    "name": "Operands_InsertBitField",
     "address": "0x004e1460",
-    "size": 147
+    "size": 147,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1500",
+    "name": "Operands_ExtractBitfield",
     "address": "0x004e1500",
-    "size": 281
+    "size": 281,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "Operands_MoveToNewGPR",
@@ -14444,9 +14750,10 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1680",
+    "name": "Operands_ConvertFloatToInteger",
     "address": "0x004e1680",
-    "size": 185
+    "size": 185,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "Operands_ConvertIntegerToFloat",
@@ -14455,18 +14762,19 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "InstrSelection_EmitUnaryFPRInstruction",
+    "name": "Operands_ConvertSignedIntegerToFloat",
     "address": "0x004e1880",
     "size": 352,
-    "source": "src/backend/InstrSelection.c"
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e19e0",
+    "name": "Operands_EmitOpcodeWithObjectBaseOffset",
     "address": "0x004e19e0",
-    "size": 105
+    "size": 105,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "Operands_ExtractBitfield",
+    "name": "extend64",
     "address": "0x004e1a50",
     "size": 183,
     "source": "src/backend/Operands.c"
@@ -14478,44 +14786,49 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1d00",
+    "name": "last_matches_rlwinm_or_exts",
     "address": "0x004e1d00",
-    "size": 138
-  },
-  {
-    "name": "fn_004e1d90",
-    "address": "0x004e1d90",
-    "size": 134
+    "size": 138,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "Operands_EmitSTVX",
+    "address": "0x004e1d90",
+    "size": 134,
+    "source": "src/backend/Operands.c"
+  },
+  {
+    "name": "Operands_EmitGPRMemoryInstruction",
     "address": "0x004e1e20",
     "size": 213,
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1f00",
+    "name": "Operands_StoreGPRPair",
     "address": "0x004e1f00",
-    "size": 328
+    "size": 328,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e2050",
+    "name": "Operands_EmitTypedGPRMemoryInstruction",
     "address": "0x004e2050",
-    "size": 382
+    "size": 382,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e21d0",
+    "name": "Operands_StorePairedSingle",
     "address": "0x004e21d0",
-    "size": 184
+    "size": 184,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "Operands_EmitAddress",
+    "name": "Operands_ForceVR",
     "address": "0x004e2290",
     "size": 367,
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "Operands_EmitGPRMemoryInstruction",
+    "name": "Operands_ForceFPR",
     "address": "0x004e2400",
     "size": 372,
     "source": "src/backend/Operands.c"
@@ -14551,14 +14864,16 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e3ac0",
+    "name": "symbol_operand",
     "address": "0x004e3ac0",
-    "size": 27
+    "size": 27,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e3ae0",
+    "name": "Operands_SetQual",
     "address": "0x004e3ae0",
-    "size": 145
+    "size": 145,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "fn_004e3b80",
@@ -15335,9 +15650,10 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f0800",
+    "name": "CFunc_CheckClassCtors",
     "address": "0x004f0800",
-    "size": 15
+    "size": 15,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "fn_00476e70",
@@ -15394,9 +15710,10 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f3650",
+    "name": "check_function_result_automatic_variable",
     "address": "0x004f3650",
-    "size": 448
+    "size": 448,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "initialize_argument_object",
@@ -15420,9 +15737,10 @@
     "size": 24
   },
   {
-    "name": "fn_004f4090",
+    "name": "generate_conditional_jump",
     "address": "0x004f4090",
-    "size": 1163
+    "size": 1163,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "parse_declarations",
@@ -15491,14 +15809,16 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f59d0",
+    "name": "create_temp_node2",
     "address": "0x004f59d0",
-    "size": 47
+    "size": 47,
+    "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f5a00",
+    "name": "create_temp_node",
     "address": "0x004f5a00",
-    "size": 69
+    "size": 69,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "create_temp_object",
@@ -15524,19 +15844,22 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f5b80",
+    "name": "CFunc_AppendStatement",
     "address": "0x004f5b80",
-    "size": 77
+    "size": 77,
+    "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f5bd0",
+    "name": "newlabel",
     "address": "0x004f5bd0",
-    "size": 39
+    "size": 39,
+    "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f5c00",
+    "name": "findlabel",
     "address": "0x004f5c00",
-    "size": 41
+    "size": 41,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "parameter_type_list",
@@ -15904,14 +16227,16 @@
     "source": "src/backend/Exceptions.c"
   },
   {
-    "name": "fn_004fd7c0",
+    "name": "fn_004be830",
     "address": "0x004fd7c0",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/DumpIR.c"
   },
   {
-    "name": "fn_004fd7d0",
+    "name": "fn_004be840",
     "address": "0x004fd7d0",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/DumpIR.c"
   },
   {
     "name": "DumpIR_OptimizeStatements",
@@ -16204,14 +16529,16 @@
     "size": 1
   },
   {
-    "name": "fn_00500b30",
+    "name": "fn_004c4bd0",
     "address": "0x00500b30",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/PCodeListing.c"
   },
   {
-    "name": "fn_00500b40",
+    "name": "fn_004c4be0",
     "address": "0x00500b40",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/PCodeListing.c"
   },
   {
     "name": "Peephole_OptimizeBlocks",
@@ -16528,25 +16855,28 @@
     "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "invalidate_expr_cse",
+    "name": "Coloring_AllocateRegisters",
     "address": "0x00508530",
     "size": 334,
-    "source": "src/optimizer/COptimizer.c"
+    "source": "src/backend/Coloring.c"
   },
   {
-    "name": "fn_00508680",
+    "name": "Coloring_CommitAssignments",
     "address": "0x00508680",
-    "size": 289
+    "size": 289,
+    "source": "src/backend/Coloring.c"
   },
   {
-    "name": "fn_005087b0",
+    "name": "Coloring_SelectColors",
     "address": "0x005087b0",
-    "size": 282
+    "size": 282,
+    "source": "src/backend/Coloring.c"
   },
   {
-    "name": "fn_005088d0",
+    "name": "Coloring_SimplifyGraph",
     "address": "0x005088d0",
-    "size": 493
+    "size": 493,
+    "source": "src/backend/Coloring.c"
   },
   {
     "name": "Coloring_MarkSpecialRegisters",
@@ -16560,9 +16890,10 @@
     "size": 154
   },
   {
-    "name": "fn_00508cf0",
+    "name": "traverse_single_predecessor_successors",
     "address": "0x00508cf0",
-    "size": 202
+    "size": 202,
+    "source": "src/optimizer/ValueNumbering.c"
   },
   {
     "name": "fn_00508dc0",
@@ -16570,15 +16901,15 @@
     "size": 246
   },
   {
-    "name": "fn_00508ec0",
+    "name": "value_number_block",
     "address": "0x00508ec0",
-    "size": 1375
+    "size": 1375,
+    "source": "src/optimizer/ValueNumbering.c"
   },
   {
-    "name": "value_number_block",
+    "name": "fn_00509420",
     "address": "0x00509420",
-    "size": 553,
-    "source": "src/optimizer/ValueNumbering.c"
+    "size": 553
   },
   {
     "name": "fn_00509650",
@@ -16938,10 +17269,9 @@
     "size": 119
   },
   {
-    "name": "emit_opcode_with_base_offset",
+    "name": "fn_0050fc30",
     "address": "0x0050fc30",
-    "size": 848,
-    "source": "src/backend/PCodeUtilities.c"
+    "size": 848
   },
   {
     "name": "fn_0050ff80",
@@ -17273,14 +17603,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_005166e0",
+    "name": "patch_buffered_token_locations",
     "address": "0x005166e0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_005167c0",
+    "name": "apply_object_patches",
     "address": "0x005167c0",
-    "size": 196
+    "size": 196,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "apply_relocations",
@@ -17336,9 +17668,10 @@
     "size": 439
   },
   {
-    "name": "fn_005182b0",
+    "name": "serialize_pending_object_class_list",
     "address": "0x005182b0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_pending_buffers",
@@ -17347,9 +17680,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_005185a0",
+    "name": "write_csomrefnode_list",
     "address": "0x005185a0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_namespace_usings_and_hash",
@@ -17370,14 +17704,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00518e30",
+    "name": "write_namespace_object_list",
     "address": "0x00518e30",
-    "size": 546
+    "size": 546,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519060",
+    "name": "dispatch_obj_by_otype",
     "address": "0x00519060",
-    "size": 397
+    "size": 397,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_object",
@@ -17402,14 +17738,16 @@
     "size": 292
   },
   {
-    "name": "fn_00519c60",
+    "name": "write_enum_const",
     "address": "0x00519c60",
-    "size": 620
+    "size": 620,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519ed0",
+    "name": "serialize_cprec_rec",
     "address": "0x00519ed0",
-    "size": 257
+    "size": 257,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "fn_00519fe0",
@@ -17423,9 +17761,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051a400",
+    "name": "write_precompiled_expression_record",
     "address": "0x0051a400",
-    "size": 145
+    "size": 145,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_enode",
@@ -17434,9 +17773,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051aa60",
+    "name": "write_member_func_ref",
     "address": "0x0051aa60",
-    "size": 200
+    "size": 200,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_cpsi_list",
@@ -17457,9 +17797,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051b600",
+    "name": "write_template_function",
     "address": "0x0051b600",
-    "size": 721
+    "size": 721,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_template_class_declarations",
@@ -17527,9 +17868,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051ca10",
+    "name": "write_crec",
     "address": "0x0051ca10",
-    "size": 625
+    "size": 625,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_methrec",
@@ -17538,14 +17880,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051cf30",
+    "name": "write_hash_entry",
     "address": "0x0051cf30",
-    "size": 609
+    "size": 609,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051d1a0",
+    "name": "write_selector_methods",
     "address": "0x0051d1a0",
-    "size": 557
+    "size": 557,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_objc_parameter_nodes",
@@ -17566,9 +17910,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051d6c0",
+    "name": "write_prec_type_entries",
     "address": "0x0051d6c0",
-    "size": 199
+    "size": 199,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_entry_list",
@@ -17595,24 +17940,28 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051dcf0",
+    "name": "append_member_pointer_type",
     "address": "0x0051dcf0",
-    "size": 219
+    "size": 219,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051ddd0",
+    "name": "copy_type_func",
     "address": "0x0051ddd0",
-    "size": 313
+    "size": 313,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051df10",
+    "name": "write_func_args",
     "address": "0x0051df10",
-    "size": 563
+    "size": 563,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051e150",
+    "name": "write_except_spec_list",
     "address": "0x0051e150",
-    "size": 210
+    "size": 210,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "append_type_struct",
@@ -17621,9 +17970,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051e3e0",
+    "name": "serialize_type_bitfield",
     "address": "0x0051e3e0",
-    "size": 195
+    "size": 195,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "append_type_enum",
@@ -17644,9 +17994,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051e9d0",
+    "name": "write_bclass_list",
     "address": "0x0051e9d0",
-    "size": 372
+    "size": 372,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_macros",
@@ -17661,19 +18012,22 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051f3b0",
+    "name": "fn_004e0010",
     "address": "0x0051f3b0",
-    "size": 41
+    "size": 41,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051f3e0",
+    "name": "align_to_four_byte_boundary",
     "address": "0x0051f3e0",
-    "size": 52
+    "size": 52,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051f420",
+    "name": "patch_hash_name_reference",
     "address": "0x0051f420",
-    "size": 25
+    "size": 25,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "patch_object_reference",
@@ -17694,14 +18048,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051faa0",
+    "name": "add_written_type_entry",
     "address": "0x0051faa0",
-    "size": 90
+    "size": 90,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051fb00",
+    "name": "fn_004e0680",
     "address": "0x0051fb00",
-    "size": 93
+    "size": 93,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "CException_HashType",
@@ -18159,9 +18515,10 @@
     "source": "src/frontend/CSOM.c"
   },
   {
-    "name": "fn_00525a00",
+    "name": "CSOM_EncodeMemberFunctionTypes",
     "address": "0x00525a00",
-    "size": 15
+    "size": 15,
+    "source": "src/frontend/CSOM.c"
   },
   {
     "name": "encode_member_function_types",
@@ -18446,14 +18803,16 @@
     "source": "src/optimizer/CIRTransform.c"
   },
   {
-    "name": "fn_0052bbc0",
+    "name": "fn_0051b800",
     "address": "0x0052bbc0",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
-    "name": "fn_0052bbd0",
+    "name": "fn_0051b810",
     "address": "0x0052bbd0",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "is_bitvector_empty",
@@ -19193,9 +19552,10 @@
     "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00533880",
+    "name": "fn_004f0000",
     "address": "0x00533880",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "CTemplateNew_Reset",
@@ -19349,14 +19709,16 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00536630",
+    "name": "CDecl_UnpackDeclInfo",
     "address": "0x00536630",
-    "size": 79
+    "size": 79,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00536680",
+    "name": "CDecl_PackDeclInfo",
     "address": "0x00536680",
-    "size": 76
+    "size": 76,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "check_qualified_identifier_or_operator",
@@ -19596,9 +19958,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_0053be30",
+    "name": "CanCreateObject",
     "address": "0x0053be30",
-    "size": 67
+    "size": 67,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CanAllocObject",
@@ -19629,9 +19992,10 @@
     "size": 1
   },
   {
-    "name": "fn_0053c0e0",
+    "name": "fn_00504240",
     "address": "0x0053c0e0",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_NewTemplDepType",
@@ -20347,9 +20711,10 @@
     "source": "src/backend/DWARF.c"
   },
   {
-    "name": "fn_00549500",
+    "name": "fn_004ada90",
     "address": "0x00549500",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/DWARF.c"
   },
   {
     "name": "DWARF_WriteDebugInfo",
@@ -20974,9 +21339,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00557cc0",
+    "name": "CABI_MakeDefaultDestructor",
     "address": "0x00557cc0",
-    "size": 219
+    "size": 219,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_TransDestructor",
@@ -21009,9 +21375,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00558a80",
+    "name": "CABI_GenClassFunction",
     "address": "0x00558a80",
-    "size": 261
+    "size": 261,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "make_baseclass_and_ivars_copy_statements",
@@ -21031,9 +21398,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559f20",
+    "name": "CABI_GenerateClassFunction",
     "address": "0x00559f20",
-    "size": 258
+    "size": 258,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_InsertConstructorInitialization",
@@ -21116,9 +21484,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c050",
+    "name": "CABI_GetVTableOffset",
     "address": "0x0055c050",
-    "size": 3
+    "size": 3,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_AddVTable",
@@ -21155,14 +21524,16 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c4d0",
+    "name": "CABI_GetPtrDiffTType",
     "address": "0x0055c4d0",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c4e0",
+    "name": "CABI_GetSizeTType",
     "address": "0x0055c4e0",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_GetStructResultArgumentIndex",
@@ -21189,9 +21560,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055c870",
+    "name": "fn_0050ebc0",
     "address": "0x0055c870",
-    "size": 41
+    "size": 41,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "parse_inline_definition",
@@ -21254,9 +21626,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055d310",
+    "name": "CInline_AddSpecialization",
     "address": "0x0055d310",
-    "size": 97
+    "size": 97,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "CInline_AddFunctionPrecNode",
@@ -21301,9 +21674,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055ee50",
+    "name": "CInline_GetStatementIndex",
     "address": "0x0055ee50",
-    "size": 48
+    "size": 48,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "inline_statement_list",
@@ -21451,9 +21825,10 @@
     "size": 144
   },
   {
-    "name": "fn_00561c50",
+    "name": "fn_005130b0",
     "address": "0x00561c50",
-    "size": 375
+    "size": 375,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_00513240",
@@ -21490,9 +21865,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00562e50",
+    "name": "fn_00514220",
     "address": "0x00562e50",
-    "size": 38
+    "size": 38,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "CTemplTool_IsSameTemplateType",
@@ -21639,9 +22015,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005655c0",
+    "name": "CTemplTool_IsTemplateArgumentDependentExpression",
     "address": "0x005655c0",
-    "size": 29
+    "size": 29,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_IsTemplateArgumentDependentType",
@@ -21650,14 +22027,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005656a0",
+    "name": "CTemplTool_RemoveTemplateArgumentNameSpace",
     "address": "0x005656a0",
-    "size": 65
+    "size": 65,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005656f0",
+    "name": "CTemplTool_RemoveOuterTemplateArgumentNameSpace",
     "address": "0x005656f0",
-    "size": 45
+    "size": 45,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_InsertTemplateArgumentNameSpace",
@@ -22137,9 +22516,10 @@
     "source": "src/optimizer/LoopDetection.c"
   },
   {
-    "name": "fn_0056cca0",
+    "name": "compute_loop_properties_recursive",
     "address": "0x0056cca0",
-    "size": 370
+    "size": 370,
+    "source": "src/optimizer/LoopDetection.c"
   },
   {
     "name": "fn_0056ce20",
@@ -22253,9 +22633,10 @@
     "source": "src/optimizer/LoopDetection.c"
   },
   {
-    "name": "fn_0056e880",
+    "name": "LoopDetection_AddBlock",
     "address": "0x0056e880",
-    "size": 57
+    "size": 57,
+    "source": "src/optimizer/LoopDetection.c"
   },
   {
     "name": "collect_nodes_in_predecessor_bitsets",
@@ -22316,10 +22697,9 @@
     "size": 389
   },
   {
-    "name": "SpillCode_MaterializeGraph",
+    "name": "fn_0056f610",
     "address": "0x0056f610",
-    "size": 713,
-    "source": "src/backend/InterferenceGraph.c"
+    "size": 713
   },
   {
     "name": "fn_0056f8d9",
@@ -22352,9 +22732,10 @@
     "size": 100
   },
   {
-    "name": "fn_0056ffe0",
+    "name": "find_object_node",
     "address": "0x0056ffe0",
-    "size": 56
+    "size": 56,
+    "source": "src/optimizer/CodeMotion.c"
   },
   {
     "name": "CodeMotion_VisitLoops",
@@ -22804,14 +23185,16 @@
     "size": 69
   },
   {
-    "name": "fn_005792e0",
+    "name": "fn_0052f370",
     "address": "0x005792e0",
-    "size": 31
+    "size": 31,
+    "source": "src/backend/MachineSimulation7400.c"
   },
   {
-    "name": "fn_00579300",
+    "name": "lookup_instruction_opcode_entry",
     "address": "0x00579300",
-    "size": 25
+    "size": 25,
+    "source": "src/backend/MachineSimulation7400.c"
   },
   {
     "name": "advance_pipeline",
@@ -22843,19 +23226,22 @@
     "size": 76
   },
   {
-    "name": "fn_00579cd0",
+    "name": "get_opcode_table_entry",
     "address": "0x00579cd0",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
-    "name": "fn_00579cf0",
+    "name": "retire_and_advance_pending_instructions",
     "address": "0x00579cf0",
-    "size": 799
+    "size": 799,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
-    "name": "fn_0057a010",
+    "name": "assign_entry_to_execution_unit",
     "address": "0x0057a010",
-    "size": 118
+    "size": 118,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
     "name": "fn_0057a090",
@@ -22863,9 +23249,10 @@
     "size": 86
   },
   {
-    "name": "fn_0057a0f0",
+    "name": "fn_0052e000",
     "address": "0x0057a0f0",
-    "size": 171
+    "size": 171,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
     "name": "fn_0057a1a0",
@@ -22873,19 +23260,22 @@
     "size": 71
   },
   {
-    "name": "fn_0057a1f0",
+    "name": "get_instruction_opcode_table_value",
     "address": "0x0057a1f0",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
-    "name": "fn_0057a210",
+    "name": "fn_0052e110",
     "address": "0x0057a210",
-    "size": 799
+    "size": 799,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
-    "name": "fn_0057a530",
+    "name": "fn_0052e450",
     "address": "0x0057a530",
-    "size": 136
+    "size": 136,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
     "name": "fn_0057a5c0",
@@ -22893,9 +23283,10 @@
     "size": 153
   },
   {
-    "name": "fn_0057a660",
+    "name": "fn_0052e590",
     "address": "0x0057a660",
-    "size": 171
+    "size": 171,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
     "name": "fn_0057a710",
@@ -22903,9 +23294,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057a760",
+    "name": "get_opcode_table_value",
     "address": "0x0057a760",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation604.c"
   },
   {
     "name": "advance_instruction_stages_and_retire",
@@ -22937,9 +23329,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057ad40",
+    "name": "get_opcode_table_first_entry",
     "address": "0x0057ad40",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation750.c"
   },
   {
     "name": "advance_simulation_pipeline",
@@ -22971,29 +23364,34 @@
     "size": 71
   },
   {
-    "name": "fn_0057b380",
+    "name": "is_execution_unit_seven",
     "address": "0x0057b380",
-    "size": 29
+    "size": 29,
+    "source": "src/backend/MachineSimulation601.c"
   },
   {
-    "name": "fn_0057b3a0",
+    "name": "advance_instruction_pipeline",
     "address": "0x0057b3a0",
-    "size": 330
+    "size": 330,
+    "source": "src/backend/MachineSimulation601.c"
   },
   {
-    "name": "fn_0057b4f0",
+    "name": "set_execution_unit_instruction",
     "address": "0x0057b4f0",
-    "size": 49
+    "size": 49,
+    "source": "src/backend/MachineSimulation601.c"
   },
   {
-    "name": "fn_0057b530",
+    "name": "is_execution_unit_available",
     "address": "0x0057b530",
-    "size": 45
+    "size": 45,
+    "source": "src/backend/MachineSimulation601.c"
   },
   {
-    "name": "fn_0057b560",
+    "name": "clear_instruction_and_globals",
     "address": "0x0057b560",
-    "size": 61
+    "size": 61,
+    "source": "src/backend/MachineSimulation601.c"
   },
   {
     "name": "fn_0057b5a0",
@@ -23001,9 +23399,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057b5f0",
+    "name": "get_instruction_opcode_table_entry",
     "address": "0x0057b5f0",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation821.c"
   },
   {
     "name": "fn_00530660",
@@ -23059,9 +23458,10 @@
     "source": "src/backend/LiveVariables.c"
   },
   {
-    "name": "fn_0057bfb0",
+    "name": "SpillCode_BuildInterference",
     "address": "0x0057bfb0",
-    "size": 85
+    "size": 85,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "SpillCode_FindRematerializations",
@@ -23076,14 +23476,16 @@
     "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057c2a0",
+    "name": "SpillCode_MaterializeGraph",
     "address": "0x0057c2a0",
-    "size": 522
+    "size": 522,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057c4b0",
+    "name": "SpillCode_CoalesceCopies",
     "address": "0x0057c4b0",
-    "size": 1098
+    "size": 1098,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "SpillCode_ConstructInterference",
@@ -23092,27 +23494,28 @@
     "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057ce90",
+    "name": "InterferenceGraph_SpillRegisters",
     "address": "0x0057ce90",
-    "size": 545
+    "size": 545,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057d0c0",
+    "name": "assign_spill_locations",
     "address": "0x0057d0c0",
     "size": 310
   },
   {
-    "name": "fn_0057d200",
+    "name": "spillcall",
     "address": "0x0057d200",
     "size": 173
   },
   {
-    "name": "fn_0057d2b0",
+    "name": "spillcopy",
     "address": "0x0057d2b0",
     "size": 272
   },
   {
-    "name": "fn_0057d3c0",
+    "name": "spillinstruction",
     "address": "0x0057d3c0",
     "size": 477
   },
@@ -23128,7 +23531,7 @@
     "source": "src/backend/SpillCode.c"
   },
   {
-    "name": "fn_0057db30",
+    "name": "estimatespillcosts",
     "address": "0x0057db30",
     "size": 273
   },

@@ -76,6 +76,14 @@
 #define ASSERT_LINE(old, v13, current) (old)
 #endif
 
+#if VERSION >= VERSION_GC_1_3
+#define UNSIGNED_SOURCE(left, right) (right)
+#define UNSIGNED_TARGET(left, right) (left)
+#else
+#define UNSIGNED_SOURCE(left, right) (left)
+#define UNSIGNED_TARGET(left, right) (right)
+#endif
+
 #if VERSION >= VERSION_GC_2_7
 #define MWERKS_VERSION_STRING "0x2407"
 #elif VERSION >= VERSION_GC_1_3
@@ -484,7 +492,7 @@ typedef void (*Callback)(TStreamElement *);
 
 typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
 
-#define NAMEBUF ((char *)data_00587fa0->name)
+#define PN ((char *)data_00587fa0->name)
 #define SETLINE()                                                                                                      \
     do {                                                                                                               \
         data_00588470 = 1;                                                                                             \
@@ -492,17 +500,17 @@ typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
         data_00588523 = 1;                                                                                             \
     } while (0)
 #define KEYWORD()                                                                                                      \
-    if (memcmp("if", NAMEBUF, 3) == 0)                                                                                 \
+    if (memcmp("if", PN, 3) == 0)                                                                                      \
         parse_if_directive();                                                                                          \
-    else if (memcmp("ifdef", NAMEBUF, 6) == 0)                                                                         \
+    else if (memcmp("ifdef", PN, 6) == 0)                                                                              \
         parse_ifdef_directive();                                                                                       \
-    else if (memcmp("ifndef", NAMEBUF, 7) == 0)                                                                        \
+    else if (memcmp("ifndef", PN, 7) == 0)                                                                             \
         parse_ifndef();                                                                                                \
-    else if (memcmp("elif", NAMEBUF, 5) == 0)                                                                          \
+    else if (memcmp("elif", PN, 5) == 0)                                                                               \
         parse_elif_directive();                                                                                        \
-    else if (memcmp("else", NAMEBUF, 5) == 0)                                                                          \
+    else if (memcmp("else", PN, 5) == 0)                                                                               \
         parse_else_directive();                                                                                        \
-    else if (memcmp("endif", NAMEBUF, 6) == 0)                                                                         \
+    else if (memcmp("endif", PN, 6) == 0)                                                                              \
         parse_endif_directive();                                                                                       \
     else {                                                                                                             \
         CPrepTokenizer_SkipToEndOfLine();                                                                              \
@@ -518,35 +526,18 @@ typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
         (macro_).isExpanding = 0;                                                                                      \
     } while (0)
 
-#define CPrep_ERROR(line)                                                                                              \
-    do {                                                                                                               \
-        UInt8 saved_ = data_005884fd;                                                                                  \
-        data_005884fd = 0;                                                                                             \
-        data_0057f9dc = 1;                                                                                             \
-        CError_ReportError(line);                                                                                      \
-        data_005884fd = saved_;                                                                                        \
-    } while (0)
-#define PN ((char *)data_00587fa0->name)
-#define EMIT(fn, line)                                                                                                 \
+#define PREP_REPORT(call)                                                                                              \
     do {                                                                                                               \
         UInt8 saved = data_005884fd;                                                                                   \
         data_005884fd = 0;                                                                                             \
         data_0057f9dc = 1;                                                                                             \
-        fn(line);                                                                                                      \
-        data_005884fd = saved;                                                                                         \
-    } while (0)
-#define PREP_ERR(line)                                                                                                 \
-    do {                                                                                                               \
-        UInt8 saved = data_005884fd;                                                                                   \
-        data_005884fd = 0;                                                                                             \
-        data_0057f9dc = 1;                                                                                             \
-        CError_Warning(line);                                                                                          \
+        call;                                                                                                          \
         data_005884fd = saved;                                                                                         \
     } while (0)
 
 static void LogName(const unsigned char *name);
 static void pop_macro_expansion_state(void);
-static void CPrep_PushState(void *obj);
+static void CPrep_PushState(Macro *macro);
 static void CPrep_Fatal(void);
 static void CPrep_PopState(void);
 static void CPrep_0043afc0_error(SInt32 code);
@@ -559,6 +550,32 @@ static SInt32 calc_line(CPrepFileInfo *p);
 static void report_error(SInt16 code);
 static SInt32 check_time(void);
 static void CPrep_Error(SInt16 code);
+
+static inline void remap_and_report_error(SInt16 code)
+{
+    Boolean save = data_005884fd;
+    data_005884fd = 0;
+    if (code == 0x66 && (macro_expansion_depth > 0 || currentTextPosition < textend))
+        code = 0x69;
+    data_0057f9dc = 1;
+    CError_ReportError(code);
+    data_005884fd = save;
+}
+
+static inline void CPrep_ErrorName(SInt16 code, char *name)
+{
+    PREP_REPORT(CError_ReportError(code, name));
+}
+
+static inline void CPrep_Warning(SInt16 code)
+{
+    PREP_REPORT(CError_Warning(code));
+}
+
+static inline void CPrep_WarningName(SInt16 code, char *name)
+{
+    PREP_REPORT(CError_Warning(code, name));
+}
 
 static inline void process_newline(void)
 {
@@ -581,23 +598,14 @@ static inline void process_newline(void)
 static inline Type *CPrep_IntegerExpressionType(const CPrepValue *value)
 {
     if (copts.longlong_prepeval != 0 || copts.c9x != 0)
-        return value->isUnsigned ? (Type *)&stunsignedlonglong : (Type *)&stsignedlonglong;
-    return value->isUnsigned ? (Type *)&stunsignedlong : (Type *)&stsignedlong;
-}
-
-static inline Type *CPrep_IntegerType(const CPrepValue *value)
-{
-    if (copts.longlong_prepeval || copts.c9x)
-        return value->isUnsigned ? (Type *)&stunsignedlonglong : (Type *)&stsignedlonglong;
-    else
-        return value->isUnsigned ? (Type *)&stunsignedlong : (Type *)&stsignedlong;
+        return value->isUnsigned ? TYPE(&stunsignedlonglong) : TYPE(&stsignedlonglong);
+    return value->isUnsigned ? TYPE(&stunsignedlong) : TYPE(&stsignedlong);
 }
 
 #pragma sym reset
 
 static inline void CPrep_ParseListingOption(void)
 {
-    UInt8 saved;
     if (CPrepTokenizer_ScanToken() == -3) {
         if (memcmp(PN, "on", 3) == 0) {
             data_0057f9d3 = 1;
@@ -609,11 +617,7 @@ static inline void CPrep_ParseListingOption(void)
         }
     }
     if (copts.warn_illpragma) {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = saved;
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
     }
 }
 
@@ -624,48 +628,6 @@ static inline void warn_structalignment(void)
     if (copts.warn_illpragma) {
         CPrep_0043afc0_error(0xba);
     }
-}
-
-static inline void restorePrepSetting(void)
-{
-    struct IROOptNode *node = saved_options;
-    while (node != NULL) {
-        if (node->flag != 0 && node->code == OPT_OFFSET(fd1)) {
-            copts.fd1 = node->value;
-            node->flag = 0;
-            return;
-        }
-        node = node->next;
-    }
-    copts.fd1 = data_0057fcea->fd1;
-}
-
-static inline void ApplyUnrollOption(void)
-{
-    IROOptNode *option = saved_options;
-    while (option != NULL) {
-        if (option->flag != 0 && option->code == OPT_OFFSET(unrollOption)) {
-            copts.unrollOption = option->value;
-            option->flag = 0;
-            return;
-        }
-        option = option->next;
-    }
-    copts.unrollOption = data_0057fcea->unrollOption;
-}
-
-static inline void CPrep_RestoreOptimizationLevel(void)
-{
-    IROOptNode *p = saved_options;
-    while (p != NULL) {
-        if (p->flag != 0 && p->code == OPT_OFFSET(deleteDeadInstructions)) {
-            copts.deleteDeadInstructions = p->value;
-            p->flag = 0;
-            return;
-        }
-        p = p->next;
-    }
-    copts.deleteDeadInstructions = data_0057fcea->deleteDeadInstructions;
 }
 
 static inline void CPrep_0043bf00_inline1(unsigned int v1)
@@ -687,44 +649,6 @@ static inline void CPrep_0043bf00_inline1(unsigned int v1)
 static inline Macro **macro_bucket_link(HashNameNode *name)
 {
     return &macro_buckets[name->hashval];
-}
-
-static inline void remap_and_report_error(SInt16 code)
-{
-    Boolean save = data_005884fd;
-    data_005884fd = 0;
-    if (code == 0x66 && (macro_expansion_depth > 0 || currentTextPosition < textend))
-        code = 0x69;
-    data_0057f9dc = 1;
-    CError_ReportError(code);
-    data_005884fd = save;
-}
-
-static inline void CPrep_ErrorName(SInt16 code, char *name)
-{
-    Boolean save = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_ReportError(code, name);
-    data_005884fd = save;
-}
-
-static inline void CPrep_Warning(SInt16 code)
-{
-    Boolean save = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_Warning(code);
-    data_005884fd = save;
-}
-
-static inline void CPrep_WarningName(SInt16 code, char *name)
-{
-    Boolean save = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_Warning(code, name);
-    data_005884fd = save;
 }
 
 static inline void CPrep_MacroRedefError(char *name, Boolean *flag)
@@ -1895,7 +1819,7 @@ void CPrep_GetTokenLocation(TStreamElement *token, CPrepFileInfo **file, SInt32 
         *position = offset = tok->tokenoffset;
     }
     if (!(base = (pf = *file)->textbuffer)) {
-        if (CWPluginsPrivate_ValidateAndCallCallback(*(CWPluginPrivateContext **)cprep_cu, (int)pf, (int)&loaded,
+        if (CWPluginsPrivate_ValidateAndCallCallback(((CPrepCU *)cprep_cu)->context, (int)pf, (int)&loaded,
                                                      (int)&auxlong, (int)&auxshort)) {
             COS_FileGetFSSpecInfo(&pf->textfile, NULL, NULL, name);
             c = name[0];
@@ -1967,7 +1891,7 @@ void CPrep_GetTokenLocation(TStreamElement *token, CPrepFileInfo **file, SInt32 
         context[n] = *cursor++;
     context[n] = 0;
     if (release)
-        fn_0041b7f0(*(CWPluginPrivateContext **)cprep_cu, base);
+        fn_0041b7f0(((CPrepCU *)cprep_cu)->context, base);
     data_0057f9dc = 0;
 }
 
@@ -2004,11 +1928,7 @@ void fn_0043f3e0(unsigned int token, char *name)
 
 void fn_0043f3b0(short warningCode)
 {
-    Boolean savedFlag = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_Warning(warningCode);
-    data_005884fd = savedFlag;
+    CPrep_Warning(warningCode);
 }
 
 #pragma sym reset
@@ -3028,9 +2948,9 @@ Boolean evaluate_pragma_option(void)
     } else if (memcmp(data_00587fa0->name, "sfp_emulation", 14) == 0) {
         result = copts.operandsDebug;
     } else if (memcmp(data_00587fa0->name, "precompile", 11) == 0) {
-        result = cprep_cu[0xe0] == 1;
+        result = ((CPrepCU *)cprep_cu)->precompiling == 1;
     } else if (memcmp(data_00587fa0->name, "preprocess", 11) == 0) {
-        result = cprep_cu[0xe2];
+        result = ((CPrepCU *)cprep_cu)->preprocessOnly;
     } else {
         for (option = pragma_options; option->name != NULL; option++) {
             if (strcmp(data_00587fa0->name, option->name) == 0) {
@@ -3303,24 +3223,20 @@ allocateResult:
     return savedText;
 }
 
-static void CPrep_PushState(void *obj)
+static void CPrep_PushState(Macro *macro)
 {
     macro_stack[macro_expansion_depth].pos = (char *)currentTextPosition;
     macro_stack[macro_expansion_depth].macname = macro_text_start;
-    macro_stack[macro_expansion_depth].macro = obj;
-    if (obj != (void *)0)
-        *((char *)obj + 0xf) = 1;
+    macro_stack[macro_expansion_depth].macro = macro;
+    if (macro != NULL)
+        macro->isExpanding = 1;
     macro_stack[macro_expansion_depth].macrocheck = macrocheck;
     macro_expansion_depth++;
 }
 
 static void CPrep_Fatal(void)
 {
-    UInt8 save = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_ReportError(ERR_MACROS_TOO_COMPLEX);
-    data_005884fd = save;
+    remap_and_report_error(ERR_MACROS_TOO_COMPLEX);
 }
 
 char *CPrep_GetFileName(char *buffer, Boolean useMainFile, Boolean quote)
@@ -3450,19 +3366,16 @@ char *expand_builtin_macro(Macro *macro)
     char datePart[32];
     char *text;
     short enabled;
-    Boolean result;
+    unsigned long textLength;
 
     switch (macro->flag) {
         case 1:
             sprintf(buffer, "%ld", data_00587ef0);
         copy_ret:
-            {
-                unsigned long textLength;
-                textLength = strlen(buffer);
-                text = aalloc(textLength + 1);
-                strcpy(text, buffer);
-                return text;
-            }
+            textLength = strlen(buffer);
+            text = aalloc(textLength + 1);
+            strcpy(text, buffer);
+            return text;
 
         case 2:
             CPrep_GetFileName(buffer, 0, 1);
@@ -3524,8 +3437,7 @@ char *expand_builtin_macro(Macro *macro)
             return "0";
 
         case 0x11:
-            result = evaluate_pragma_option();
-            enabled = result;
+            enabled = evaluate_pragma_option();
             goto bool_ret;
 
         case 0x14:
@@ -3832,17 +3744,11 @@ UInt8 CPrep_ExpandMacro(void)
 
 SInt16 CPrep_ExpectEndLine(char suppressDiagnostic)
 {
-    Boolean savedFlag;
-
     if ((short)CPrep_ScanMacroExpandedChar() != 0) {
         return CPrepTokenizer_ScanToken();
     }
     if (suppressDiagnostic == '\0') {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_END_LINE_EXPECTED);
-        data_005884fd = savedFlag;
+        remap_and_report_error(ERR_END_LINE_EXPECTED);
     }
     return 0;
 }
@@ -3877,21 +3783,16 @@ void CPrep_RestoreOption(int optionOffset)
 
     for (entry = saved_options; entry; entry = entry->next) {
         if (entry->flag && entry->code == optionOffset) {
-            unsigned char *options = (unsigned char *)&copts;
-            options[optionOffset] = entry->value;
+            ((UInt8 *)&copts)[optionOffset] = entry->value;
             entry->flag = 0;
             return;
         }
     }
-    {
-        unsigned char *options = (unsigned char *)&copts;
-        options[optionOffset] = *((const unsigned char *)data_0057fcea + optionOffset);
-    }
+    ((UInt8 *)&copts)[optionOffset] = ((UInt8 *)data_0057fcea)[optionOffset];
 }
 
 void apply_pragma_object_flags(unsigned int flags)
 {
-    unsigned char saved;
     ObjectList *node;
     for (;;) {
         if (CPrep_ScanMacroExpandedChar() == 0)
@@ -3910,11 +3811,7 @@ void apply_pragma_object_flags(unsigned int flags)
                             node->object->flags |= flags;
                             break;
                         default:
-                            saved = data_005884fd;
-                            data_005884fd = 0;
-                            data_0057f9dc = 1;
-                            CError_Warning(ERR_ILLEGAL_PRAGMA);
-                            data_005884fd = saved;
+                            CPrep_Warning(ERR_ILLEGAL_PRAGMA);
                             return;
                     }
                 }
@@ -3929,11 +3826,7 @@ void apply_pragma_object_flags(unsigned int flags)
             break;
     }
     if (copts.warn_illpragma != 0) {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = saved;
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
     }
 }
 
@@ -3958,8 +3851,7 @@ void parse_pragma_option(int directive)
             return;
         }
         if (allowSpecial && memcmp(data_00587fa0->name, "list", 5) == 0) {
-            struct PragmaSettings *settings = (struct PragmaSettings *)cprep_cu;
-            if (settings->mode != 0) {
+            if (((CPrepCU *)cprep_cu)->preprocessOnly != 0) {
                 CPrepTokenizer_SkipToEndOfLine();
                 return;
             }
@@ -3992,7 +3884,7 @@ void fn_0043be10(void)
     SInt16 token;
     unsigned char saved;
 
-    if (((struct PragmaSettings *)cprep_cu)->mode != 0U) {
+    if (((CPrepCU *)cprep_cu)->preprocessOnly != 0) {
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
@@ -4040,7 +3932,7 @@ void parse_inline_limit(void)
         switch (CPrepTokenizer_ScanToken()) {
             case -3:
                 if (memcmp(data_00587fa0->name, "smart", 6) != 0)
-                    PREP_ERR(0xba);
+                    CPrep_Warning(0xba);
                 else
                     copts.inlineLimit = 0;
                 break;
@@ -4051,24 +3943,24 @@ void parse_inline_limit(void)
                         limit = -1;
                     copts.inlineLimit = limit;
                 } else {
-                    PREP_ERR(0xba);
+                    CPrep_Warning(0xba);
                 }
                 break;
             default:
-                PREP_ERR(0xba);
+                CPrep_Warning(0xba);
                 CPrepTokenizer_SkipToEndOfLine();
                 return;
         }
         if (CPrep_ScanMacroExpandedChar() == 0 || CPrepTokenizer_ScanToken() != ')')
-            PREP_ERR(0x73);
+            CPrep_Warning(0x73);
         if (CPrep_ScanMacroExpandedChar()) {
-            PREP_ERR(0x71);
+            CPrep_Warning(0x71);
             CPrepTokenizer_SkipToEndOfLine();
         }
         return;
     }
     if (copts.warn_illpragma)
-        PREP_ERR(0xba);
+        CPrep_Warning(0xba);
 }
 
 void read_pragma_token(void)
@@ -4133,11 +4025,7 @@ void parse_align_pragma(void)
     } else {
     invalid:
         if (copts.warn_illpragma) {
-            UInt8 savedSetting = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_Warning(ERR_ILLEGAL_PRAGMA);
-            data_005884fd = savedSetting;
+            CPrep_Warning(ERR_ILLEGAL_PRAGMA);
         }
         CPrepTokenizer_SkipToEndOfLine();
         return;
@@ -4145,11 +4033,7 @@ void parse_align_pragma(void)
 
 done:
     if (CPrep_ScanMacroExpandedChar()) {
-        UInt8 savedSetting = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_END_LINE_EXPECTED);
-        data_005884fd = savedSetting;
+        remap_and_report_error(ERR_END_LINE_EXPECTED);
         CPrepTokenizer_SkipToEndOfLine();
     }
 }
@@ -4159,9 +4043,8 @@ done:
 void fn_0043b790(void)
 {
     Object *obj;
-    UInt8 saved;
 
-    if (cprep_cu[0xe2] != 0) {
+    if (((CPrepCU *)cprep_cu)->preprocessOnly != 0) {
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
@@ -4170,33 +4053,17 @@ void fn_0043b790(void)
     obj = CParser_ParseObject();
     if (obj != NULL) {
         if (obj->sclass != TK_EOF && obj->sclass != TK_EXTERN) {
-            saved = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_ILLEGAL_STORAGE_CLASS);
-            data_005884fd = saved;
+            remap_and_report_error(ERR_ILLEGAL_STORAGE_CLASS);
         }
         obj->qual |= Q_WEAK;
     } else {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = saved;
+        remap_and_report_error(ERR_ILLEGAL_PRAGMA);
     }
     if (data_00588470 != 0) {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_UNEXPECTED_END_LINE);
-        data_005884fd = saved;
+        remap_and_report_error(ERR_UNEXPECTED_END_LINE);
     }
     if (tk != ';') {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_SEMICOLON_EXPECTED);
-        data_005884fd = saved;
+        remap_and_report_error(ERR_SEMICOLON_EXPECTED);
     }
 }
 
@@ -4204,7 +4071,6 @@ void fn_0043b790(void)
 
 void parse_optimization_level_pragma(void)
 {
-    Boolean saved;
     short n;
 
     if ((SInt16)CPrep_ScanMacroExpandedChar() != 0) {
@@ -4217,41 +4083,28 @@ void parse_optimization_level_pragma(void)
                 CodeGen_SetIROptimizationEnabled();
                 return;
             }
-            saved = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_NUMBER_OUT_RANGE);
-            data_005884fd = saved;
+            remap_and_report_error(ERR_NUMBER_OUT_RANGE);
             CPrepTokenizer_SkipToEndOfLine();
             return;
         }
         if (n == -3 && memcmp(data_00587fa0->name, "reset", 6) == 0) {
-            CPrep_RestoreOptimizationLevel();
+            CPrep_RestoreOption(OPT_OFFSET(deleteDeadInstructions));
             IrOptimizer_SetDeleteDeadInstructionsFlags();
             CodeGen_SetIROptimizationEnabled();
             return;
         }
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_ILLEGAL_TOKEN);
-        data_005884fd = saved;
+        remap_and_report_error(ERR_ILLEGAL_TOKEN);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
     if (copts.warn_illpragma != 0) {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = saved;
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
     }
     CPrepTokenizer_SkipToEndOfLine();
 }
 
 void parse_unroll_pragma(void)
 {
-    Boolean saved;
     short token;
 
     if ((SInt16)CPrep_ScanMacroExpandedChar() != 0) {
@@ -4264,34 +4117,22 @@ void parse_unroll_pragma(void)
                 CodeGen_SetIROptimizationEnabled();
                 return;
             }
-            saved = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_NUMBER_OUT_RANGE);
-            data_005884fd = saved;
+            remap_and_report_error(ERR_NUMBER_OUT_RANGE);
             CPrepTokenizer_SkipToEndOfLine();
             return;
         }
         if (token == -3 && memcmp(data_00587fa0->name, "reset", 6) == 0) {
-            ApplyUnrollOption();
+            CPrep_RestoreOption(OPT_OFFSET(unrollOption));
             IrOptimizer_SetDeleteDeadInstructionsFlags();
             CodeGen_SetIROptimizationEnabled();
             return;
         }
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_ILLEGAL_TOKEN);
-        data_005884fd = saved;
+        remap_and_report_error(ERR_ILLEGAL_TOKEN);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
     if (copts.warn_illpragma != 0) {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = saved;
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
     }
     CPrepTokenizer_SkipToEndOfLine();
 }
@@ -4311,24 +4152,24 @@ void parse_prep_setting(void)
                 CodeGen_SetIROptimizationEnabled();
                 return;
             }
-            EMIT(CError_ReportError, 0x9a);
+            remap_and_report_error(0x9a);
             CPrepTokenizer_SkipToEndOfLine();
             return;
         }
         if (token == -3) {
             if (memcmp(data_00587fa0->name, "reset", 6) == 0) {
-                restorePrepSetting();
+                CPrep_RestoreOption(OPT_OFFSET(fd1));
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
             }
         }
-        EMIT(CError_ReportError, 0x69);
+        remap_and_report_error(0x69);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
     if (copts.warn_illpragma != 0) {
-        EMIT(CError_Warning, 0xba);
+        CPrep_Warning(0xba);
     }
     CPrepTokenizer_SkipToEndOfLine();
 }
@@ -4434,11 +4275,7 @@ void parse_structalignment(void)
 
 static void CPrep_0043afc0_error(SInt32 code)
 {
-    Boolean saved = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_Warning(code);
-    data_005884fd = saved;
+    PREP_REPORT(CError_Warning(code));
 }
 
 static void CPrep_CommentKindLiterals(const char **literals)
@@ -4501,11 +4338,7 @@ void concatenate_and_dispatch_string_tokens(void)
 static void CPrep_ErrorBA(void)
 {
     if (copts.warn_illpragma) {
-        Boolean save = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = save;
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
     }
     CPrepTokenizer_SkipToEndOfLine();
 }
@@ -4518,7 +4351,6 @@ void parse_pragma(void)
     char *src;
     SInt16 remaining;
     UInt8 savedWarning;
-    UInt8 savedErrors;
     Macro *macro;
     OptionEntry *option;
     HashNameNode *name;
@@ -4585,11 +4417,7 @@ void parse_pragma(void)
                 ObjGen_PPC_EABI_UpdateSectionHeaders();
                 fn_004a9c70();
             } else {
-                savedErrors = data_005884fd;
-                data_005884fd = 0;
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_PRECEDING_PRAGMA_PUSH_MISSING);
-                data_005884fd = savedErrors;
+                remap_and_report_error(ERR_PRECEDING_PRAGMA_PUSH_MISSING);
             }
         } else if (memcmp(PN, "parameter", 10) == 0) {
             macrocheck = 1;
@@ -4603,33 +4431,17 @@ void parse_pragma(void)
             return;
         } else if (memcmp(PN, "precompile_target", 18) == 0) {
             if (CPrep_ScanMacroExpandedChar() == 0) {
-                savedErrors = data_005884fd;
-                data_005884fd = 0;
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_UNEXPECTED_END_LINE);
-                data_005884fd = savedErrors;
+                remap_and_report_error(ERR_UNEXPECTED_END_LINE);
             } else if (CPrepTokenizer_ScanToken() != -4) {
-                savedErrors = data_005884fd;
-                data_005884fd = 0;
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_PREPROCESSOR_SYNTAX_ERROR);
-                data_005884fd = savedErrors;
+                remap_and_report_error(ERR_PREPROCESSOR_SYNTAX_ERROR);
                 CPrepTokenizer_SkipToEndOfLine();
             } else if (data_005882de != 0) {
-                savedErrors = data_005884fd;
-                data_005884fd = 0;
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_ILLEGAL_STRING_CONSTANT);
-                data_005884fd = savedErrors;
+                remap_and_report_error(ERR_ILLEGAL_STRING_CONSTANT);
                 CPrepTokenizer_SkipToEndOfLine();
             } else {
                 data_00587e84 = string_token_data;
                 if (CPrep_ScanMacroExpandedChar() != 0) {
-                    savedErrors = data_005884fd;
-                    data_005884fd = 0;
-                    data_0057f9dc = 1;
-                    CError_ReportError(ERR_END_LINE_EXPECTED);
-                    data_005884fd = savedErrors;
+                    remap_and_report_error(ERR_END_LINE_EXPECTED);
                     CPrepTokenizer_SkipToEndOfLine();
                 }
             }
@@ -4670,22 +4482,16 @@ void parse_pragma(void)
                     fn_004a9c70();
                 goto done;
             }
-            {
-                savedWarning = data_0058850d;
-                data_0058850d = 1;
-                CodeGen_ParsePragma(data_00587fa0);
-                data_0058850d = savedWarning;
-                macrocheck = 1;
-                return;
-            }
+            savedWarning = data_0058850d;
+            data_0058850d = 1;
+            CodeGen_ParsePragma(data_00587fa0);
+            data_0058850d = savedWarning;
+            macrocheck = 1;
+            return;
         }
     } else {
         if (copts.warn_illpragma) {
-            savedErrors = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_Warning(ERR_ILLEGAL_PRAGMA);
-            data_005884fd = savedErrors;
+            CPrep_Warning(ERR_ILLEGAL_PRAGMA);
         }
         CPrepTokenizer_SkipToEndOfLine();
         macrocheck = 1;
@@ -4693,11 +4499,7 @@ void parse_pragma(void)
     }
 done:
     if (CPrep_ScanMacroExpandedChar() != 0) {
-        savedErrors = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_END_LINE_EXPECTED);
-        data_005884fd = savedErrors;
+        remap_and_report_error(ERR_END_LINE_EXPECTED);
         CPrepTokenizer_SkipToEndOfLine();
     }
     f87_enabled = copts.dollar_identifiers != 0;
@@ -4726,10 +4528,6 @@ void fn_0043a0a0(char allowInclude)
     HashNameNode *name;
     HashNameNode *alternateName;
     char *output;
-    char savedDiagnostic1;
-    char savedDiagnostic2;
-    char savedDiagnostic3;
-    char savedDiagnostic4;
     IncludeFilenamePointer pointer;
     char *input;
     IncludeSearchPolicy policy;
@@ -4739,20 +4537,12 @@ void fn_0043a0a0(char allowInclude)
     char alternateKey[256];
 
     if (CPrep_ScanMacroExpandedChar() == 0) {
-        savedDiagnostic1 = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_UNEXPECTED_END_LINE);
-        data_005884fd = savedDiagnostic1;
+        remap_and_report_error(ERR_UNEXPECTED_END_LINE);
         return;
     }
     terminator = CPrepTokenizer_NextChar();
     if (terminator != '"' && terminator != '<') {
-        savedDiagnostic2 = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PREPROCESSOR_SYNTAX_ERROR);
-        data_005884fd = savedDiagnostic2;
+        remap_and_report_error(ERR_PREPROCESSOR_SYNTAX_ERROR);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
@@ -4766,11 +4556,7 @@ void fn_0043a0a0(char allowInclude)
     ch = CPrepTokenizer_NextChar();
     while (terminator != ch) {
         if ((short)count.length > 254) {
-            savedDiagnostic3 = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_STRING_TOO_LONG);
-            data_005884fd = savedDiagnostic3;
+            remap_and_report_error(ERR_STRING_TOO_LONG);
             CPrepTokenizer_SkipToEndOfLine();
             return;
         }
@@ -4783,11 +4569,7 @@ void fn_0043a0a0(char allowInclude)
     filename[0] = countValue;
     pointer.filename = filename;
     if (CPrep_ScanMacroExpandedChar() != 0) {
-        savedDiagnostic4 = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_END_LINE_EXPECTED);
-        data_005884fd = savedDiagnostic4;
+        remap_and_report_error(ERR_END_LINE_EXPECTED);
         CPrepTokenizer_SkipToEndOfLine();
     }
     length = *(unsigned char *)filename;
@@ -4883,19 +4665,11 @@ void parse_line_directive(void)
 #endif
     data_0057f9dd = 1;
     if (CPrep_ScanMacroExpandedChar() == 0) {
-        Boolean save = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_UNEXPECTED_END_LINE);
-        data_005884fd = save;
+        remap_and_report_error(ERR_UNEXPECTED_END_LINE);
         return;
     }
     if (CPrepTokenizer_ScanToken() != -1) {
-        Boolean save = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PREPROCESSOR_SYNTAX_ERROR);
-        data_005884fd = save;
+        remap_and_report_error(ERR_PREPROCESSOR_SYNTAX_ERROR);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
@@ -4913,11 +4687,7 @@ void parse_line_directive(void)
     } else {
         ch = CPrepTokenizer_NextChar();
         if (ch != '"') {
-            Boolean save = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_PREPROCESSOR_SYNTAX_ERROR);
-            data_005884fd = save;
+            remap_and_report_error(ERR_PREPROCESSOR_SYNTAX_ERROR);
             CPrepTokenizer_SkipToEndOfLine();
             return;
         }
@@ -4926,11 +4696,7 @@ void parse_line_directive(void)
             if (ch == 0)
                 break;
             if (length > 252) {
-                Boolean save = data_005884fd;
-                data_005884fd = 0;
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_STRING_TOO_LONG);
-                data_005884fd = save;
+                remap_and_report_error(ERR_STRING_TOO_LONG);
                 CPrepTokenizer_SkipToEndOfLine();
                 return;
             }
@@ -4949,11 +4715,7 @@ void parse_line_directive(void)
         }
 #endif
         if (CPrep_ScanMacroExpandedChar() != 0) {
-            Boolean save = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_END_LINE_EXPECTED);
-            data_005884fd = save;
+            remap_and_report_error(ERR_END_LINE_EXPECTED);
             CPrepTokenizer_SkipToEndOfLine();
         }
     }
@@ -4968,11 +4730,7 @@ void parse_line_directive(void)
         lineOffset = data_0057f94a[current_file_index]->linenumber - data_00587ef0;
     } else {
         if (copts.warn_possunwant) {
-            Boolean save = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_Warning(ERR_FILE_CANNOT_OPENED, filename);
-            data_005884fd = save;
+            PREP_REPORT(CError_Warning(ERR_FILE_CANNOT_OPENED, filename));
         }
         lineOffset = 0;
     }
@@ -5001,7 +4759,7 @@ struct CNameRef evaluate_unary_expression_value(void)
             case '-': {
                 Type *type;
                 result.ref = evaluate_unary_expression_value();
-                type = CPrep_IntegerType(&result.value);
+                type = CPrep_IntegerExpressionType(&result.value);
                 result.value.value = CMach_CalcIntMonadic(type, '-', result.value.value);
                 return result.ref;
             }
@@ -5019,7 +4777,7 @@ struct CNameRef evaluate_unary_expression_value(void)
             case '~': {
                 Type *type;
                 result.ref = evaluate_unary_expression_value();
-                type = CPrep_IntegerType(&result.value);
+                type = CPrep_IntegerExpressionType(&result.value);
                 result.value.value = CMach_CalcIntMonadic(type, '~', result.value.value);
                 return result.ref;
             }
@@ -5099,12 +4857,7 @@ struct CNameRef evaluate_unary_expression_value(void)
 
 static void CPrep_Error_439930(int line)
 {
-    UInt8 save;
-    save = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_ReportError(line);
-    data_005884fd = save;
+    PREP_REPORT(CError_ReportError(line));
 }
 
 #pragma sym reset
@@ -5118,7 +4871,6 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
     SInt16 precedence;
     SInt16 operation;
     SInt16 rightPrecedence;
-    Boolean savedErrorState;
     Type *type;
 
     if (initialOperand == NULL) {
@@ -5133,11 +4885,7 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
             return leftOperand.nameRef;
         }
         if (CPrep_ScanMacroExpandedChar() == 0) {
-            savedErrorState = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_UNEXPECTED_END_LINE);
-            data_005884fd = savedErrorState;
+            remap_and_report_error(ERR_UNEXPECTED_END_LINE);
             return leftOperand.nameRef;
         }
 
@@ -5145,17 +4893,10 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
 
         for (;;) {
             if (data_0057fd6c == ')' || CPrep_ScanMacroExpandedChar() == 0) {
-#if VERSION >= VERSION_GC_1_3
-                if (rightOperand.prepValue.isUnsigned) {
-                    leftOperand.prepValue.isUnsigned = 1;
+                if (UNSIGNED_SOURCE(leftOperand, rightOperand).prepValue.isUnsigned) {
+                    UNSIGNED_TARGET(leftOperand, rightOperand).prepValue.isUnsigned = 1;
                 }
-                type = CPrep_IntegerExpressionType(&leftOperand.prepValue);
-#else
-                if (leftOperand.prepValue.isUnsigned) {
-                    rightOperand.prepValue.isUnsigned = 1;
-                }
-                type = CPrep_IntegerExpressionType(&rightOperand.prepValue);
-#endif
+                type = CPrep_IntegerExpressionType(&UNSIGNED_TARGET(leftOperand, rightOperand).prepValue);
                 leftOperand.prepValue.value =
                     CMach_CalcIntDiadic(type, leftOperand.prepValue.value, operation, rightOperand.prepValue.value);
                 return leftOperand.nameRef;
@@ -5163,26 +4904,15 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
 
             rightPrecedence = GetPrec(data_0057fd6c);
             if (rightPrecedence == 0) {
-                savedErrorState = data_005884fd;
-                data_005884fd = 0;
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
-                data_005884fd = savedErrorState;
+                remap_and_report_error(ERR_EXPRESSION_SYNTAX_ERROR);
                 return leftOperand.nameRef;
             }
 
             if (precedence >= rightPrecedence) {
-#if VERSION >= VERSION_GC_1_3
-                if (rightOperand.prepValue.isUnsigned) {
-                    leftOperand.prepValue.isUnsigned = 1;
+                if (UNSIGNED_SOURCE(leftOperand, rightOperand).prepValue.isUnsigned) {
+                    UNSIGNED_TARGET(leftOperand, rightOperand).prepValue.isUnsigned = 1;
                 }
-                type = CPrep_IntegerExpressionType(&leftOperand.prepValue);
-#else
-                if (leftOperand.prepValue.isUnsigned) {
-                    rightOperand.prepValue.isUnsigned = 1;
-                }
-                type = CPrep_IntegerExpressionType(&rightOperand.prepValue);
-#endif
+                type = CPrep_IntegerExpressionType(&UNSIGNED_TARGET(leftOperand, rightOperand).prepValue);
                 leftOperand.prepValue.value =
                     CMach_CalcIntDiadic(type, leftOperand.prepValue.value, operation, rightOperand.prepValue.value);
                 if (GetPrec(rightPrecedence) > precedenceLimit) {
@@ -5217,7 +4947,6 @@ CNameRef evaluate_conditional_expression_value(void)
     CNameRef falseBranch, trueBranch, trueCondition;
     CNameRef nestedFalseValue, nestedTrueValue, falseCondition;
     SInt32 falseConditionTrue, conditionTrue;
-    UInt8 savedErrorState;
 
     result = evaluate_binary_expression_value(NULL, -1);
     if (data_0057fd6c == '?') {
@@ -5244,27 +4973,15 @@ CNameRef evaluate_conditional_expression_value(void)
         }
 
         if (CPrep_ScanMacroExpandedChar() == 0) {
-            savedErrorState = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_UNEXPECTED_END_LINE);
-            data_005884fd = savedErrorState;
+            remap_and_report_error(ERR_UNEXPECTED_END_LINE);
             return result;
         }
         if (data_0057fd6c != ':') {
-            savedErrorState = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_COLON_EXPECTED);
-            data_005884fd = savedErrorState;
+            remap_and_report_error(ERR_COLON_EXPECTED);
             return result;
         }
         if (CPrep_ScanMacroExpandedChar() == 0) {
-            savedErrorState = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_UNEXPECTED_END_LINE);
-            data_005884fd = savedErrorState;
+            remap_and_report_error(ERR_UNEXPECTED_END_LINE);
             return result;
         }
 
@@ -5307,32 +5024,19 @@ void fn_004392e0(void)
         CPrepValue value;
         CNameRef ref;
     } result;
-    Boolean savedFlag;
 
     macrocheck = 1;
     data_00588470 = 0;
     data_0057f9de = 1;
     result.ref = evaluate_conditional_expression_value();
     if (data_0057fd6c != 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
-        data_005884fd = savedFlag;
+        PREP_REPORT(CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR));
     }
     data_0057f9de = 0;
     if (data_00588470 != 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_UNEXPECTED_END_LINE);
-        data_005884fd = savedFlag;
+        PREP_REPORT(CError_ReportError(ERR_UNEXPECTED_END_LINE));
     } else if ((short)CPrep_ScanMacroExpandedChar() != 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_END_LINE_EXPECTED);
-        data_005884fd = savedFlag;
+        PREP_REPORT(CError_ReportError(ERR_END_LINE_EXPECTED));
         CPrepTokenizer_SkipToEndOfLine();
     }
     token_integer = result.value.value;
@@ -5363,13 +5067,8 @@ void parse_if_directive(void)
 
 static void CPrep_Push(SInt16 type)
 {
-    Boolean save;
     if (if_depth >= 0x40) {
-        save = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_IF_NESTING_OVERFLOW);
-        data_005884fd = save;
+        PREP_REPORT(CError_ReportError(ERR_IF_NESTING_OVERFLOW));
     } else {
         data_0057f6c8[if_depth].state = type;
         data_0057f6c8[if_depth].file = currentPFile;
@@ -5392,20 +5091,20 @@ void parse_ifdef_directive(void)
     }
     macrocheck = 0;
     if ((SInt16)CPrep_ScanMacroExpandedChar() == 0) {
-        CPrep_ERROR(0x70);
+        remap_and_report_error(0x70);
         CPrep_AddLine(1);
         skip_inactive_if_blocks();
         return;
     }
     if (CPrepTokenizer_GetToken() != -3) {
-        CPrep_ERROR(0x6b);
+        remap_and_report_error(0x6b);
         CPrep_AddLine(1);
         skip_inactive_if_blocks();
         return;
     }
     macrocheck = 1;
     if ((SInt16)CPrep_ScanMacroExpandedChar() != 0) {
-        CPrep_ERROR(0x71);
+        remap_and_report_error(0x71);
         CPrepTokenizer_SkipToEndOfLine();
     }
     if (find_macro() != NULL) {
@@ -5430,20 +5129,20 @@ void parse_ifndef(void)
     }
     macrocheck = 0;
     if (CPrep_ScanMacroExpandedChar() == 0) {
-        CPrep_ERROR(0x70);
+        remap_and_report_error(0x70);
         CPrep_AddLine(1);
         skip_inactive_if_blocks();
         return;
     }
     if (CPrepTokenizer_GetToken() != -3) {
-        CPrep_ERROR(0x6b);
+        remap_and_report_error(0x6b);
         CPrep_AddLine(1);
         skip_inactive_if_blocks();
         return;
     }
     macrocheck = 1;
     if (CPrep_ScanMacroExpandedChar() != 0) {
-        CPrep_ERROR(0x71);
+        remap_and_report_error(0x71);
         CPrepTokenizer_SkipToEndOfLine();
     }
     if (find_macro() == NULL) {
@@ -5457,7 +5156,7 @@ void parse_ifndef(void)
 static void CPrep_AddLine(SInt16 kind)
 {
     if (if_depth >= 0x40) {
-        CPrep_ERROR(0xd7);
+        remap_and_report_error(0xd7);
     } else {
         data_0057f6c8[if_depth].state = kind;
         data_0057f6c8[if_depth].file = currentPFile;
@@ -5471,11 +5170,7 @@ void parse_elif_directive(void)
     SInt32 st;
 
     if (if_depth <= 0 || (st = data_0057f6c8[if_depth - 1].state) == 2 || st == 4) {
-        Boolean saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PRECEDING_IF_MISSING);
-        data_005884fd = saved;
+        PREP_REPORT(CError_ReportError(ERR_PRECEDING_IF_MISSING));
         CPrepTokenizer_SkipToEndOfLine();
         return;
     } else {
@@ -5505,25 +5200,16 @@ void parse_elif_directive(void)
 
 void parse_else_directive(void)
 {
-    Boolean savedFlag;
     SInt32 st;
 
     if (((if_depth <= 0) || ((st = data_0057f6c8[if_depth - 1].state) == 2)) || (st == 4)) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PRECEDING_IF_MISSING);
-        data_005884fd = savedFlag;
+        remap_and_report_error(ERR_PRECEDING_IF_MISSING);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
     if (copts.ANSIstrict != '\0') {
         if (CPrep_ScanMacroExpandedChar() != 0) {
-            savedFlag = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_END_LINE_EXPECTED);
-            data_005884fd = savedFlag;
+            remap_and_report_error(ERR_END_LINE_EXPECTED);
             CPrepTokenizer_SkipToEndOfLine();
         }
     } else {
@@ -5548,15 +5234,10 @@ void parse_else_directive(void)
 
 int parse_endif_directive(void)
 {
-    unsigned char savedFlag;
     SInt16 result;
 
     if (if_depth <= 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PRECEDING_IF_MISSING);
-        data_005884fd = savedFlag;
+        remap_and_report_error(ERR_PRECEDING_IF_MISSING);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
@@ -5564,11 +5245,7 @@ int parse_endif_directive(void)
     if (copts.ANSIstrict != '\0') {
         result = CPrep_ScanMacroExpandedChar();
         if (result != 0) {
-            savedFlag = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_ReportError(ERR_END_LINE_EXPECTED);
-            data_005884fd = savedFlag;
+            remap_and_report_error(ERR_END_LINE_EXPECTED);
             CPrepTokenizer_SkipToEndOfLine();
         }
     } else {
@@ -5576,11 +5253,7 @@ int parse_endif_directive(void)
     }
     macrocheck = 1;
     if (if_depth <= 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PREPROCESSOR_SYNTAX_ERROR);
-        data_005884fd = savedFlag;
+        remap_and_report_error(ERR_PREPROCESSOR_SYNTAX_ERROR);
     } else {
         switch (data_0057f6c8[if_depth - 1].state) {
             case 1:
@@ -5694,8 +5367,7 @@ static void report_error(SInt16 code)
 
 static SInt32 check_time(void)
 {
-    void **p = (void **)cprep_cu;
-    return CPrep_CallCompilerCallback(*p, line_count);
+    return CPrep_CallCompilerCallback(((CPrepCU *)cprep_cu)->context, line_count);
 }
 
 static void CPrep_Error(SInt16 code)

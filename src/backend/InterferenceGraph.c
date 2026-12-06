@@ -1,4 +1,4 @@
-#define CERROR_FILE "SpillCode.c"
+#define CERROR_FILE "InterferenceGraph.c"
 #include "version.h"
 #include "compiler/common.h"
 #include "compiler/InterferenceGraph.h"
@@ -22,6 +22,7 @@
 #include "compiler/PCodeListing.h"
 #include "compiler/PCodeUtilities.h"
 #include "compiler/Peephole.h"
+#include "compiler/RegisterInfo.h"
 #include "compiler/Registers.h"
 #include "compiler/SpillCode.h"
 #include "compiler/StackFrameEABI.h"
@@ -34,8 +35,6 @@ short gVRCoalesceFirst;
 static UInt32 *gInterferenceBits;
 static short *gCoalescedRegisters;
 
-static void SC_Interfere(unsigned int a, unsigned int b);
-
 static const char *SpillCode_RegisterFormat(int reg_class)
 {
     if (reg_class == 0) {
@@ -45,390 +44,6 @@ static const char *SpillCode_RegisterFormat(int reg_class)
         return " f%ld";
     }
     return " vr%ld";
-}
-
-static void SpillCode_ClearLive(UInt32 *live, short reg)
-{
-    live[reg >> 5] &= ~(1U << (reg & 31));
-}
-
-static int SpillCode_IsLive(UInt32 *live, short reg)
-{
-    return (live[reg >> 5] & (1U << (reg & 31))) != 0;
-}
-
-static void SpillCode_SetLive(UInt32 *live, short reg)
-{
-    live[reg >> 5] |= 1U << (reg & 31);
-}
-
-static int SpillCode_WordCount(int register_count)
-{
-    return (register_count + 31) >> 5;
-}
-
-static void SpillCode_CopyBits(UInt32 *destination, const UInt32 *source, int bit_count)
-{
-    int word;
-
-    for (word = 0; word < SpillCode_WordCount(bit_count); word++) {
-        destination[word] = source[word];
-    }
-}
-
-static void SpillCode_OrBits(UInt32 *destination, const UInt32 *source, int bit_count)
-{
-    int word;
-
-    for (word = 0; word < SpillCode_WordCount(bit_count); word++) {
-        destination[word] |= source[word];
-    }
-}
-
-static unsigned int *SpillCode_AllocateEmptyBits(int register_count)
-{
-    unsigned int *bits;
-    int word;
-
-    bits = (void *)oalloc(SpillCode_WordCount(register_count) * sizeof(*bits));
-    for (word = 0; word < SpillCode_WordCount(register_count); word++) {
-        bits[word] = 0;
-    }
-    return bits;
-}
-
-static void SpillCode_AddBlockUse(PCodeBlock *block, short reg)
-{
-    if (block != NULL) {
-        SpillCode_SetLive(gPCodeBlockLiveness[block->index].use, reg);
-    }
-}
-
-static int SpillCode_IsDirectGPRScalar(const Type *type)
-{
-    return type->type == TYPEINT || type->type == TYPEENUM || type->type == TYPEPOINTER ||
-           (type->type == TYPEMEMBERPOINTER && type->size == 4);
-}
-
-static void SpillCode_SeedGPRReturn(Type *type)
-{
-    if (SpillCode_IsDirectGPRScalar(type)) {
-        SpillCode_AddBlockUse(gReturnBlock, 3);
-        if ((type->type == TYPEINT || type->type == TYPEENUM) && type->size == 8) {
-            SpillCode_AddBlockUse(gCurrentBlock, 4);
-        }
-    } else if ((type->type == TYPESTRUCT || type->type == TYPECLASS) && !Type_RequiresMemoryReturn(type)) {
-        SpillCode_AddBlockUse(gReturnBlock, 3);
-        if (type->size > 4) {
-            SpillCode_AddBlockUse(gCurrentBlock, 4);
-        }
-    } else if (copts.operandsDebug && type->type == TYPEFLOAT) {
-        SpillCode_AddBlockUse(gReturnBlock, 3);
-        if (type->size == 8) {
-            SpillCode_AddBlockUse(gCurrentBlock, 4);
-        }
-    }
-}
-
-static void SpillCode_SeedReturnRegisters(Type *type, int reg_class)
-{
-    if (reg_class == 0) {
-        SpillCode_SeedGPRReturn(type);
-    } else if (reg_class == 1 && type->type == TYPEFLOAT) {
-        SpillCode_AddBlockUse(gReturnBlock, 1);
-    } else if (reg_class == 9 && type->type == TYPESTRUCT && TYPE_STRUCT(type)->stype >= 4 &&
-               TYPE_STRUCT(type)->stype <= 14) {
-        SpillCode_AddBlockUse(gReturnBlock, 2);
-    }
-}
-
-static int SpillCode_DefinitionBlocksRemoval(PCodeOperand *operand, int reg_class, UInt32 *live)
-{
-    if ((operand->flags & PCodeOperand_Definition) == 0) {
-        return 0;
-    }
-    if (operand->kind == PCOp_GPR) {
-        return reg_class != 0 || SpillCode_IsLive(live, operand->value.reg);
-    }
-    if (operand->kind == PCOp_FPR) {
-        return reg_class != 1 || SpillCode_IsLive(live, operand->value.reg);
-    }
-    if (operand->kind == PCOp_VR) {
-        return reg_class != 9 || SpillCode_IsLive(live, operand->value.reg);
-    }
-    return operand->kind == PCOp_SPR || operand->kind == PCOp_CRFIELD;
-}
-
-static unsigned int SpillCode_MatrixIndex(int first, int second)
-{
-    unsigned int index;
-    int larger;
-    int smaller;
-
-    if (first == second) {
-        return (unsigned int)((first * first) / 2);
-    }
-    if (first > second) {
-        larger = first;
-        smaller = second;
-    } else {
-        larger = second;
-        smaller = first;
-    }
-    index = (unsigned int)((larger * larger) / 2 + smaller);
-    return index;
-}
-
-static int SpillCode_Interferes(int first, int second)
-{
-    unsigned int index;
-
-    if (first == second) {
-        return 0;
-    }
-    index = SpillCode_MatrixIndex(first, second);
-    return (gInterferenceBits[index >> 5] & (1U << (index & 31))) != 0;
-}
-
-static void SpillCode_SetMatrixBit(int first, int second)
-{
-    unsigned int index;
-
-    index = SpillCode_MatrixIndex(first, second);
-    gInterferenceBits[index >> 5] |= 1U << (index & 31);
-}
-
-static void SpillCode_SetInterference(int first, int second)
-{
-    if (first != second) {
-        SpillCode_SetMatrixBit(first, second);
-    }
-}
-
-static void SpillCode_ClearWords(unsigned int *bits, int bit_count)
-{
-    int word;
-    int word_count;
-
-    word_count = SpillCode_WordCount(bit_count);
-    for (word = 0; word < word_count; word++) {
-        bits[word] = 0;
-    }
-}
-
-static void SpillCode_PrecolorPhysicalRegisters(void)
-{
-    int first;
-    int second;
-
-    for (first = 0; first < 32; first++) {
-        for (second = 0; second < 32; second++) {
-            SpillCode_SetInterference(first, second);
-        }
-    }
-}
-
-static int SpillCode_CopySourceExcluded(PCodeInstruction *instruction, int reg)
-{
-    return (instruction->flags & PCodeInstruction_CopySourceExclusion) != 0 &&
-           instruction->operandData.operands[1].value.reg == reg;
-}
-
-static void SpillCode_AddDefinitionEdges(PCodeInstruction *instruction, int reg_class, UInt32 *live, int register_count)
-{
-    int index;
-
-    for (index = 0; index < instruction->operand_count; index++) {
-        PCodeOperand *operand;
-        int other;
-
-        operand = &instruction->operandData.operands[index];
-        if (operand->kind != reg_class || (operand->flags & PCodeOperand_Definition) == 0) {
-            continue;
-        }
-
-        SpillCode_ClearLive(live, operand->value.reg);
-        for (other = 0; other < register_count; other++) {
-            if (SpillCode_IsLive(live, (short)other) && !SpillCode_CopySourceExcluded(instruction, other)) {
-                SpillCode_SetInterference(operand->value.reg, other);
-            }
-        }
-    }
-}
-
-static void SpillCode_AddUses(PCodeInstruction *instruction, int reg_class, UInt32 *live)
-{
-    int index;
-
-    for (index = 0; index < instruction->operand_count; index++) {
-        PCodeOperand *operand;
-
-        operand = &instruction->operandData.operands[index];
-        if (operand->kind == reg_class && (operand->flags & PCodeOperand_Use) != 0) {
-            if (!SpillCode_IsLive(live, operand->value.reg)) {
-                operand->flags |= PCodeOperand_LastUse;
-            }
-            SpillCode_SetLive(live, operand->value.reg);
-        }
-    }
-}
-
-static void SpillCode_MarkConstrainedRegister(short reg)
-{
-    if (reg >= 32) {
-        SpillCode_SetMatrixBit(reg, reg);
-    }
-}
-
-static void SpillCode_AddGPRConstraints(PCodeInstruction *instruction)
-{
-    if ((instruction->flags & PCodeInstruction_GPRResultMask) != 0) {
-        SpillCode_MarkConstrainedRegister(instruction->operandData.operands[1].value.reg);
-        if ((instruction->flags & PCodeInstruction_GPRPairInterference) != 0) {
-            SpillCode_SetInterference(instruction->operandData.operands[0].value.reg,
-                                      instruction->operandData.operands[1].value.reg);
-        }
-    } else if (instruction->opcode == PC_ADDI || instruction->opcode == PC_ADDIS) {
-        SpillCode_MarkConstrainedRegister(instruction->operandData.operands[1].value.reg);
-    } else if (instruction->opcode >= 0x37 && instruction->opcode <= 0x3b) {
-        SpillCode_MarkConstrainedRegister(instruction->operandData.operands[0].value.reg);
-    }
-
-    if ((instruction->flags & PCodeInstruction_GPRFixedRange) != 0) {
-        int index;
-
-        for (index = 50; index < instruction->operand_count; index++) {
-            int physical;
-            short reg;
-
-            reg = instruction->operandData.operands[index].value.reg;
-            SpillCode_MarkConstrainedRegister(reg);
-            for (physical = 3; physical <= 12; physical++) {
-                SpillCode_SetInterference(reg, physical);
-            }
-        }
-    }
-}
-
-static void SpillCode_CollectSuccessorLiveIn(PCodeBlock *block, UInt32 *live_out, int register_count)
-{
-    PCodeBlockLink *successor;
-
-    successor = block->successors;
-    if (successor == NULL) {
-        return;
-    }
-    SpillCode_CopyBits(live_out, gPCodeBlockLiveness[successor->payload.block->index].livein, register_count);
-    for (successor = successor->next; successor != NULL; successor = successor->next) {
-        SpillCode_OrBits(live_out, gPCodeBlockLiveness[successor->payload.block->index].livein, register_count);
-    }
-}
-
-static int SpillCode_UpdateLiveIn(PCodeBlockLiveness *liveness, int register_count)
-{
-    int changed;
-    int word;
-
-    changed = 0;
-    for (word = 0; word < SpillCode_WordCount(register_count); word++) {
-        unsigned int live_in;
-
-        live_in = (~liveness->def[word] & liveness->live_out[word]) | liveness->use[word];
-        if (live_in != liveness->live_in[word]) {
-            liveness->live_in[word] = live_in;
-            changed = 1;
-        }
-    }
-    return changed;
-}
-
-static short SpillCode_CoalesceRoot(short reg)
-{
-    short parent;
-
-    do {
-        parent = gCoalescedRegisters[reg];
-        if (parent == reg) {
-            return reg;
-        }
-        reg = parent;
-    } while (1);
-}
-
-static short SpillCode_CopyOpcode(int reg_class)
-{
-    if (reg_class == 0) {
-        return 0x8b;
-    }
-    if (reg_class == 1) {
-        return 0x9e;
-    }
-    return 0x18e;
-}
-
-static int SpillCode_CoalesceEligible(int reg_class, short reg)
-{
-    if (reg_class == 0) {
-        return reg >= gGPRCoalesceFirst && reg <= gGPRCoalesceLast;
-    }
-    if (reg_class == 1) {
-        return reg >= gFPRCoalesceFirst && reg <= gFPRCoalesceLast;
-    }
-    return reg >= gVRCoalesceFirst && reg <= gVRCoalesceLast;
-}
-
-static int SpillCode_CanCoalesce(int reg_class, short first, short second)
-{
-    if (SpillCode_Interferes(first, second)) {
-        return 0;
-    }
-    if (first < 32 || second < 32) {
-        return 1;
-    }
-    return SpillCode_CoalesceEligible(reg_class, first) && SpillCode_CoalesceEligible(reg_class, second);
-}
-
-static void SpillCode_MergeCoalesceRoots(short first, short second, int register_count)
-{
-    short root;
-    short child;
-    int reg;
-
-    root = first < second ? first : second;
-    child = first < second ? second : first;
-    gCoalescedRegisters[child] = root;
-    for (reg = 0; reg < register_count; reg++) {
-        if (SpillCode_Interferes(child, reg)) {
-            SpillCode_SetInterference(root, reg);
-        }
-    }
-}
-
-static void SpillCode_AddOperandCosts(PCodeInstruction *instruction, int reg_class, int block_weight,
-                                      unsigned char flag, int multiplier)
-{
-    int index;
-
-    for (index = 0; index < instruction->operand_count; index++) {
-        PCodeOperand *operand;
-
-        operand = &instruction->operandData.operands[index];
-        if (operand->kind == reg_class && (operand->flags & flag) != 0) {
-            gInterferenceGraph[operand->value.reg]->spill_cost += block_weight * multiplier;
-        }
-    }
-}
-
-static int test_interference(UInt32 a, UInt32 b)
-{
-    if (a < b) {
-        UInt32 idx = (b * b >> 1) + a;
-        return (gInterferenceBits[idx >> 5] & (1 << idx)) != 0;
-    } else if (a > b) {
-        UInt32 idx = (a * a >> 1) + b;
-        return (gInterferenceBits[idx >> 5] & (1 << idx)) != 0;
-    }
-    return 0;
 }
 
 static int Coalesce_Interferes(UInt32 r1, UInt32 r2)
@@ -495,19 +110,75 @@ static void SC_Add(SInt16 n, UInt32 *bits)
     bits[v >> 5] |= 1 << ((UInt32)v & 31);
 }
 
-static void SC_SetBit(UInt32 n)
-{
-    gInterferenceBits[n >> 5] |= 1 << (n & 0x1f);
-}
-
-static void SC_Interfere(unsigned int a, unsigned int b)
+static void SC_Interfere(UInt32 a, UInt32 b)
 {
     if (a < b)
-        SC_SetBit(b * b / 2 + a);
+        bitvectorsetbit(((b * b) / 2) + a, gInterferenceBits);
     else if (a > b)
-        SC_SetBit(a * a / 2 + b);
+        bitvectorsetbit(((a * a) / 2) + b, gInterferenceBits);
 }
 
+#if VERSION >= VERSION_GC_1_3
+void InterferenceGraph_SpillRegisters(void)
+{
+    PCodeBlock *block;
+    PCodeInstruction *instr;
+    PCodeInstruction *nextInstr;
+    PCodeArg *op;
+    UInt32 i;
+    int flag;
+    PCodeArg *arg;
+    UInt32 j;
+
+    spill_address_register = 0;
+    spill_fpr_address_register = 0;
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = instr->next) {
+            for (j = 0; j < instr->operand_count; j++) {
+                arg = &instr->operandData.args[j];
+                if (PC_OP_IS_ANY_REGISTER(arg, coloring_class) && fn_004344c0(*arg))
+                    gInterferenceGraph[instr->operandData.args[j].data.reg.reg]->flags |=
+                        ((PC_OP_REG_EFFECT(arg) & 0x8000) ? 0x800 : 0) |
+                        ((PC_OP_REG_EFFECT(arg) & 0x4000) ? 0x1000 : 0);
+            }
+        }
+    }
+
+    assign_spill_locations();
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = nextInstr) {
+            nextInstr = instr->next;
+            flag = 0;
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_ANY_REGISTER(op, coloring_class) && op->data.reg.reg < last_unused_vreg_before_spilling &&
+                    (gInterferenceGraph[op->data.reg.reg]->flags & Interference_Spilled)) {
+                    flag = 1;
+                    break;
+                }
+                op++;
+            }
+
+            if (flag) {
+                if (coloring_class == RegClass_FPR && spill_fpr_address_register == 0)
+                    spill_fpr_address_register = used_virtual_registers[RegClass_GPR]++;
+                if (coloring_class == RegClass_VR && spill_address_register == 0)
+                    spill_address_register = used_virtual_registers[RegClass_GPR]++;
+
+                if (instr->flags & fIsMove)
+                    spillcopy(block, instr);
+                else if (instr->flags & fIsCall)
+                    spillcall(block, instr);
+                else
+                    spillinstruction(block, instr);
+            }
+        }
+    }
+}
+#else
 void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
 {
     PCodeOperand *destination;
@@ -528,16 +199,16 @@ void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
     spill_address_register = 0;
     for (register_index = 32; register_index < register_count; register_index++) {
         node = gInterferenceGraph[register_index];
-        if ((node->flags & 4) == 0 && (node->flags & 1) != 0) {
+        if ((node->flags & Interference_Coalesced) == 0 && (node->flags & Interference_Spilled) != 0) {
             if (node->object == NULL) {
                 if (reg_class == 0) {
-                    type = (Type *)&stunsignedlong;
+                    type = TYPE(&stunsignedlong);
                 } else if (reg_class == 1) {
-                    type = (Type *)&stdouble;
+                    type = TYPE(&stdouble);
                 } else {
                     type = TYPE(&stvectorunsignedchar);
                 }
-                object = (Object *)lalloc(sizeof(Object));
+                object = lalloc(sizeof(Object));
                 memclrw(object, sizeof(Object));
                 object->otype = OT_OBJECT;
                 object->access = ACCESSPUBLIC;
@@ -565,7 +236,7 @@ void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
             while (operand_count--) {
                 if (operand->kind == reg_class) {
                     node = gInterferenceGraph[operand->value.reg];
-                    if ((node->flags & 1) != 0)
+                    if ((node->flags & Interference_Spilled) != 0)
                         needs_spill = 1;
                 }
                 operand++;
@@ -581,14 +252,14 @@ void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
                     SpillCode_ReplaceInstructionWithFPRSpillCode(block, instruction);
                 } else if (instruction->opcode == PC_VMR) {
                     SpillCode_EmitOperandSpills(block, instruction);
-                } else if ((instruction->flags & PCodeInstruction_GPRFixedRange) != 0) {
+                } else if ((instruction->flags & fIsCall) != 0) {
                     original_count = instruction->operand_count;
                     operand_index = 50;
                     destination = &instruction->operandData.operands[operand_index];
                     source_operand = destination;
                     while (operand_index < original_count) {
                         if (source_operand->kind == PCOp_GPR &&
-                            (gInterferenceGraph[source_operand->value.reg]->flags & 1) != 0) {
+                            (gInterferenceGraph[source_operand->value.reg]->flags & Interference_Spilled) != 0) {
                             instruction->operand_count -= 1;
                         } else {
                             *destination = *source_operand;
@@ -610,7 +281,117 @@ void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
         block = block->next;
     }
 }
+#endif
 
+static short coalesced_path(short id)
+{
+    while (id != gCoalescedRegisters[id])
+        id = gCoalescedRegisters[id];
+    return id;
+}
+
+#if VERSION >= VERSION_GC_1_3
+void SpillCode_ConstructInterference(void)
+{
+    PCodeBlock *block;
+    PCodeInstruction *instruction;
+    PCodeArg *operand;
+    UInt32 *bits;
+    UInt32 i;
+    UInt32 j;
+    short reg;
+    UInt32 registerCount = used_virtual_registers[coloring_class];
+
+    gInterferenceBits = oalloc(4 * ((((registerCount * registerCount) / 2) + 31) >> 5));
+    bitvectorinitialize(gInterferenceBits, (registerCount * registerCount) / 2, 0);
+
+    for (i = 0; i < 32; i++)
+        for (j = 0; j < 32; j++)
+            if (i != j)
+                SC_Interfere(i, j);
+
+    bits = oalloc(4 * ((registerCount + 31) >> 5));
+    for (block = gPCodeBlocks; block; block = block->next) {
+        bitvectorcopy(bits, gPCodeBlockLiveness[block->index].liveout, registerCount);
+        for (instruction = block->reverse_instructions; instruction; instruction = instruction->previous) {
+            for (operand = instruction->operandData.args, i = instruction->operand_count; i--; operand++) {
+                if (PC_OP_IS_WRITE_ANY_REGISTER(operand, coloring_class)) {
+                    bitvectorclearbit(reg = operand->data.reg.reg, bits);
+                    for (j = 0; j < registerCount; j++) {
+                        if (bitvectorgetbit(j, bits)) {
+                            if ((instruction->flags & fIsMove) &&
+                                PC_OP_IS_ANY_REGISTER(&instruction->operandData.args[0], coloring_class) &&
+                                instruction->operandData.args[1].data.reg.reg == j)
+                                continue;
+                            SC_Interfere(reg, j);
+                        }
+                    }
+                }
+            }
+
+            for (operand = instruction->operandData.args, i = instruction->operand_count; i--; operand++) {
+                if (PC_OP_IS_READ_ANY_REGISTER(operand, coloring_class)) {
+                    if (bitvectorgetbit(reg = operand->data.reg.reg, bits) == 0)
+                        PC_OP_ADD_EFFECT(operand, PCodeOperand_LastUse);
+                    bitvectorsetbit(reg, bits);
+                }
+            }
+
+            if (coloring_class == RegClass_GPR) {
+                if (PCODE_FLAG_SET_F(instruction) & (fIsRead | fIsWrite | fCallerSPRelative)) {
+                    if (instruction->operandData.args[1].data.reg.reg >= n_real_registers[coloring_class])
+                        SC_Interfere(0, instruction->operandData.args[1].data.reg.reg);
+                    if (PCODE_FLAG_SET_F(instruction) & fUpdatesPtr)
+                        SC_Interfere(instruction->operandData.args[0].data.reg.reg,
+                                     instruction->operandData.args[1].data.reg.reg);
+                } else {
+                    switch (instruction->opcode) {
+                        case PC_DCBF:
+                        case PC_DCBST:
+                        case PC_DCBT:
+                        case PC_DCBTST:
+                        case PC_DCBZ:
+                        case PC_DCBI:
+                        case PC_ICBI:
+                        case PC_DCCCI:
+                        case PC_ICBT:
+                        case PC_ICCCI:
+                        case PC_ICREAD:
+                        case PC_DCBA:
+                        case PC_DST:
+                        case PC_DSTT:
+                        case PC_DSTST:
+                        case PC_DSTSTT:
+                        case PC_DCBZ_L:
+                            if (instruction->operandData.args[0].data.reg.reg >= n_real_registers[coloring_class])
+                                SC_Interfere(0, instruction->operandData.args[0].data.reg.reg);
+                            break;
+                    }
+                }
+            }
+
+            if (coloring_class == RegClass_GPR && (instruction->flags & fIsCall)) {
+                i = branch_count_volatiles();
+                operand = instruction->operandData.args;
+                CError_ASSERT(219, instruction->operand_count != 0);
+
+                while (operand->kind != PCOp_REGISTER || !(operand->data.reg.effect & PCodeOperand_Definition)) {
+                    i++;
+                    operand++;
+                    CError_ASSERT(226, i <= instruction->operand_count);
+                }
+
+                for (operand = instruction->operandData.args + i; i < instruction->operand_count; i++, operand++) {
+                    if (operand->kind == PCOp_REGISTER && operand->arg == RegClass_GPR) {
+                        for (j = 0; j < n_scratch_registers[coloring_class]; j++)
+                            SC_Interfere(operand->data.reg.reg, scratch_registers[coloring_class][j]);
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 void SpillCode_ConstructInterference(SInt32 registerClass, UInt32 registerCount)
 {
     UInt32 *bits;
@@ -619,7 +400,7 @@ void SpillCode_ConstructInterference(SInt32 registerClass, UInt32 registerCount)
     PCodeOperand *operand;
     SInt16 reg;
     UInt32 i, j, k;
-    gInterferenceBits = (UInt32 *)oalloc(((registerCount * registerCount / 2 + 0x1f) >> 5) << 2);
+    gInterferenceBits = oalloc(((registerCount * registerCount / 2 + 0x1f) >> 5) << 2);
     bitvectorinitialize(gInterferenceBits, registerCount * registerCount / 2, 0);
     for (i = 0; i < 0x20; i++) {
         for (j = 0; j < 0x20; j++) {
@@ -627,12 +408,12 @@ void SpillCode_ConstructInterference(SInt32 registerClass, UInt32 registerCount)
                 SC_Interfere(i, j);
         }
     }
-    bits = (UInt32 *)oalloc(((registerCount + 0x1f) >> 5) << 2);
+    bits = oalloc(((registerCount + 0x1f) >> 5) << 2);
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         bitvectorcopy(bits, gPCodeBlockLiveness[block->index].liveout, registerCount);
         for (instruction = block->reverse_instructions; instruction != NULL; instruction = instruction->previous) {
             for (i = instruction->operand_count, operand = instruction->operandData.operands; i--; operand++) {
-                if (operand->kind == registerClass && (operand->flags & 2)) {
+                if (operand->kind == registerClass && (operand->flags & PCodeOperand_Definition)) {
                     SC_Clear(reg = operand->value.reg, bits);
                     for (j = 0; j < registerCount; j++) {
                         if (bits[j >> 5] & (1 << (j & 0x1f))) {
@@ -645,9 +426,9 @@ void SpillCode_ConstructInterference(SInt32 registerClass, UInt32 registerCount)
                 }
             }
             for (j = instruction->operand_count, operand = instruction->operandData.operands; j--; operand++) {
-                if (operand->kind == registerClass && (operand->flags & 1)) {
+                if (operand->kind == registerClass && (operand->flags & PCodeOperand_Use)) {
                     if (!SC_Test(reg = operand->value.reg, bits))
-                        operand->flags |= 4;
+                        operand->flags |= PCodeOperand_LastUse;
                     SC_Add(reg, bits);
                 }
             }
@@ -655,18 +436,18 @@ void SpillCode_ConstructInterference(SInt32 registerClass, UInt32 registerCount)
                 if (instruction->flags & (fIsRead | fIsWrite)) {
                     if (instruction->operandData.operands[1].value.reg >= 0x20)
                         SC_Interfere(0, instruction->operandData.operands[1].value.reg);
-                    if (instruction->flags & 0x8000)
+                    if (instruction->flags & fUpdatesPtr)
                         SC_Interfere(instruction->operandData.operands[0].value.reg,
                                      instruction->operandData.operands[1].value.reg);
                 } else if (instruction->opcode == PC_ADDI || instruction->opcode == PC_ADDIS) {
                     if (instruction->operandData.operands[1].value.reg >= 0x20)
                         SC_Interfere(0, instruction->operandData.operands[1].value.reg);
-                } else if (instruction->opcode >= 0x37 && instruction->opcode <= 0x3b) {
+                } else if (instruction->opcode >= PC_DCBF && instruction->opcode <= PC_DCBZ) {
                     if (instruction->operandData.operands[0].value.reg >= 0x20)
                         SC_Interfere(0, instruction->operandData.operands[0].value.reg);
                 }
             }
-            if (registerClass == 0 && (instruction->flags & 0x20)) {
+            if (registerClass == 0 && (instruction->flags & fIsCall)) {
                 PCodeOperand *extraOperand;
                 for (k = 0x32, extraOperand = &instruction->operandData.operands[k]; k < instruction->operand_count;
                      k++, extraOperand++) {
@@ -680,6 +461,93 @@ void SpillCode_ConstructInterference(SInt32 registerClass, UInt32 registerCount)
     }
 }
 
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+void SpillCode_CoalesceCopies(void)
+{
+    PCodeArg *operand;
+    UInt32 registerCount;
+    PCodeBlock *block;
+    PCodeInstruction *instr;
+    UInt32 i;
+    short path1;
+    short path2;
+    short node1;
+    short node2;
+
+    registerCount = used_virtual_registers[coloring_class];
+    gCoalescedRegisters = oalloc(sizeof(SInt16) * registerCount);
+
+    for (i = 0; i < registerCount; i++)
+        gCoalescedRegisters[i] = i;
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = instr->next) {
+            if ((instr->flags & fIsMove) && !(instr->flags & fSideEffects)) {
+                if (PCODE_FLAG_SET_F(instr) & fRecordBit) {
+                    CError_FATAL(309);
+                    continue;
+                }
+
+                if (instr->operand_count > 2) {
+                    if (instr->operand_count != 3 || instr->operandData.args[2].kind != PCOp_PLACEHOLDEROPERAND) {
+                        CError_FATAL(316);
+                        continue;
+                    }
+                }
+
+                if (PC_OP_IS_ANY_REGISTER(&instr->operandData.args[0], coloring_class)) {
+                    path1 = coalesced_path(instr->operandData.args[0].data.reg.reg);
+                    path2 = coalesced_path(instr->operandData.args[1].data.reg.reg);
+                    if (path1 == path2) {
+                        PCode_UnlinkInstruction(instr);
+                        continue;
+                    }
+
+                    if (!Coalesce_Interferes(path1, path2)) {
+                        if (path1 >= n_real_registers[coloring_class] && path2 >= n_real_registers[coloring_class]) {
+                            if (!(path1 >= first_fe_temporary_register[coloring_class] &&
+                                  path1 <= last_temporary_register[coloring_class] &&
+                                  path2 >= first_fe_temporary_register[coloring_class] &&
+                                  path2 <= last_temporary_register[coloring_class]))
+                                continue;
+                        }
+
+                        node1 = (path2 < path1) ? path2 : path1;
+                        node2 = (path2 > path1) ? path2 : path1;
+
+                        if (coloring_class == RegClass_GPR && node2 == _CALLER_SP_)
+                            continue;
+
+                        gCoalescedRegisters[node2] = node1;
+                        for (i = 0; i < registerCount; i++) {
+                            if (Coalesce_Interferes(node2, i))
+                                SC_Interfere(node1, i);
+                        }
+
+                        PCode_UnlinkInstruction(instr);
+                    }
+                }
+            }
+        }
+    }
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = instr->next) {
+            operand = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_ANY_REGISTER(operand, coloring_class) &&
+                    operand->data.reg.reg != gCoalescedRegisters[operand->data.reg.reg])
+                    operand->data.reg.reg = coalesced_path(operand->data.reg.reg);
+                operand++;
+            }
+        }
+    }
+}
+
+#else
 void SpillCode_CoalesceCopies(SInt32 regclass, UInt32 numRegs)
 {
     SInt16 opcode;
@@ -690,11 +558,11 @@ void SpillCode_CoalesceCopies(SInt32 regclass, UInt32 numRegs)
     SInt16 lowerReg, upperReg;
 
     if (regclass == 0)
-        opcode = 0x8b;
+        opcode = PC_MR;
     else if (regclass == 1)
-        opcode = 0x9e;
+        opcode = PC_FMR;
     else
-        opcode = 0x18e;
+        opcode = PC_VMR;
 
     gCoalescedRegisters = oalloc(numRegs * sizeof(*gCoalescedRegisters));
 
@@ -741,50 +609,61 @@ void SpillCode_CoalesceCopies(SInt32 regclass, UInt32 numRegs)
     }
 }
 
-void SpillCode_MaterializeGraph(UInt32 count)
-{
-    SInt16 *neighbors;
-    InterferenceNode *node;
-    UInt32 register_index;
-    UInt32 neighbor_index;
-    UInt32 neighbor_count;
-    SInt16 representative;
-    SInt16 *destination;
-    SInt16 *source;
-    UInt32 copied;
-    int root;
+#endif
 
-    gInterferenceGraph = oalloc(count * sizeof(*gInterferenceGraph));
-    neighbors = oalloc(count * sizeof(*neighbors));
-    for (register_index = 0; register_index < count; register_index++) {
-        neighbor_count = 0;
-        for (neighbor_index = 0; neighbor_index < count; neighbor_index++) {
-            if (test_interference(register_index, neighbor_index)) {
-                neighbors[neighbor_count] = neighbor_index;
-                neighbor_count++;
-            }
+#if VERSION >= VERSION_GC_1_3
+void SpillCode_MaterializeGraph(void)
+#else
+void SpillCode_MaterializeGraph(UInt32 registerCount)
+#endif
+{
+    InterferenceNode *node;
+#if VERSION >= VERSION_GC_1_3
+    UInt32 registerCount = used_virtual_registers[coloring_class];
+#endif
+    UInt32 i;
+    UInt32 j;
+    UInt32 counter;
+    short *array;
+    short *dest;
+    short *src;
+
+    gInterferenceGraph = oalloc(sizeof(InterferenceNode *) * registerCount);
+    array = oalloc(sizeof(short) * registerCount);
+
+    for (i = 0; i < registerCount; i++) {
+        counter = 0;
+        for (j = 0; j < registerCount; j++) {
+            if (Coalesce_Interferes(i, j))
+                array[counter++] = j;
         }
-        node = gInterferenceGraph[register_index] =
-            oalloc(sizeof(InterferenceNode) + (neighbor_count - 1) * sizeof(*neighbors));
+
+        node = gInterferenceGraph[i] = oalloc(sizeof(InterferenceNode) + sizeof(short) * (counter - 1));
+#if VERSION >= VERSION_GC_1_3
+        memclrw(node, sizeof(InterferenceNode) + sizeof(short) * (counter - 1));
+#else
         node->next = NULL;
         node->object = NULL;
         node->spill_cost = 0;
-        node->virtual_register = register_index;
+#endif
+
+        node->virtual_register = i;
         node->physical_register = -1;
+#if VERSION < VERSION_GC_1_3
         node->flags = 0;
-        node->degree = node->neighbor_count = neighbor_count;
-        destination = node->neighbors;
-        source = neighbors;
-        for (copied = 0; copied < neighbor_count; copied++)
-            *destination++ = *source++;
-        if (register_index != gCoalescedRegisters[register_index]) {
-            node->flags |= 4;
-            representative = register_index;
-            while (representative != gCoalescedRegisters[representative])
-                representative = gCoalescedRegisters[representative];
-            root = representative;
-            gInterferenceGraph[root]->flags |= 8;
-            node->physical_register = root;
+#endif
+        node->degree = node->neighbor_count = counter;
+
+        dest = node->neighbors;
+        src = array;
+        for (j = 0; j < counter; j++)
+            *(dest++) = *(src++);
+
+        if (i != gCoalescedRegisters[i]) {
+            node->flags |= Interference_Coalesced;
+            j = coalesced_path(i);
+            gInterferenceGraph[j]->flags |= Interference_CoalesceTarget;
+            node->physical_register = j;
         }
     }
 }
@@ -796,7 +675,7 @@ void SpillCode_MarkLastUses(SInt32 coloring_class, UInt32 count)
 #endif
 {
 #if VERSION >= VERSION_GC_1_3
-    UInt32 count;
+    UInt32 count = used_virtual_registers[coloring_class];
 #endif
     PCodeBlock *block;
     PCodeInstruction *instr;
@@ -805,10 +684,7 @@ void SpillCode_MarkLastUses(SInt32 coloring_class, UInt32 count)
     PCodeArg *operand;
     SInt16 reg;
 
-#if VERSION >= VERSION_GC_1_3
-    count = used_virtual_registers[coloring_class];
-#endif
-    bits = (UInt32 *)oalloc(((count + 31) >> 5) * sizeof(UInt32));
+    bits = oalloc(((count + 31) >> 5) * sizeof(UInt32));
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         bitvectorcopy(bits, gPCodeBlockLiveness[block->index].liveout, count);
         for (instr = block->reverse_instructions; instr != NULL; instr = instr->previous) {
@@ -882,22 +758,30 @@ void SpillCode_FindRematerializations(void)
 }
 #endif
 
+#if VERSION >= VERSION_GC_1_3
+void SpillCode_BuildInterference(Object *function)
+#else
 void SpillCode_BuildInterference(Object *function, int reg_class, int register_count)
+#endif
 {
 #if VERSION >= VERSION_GC_1_3
+    int register_count = used_virtual_registers[coloring_class];
+
     SpillCode_InitializeLiveness(function);
+    SpillCode_MarkLastUses();
+    SpillCode_ConstructInterference();
+    if (copts.debug_listing)
+        fn_004c4bc0(register_class_format[coloring_class], register_count);
+    SpillCode_CoalesceCopies();
+    SpillCode_MaterializeGraph();
+    SpillCode_FindRematerializations();
 #else
     SpillCode_InitializeLiveness(function, reg_class, register_count);
-#endif
-#if VERSION >= VERSION_GC_1_3
-    SpillCode_MarkLastUses();
-#else
     SpillCode_MarkLastUses(reg_class, register_count);
-#endif
     SpillCode_ConstructInterference(reg_class, register_count);
-    if (copts.debug_listing) {
+    if (copts.debug_listing)
         fn_004c4bc0(SpillCode_RegisterFormat(reg_class), register_count);
-    }
     SpillCode_CoalesceCopies(reg_class, register_count);
     SpillCode_MaterializeGraph(register_count);
+#endif
 }

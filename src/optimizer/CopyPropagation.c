@@ -17,7 +17,7 @@
 #include "compiler/LoopDetection.h"
 #include "compiler/PCode.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define IS_COPY_INSTRUCTION(instruction) is_copy_instruction(instruction)
 #else
 #define IS_COPY_INSTRUCTION(instruction)                                                                               \
@@ -159,7 +159,7 @@ void CopyPropagation_ComputeGenKill(void)
         bitvectorinitialize(otherBits, copyCount, 0);
         bitIndex = blockCopyStartIndices[block->index];
         for (instruction = block->instructions; instruction != NULL; instruction = instruction->next) {
-            if ((instruction->flags & PCodeInstruction_SkipCodeMotion) == 0 && instruction->operand_count != 0) {
+            if ((instruction->flags & fIsBranch) == 0 && instruction->operand_count != 0) {
                 PCodeOperand *operand;
                 CodeMotionRec *entry;
                 SInt32 i;
@@ -184,7 +184,7 @@ void CopyPropagation_ComputeGenKill(void)
                     }
                     operand++;
                 }
-                if ((instruction->flags & PCodeInstruction_CopySourceExclusion) &&
+                if ((instruction->flags & fIsMove) &&
                     instruction->operandData.operands[0].value.reg >= 0x20) {
                     localBits[bitIndex >> 5] |= 1 << bitIndex;
                     bitIndex++;
@@ -345,7 +345,7 @@ void CopyPropagation_ReplaceRegisterUses(int index)
     gCopyPropagationChanged = 1;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void COpt_CopyPropagation(Object *function, SInt32 mode)
 #else
 void COpt_CopyPropagation(SInt32 mode)
@@ -375,7 +375,7 @@ void COpt_CopyPropagation(SInt32 mode)
         SpillCode_BuildBlockOrder();
         CopyPropagation_ComputeInOutSets();
         for (copyIndex = 0; copyIndex < copyCount; copyIndex++) {
-            if (code_motion_records[copyIndex].node->flags & PCodeInstruction_CoalesceDisabled) {
+            if (code_motion_records[copyIndex].node->flags & fSideEffects) {
                 propagate = 0;
             } else {
                 propagate = CanPropagateCopy(copyIndex, code_motion_records[copyIndex].list);
