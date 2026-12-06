@@ -51,6 +51,12 @@ static void *data_00581cd8;
 static void *data_00581cdc;
 #pragma options align = reset
 
+#if VERSION >= VERSION_GC_2_7
+#define FUNC_OVERRIDE_2 0x400000
+#else
+#define FUNC_OVERRIDE_2 0x20000000
+#endif
+
 #define FT_PTR(o) TYPE_POINTER(((TypeMemberFunc *)(o)->type)->functype)
 
 static Boolean simple_base(TypeClass *a, TypeClass *b);
@@ -61,67 +67,6 @@ static SInt32 CClass_GetVBaseOffset(TypeClass *base);
 static SInt32 CL_FindVOffset(TypeClass *base);
 static SInt32 CL_FindOffset(TypeClass *base);
 static TypeMemberFunc *copyMemberFunction(TypeMemberFunc *type);
-
-static inline Boolean CClass_ShouldReplacePath(BClassList *current, BClassList *candidate)
-{
-    switch (get_path_access(current)) {
-        case 0:
-            return 0;
-        case 3:
-            return 1;
-        default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(978);
-#else
-            CError_FATAL(800);
-#endif
-        case 2:
-            switch (get_path_access(candidate)) {
-                case 0:
-                    return 1;
-                case 1:
-                case 2:
-                case 3:
-                    return 0;
-                default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(987);
-#else
-                    CError_FATAL(809);
-#endif
-            }
-        case 1:
-            switch (get_path_access(candidate)) {
-                case 0:
-                case 2:
-                    return 1;
-                case 1:
-                case 3:
-                    return 0;
-                default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(997);
-#else
-                    CError_FATAL(819);
-#endif
-                    return 0;
-            }
-    }
-}
-
-static inline Object *FindFunctionObject(TypeClass *type)
-{
-    NameSpaceObjectList *entry;
-    Object *object;
-
-    entry = CScope_FindName(type->nspace, destructor_name);
-    while (entry) {
-        if ((object = (Object *)entry->object)->otype == OT_OBJECT && object->type->type == TYPEFUNC)
-            return object;
-        entry = entry->next;
-    }
-    return NULL;
-}
 
 static inline CovarianceKind covariance(Type *a, UInt32 aq, Type *b, UInt32 bq, Boolean errorflag)
 {
@@ -343,8 +288,6 @@ NameSpaceObjectList *CClass_Constructor(TypeClass *type)
     return NULL;
 }
 
-/* Finds the member object of the class whose type is a
- * function and whose name is the global DAT_005870f4. */
 Object *CClass_Destructor(TypeClass *cls)
 {
     NameSpaceObjectList *entry;
@@ -392,7 +335,7 @@ void fn_004ebae0(TypeClass *type)
 {
     Object *found;
 
-    found = FindFunctionObject(type);
+    found = CClass_Destructor(type);
     if (found || CClass_CopyConstructor(type) || type->vtable || type->vbases) {
         type->flags |= 0x4000;
         return;
@@ -421,9 +364,6 @@ void fn_004ebae0(TypeClass *type)
         }
     }
 }
-
-/* lalloc */
-/* galloc */
 
 BClassList *CClass_GetPathCopy(BClassList *list, Boolean global)
 {
@@ -698,7 +638,7 @@ BClassList *find_target_base_path(TypeClass *cls, TypeClass *target, SInt32 offs
             if (result == NULL) {
                 result = node;
             } else {
-                replace = CClass_ShouldReplacePath(result, node);
+                replace = CClass_IsMoreAccessiblePath(node, result);
                 if (replace)
                     result = node;
             }
@@ -824,7 +764,6 @@ ENode *CClass_ClassPointerCast(ENode *expr, TypeClass *sourceClass, TypeClass *t
 
 ENode *CClass_DirectBasePointerCast(ENode *expr, TypeClass *theclass, TypeClass *base)
 {
-    ENode *CClass_AdjustBasePointer(ENode * expr, UInt16 count, Boolean flag);
     ClassList *cl;
 
     base_path_depth = 0;
@@ -873,7 +812,6 @@ int CClass_GetPathOffset(BClassList *cl)
     return offset;
 }
 
-/* Recursive base-class query. */
 Boolean CClass_ClassDominates(TypeClass *cls, TypeClass *base)
 {
     ClassList *b;
@@ -1005,7 +943,6 @@ OverrideClass *create_class_layout(OverrideClass *root, TypeClass *cls, SInt32 o
     return layout;
 }
 
-/* Identity values used to match a class search entry. */
 Boolean contains_base_layout(OverrideClass *identity, OverrideClass *sub)
 {
     OverrideClassBase *node;
@@ -1045,11 +982,7 @@ void select_member_override(OverrideClass *classRecord, OverrideClass *context, 
                     if (classRecord == root_class_layout) {
                         TYPE_METHOD(function->object->type)->flags |= 0x20;
                         if (kind == OVERRIDE_2)
-#if VERSION >= VERSION_GC_2_7
-                            TYPE_METHOD(function->object->type)->flags |= 0x400000;
-#else
-                            TYPE_METHOD(function->object->type)->flags |= 0x20000000;
-#endif
+                            TYPE_METHOD(function->object->type)->flags |= FUNC_OVERRIDE_2;
                     }
                     search->selectedClass = classRecord;
                     search->selected = function;
@@ -1143,11 +1076,7 @@ ObjectList *prepend_base_method_copies(ObjectList *objects, Object *method, Type
         *pointertype = *(TypePointer *)functype->functype;
         pointertype->target = (Type *)baseclass;
         newtype = copyMemberFunction(functype);
-#if VERSION >= VERSION_GC_2_7
-        newtype->flags &= 0xffbfffdf;
-#else
-        newtype->flags &= 0xdfffffdf;
-#endif
+        newtype->flags &= ~(FUNC_OVERRIDE_2 | 0x20);
         newtype->functype = (Type *)pointertype;
         object->type = (Type *)newtype;
         object->qual = method->qual & ~Q_INLINE;
@@ -1291,7 +1220,7 @@ void build_virtual_function_entries(OverrideClass *ctx)
             continue;
         if (entry->selected != NULL) {
             func = entry->selected->object;
-            if ((TYPE_METHOD(func->type)->flags & 0x20000000) != 0 &&
+            if ((TYPE_METHOD(func->type)->flags & FUNC_OVERRIDE_2) != 0 &&
                 CClass_GetOverrideKind(TYPE_FUNC(entry->object->type), TYPE_FUNC(func->type), 0) == 2) {
                 CError_ASSERT(1727,
                               TYPE_METHOD(entry->object->type)->functype->type == TYPEPOINTER &&
@@ -1505,11 +1434,7 @@ void CClass_CheckOverrides(TypeClass *cls)
 #else
             CError_ASSERT(1997, object->type->type == TYPEFUNC);
 #endif
-#if VERSION >= VERSION_GC_2_7
-            if (TYPE_FUNC(object->type)->flags & 0x400000) {
-#else
-            if (TYPE_FUNC(object->type)->flags & 0x20000000) {
-#endif
+            if (TYPE_FUNC(object->type)->flags & FUNC_OVERRIDE_2) {
                 linked = prepend_base_method_copies(linked, object, cls);
             }
         }
@@ -1604,20 +1529,12 @@ void CClass_MemberDef(Object *object, TypeClass *cls)
                         if ((cls->vtable->object->flags & OBJECT_FLAGS_2) == 0)
                             CParser_NewCallBackAction(cls->vtable->object, cls);
                         else if (cprep_cu[0xe0] != 1)
-#if VERSION >= VERSION_GC_2_7
                             CParser_NewClassAction(cls);
-#else
-                            CParser_NewClassAction(cls);
-#endif
                     }
                     return;
                 }
                 if (cprep_cu[0xe0] != 1)
-#if VERSION >= VERSION_GC_2_7
                     CParser_NewClassAction(cls);
-#else
-                    CParser_NewClassAction(cls);
-#endif
             }
             return;
         case 2:
@@ -1763,12 +1680,11 @@ Boolean check_base_path_access(BClassList *cl, UInt8 acc)
     return 0;
 }
 
-
-void CClass_CheckBaseAccess(BClassList *bases,
 #if VERSION >= VERSION_GC_2_7
-                            Object *object,
+void CClass_CheckBaseAccess(BClassList *bases, Object *object, char access)
+#else
+void CClass_CheckBaseAccess(BClassList *bases, char access)
 #endif
-                            char access)
 {
     Boolean result;
 
@@ -1778,8 +1694,10 @@ void CClass_CheckBaseAccess(BClassList *bases,
         if (bases && object)
             CError_ReportError(381, bases->type, 0, object);
         else
-#endif
             CError_ReportError(ERR_ILLEGAL_ACCESS_PROTECTED_PRIVATE_MEMBER);
+#else
+        CError_ReportError(ERR_ILLEGAL_ACCESS_PROTECTED_PRIVATE_MEMBER);
+#endif
     }
 }
 
@@ -1841,7 +1759,6 @@ void CClass_CheckStaticAccess(BClassList *type, TypeClass *owner, UInt8 access)
                     return;
                 }
             }
-            /* fall through */
         case 3:
             CError_Warning(ERR_ILLEGAL_ACCESS_PROTECTED_PRIVATE_MEMBER);
             return;

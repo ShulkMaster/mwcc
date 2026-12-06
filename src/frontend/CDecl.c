@@ -23,6 +23,24 @@
 #include "compiler/CodeGen.h"
 #include <string.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
+    CParser_ParseOperatorName(token, allowConversion, parseConversionType)
+#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1, flag2)
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
+#else
+#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
+    CParser_ParseOperatorName(token, allowConversion)
+#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1)
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type)
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define FORCES_PROTOTYPE_WARNING(decl) ((decl)->forcePrototypeWarning)
+#else
+#define FORCES_PROTOTYPE_WARNING(decl) 0
+#endif
+
 struct HashNameNode *destructor_name;
 struct HashNameNode *constructor_name;
 struct HashNameNode *this_arg_name;
@@ -32,19 +50,6 @@ struct FileOffsetInfo member_foi;
 UInt8 member_access;
 
 typedef enum { bt_false, bt_true } btype;
-
-static inline void begin_class_instantiation(TemplClassInst *instance, const DeclInfo *ctx)
-{
-    instance->is_instantiated = 1;
-    if (ctx->pendingClass == NULL)
-        instance->is_specialized = 1;
-}
-
-static inline Boolean class_browse_enabled(const DeclInfo *ctx)
-{
-    const CPrepCU *compilationUnit = (const CPrepCU *)cprep_cu;
-    return compilationUnit->browseOptions.browseOption != 0 && ctx->file->recordbrowseinfo != 0;
-}
 
 #define SETFUNC(f, t, q)                                                                                               \
     (f)->functype = (t);                                                                                               \
@@ -260,12 +265,6 @@ static Type *CDecl_LargerType(Type *a, Type *b)
     return a;
 }
 
-static inline UInt8 CDecl_UseIntEnums(void)
-{
-    return copts.enumsalwaysint;
-}
-
-/* A constructor's hidden argument: a signed short added in front of the parameter list (a leading void list ends). */
 static void CDecl_AddArgument(TypeFunc *tfunc)
 {
     FuncArg *arg;
@@ -897,7 +896,6 @@ Boolean check_function_return_type(Type *type)
                 result = 0;
                 break;
             }
-            /* fall through */
         default:
             result = 1;
             break;
@@ -996,7 +994,6 @@ void CDecl_ParseDirectFuncDecl(DeclInfo *d)
     d->isType = 0;
 }
 
-/* Type descriptor for an array with a nonconstant bound. */
 void scandirectdecl1(DeclInfo *decl)
 {
     Boolean unsized;
@@ -1652,11 +1649,7 @@ void parse_direct_declarator(DeclInfo *state, NameSpace *function)
                 if (state->parserOption != 0 && cscope_current->theclass != NULL) {
                     parserOption = 1;
                 }
-#if VERSION >= VERSION_GC_2_7
-                parsed = CParser_ParseOperatorName(&state->operator_token, parserOption, 0);
-#else
-                parsed = CParser_ParseOperatorName(&state->operator_token, parserOption);
-#endif
+                parsed = PARSE_OPERATOR_NAME(&state->operator_token, parserOption, 0);
             }
             if (parsed == 0) {
                 CScope_RestoreScope(&save);
@@ -1698,11 +1691,7 @@ void parse_direct_declarator(DeclInfo *state, NameSpace *function)
                 if (state->parserOption != 0 && cscope_current->theclass != NULL) {
                     parserOption = 1;
                 }
-#if VERSION >= VERSION_GC_2_7
-                parsed = CParser_ParseOperatorName(&state->operator_token, parserOption, 0);
-#else
-                parsed = CParser_ParseOperatorName(&state->operator_token, parserOption);
-#endif
+                parsed = PARSE_OPERATOR_NAME(&state->operator_token, parserOption, 0);
             }
             if (parsed == 0) {
                 return;
@@ -1798,11 +1787,7 @@ void CDecl_ScanPointer(DeclInfo *declarator, NameSpace *nspace, char finish)
                     break;
                 }
             case TK_COLON_COLON:
-#if VERSION >= VERSION_GC_2_7
-                if (!CScope_ParseQualifiedNameSpace(&lookup, 1, 0))
-#else
-                if (!CScope_ParseQualifiedNameSpace(&lookup, 1))
-#endif
+                if (!PARSE_QUALIFIED_NAMESPACE(&lookup, 1, 0))
                     break;
                 nspace = lookup.nspace;
                 foundNamespace = nspace;
@@ -1840,7 +1825,6 @@ void scandeclarator(DeclInfo *decl)
         case TK_BITAND:
             if (!copts.cplusplus)
                 break;
-            /* fall through */
         case '*':
             CDecl_ScanPointer(decl, NULL, 1);
             if (tk == TK_UU_ATTRIBUTE)
@@ -1850,13 +1834,8 @@ void scandeclarator(DeclInfo *decl)
         case TK_IDENTIFIER:
             if (!copts.cplusplus)
                 break;
-            /* fall through */
         case TK_COLON_COLON:
-#if VERSION >= VERSION_GC_2_7
-            if (CScope_ParseQualifiedNameSpace(&info, 1, 0)) {
-#else
-            if (CScope_ParseQualifiedNameSpace(&info, 1)) {
-#endif
+            if (PARSE_QUALIFIED_NAMESPACE(&info, 1, 0)) {
                 nspace = info.nspace;
                 if (info.nspace != NULL) {
                     if (info.nspace->theclass != NULL && tk == '*')
@@ -1924,11 +1903,7 @@ void conversion_type_name(DeclInfo *result)
         case TK_IDENTIFIER:
         case TK_COLON_COLON: {
             NameSpace *object;
-#if VERSION >= VERSION_GC_2_7
-            if (CScope_ParseQualifiedNameSpace(&lookup, 0, 0)) {
-#else
-            if (CScope_ParseQualifiedNameSpace(&lookup, 0)) {
-#endif
+            if (PARSE_QUALIFIED_NAMESPACE(&lookup, 0, 0)) {
                 object = lookup.nspace;
                 if (object != NULL && object->theclass != NULL && tk == '*')
                     CDecl_ScanPointer(&declaration, object, 0);
@@ -2067,7 +2042,6 @@ Object *find_or_create_function_object(ObjectList *list, DeclInfo *ref, Boolean 
     return result;
 }
 
-/* Object lookup result and the remaining lookup state. */
 void MergeDefaultArgs(FuncArg *args, FuncArg *otherArgs)
 {
     FuncArg *other;
@@ -2588,12 +2562,7 @@ Boolean CDecl_FunctionDeclarator(DeclInfo *decl, NameSpace *mode, Boolean allow_
                 (copts.ANSIstrict && TYPE_FUNC(object->type)->functype != (Type *)&stsignedint))
                 CError_ReportError(ERR_MAIN_NOT_DEFINED_AS_EXTERNAL_INT);
         } else {
-            if (copts.checkprotos &&
-                (needsPrototype
-#if VERSION >= VERSION_GC_1_3
-                 || decl->forcePrototypeWarning
-#endif
-                 ) &&
+            if (copts.checkprotos && (needsPrototype || FORCES_PROTOTYPE_WARNING(decl)) &&
                 object->sclass != TK_STATIC && (object->qual & Q_INLINE) == 0 && !object->nspace->is_unnamed)
                 CError_Warning(ERR_FUNCTION_NO_PROTOTYPE);
         }
@@ -2612,8 +2581,6 @@ Boolean CDecl_FunctionDeclarator(DeclInfo *decl, NameSpace *mode, Boolean allow_
     return 1;
 }
 
-/* A declarator that names a special member function (constructor, destructor or conversion) of a class, out of the
-   class: its type, scope and name come from the member; the parameter list is parsed in the class's scope. */
 void parse_resolved_member_function_decl(DeclInfo *di, Boolean define)
 {
     TypeClass *tclass;
@@ -2900,14 +2867,12 @@ void *parse_enum_body(TypeEnum *enumType, HashNameNode *name)
                                 break;
                         }
                         underlyingType = FindSignedType(2);
-                        /* fall through */
                     case 2:
                         if (CInt64_IsInRange(maximumValue, 2)) {
                             if (CInt64_IsInRange(minimumValue, 2))
                                 break;
                         }
                         underlyingType = FindSignedType(4);
-                        /* fall through */
                     case 4:
                         if (CInt64_IsInRange(maximumValue, 4)) {
                             if (CInt64_IsInRange(minimumValue, 4))
@@ -2925,7 +2890,6 @@ void *parse_enum_body(TypeEnum *enumType, HashNameNode *name)
                                 CError_ReportError(ERR_NUMBER_OUT_RANGE);
                             break;
                         }
-                        /* fall through */
                     case 8:
                         if (CInt64_Equal(currentValue, maximumValue)) {
                             if (IsNegative(currentValue.hi))
@@ -2941,12 +2905,10 @@ void *parse_enum_body(TypeEnum *enumType, HashNameNode *name)
                         if (CInt64_IsInURange(maximumValue, 1))
                             break;
                         underlyingType = FindUnsignedType(2);
-                        /* fall through */
                     case 2:
                         if (CInt64_IsInURange(maximumValue, 2))
                             break;
                         underlyingType = FindUnsignedType(4);
-                        /* fall through */
                     case 4:
                         if (CInt64_IsInURange(maximumValue, 4))
                             break;
@@ -3044,8 +3006,8 @@ void CDecl_ComputeUnderlyingEnumType(TypeEnum *res)
                 }
                 if (CInt64_IsInRange(b, t->size) && CInt64_IsInRange(a, t->size))
                     break;
-                if (t->size == stsignedlong.size && copts.ANSIstrict == 0 &&
-                    CInt64_IsInRange(a, t->size) && CInt64_IsInURange(b, t->size))
+                if (t->size == stsignedlong.size && copts.ANSIstrict == 0 && CInt64_IsInRange(a, t->size) &&
+                    CInt64_IsInURange(b, t->size))
                     break;
             }
 #else
@@ -3154,7 +3116,7 @@ TypeEnum *parse_enum_definition(TypeEnum *decl, HashNameNode *name)
     value = cint64_zero;
     overflow = 0;
     dependent = 0;
-    if (CDecl_UseIntEnums())
+    if (copts.enumsalwaysint)
         currentType = (Type *)&stsignedint;
     else
         currentType = (Type *)&stunsignedchar;
@@ -3201,14 +3163,14 @@ TypeEnum *parse_enum_definition(TypeEnum *decl, HashNameNode *name)
                 }
                 overflow = 0;
             } else {
-                if (overflow && !CDecl_UseIntEnums())
+                if (overflow && !copts.enumsalwaysint)
                     CError_ReportError(ERR_NUMBER_OUT_RANGE);
                 enumerator->val = value;
                 enumerator->type = currentType;
                 if (dependent)
                     CTemplateClass_AppendEnumConstDeclaration(templateClass, enumerator, NULL);
             }
-            if (CDecl_UseIntEnums()) {
+            if (copts.enumsalwaysint) {
                 if (copts.ANSIstrict != 0) {
                     if (!CInt64_IsInRange(value, stsignedint.size))
                         CError_ReportError(ERR_NUMBER_OUT_RANGE);
@@ -3625,7 +3587,6 @@ int parse_struct_members(TypeStruct *obj, Boolean block)
                                 validType = 0;
                                 break;
                             }
-                            /* fall through */
                         default:
                             validType = 1;
                             break;
@@ -3975,7 +3936,6 @@ Boolean check_qualified_identifier_or_operator(TypeClass *tclass, AccessType acc
                 tk = CPrepTokenizer_GetNextToken();
                 if (tk != ';')
                     break;
-                /* fall through */
             case TK_OPERATOR:
                 CPrep_SetPosition(&save);
                 if (found) {
@@ -4009,7 +3969,6 @@ Boolean check_qualified_identifier_or_operator(TypeClass *tclass, AccessType acc
                                 tk = CPrepTokenizer_GetNextToken();
                                 break;
                             }
-                            /* fall through */
                         default:
                             tk = CPrepTokenizer_GetNextToken();
                             continue;
@@ -4023,9 +3982,6 @@ Boolean check_qualified_identifier_or_operator(TypeClass *tclass, AccessType acc
         }
     }
 }
-
-/* Compact projection of the declaration record's selected values. */
-/* Layout of the input record; reserved regions are not read here. */
 
 unsigned char CDecl_PackDeclInfo(PackedDeclInfo *destination, DeclInfo *source)
 {
@@ -4043,7 +3999,6 @@ unsigned char CDecl_PackDeclInfo(PackedDeclInfo *destination, DeclInfo *source)
     return hasTemplateArguments;
 }
 
-/* Declaration record; intervening storage is cleared but not populated here. */
 void CDecl_UnpackDeclInfo(DeclInfo *dst, PackedDeclInfo *src)
 {
     memclrw(dst, sizeof(*dst));
@@ -4130,11 +4085,7 @@ void parse_friend_declaration(TemplClass *cls)
             CError_ReportError(ERR_ILLEGAL_FRIEND_DECLARATION);
         if (decl.thetype->type == TYPECLASS) {
             if ((((TypeClass *)decl.thetype)->flags & CLASS_IS_TEMPL) == 0 ||
-#if VERSION >= VERSION_GC_2_7
-                CParser_CheckTemplateClassScope(decl.thetype, 1) != 0) {
-#else
-                CParser_CheckTemplateClassScope(decl.thetype) != 0) {
-#endif
+                CHECK_TEMPLATE_CLASS_SCOPE(decl.thetype, 1) != 0) {
                 if (!isTemplateClass)
                     CDecl_AddFriend(&cls->theclass, NULL, TYPE_CLASS(decl.thetype));
                 else
@@ -5692,8 +5643,11 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
         }
     }
     isTemplate = (obj->flags & CLASS_IS_TEMPL) != 0;
-    if ((obj->flags & CLASS_IS_TEMPL_INST) != 0)
-        begin_class_instantiation((TemplClassInst *)obj, ctx);
+    if ((obj->flags & CLASS_IS_TEMPL_INST) != 0) {
+        ((TemplClassInst *)obj)->is_instantiated = 1;
+        if (ctx->pendingClass == NULL)
+            ((TemplClassInst *)obj)->is_specialized = 1;
+    }
     if (copts.structalignment < 0 || copts.structalignment > 0xe)
         CError_FATAL(6245);
     obj->eflags |= ((copts.structalignment + 1) << 4) & CLASS_EFLAGS_F0;
@@ -5702,7 +5656,7 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
     CScope_SetClassDefScope(obj, &scopeSave);
     if (tk == '{') {
         tk = CPrepTokenizer_GetNextToken();
-        savedContext = class_browse_enabled(ctx);
+        savedContext = ((CPrepCU *)cprep_cu)->browseOptions.browseOption != 0 && ctx->file->recordbrowseinfo != 0;
         if (savedContext) {
             nameSave = member_foi;
             CBrowse_GenerateClassRecord(ctx, &contextSave);

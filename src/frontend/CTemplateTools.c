@@ -16,6 +16,12 @@
 #include "compiler/CodeGen.h"
 #include <string.h>
 
+#if VERSION >= VERSION_GC_1_3
+#define REPORTS_DEPENDENT_DIAGNOSTICS(ctx) (!(ctx)->suppressDependentDiagnostics)
+#else
+#define REPORTS_DEPENDENT_DIAGNOSTICS(ctx) 1
+#endif
+
 SInt16 ctempl_instdepth;
 
 typedef struct TemplateComparisonEntry TemplateComparisonEntry;
@@ -61,11 +67,6 @@ void CTemplTool_PopInstance(TemplStack *stack)
     if (--ctempl_instdepth < 0)
         ctempl_instdepth = 0;
 }
-
-#ifndef TRUE
-#endif
-#ifndef FALSE
-#endif
 
 Boolean CTemplTool_InitDeduceInfo(DeduceInfo *info, TemplParam *params, TemplArg *args, Boolean allowUnnamed)
 {
@@ -197,9 +198,6 @@ TemplArg *CTemplTool_MakeTemplArgList(struct DeduceInfo *src)
     ep->next = NULL;
     return head;
 }
-
-/* Records used by the template argument comparison. */
-/* The two layouts referenced by a pattern's value. */
 
 UInt8 CTemplTool_IsIdenticalTemplArgList(TemplArg *pattern, TemplParam *argument)
 {
@@ -340,8 +338,7 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
     destinationArg = CTemplateTools_FirstArg((TypeMemberFunc *)destinationFunc);
 
     for (;;) {
-        if (sourceArg == NULL || destinationArg == NULL || sourceArg == &elipsis ||
-            destinationArg == &elipsis) {
+        if (sourceArg == NULL || destinationArg == NULL || sourceArg == &elipsis || destinationArg == &elipsis) {
 #if VERSION >= VERSION_GC_2_7
             CError_ASSERT(531, sourceArg == destinationArg);
 #else
@@ -976,9 +973,6 @@ TemplClassInst *find_corresponding_instance_class(TypeDeduce *list, TypeClass *t
     return NULL;
 }
 
-/* Result storage used by template member lookup and expression conversion. */
-/* Scope lookup entry, linking a name lookup to its object. */
-
 ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
 {
     ObjectList *entry;
@@ -1437,9 +1431,7 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                         base = (Type *)&stsignedchar;
                     base = CDecl_NewArrayType(base, base->size * (SInt32)resolvedSize->data.intval.lo);
                 } else {
-#if VERSION >= VERSION_GC_1_3
-                    if (!ctx->suppressDependentDiagnostics)
-#endif
+                    if (REPORTS_DEPENDENT_DIAGNOSTICS(ctx))
                         CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
                 }
                 return base;
@@ -1699,11 +1691,7 @@ Type *CTemplTool_DeduceTypeCopy(TypeDeduce *ctx, Type *type, UInt32 *qual)
             memberPointer->ty1 = CTemplTool_DeduceTypeCopy(ctx, original->ty1, qual);
             memberPointer->ty2 = CTemplTool_DeduceTypeCopy(ctx, original->ty2, qual);
             if (memberPointer->ty2->type != TYPECLASS && ctx->processingClassTypes == 0 &&
-                ctx->processingArgument == 0
-#if VERSION >= VERSION_GC_1_3
-                && !ctx->suppressDependentDiagnostics
-#endif
-            ) {
+                ctx->processingArgument == 0 && REPORTS_DEPENDENT_DIAGNOSTICS(ctx)) {
                 CError_ReportError(ERR_ILLEGAL_TEMPLATE_ARGUMENTS);
                 return memberPointer->ty1;
             }

@@ -51,10 +51,6 @@ TemplClass *CTemplateClass_ResolveRelatedClass(TemplClass *record)
     return record;
 }
 
-/* Namespace data copied without its trailing status bytes. */
-/* Record in the class's appended instance chain. */
-/* TemplateAction is defined in structs/TemplateAction.h. */
-
 void CTemplateClass_AppendFuncDeclaration(TemplClass *owner, TypeTemplDep *value, unsigned char kind)
 {
     struct TemplateAction *entry;
@@ -113,7 +109,6 @@ void CTemplateClass_AddDeferredFunctionDeclaration(TemplClass *classTemplate, De
     }
 }
 
-/* Private list records and the containing object's unexamined storage. */
 unsigned int CTemplateClass_PrependTemplateRecordEntry(TemplClass *list, Type *value, unsigned char value24,
                                                        unsigned char value25)
 {
@@ -139,9 +134,6 @@ unsigned int CTemplateClass_PrependTemplateRecordEntry(TemplClass *list, Type *v
     list->actions = entry;
     return (unsigned int)oldHead;
 }
-
-/* Saved opaque template context returned by CPrep_GetLastBufferedToken. */
-/* Pending template instantiation, linked in declaration order. */
 
 void CTemplateClass_AppendEnumDeclaration(TemplClass *type, TypeEnum *value)
 {
@@ -304,9 +296,6 @@ TemplClassInst *CTemplateClass_GetInstance(TemplClass *cls, TemplArg *key, Templ
     return create_class_template_instance(cls, key, flag);
 }
 
-/* Fixed-size hash-name header, without the variable-length name. */
-/* Two-word payload associated with a keyed list entry. */
-
 struct TemplateMember *CTemplateClass_AddTemplateArgumentOverride(TemplClass *owner, Object *key, FileOffsetInfo *name,
                                                                   struct TokenStream *payload)
 {
@@ -330,9 +319,6 @@ struct TemplateMember *CTemplateClass_AddTemplateArgumentOverride(TemplClass *ow
     entry->stream = *payload;
     return entry;
 }
-
-/* Template-specific data following the class type. */
-/* Parser state for a class declaration. */
 
 void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct TemplParam *parameters, short access,
                                                SInt32 *position)
@@ -459,8 +445,6 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
 }
 
 struct TemplateComparisonEntry;
-/* Class-template data extending the ordinary class type. */
-/* Deferred member declaration and its source position. */
 
 void CTemplateClass_ParseClassDeclaration(TemplateScopeState *scope, TemplParam *parameters, short access,
                                           SInt32 *state)
@@ -762,9 +746,6 @@ struct TemplateClassMatch *remove_less_specialized_matches(struct TemplateClassM
     return list;
 }
 
-/* Template class record in the candidate chain. */
-/* Temporary list of matching candidates. */
-
 char CTemplateClass_SelectSpecialization(TemplArg *context, TemplClass **classType, TemplArg **result)
 {
     TemplPartialSpec *entry;
@@ -809,9 +790,6 @@ char CTemplateClass_SelectSpecialization(TemplArg *context, TemplClass **classTy
     return 0;
 }
 
-/* Opaque state copied as six words. */
-/* Records manipulated by this routine; intervening bytes are opaque. */
-
 TemplClass *CTemplateClass_CreateClassTemplateDeclaration(TypeClass *owner, HashNameNode *arg1, short arg2)
 {
     TemplClass *object;
@@ -855,7 +833,7 @@ void fn_0051cec0(TypeDeduce *context, TemplClass *templateClass)
         TemplClassInst *instance = create_class_template_instance(templateClass, NULL, NULL);
         instance->parent = context->inst;
         instance->theclass.nspace->parent = (NameSpace *)TYPE_CLASS(context->inst)->nspace;
-        reference->type = (Type *)instance; /* OT_TYPETAG carries a class type here. */
+        reference->type = (Type *)instance;
     } else {
         TemplClass *instance = galloc(sizeof(TemplClass));
         memclrw(instance, sizeof(*instance));
@@ -872,7 +850,7 @@ void fn_0051cec0(TypeDeduce *context, TemplClass *templateClass)
         instance->lex_order_count = templateClass->lex_order_count;
         instance->align = templateClass->align;
         instance->flags = templateClass->flags;
-        reference->type = (Type *)instance; /* OT_TYPETAG carries a class type here. */
+        reference->type = (Type *)instance;
     }
     CScope_AddObject(TYPE_CLASS(context->inst)->nspace, templateClass->theclass.classname, (ObjBase *)reference);
 }
@@ -1658,5 +1636,3 @@ void fn_0051b800(void)
 {
     return;
 }
-
-#pragma opt_propagation reset
