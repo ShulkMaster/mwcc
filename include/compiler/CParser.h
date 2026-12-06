@@ -282,6 +282,9 @@ extern void CParser_CallBackAction(Object *key);
 extern char CParser_HasInternalLinkage(Object *obj);
 #if VERSION >= VERSION_GC_1_3
 extern char CParser_HasInternalLinkage2(Object *obj);
+#define TEMPL_ARG_HAS_INTERNAL_LINKAGE(obj) CParser_HasInternalLinkage2(obj)
+#else
+#define TEMPL_ARG_HAS_INTERNAL_LINKAGE(obj) CParser_HasInternalLinkage(obj)
 #endif
 extern UInt8 is_volatile_object(Object *object);
 extern UInt8 CParser_IsVolatile(Type *type, unsigned int qualifiers);
