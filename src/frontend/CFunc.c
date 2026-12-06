@@ -180,17 +180,12 @@ static inline Statement *CFunc_InsertStatement(char type, Statement *after)
     return stmt;
 }
 
-static inline FuncArg *fn_0047c620_inline1(long nameValue, int argsValue)
+static FuncArg *CFunc_IsInArgList(FuncArg *list, HashNameNode *name)
 {
-    int name;
-    FuncArg *arg;
-    name = nameValue;
-    arg = (FuncArg *)argsValue;
-    while ((int)arg != 0) {
-        if ((HashNameNode *)name == arg->name) {
-            return arg;
-        }
-        arg = arg->next;
+    while (list) {
+        if (name == list->name)
+            return list;
+        list = list->next;
     }
     return NULL;
 }
@@ -229,7 +224,7 @@ void CFunc_SetupLocalVarInfo(Object *object)
 {
     object->u.var.info = CPrep_AllocateVarInfo();
     object->u.var.info->func = cscope_currentfunc;
-    if (object->sclass == 257U) {
+    if (object->sclass == TK_REGISTER) {
         if (copts.optimizesize == 0U)
             object->u.var.info->usage = 100;
         else
@@ -359,9 +354,7 @@ unsigned int parse_func_args(int parameter)
     char isArray;
     FuncArg *tail;
     short storageClass;
-    HashNameNode *name;
     FuncArg *arg;
-    FuncArg *existing;
     FuncArg *args;
     FuncArg *last;
     char first;
@@ -370,7 +363,13 @@ unsigned int parse_func_args(int parameter)
     first = 1;
     for (;;) {
         if (tk == TK_ELLIPSIS) {
-            if (first == 0 && (tail = args) != NULL) {
+            if (first) {
+#if VERSION >= VERSION_GC_1_3
+                if (!copts.cplusplus && copts.ANSIstrict)
+                    CError_Warning(ERR_ILLEGAL_FUNCTION_DEFINITION);
+#endif
+                args = &elipsis;
+            } else if ((tail = args) != NULL) {
                 while (tail->next != NULL) {
                     tail = tail->next;
                 }
@@ -419,19 +418,21 @@ unsigned int parse_func_args(int parameter)
             case TYPEARRAY:
                 decl.thetype = CDecl_NewPointerType(TPTR_TARGET(decl.thetype));
                 break;
+#if VERSION >= VERSION_GC_1_3
+            case TYPETEMPLATE:
+                if (TYPE_TEMPLATE(decl.thetype)->dtype == TEMPLDEP_ARRAY)
+                    decl.thetype = CDecl_NewPointerType(TYPE_TEMPLATE(decl.thetype)->u.array.type);
+                break;
+#endif
             default:
                 if (CDecl_CheckObjectType(decl.thetype) == 0) {
                     decl.thetype = (Type *)&stsignedint;
                 }
                 break;
         }
-        if ((name = decl.name) != NULL) {
-            if (args != NULL) {
-                existing = fn_0047c620_inline1((long)name, (int)args);
-                if (existing != NULL) {
-                    CError_ReportError(ERR_IDENTIFIER_REDECLARED, name->name);
-                }
-            }
+        if (decl.name) {
+            if (args && CFunc_IsInArgList(args, decl.name))
+                CError_ReportError(ERR_IDENTIFIER_REDECLARED, decl.name->name);
         } else {
             decl.name = unnamed_name;
         }
@@ -1306,6 +1307,9 @@ void declare_local_object(DeclInfo *declaration, TStreamElement *declarationToke
                     statement->value = curstmtvalue;
                     statement->flags = 0;
                     statement->sourceoffset = sourceoffset;
+#if VERSION >= VERSION_GC_1_3
+                    statement->sourcefilepath = sourcefilepath;
+#endif
                     statement->dobjstack = cexcept_dobjstack, curstmt->next = statement;
                     curstmt = statement;
                     statement->expr = makediadicnode(create_objectnode(localstatic_init_guard),
@@ -2405,6 +2409,12 @@ void setup_function_arguments(Object *function, DeclInfo *body, Statement *state
                         case TYPEARRAY:
                             declaration.thetype = CDecl_NewPointerType(((TypePointer *)declaration.thetype)->target);
                             break;
+#if VERSION >= VERSION_GC_1_3
+                        case TYPETEMPLATE:
+                            if (TYPE_TEMPLATE(declaration.thetype)->dtype == TEMPLDEP_ARRAY)
+                                declaration.thetype = CDecl_NewPointerType(TYPE_TEMPLATE(declaration.thetype)->u.array.type);
+                            break;
+#endif
                         default:
                             if (CDecl_CheckObjectType(declaration.thetype) == 0) {
                                 declaration.thetype = (Type *)&stsignedint;
@@ -2412,8 +2422,8 @@ void setup_function_arguments(Object *function, DeclInfo *body, Statement *state
                             break;
                     }
                     CanAllocObject(declaration.thetype);
-                    candidate = arguments;
                     name = declaration.name;
+                    candidate = arguments;
                     while (candidate != NULL) {
                         if (name == (parameter = candidate->object)->name) {
                             goto parameterFound;
@@ -2596,6 +2606,11 @@ void parse_ctor_initializers(void)
         tk = CPrepTokenizer_GetNextToken();
         switch (tk) {
             case TK_IDENTIFIER:
+#if VERSION >= VERSION_GC_1_3
+                for (member = cscope_currentclass->ivars; member != NULL; member = member->next)
+                    if (member->name == data_00587fa0 && CPrepTokenizer_GetNextTokenAndRestorePosition() == '(')
+                        goto member_found;
+#endif
                 for (base = cscope_currentclass->bases; base != NULL; base = base->next)
                     if (base->base->classname == data_00587fa0) {
                         if (CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x28) {
@@ -2605,11 +2620,13 @@ void parse_ctor_initializers(void)
                             data_00587fa0 = base->base->classname;
                         break;
                     }
+#if VERSION < VERSION_GC_1_3
                 for (member = cscope_currentclass->ivars; member != NULL; member = member->next)
                     if (member->name == data_00587fa0) {
                         if (CPrepTokenizer_GetNextTokenAndRestorePosition() == 0x28)
                             goto member_found;
                     }
+#endif
                 break;
             case TK_COLON_COLON:
                 break;
@@ -2690,6 +2707,41 @@ void parse_ctor_initializers(void)
             case 2:
                 expr = CABI_MakeThisExpr(cscope_currentclass, entry->u.membervar->offset);
                 expr->flags = entry->u.membervar->qual & Q_CV;
+#if VERSION >= VERSION_GC_1_3
+                switch (entry->u.membervar->type->type) {
+                    case TYPECLASS:
+                        entry->objexpr = CExpr_ConstructObject(entry->u.membervar->type, expr, args, 1, 1, 0, 1, 1);
+                        break;
+                    case TYPEARRAY:
+                        if (args) {
+                            CError_ReportError(ERR_ILLEGAL_CTOR_INITIALIZER);
+                            tk = CPrepTokenizer_GetNextToken();
+                            continue;
+                        }
+                        entry->objexpr = NULL;
+                        break;
+                    default:
+                        if (!args) {
+                            args = lalloc(sizeof(ENodeList));
+                            args->next = NULL;
+                            args->node = CExpr_DoExplicitConversion(entry->u.membervar->type, entry->u.membervar->qual,
+                                                                    NULL);
+                        }
+                        if (args->next) {
+                            CError_ReportError(ERR_ILLEGAL_CTOR_INITIALIZER);
+                            return;
+                        }
+                        expr = makemonadicnode(expr, EINDIRECT);
+                        expr->rtype = entry->u.membervar->type;
+                        if ((type = expr->rtype)->type == TYPEBITFIELD) {
+                            expr->data.monadic = makemonadicnode(expr->data.monadic, EBITFIELD);
+                            expr->data.monadic->rtype = type;
+                            expr->rtype = TYPE_BITFIELD(type)->bitfieldtype;
+                        }
+                        entry->objexpr =
+                            makediadicnode(expr, CExpr_AssignmentPromotion(args->node, expr->rtype, expr->flags, 1), EASS);
+                }
+#else
                 type = entry->u.membervar->type;
                 switch ((SInt8)type->type) {
                     case TYPECLASS:
@@ -2722,6 +2774,7 @@ void parse_ctor_initializers(void)
                         break;
                     }
                 }
+#endif
                 break;
             default:
                 CError_FATAL(ASSERT_LINE(3316, 3286));

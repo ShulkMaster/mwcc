@@ -18,6 +18,7 @@
 #include "compiler/CInline.h"
 #include "compiler/CInt64.h"
 #include "compiler/CMachine.h"
+#include "compiler/CMangler.h"
 #include "compiler/CObjC.h"
 #include "compiler/CObjCModern.h"
 #include "compiler/CParser.h"
@@ -215,10 +216,10 @@ static inline ENode *recovery_construct_4059(ENodeList *arguments, Type *targetT
 static inline UInt32 PreserveEvaluation(ENode *expr, ENode **res)
 {
     if (isnotzero(expr) == 0) {
-        ENode *n1 = lalloc(0x1a);
+        ENode *n1 = lalloc(sizeof(ENode));
         *n1 = *(*res);
         n1->type = ENULLCHECK;
-        n1->data.diadic.left = lalloc(0x1a);
+        n1->data.diadic.left = lalloc(sizeof(ENode));
         *n1->data.diadic.left = *expr;
         n1->data.diadic.right = (*res);
         n1->data.precomp.labelId = CParser_GetUniqueID();
@@ -233,7 +234,7 @@ static inline ENode *materialize_temporary(ENode *base)
 {
     ENode *t, *c, *n;
     t = CExpr_NewETEMPNode(base->rtype, 1);
-    c = (ENode *)lalloc(0x1a);
+    c = (ENode *)lalloc(sizeof(ENode));
     *c = *t;
     n = makemonadicnode(t, 4);
     n->rtype = base->rtype;
@@ -1271,11 +1272,19 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
     EMemberInfo *memberRef;
     NameSpaceObjectList *overload;
     UInt8 datatype;
+    TemplateAction *entry;
+    SInt32 offsetCount;
+    ENode *found;
 
     if (nameResult->type) {
         if (copts.cplusplus) {
             if (nameResult->type->type == TYPETEMPLATE) {
+#if VERSION >= VERSION_GC_1_3
+                if (TYPE_TEMPLATE(nameResult->type)->dtype == TEMPLDEP_ARGUMENT &&
+                    TYPE_TEMPLATE(nameResult->type)->u.pid.type == TPT_NONTYPE) {
+#else
                 if (TYPE_TEMPLATE(nameResult->type)->dtype == 0 && !TYPE_TEMPLATE(nameResult->type)->u.pid.type) {
+#endif
                     result = CExpr_NewTemplDepENode(TDE_PARAM);
                     result->data.templdep.u.pid = TYPE_TEMPLATE(nameResult->type)->u.pid;
                     tk = CPrepTokenizer_GetNextToken();
@@ -1308,6 +1317,11 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                     tk = CPrepTokenizer_GetNextToken();
                     return result;
                 }
+#if VERSION >= VERSION_GC_1_3
+                if (expr && OBJECT(nameResult->object)->type->type == TYPEFUNC &&
+                    (TYPE_FUNC(OBJECT(nameResult->object)->type)->flags & FUNC_IS_TEMPL))
+                    break;
+#endif
                 if (!(OBJECT(nameResult->object)->type->type == TYPEFUNC &&
                       (TYPE_FUNC(OBJECT(nameResult->object)->type)->flags & FUNC_METHOD) &&
                       !TYPE_METHOD(OBJECT(nameResult->object)->type)->is_static)) {
@@ -1339,7 +1353,24 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                         result->data.objlist.name = OBJECT(nameResult->object)->name;
                         return result;
                     }
+#if VERSION >= VERSION_GC_1_3
+                    result = create_objectnode(OBJECT(nameResult->object));
+                    if (expr) {
+                        while (expr->type == EINDIRECT)
+                            expr = expr->data.monadic;
+                        switch (expr->type) {
+                            case EINTCONST:
+                            case EOBJREF:
+                            case EOBJLIST:
+                                break;
+                            default:
+                                result = makecommaexpression(expr, result);
+                        }
+                    }
+                    return result;
+#else
                     return create_objectnode(OBJECT(nameResult->object));
+#endif
                 }
 
                 if (!CClass_IsDestructor(OBJECT(nameResult->object)))
@@ -1354,11 +1385,18 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                     CError_ReportError(ERR_RPAREN_EXPECTED);
                     return nullnode();
                 }
+#if VERSION >= VERSION_GC_1_3
+                if (!expr && (!cscope_currentfunc || !cscope_currentclass || !cscope_is_member_func)) {
+                    CError_ReportError(ERR_ILLEGAL_USE_NON_STATIC_MEMBER);
+                    return nullnode();
+                }
+#else
                 if (!expr) {
                     CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
                     tk = CPrepTokenizer_GetNextToken();
                     return nullnode();
                 }
+#endif
                 if (nameResult->isambig)
                     CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
                 expr = GET_CLASS_ACCESS_NODE(nameResult->basePath, NULL, expr, OBJECT(nameResult->object),
@@ -1378,27 +1416,27 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                     if ((type = OBJ_ENUM_CONST(nameResult->object)->type)->type == TYPEENUM &&
                         (enumType = TYPE_ENUM(type))->nspace && (classType = enumType->nspace->theclass) &&
                         (classType->flags & CLASS_IS_TEMPL)) {
-                        TemplateAction *entry;
-                        SInt32 offsetCount = 0;
-                        ENode *found = NULL;
+                        offsetCount = 0;
+                        found = NULL;
                         for (entry = ((TemplClass *)classType)->actions; entry; entry = entry->next) {
-                            if (entry->type != TAT_ENUMERATOR)
-                                continue;
-                            if (entry->u.enumerator.initexpr) {
-                                found = entry->u.enumerator.initexpr;
-                                offsetCount = 0;
-                            } else {
-                                offsetCount++;
+                            if (entry->type == TAT_ENUMERATOR) {
+                                if (entry->u.enumerator.initexpr) {
+                                    found = entry->u.enumerator.initexpr;
+                                    offsetCount = 0;
+                                } else {
+                                    offsetCount++;
+                                }
+                                if (OBJ_BASE(entry->u.enumerator.objenumconst) == nameResult->object) {
+                                    if (!found)
+                                        CError_FATAL(ASSERT_LINE(1398, 1521, 1521));
+                                    result = fn_00513040(found, 0);
+                                    if (offsetCount)
+                                        result = makediadicnode(result, intconstnode((Type *)&stsignedlong, offsetCount),
+                                                                EADD);
+                                    tk = CPrepTokenizer_GetNextToken();
+                                    return result;
+                                }
                             }
-                            if (OBJ_BASE(entry->u.enumerator.objenumconst) != nameResult->object)
-                                continue;
-                            if (!found)
-                                CError_FATAL(ASSERT_LINE(1398, 1521, 1521));
-                            result = fn_00513040(found, 0);
-                            if (offsetCount)
-                                result = makediadicnode(result, intconstnode((Type *)&stsignedlong, offsetCount), EADD);
-                            tk = CPrepTokenizer_GetNextToken();
-                            return result;
                         }
                     }
                 }
@@ -1462,8 +1500,13 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
             memberRef->list->object = nameResult->object;
         }
         result = CExpr_NewENode(EMEMBER);
+#if VERSION >= VERSION_GC_1_3
+        result->data.emember = memberRef;
+        result->rtype = &stvoid;
+#else
         result->rtype = &stvoid;
         result->data.emember = memberRef;
+#endif
         return result;
     }
 
@@ -1485,8 +1528,13 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                     memberRef->is_qualified = nameResult->is_qualified;
                     memberRef->isambig = nameResult->isambig;
                     result = CExpr_NewENode(EMEMBER);
+#if VERSION >= VERSION_GC_1_3
+                    result->data.emember = memberRef;
+                    result->rtype = &stvoid;
+#else
                     result->rtype = &stvoid;
                     result->data.emember = memberRef;
+#endif
                     return result;
                 }
             }
@@ -1504,8 +1552,13 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                 memberRef->is_qualified = nameResult->is_qualified;
                 memberRef->isambig = nameResult->isambig;
                 result = CExpr_NewENode(EMEMBER);
+#if VERSION >= VERSION_GC_1_3
+                result->data.emember = memberRef;
+                result->rtype = &stvoid;
+#else
                 result->rtype = &stvoid;
                 result->data.emember = memberRef;
+#endif
                 return result;
             }
         }
@@ -1522,6 +1575,7 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
 
     if (nameResult->name) {
         Object *function;
+        TypeFunc *functionType;
 
         if (copts.cplusplus && allowFunctionCall) {
             if (CPrepTokenizer_GetNextTokenAndRestorePosition() == '(') {
@@ -1542,18 +1596,28 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
         }
         if (copts.checkprotos)
             CError_ReportError(ERR_FUNCTION_NO_PROTOTYPE);
+#if VERSION >= VERSION_GC_1_3
+        functionType = galloc(sizeof(TypeFunc));
+        memclrw(functionType, sizeof(TypeFunc));
+        functionType->type = TYPEFUNC;
+        functionType->functype = (Type *)&stsignedint;
+        functionType->args = &oldstyle;
+        CDecl_SetFuncFlags(functionType, 0);
+#endif
         function = CParser_NewFunctionObject(NULL);
         function->name = nameResult->name;
         function->sclass = TK_EXTERN;
-        {
-            TypeFunc *functionType = galloc(sizeof(TypeFunc));
-            memclrw(functionType, sizeof(TypeFunc));
-            functionType->type = TYPEFUNC;
-            functionType->functype = (Type *)&stsignedint;
-            functionType->args = &oldstyle;
-            fn_00504240(functionType);
-            function->type = (Type *)functionType;
-        }
+#if VERSION >= VERSION_GC_1_3
+        function->nspace = cscope_root;
+#else
+        functionType = galloc(sizeof(TypeFunc));
+        memclrw(functionType, sizeof(TypeFunc));
+        functionType->type = TYPEFUNC;
+        functionType->functype = (Type *)&stsignedint;
+        functionType->args = &oldstyle;
+        fn_00504240(functionType);
+#endif
+        function->type = (Type *)functionType;
         CScope_AddGlobalObject(function);
         tk = CPrepTokenizer_GetNextToken();
         return create_objectrefnode(function);
@@ -2442,11 +2506,26 @@ ENode *getnodeaddress(ENode *node, Boolean flag)
     ENode *newnode;
     Object *obj;
 
+#if VERSION >= VERSION_GC_1_3
+    if (!ENODE_IS(node, EINDIRECT)) {
+        node = CExpr_LValue(node, flag, flag);
+        if (!ENODE_IS(node, EINDIRECT)) {
+            if (!flag)
+                CError_ReportError(ERR_NOT_LVALUE);
+            return nullnode();
+        }
+    } else if (flag && ENODE_IS(node->data.monadic, EOBJREF) &&
+               node->data.monadic->data.objref->name == this_arg_name && cscope_currentfunc &&
+               cscope_currentclass && node->data.monadic->data.objref == CClass_ThisSelfObject()) {
+        CError_ReportError(ERR_ILLEGAL_USE_THIS);
+    }
+#else
     if (!ENODE_IS(node, EINDIRECT)) {
         node = CExpr_LValue(node, flag, 1);
         if (!ENODE_IS(node, EINDIRECT))
             return (ENode *)nullnode();
     }
+#endif
     newnode = (ENode *)lalloc(sizeof(ENode));
     *newnode = *node;
     for (;;) {
@@ -3015,7 +3094,7 @@ ENode *unary_expression(void)
                     CError_ReportError(ERR_IDENTIFIER_EXPECTED);
                     return nullnode();
                 }
-                result = (ENode *)lalloc(0x1a);
+                result = (ENode *)lalloc(sizeof(ENode));
                 result->type = ELABEL;
                 result->cost = 0;
                 result->flags = 0;
@@ -3165,6 +3244,12 @@ ENode *do_typecast(ENode *expr, Type *type, UInt32 qual)
     UInt32 maskedQual;
     UInt16 nodeQual;
 
+#if VERSION >= VERSION_GC_1_3
+    if (!copts.old_argmatch) {
+        expr = CExpr_Convert(expr, type, qual, 1, 0);
+        return expr;
+    }
+#endif
     if (copts.cpp_extensions && iscpp_typeequal(expr->rtype, type) && expr->type != EOBJLIST) {
         expr->rtype = type;
         expr->flags &= ~ENODE_FLAG_QUALS;
@@ -3207,7 +3292,11 @@ ENode *do_typecast(ENode *expr, Type *type, UInt32 qual)
 
     nodeQual = maskedQual = qual & ENODE_FLAG_QUALS;
     if (expr->type == EOBJLIST)
+#if VERSION >= VERSION_GC_1_3
+        return CExpr_AssignmentPromotion(expr, type, maskedQual, 1);
+#else
         return ((ENode * (*)(ENode *, Type *, int, int)) oldassignmentpromotion)(expr, type, maskedQual, 1);
+#endif
     if (expr->type == EOBJREF) {
         TypeMemberFunc *func;
         if ((func = (TypeMemberFunc *)(object = expr->data.addr.objref)->type)->type == TYPEFUNC &&
@@ -3289,7 +3378,11 @@ ENode *do_typecast(ENode *expr, Type *type, UInt32 qual)
             constant->data.intval = CExpr_IntConstConvert(type, STUNSIG, constant->data.intval);
             return constant;
         }
+#if VERSION >= VERSION_GC_1_3
+        if (type->size != 4) {
+#else
         if (type->size != stunsignedlong.size) {
+#endif
             expr = makemonadicnode(expr, ETYPCON);
             expr->rtype = STUNSIG;
         }
@@ -3450,8 +3543,11 @@ ENode *member_pointer_expression(void)
     ENode *right, *left;
     Type *memberType;
     UInt16 flags;
-    ENode *wrapped, *resultNode, *expr;
+    ENode *resultNode, *expr;
     BinaryOperatorResult result;
+#if VERSION >= VERSION_GC_1_3
+    UInt32 qual;
+#endif
     CInt64 nullMemberOffset;
     ENode *arrowLeft;
     Type *type;
@@ -3470,7 +3566,11 @@ ENode *member_pointer_expression(void)
                         CError_FATAL(ASSERT_LINE(4010, 4457, 4464));
                     continue;
                 }
+#if VERSION >= VERSION_GC_1_3
+                if (arrowLeft->rtype->type != TYPEPOINTER && arrowLeft->rtype->type != TYPEARRAY) {
+#else
                 if ((SInt8)arrowLeft->rtype->type < 11) {
+#endif
                     CError_ReportError(ERR_POINTER_ARRAY_REQUIRED);
                     return arrowLeft;
                 }
@@ -3512,8 +3612,14 @@ ENode *member_pointer_expression(void)
                 return expr;
             }
         }
+#if VERSION >= VERSION_GC_1_3
+        memberType = CClass_CombineClassAccessQualifiers(TYPE_MEMBER_POINTER(right->rtype)->ty1, right->flags & Q_CV,
+                                                         expr->flags, &qual);
+        flags = qual;
+#else
         memberType = TYPE_MEMBER_POINTER(right->rtype)->ty1;
         flags = expr->flags;
+#endif
         if (memberType->type == TYPEFUNC)
             break;
         do {
@@ -3530,7 +3636,11 @@ ENode *member_pointer_expression(void)
                 if (add_to_expression_constant(expr->data.diadic.left, right->data.intval) != 0)
                     break;
             }
+#if VERSION >= VERSION_GC_1_3
+            right->rtype = (Type *)&stunsignedlong;
+#else
             right->rtype = (Type *)&stsignedlong;
+#endif
             expr->data.diadic.left = makediadicnode(expr->data.diadic.left, right, 15);
             optimizecomm(expr->data.diadic.left);
         } while (0);
@@ -3541,16 +3651,10 @@ ENode *member_pointer_expression(void)
         } else
             expr->rtype = memberType;
         expr->flags = flags;
-        if ((SInt8)expr->rtype->type != TYPEPOINTER || !(TYPE_POINTER(expr->rtype)->qual & Q_REFERENCE)) {
-            (void)expr;
-            continue;
-        }
-        wrapped = makemonadicnode(expr, 4);
-        wrapped->rtype = TYPE_POINTER(wrapped->rtype)->target;
-        expr = wrapped;
+        expr = checkreference(expr);
     }
     CError_ASSERT(ASSERT_LINE(4082, 4535, 4542), right->type == EINDIRECT);
-    resultNode = lalloc(26);
+    resultNode = lalloc(sizeof(ENode));
     resultNode->type = EMFPOINTER;
     resultNode->cost = 4;
     resultNode->flags = 0;
@@ -5463,6 +5567,9 @@ void CExpr_CheckUnusedExpression(ENode *node)
 {
     ENode *n;
     Boolean result;
+#if VERSION >= VERSION_GC_1_3
+    ENodeList *arg;
+#endif
 
     if (copts.warn_possunwant) {
         n = node;
@@ -5554,6 +5661,11 @@ void CExpr_CheckUnusedExpression(ENode *node)
             case ENULLCHECK:
             case EPRECOMP:
             case ELABEL:
+#if VERSION >= VERSION_GC_1_3
+            case ENEWEXCEPTION:
+            case ENEWEXCEPTIONARRAY:
+            case EINITTRYCATCH:
+#endif
             case EINSTRUCTION:
                 result = 1;
                 break;
@@ -5565,14 +5677,16 @@ void CExpr_CheckUnusedExpression(ENode *node)
             case EBTST:
             case EBSET:
             case ESETCONST:
+#if VERSION < VERSION_GC_1_3
             case ENEWEXCEPTION:
             case ENEWEXCEPTIONARRAY:
+#endif
             case ETEMPLDEP:
             case EDEFINE:
             case EREUSE:
             case EASSBLK:
             default:
-                CError_FATAL(6466);
+                CError_FATAL(ASSERT_LINE(6466, 7056, 7063));
                 result = 0;
                 break;
         }
@@ -5590,8 +5704,30 @@ void CExpr_CheckUnusedExpression(ENode *node)
             switch (m->type) {
                 case EFUNCCALL:
                 case EFUNCCALLP:
+#if VERSION >= VERSION_GC_1_3
+                    if (m->data.funccall.funcref->type == EOBJREF &&
+                        m->data.funccall.funcref->data.objref->name == assignment_operator_name)
+                        break;
+                    if (CMach_GetFunctionResultClass(m->data.funccall.functype) == 1 &&
+                        (arg = m->data.funccall.args)) {
+                        switch (CABI_GetStructResultArgumentIndex(m->data.funccall.functype)) {
+                            case 0:
+                                break;
+                            case 1:
+                                if ((arg = arg->next))
+                                    break;
+                                CError_FATAL(ASSERT_LINE(0, 7110, 7117));
+                            default:
+                                CError_FATAL(ASSERT_LINE(0, 7111, 7118));
+                        }
+                        if (arg->node->type != ETEMP)
+                            break;
+                    }
+#endif
                     CError_Warning(ERR_RESULT_FUNCTION_CALL_NOT_USED);
+#if VERSION < VERSION_GC_1_3
                     return;
+#endif
                 default:
                     break;
             }
@@ -5741,10 +5877,10 @@ static ENode *callable_expression(ENode *e)
 
 static ENode *CExpr_WrapPrecomp(ENode *n, ENode *r)
 {
-    ENode *nw = lalloc(0x1a);
+    ENode *nw = lalloc(sizeof(ENode));
     *nw = *r;
     nw->type = ENULLCHECK;
-    nw->data.diadic.left = lalloc(0x1a);
+    nw->data.diadic.left = lalloc(sizeof(ENode));
     *nw->data.diadic.left = *n;
     nw->data.diadic.right = r;
     nw->data.precomp.labelId = CParser_GetUniqueID();

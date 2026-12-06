@@ -70,6 +70,17 @@ static void AddShortArg(TypeFunc *tfunc)
         arg->next = NULL;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static inline Boolean CDecl_CheckCtorIntegrity(FuncArg *args, TypeClass *tclass)
+{
+    if (args && args->type == (Type *)tclass && (!args->next || args->next->dexpr)) {
+        args->type = &stvoid;
+        return 0;
+    }
+    return 1;
+}
+#endif
+
 static inline Boolean CheckMemberType1(Type *type)
 {
     switch ((SInt8)type->type) {
@@ -1234,6 +1245,9 @@ void replace_type_placeholder(Type *type, Type *ctype)
             case TYPEPOINTER:
                 if (TYPE_POINTER(type)->target == &type_placeholder) {
                     TYPE_POINTER(type)->target = ctype;
+#if VERSION >= VERSION_GC_1_3
+                    type->size = 4;
+#endif
                     return;
                 }
                 type = TYPE_POINTER(type)->target;
@@ -2589,7 +2603,13 @@ void declare_object(DeclInfo *d, UInt8 b, Boolean c)
     if (d->thetype->type == TYPEARRAY && d->thetype->size == 0 && d->storageclass == TK_EOF && tk != '=')
         d->storageclass = TK_EXTERN;
     if (found != NULL) {
-        r = iscpp_typeequal(d->thetype, found->type);
+#if VERSION >= VERSION_GC_1_3
+        if ((found->type->size == 0 || d->thetype->size == 0) && d->thetype->type == TYPEARRAY &&
+            found->type->type == TYPEARRAY)
+            r = iscpp_typeequal(TYPE_POINTER(d->thetype)->target, TYPE_POINTER(found->type)->target);
+        else
+#endif
+            r = iscpp_typeequal(d->thetype, found->type);
         if (r == 0 || (found->qual & (Q_CV | Q_PASCAL)) != (d->qual & (Q_CV | Q_PASCAL)))
             CError_ReportError(ERR_IDENTIFIER_REDECLARED_WAS_DECLARED_AS_NOW, CError_GetObjectString(found),
                                found->type, found->qual, d->thetype, d->qual);
@@ -2599,7 +2619,11 @@ void declare_object(DeclInfo *d, UInt8 b, Boolean c)
             CError_ReportError(ERR_OBJECT_REDEFINED, found);
         }
         if (d->storageclass != TK_EXTERN) {
+#if VERSION >= VERSION_GC_1_3
+            if (found->sclass != TK_EXTERN && d->storageclass != TK_EOF && found->sclass != d->storageclass)
+#else
             if (found->sclass != TK_EXTERN && d->storageclass != TK_EOF)
+#endif
                 CError_ReportError(ERR_OBJECT_REDEFINED, found);
             if (r != 0) {
                 found->sclass = d->storageclass;
@@ -3499,7 +3523,17 @@ void CDecl_ScanStructDeclarator(BigDeclInfo *member)
             }
             if ((copts.ANSIstrict == 0 || copts.c9x != 0) && member->declinfo2.thetype->size == 0 &&
                 member->declinfo2.thetype->type == TYPEARRAY) {
+#if VERSION >= VERSION_GC_1_3
+                SInt32 specifier = member->declinfo2.storageclass;
+                if (specifier != 0x102 && specifier != 0x104) {
+                    Type *element = TYPE_POINTER(member->declinfo2.thetype)->target;
+                    while (element->type == TYPEARRAY)
+                        element = TYPE_POINTER(element)->target;
+                    if (!CanAllocObject(element))
+                        return;
+#else
                 if (member->declinfo2.storageclass != 0x102) {
+#endif
                     if (tk != ';' || CPrepTokenizer_GetNextTokenAndRestorePosition() != 0x7d) {
                         CError_ReportError(ERR_DATA_TYPE_INCOMPLETE);
                         return;
@@ -3545,6 +3579,13 @@ void CDecl_ScanStructDeclarator(BigDeclInfo *member)
                 case 4:
                     size = 32;
                     break;
+#if VERSION >= VERSION_GC_1_3
+                case 8:
+                    if (copts.has8bytebitfields) {
+                        size = 64;
+                        break;
+                    }
+#endif
                 default:
                     CError_ReportError(ERR_ILLEGAL_BITFIELD_DECLARATION);
                     return;
@@ -4414,7 +4455,11 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                     }
                 }
             }
+#if VERSION >= VERSION_GC_1_3
+            CTemplateNew_ParseTemplateDeclaration(tclass, access);
+#else
             CTemplateNew_ParseTemplateDeclaration(tclass);
+#endif
             tk = CPrepTokenizer_GetNextToken();
             continue;
         }
@@ -4508,12 +4553,17 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                                     CError_ReportError(ERR_NO_PARAMETERS_ALLOWED_SOM_CLASS_CONSTRUCTORS);
                                 md.declinfo2.qual |= Q_VIRTUAL;
                             } else {
+#if VERSION >= VERSION_GC_1_3
+                                if (!CDecl_CheckCtorIntegrity(TYPE_FUNC(md.declinfo2.thetype)->args, tclass))
+                                    CError_ReportError(ERR_ILLEGAL_COPY_CONSTRUCTOR);
+#else
                                 if (TYPE_FUNC(md.declinfo2.thetype)->args &&
                                     !TYPE_FUNC(md.declinfo2.thetype)->args->next &&
                                     TYPE_FUNC(md.declinfo2.thetype)->args->type == (Type *)tclass) {
                                     CError_ReportError(ERR_ILLEGAL_COPY_CONSTRUCTOR);
                                     TYPE_FUNC(md.declinfo2.thetype)->args = NULL;
                                 }
+#endif
                                 if (tclass->flags & CLASS_HAS_VBASES)
                                     AddShortArg((TypeFunc *)md.declinfo2.thetype);
                                 md.declinfo2.qual &= ~Q_VIRTUAL;
@@ -4607,9 +4657,9 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                 tk = CPrepTokenizer_GetNextToken();
                 CError_ReportIllegalFlags(qual & ~(Q_ASM | Q_INLINE | Q_VIRTUAL));
                 memclrw(&md.declinfo2, sizeof(DeclInfo));
+                md.declinfo2.qual = qual;
                 md.declinfo2.exportflags = dsx3e;
                 md.declinfo2.section = dsx3c;
-                md.declinfo2.qual = qual;
                 conversion_type_name(&md.declinfo2);
 #if VERSION >= VERSION_GC_1_3
                 md.declinfo2.qual |= dsqual;
@@ -4655,9 +4705,9 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
         CError_ReportIllegalFlags(qual & Q_EXPLICIT);
         member_access = access;
         memclrw(&md.declinfo, sizeof(DeclInfo));
+        md.declinfo.qual = qual;
         md.declinfo.exportflags = dsx3e;
         md.declinfo.section = dsx3c;
-        md.declinfo.qual = qual;
         CParser_GetDeclSpecs((DeclInfo *)&md.declinfo, 0);
         if (ctor && tk == '(' && (tclass->flags & (CLASS_IS_TEMPL | CLASS_IS_TEMPL_INST)) &&
             md.declinfo.thetype == (Type *)tclass && !md.declinfo.nspace) {
@@ -4701,8 +4751,10 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                         case 0x145:
                         case 0x183:
                             CError_ReportIllegalFlags(md.declinfo2.qual & Q_VIRTUAL);
+#if VERSION < VERSION_GC_1_3
                             if (CClass_MemberObject(tclass, md.declinfo2.name))
                                 CError_ReportError(ERR_STRUCT_UNION_CLASS_MEMBER_REDEFINED, md.declinfo2.name->name);
+#endif
                             special = 1;
                             break;
                         default:
@@ -4734,8 +4786,8 @@ void parse_class_members(ClassLayout *decle, TypeClass *tclass, SInt16 mode)
                             if (tclass->sominfo)
                                 CError_ReportError(ERR_NO_STATIC_MEMBERS_ALLOWED_SOM_CLASSES);
                             if (md.declinfo2.thetype->type == TYPEFUNC) {
-                                md.declinfo2.storageclass = 0;
                                 md.declinfo2.qual |= dsqual;
+                                md.declinfo2.storageclass = 0;
                                 if (md.declinfo2.name == tclass->classname)
                                     CError_ReportError(ERR_ILLEGAL_CONSTRUCTOR_DESTRUCTOR_DECLARATION);
                                 declare_member_function(decle, tclass, &md.declinfo2, access, 0, 0, 1, 1);
@@ -5818,6 +5870,10 @@ UInt8 CDecl_ParseClassDeclSpec(void)
 }
 #undef CLASS_DECLSPEC
 
+#if VERSION >= VERSION_GC_1_3
+static TemplClass *CDecl_SpecializeTemplateClass(TemplClass *tmclass);
+#endif
+
 void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 extraFlags)
 {
     TypeClass *obj;
@@ -5827,19 +5883,23 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
     Boolean savedContext;
     SInt32 textOffset;
     SInt16 nextToken;
+    int classKind;
+    int declaredKind;
     NameResult spec;
     ClassLayout declarationState;
     CScopeSave scopeSave;
     GList contextSave;
     FileOffsetInfo nameSave;
     memclrw(&declarationState, 14);
+#if VERSION < VERSION_GC_1_3
     if (tk == TK_UU_DECLSPEC)
-#if VERSION >= VERSION_GC_1_3
-        CDecl_ParseClassDeclSpec(&extraFlags);
-#else
         extraFlags |= CDecl_ParseClassDeclSpec();
 #endif
     if ((obj = ctx->pendingClass) == NULL) {
+#if VERSION >= VERSION_GC_1_3
+        if (tk == TK_UU_DECLSPEC)
+            CDecl_ParseClassDeclSpec(&extraFlags);
+#endif
         switch (tk) {
             case ':':
             case '{':
@@ -5856,29 +5916,41 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
                     if (existing != NULL) {
                     resolveDeclaration:
                         if (existing->type != TYPECLASS) {
-                            if (existing->type == TYPETEMPLATE || existing->type == TYPESTRUCT) {
-                                if (tk != '{' && tk != ':') {
-                                    ctx->thetype = existing;
-                                    return;
-                                }
+                            if ((existing->type == TYPETEMPLATE || existing->type == TYPESTRUCT) && tk != '{' &&
+                                tk != ':') {
+                                ctx->thetype = existing;
+                                return;
                             }
+#if VERSION >= VERSION_GC_1_3
+                            if (existing->type != TYPETEMPLATE ||
+                                !(obj = (TypeClass *)CTemplTool_GetSelfRefTemplate((TypeTemplDep *)existing))) {
+                                CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, name->name);
+                                obj = CDecl_DefineClass(cscope_current, NULL, NULL, kind, 0, 1);
+                                break;
+                            }
+#else
                             CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, name->name);
                             obj = CDecl_DefineClass(cscope_current, NULL, NULL, kind, 0, 1);
+                            break;
+#endif
                         } else {
-                            SInt8 declaredKind;
                             obj = (TypeClass *)existing;
-                            declaredKind = obj->mode;
-                            if (declaredKind != kind) {
-                                int classKind = kind;
-                                if ((classKind == 2 && obj->mode == 0) || (classKind == 0 && obj->mode == 2)) {
-                                    if (copts.warn_structclass != 0)
-                                        CError_Warning(ERR_INCONSISTENT_USE_CLASS_STRUCT_KEYWORDS);
-                                } else {
-                                    CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, name);
-                                }
-                            }
-                            obj->eflags |= extraFlags;
                         }
+#if VERSION >= VERSION_GC_1_3
+                        if ((declaredKind = obj->mode) != (classKind = kind)) {
+                            if ((classKind == 2 && declaredKind == 0) || (classKind == 0 && declaredKind == 2)) {
+#else
+                        if (obj->mode != kind) {
+                            classKind = kind;
+                            if ((classKind == 2 && obj->mode == 0) || (classKind == 0 && obj->mode == 2)) {
+#endif
+                                if (copts.warn_structclass != 0)
+                                    CError_Warning(ERR_INCONSISTENT_USE_CLASS_STRUCT_KEYWORDS);
+                            } else {
+                                CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, name);
+                            }
+                        }
+                        obj->eflags |= extraFlags;
                     } else {
                         obj = CDecl_DefineClass(cscope_current, name, NULL, kind, 0, 1);
                         obj->eflags |= extraFlags;
@@ -5903,10 +5975,24 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
     ctx->thetype = (Type *)obj;
     if (tk != ':' && tk != '{')
         return;
+#if VERSION >= VERSION_GC_1_3
+    if (ctx->allowForeignNamespace)
+        CError_ReportError(ERR_ILLEGAL_FRIEND_DECLARATION);
+    if ((obj->flags & CLASS_COMPLETED) != 0) {
+        if ((obj->flags & CLASS_IS_TEMPL) && !((TemplClass *)obj)->instances &&
+            !(((TemplClass *)obj)->flags & TEMPLCLASS_FLAGS_2)) {
+            obj = (TypeClass *)CDecl_SpecializeTemplateClass((TemplClass *)obj);
+        } else {
+            CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, obj->classname->name);
+            obj = CDecl_DefineClass(cscope_current, NULL, NULL, kind, 0, 1);
+        }
+    }
+#else
     if ((obj->flags & CLASS_COMPLETED) != 0) {
         CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, obj->classname->name);
         obj = CDecl_DefineClass(cscope_current, NULL, NULL, kind, 0, 1);
     }
+#endif
     {
         NameSpace *ns = cscope_current;
         while (ns != NULL) {
@@ -5950,10 +6036,31 @@ void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 ex
     } else {
         CError_ReportError(ERR_LBRACE_EXPECTED);
     }
-    if (isTemplate) {
-        TemplClass *templateClass = (TemplClass *)obj;
-        CTemplateClass_CompleteClassLayout(templateClass, &declarationState);
-    } else
+    if (isTemplate)
+        CTemplateClass_CompleteClassLayout((TemplClass *)obj, &declarationState);
+    else
         CDecl_CompleteClass(&declarationState, obj);
     CScope_RestoreScope(&scopeSave);
 }
+
+#if VERSION >= VERSION_GC_1_3
+static TemplClass *CDecl_SpecializeTemplateClass(TemplClass *tmclass)
+{
+    tmclass->theclass.nspace->names = 0;
+    tmclass->theclass.nspace->data.list = NULL;
+    tmclass->theclass.ivars = NULL;
+    tmclass->theclass.bases = NULL;
+    tmclass->theclass.vbases = NULL;
+    tmclass->theclass.friends = NULL;
+    tmclass->theclass.vtable = NULL;
+    tmclass->members = NULL;
+    tmclass->instances = NULL;
+    tmclass->pspec_owner = NULL;
+    tmclass->pspecs = NULL;
+    tmclass->actions = NULL;
+    tmclass->lex_order_count = 0;
+    tmclass->align = 0;
+    tmclass->flags = TEMPLCLASS_FLAGS_2;
+    return tmclass;
+}
+#endif

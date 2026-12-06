@@ -1124,7 +1124,11 @@ void parse_explicit_template_specialization(void)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass, AccessType access)
+#else
 void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass)
+#endif
 {
     char templateDepth;
     char emptyParameters;

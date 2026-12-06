@@ -240,7 +240,7 @@ struct TypeClass {
     SOMInfo *sominfo;
     ObjCInfo *objcinfo;
     UInt16 flags;
-    UInt8 mode;
+    SInt8 mode;
     UInt8 action;
     SInt16 align;
     UInt8 eflags;

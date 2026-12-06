@@ -19577,9 +19577,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00533da0",
+    "name": "CDecl_SpecializeTemplateClass",
     "address": "0x00533da0",
-    "size": 111
+    "size": 111,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_ParseClassDeclSpec",

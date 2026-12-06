@@ -3802,7 +3802,11 @@ void parse_declaration(DeclInfo *p)
                 return;
             }
         case TK_TEMPLATE:
+#if VERSION >= VERSION_GC_1_3
+            CTemplateNew_ParseTemplateDeclaration(NULL, ACCESSPUBLIC);
+#else
             CTemplateNew_ParseTemplateDeclaration(NULL);
+#endif
             return;
         case TK_USING:
             tk = CPrepTokenizer_GetNextToken();

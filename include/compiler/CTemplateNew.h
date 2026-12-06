@@ -30,7 +30,11 @@ extern void CTemplateNew_CompileObject(struct TemplClass *templateClass, TemplCl
                                        TemplateMember *source, Object *object, Boolean reset);
 extern Boolean CTemplateNew_InstantiateFunction(TemplateFunction *definition, TemplFuncInstance *specialization,
                                                 Boolean report);
+#if VERSION >= VERSION_GC_1_3
+extern void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass, AccessType access);
+#else
 extern void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass);
+#endif
 extern void parse_explicit_template_specialization(void);
 extern void parse_explicit_template_instantiation(void);
 extern void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *params, TypeClass *tclass,
