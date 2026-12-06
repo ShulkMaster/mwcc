@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* The current scope, saved while another is entered (CScope_SetFunctionScope, CScope_SetClassDefScope, CScope_SetClassScope, CScope_SetNameSpaceScope) and put
-   back by CScope_RestoreScope. */
 #pragma options align = mac68k
 struct CScopeSave {
     struct NameSpace *current;

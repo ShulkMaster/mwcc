@@ -78,7 +78,6 @@ extern Boolean Type_RequiresMemoryReturn(Type *type);
 extern const char *CMach_GetCPU(void);
 extern Boolean CMach_PassResultInHiddenArg(Type *type);
 extern Boolean CMach_GetFunctionResultClass(TypeFunc *functype);
-extern TypeIntegral stshortdouble;
 
 #ifdef __cplusplus
 }

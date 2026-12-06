@@ -9,8 +9,6 @@
 extern "C" {
 #endif
 
-/* The CodeWarrior plugin API's context: the request, the shell's 'CWIE' signature, and the shell's callback table
- * (each callback takes the context first). */
 #pragma options align = mac68k
 struct CWPluginPrivateContext {
     long request;

@@ -27,17 +27,14 @@ struct CColoringNode {
     UInt16 flag;
 };
 #pragma options align = reset
-/* An instruction in one of a machine model's pipeline stages and the cycles it has left there. */
 struct PipelineStage {
     struct PCodeInstruction *instr;
     SInt32 remaining;
 };
-/* An instruction in a machine model's completion queue, until it retires. */
 struct CompletionEntry {
     struct PCodeInstruction *instr;
     SInt32 completed;
 };
-/* One opcode's entry in a machine model's table: its class there, and its length. */
 struct MachineOpcodeInfo {
     UInt8 executionUnit;
     SInt8 latency;

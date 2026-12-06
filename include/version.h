@@ -9,7 +9,6 @@
 #define VERSION_GC_1_3 5
 #define VERSION_GC_2_7 6
 
-/* configure.py passes -DVERSION=<index> */
 #ifndef VERSION
 #define VERSION VERSION_GC_1_2_5
 #endif

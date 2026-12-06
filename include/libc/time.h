@@ -3,7 +3,6 @@
 
 #include <stddef.h>
 
-/* The MSL time functions the compiler links (lib/msl/MSL_Common/Include/ctime, Win32 configuration). */
 typedef long time_t;
 
 struct tm {

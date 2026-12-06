@@ -34,7 +34,6 @@ struct MemberPointerInitializer {
     SInt32 tableSize;
 };
 #pragma pack(pop)
-extern TypeIntegral stbool;
 extern void CExpr_CheckUnusedExpression(ENode *node);
 extern ENode *conv_assignment_expression(void);
 extern ENode *assignment_expression(void);
@@ -75,7 +74,6 @@ extern ENode *parse_postfix_expression(Boolean allowSpecial);
 extern ENode *scan_pseudo_destructor_call(ENode *node);
 extern ENode *parse_primary_expression(Boolean expressionMode);
 extern SInt32 fn_004f8a40(Type *type);
-/* a type seen through its integral code or enumeration payload, as encode_type_bits reads it */
 #pragma options align = mac68k
 typedef struct TypeKind {
     UInt8 type;

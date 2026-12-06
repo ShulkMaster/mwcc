@@ -95,7 +95,6 @@ enum {
     ENODE_FLAG_QUALS = Q_CONST | Q_VOLATILE,
     ENODE_FLAG_80 = 0x80
 };
-/* data.templdep.subtype of a template-dependent expression */
 typedef enum TemplDepSubType {
     TDE_PARAM,
     TDE_SIZEOF,
@@ -142,7 +141,7 @@ union ENodeUnion {
     struct {
         ENode *expression;
         struct Operand *cachedValue;
-    } objaccess; /* get_objaccess_cached_value tests EDEFINE before reading this variant */
+    } objaccess;
     struct {
         ENode *label;
         ENode *expression;

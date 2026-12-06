@@ -141,7 +141,6 @@ extern ENode *makediadicnode(ENode *left, ENode *right, UInt8 ty);
 extern ENode *CExpr_BinaryFloatExpression(ENode *node);
 extern ENode *CExpr_UnaryFloatExpression(ENode *ene);
 extern ENode *CExpr_NewENode(UInt8 kind);
-extern ENode *intconstnode(Type *valueType, SInt32 value);
 extern ENode *nullnode(void);
 extern ENode *CExpr_NewETEMPNode(Type *value, unsigned int withAuxiliary);
 extern unsigned char has_indirect_class_objref(ENode *expr, TypeClass *arg2);
@@ -172,7 +171,6 @@ extern FuncArg elipsis;
 extern struct ENode *converted_expr;
 extern UInt8 data_0058850e;
 extern UInt8 data_0058852b;
-extern TypeIntegral stsignedlong;
 extern struct ENode *scandelete(char mode);
 #if VERSION >= VERSION_GC_2_7
 extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode,

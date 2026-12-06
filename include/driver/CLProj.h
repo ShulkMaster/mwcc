@@ -10,7 +10,6 @@
 extern "C" {
 #endif
 
-/* The project: its targets, and the directory its relative paths start from. */
 struct Project {
     struct CLTarget *targets;
     OSSpec projectDirectory;

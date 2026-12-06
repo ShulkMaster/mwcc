@@ -215,7 +215,6 @@ typedef enum SectionFlags {
     IMAGE_SCN_MEM_READ = 1073741824,
     IMAGE_SCN_MEM_WRITE = 2147483648
 } SectionFlags;
-/* Win32 CreateProcess output, passed as &pi by OS_Execute. */
 struct _PROCESS_INFORMATION {
     HANDLE hProcess;
     HANDLE hThread;

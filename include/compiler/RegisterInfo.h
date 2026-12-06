@@ -3,6 +3,7 @@
 
 #include "compiler/common.h"
 #include "compiler/Registers.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {

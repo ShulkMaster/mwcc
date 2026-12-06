@@ -7,7 +7,6 @@
 extern "C" {
 #endif
 
-/* A definition of a variable (create_def_record, 0x1a bytes; chained from def_list). */
 #pragma options align = mac68k
 struct IRODef {
     int index;
@@ -21,7 +20,6 @@ struct IRODef {
     UInt8 definite;
 };
 #pragma options align = reset
-/* A use of a variable. */
 #pragma options align = mac68k
 struct IROUse {
     int index;

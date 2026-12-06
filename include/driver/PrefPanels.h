@@ -7,10 +7,6 @@
 extern "C" {
 #endif
 
-/* The preference panels: the command-line tool's ("CmdLine Panel", "CmdLine Environment", "CmdLine Compiler Panel",
- * "CmdLine Linker Panel"), the C/C++ compiler's ("C/C++ Compiler", "C/C++ Warnings", "EPPC Global Optimizer") and the
- * PowerPC EABI tools' ("PPC EABI CodeGen", "PPC EABI Linker", "PPC EABI Disassembler", "PPC EABI Project",
- * "CmdLine Extras EPPC"). */
 #pragma options align = mac68k
 struct PCmdLine {
     UInt16 version;

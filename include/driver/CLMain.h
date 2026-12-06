@@ -17,8 +17,6 @@ extern PCmdLineEnvir optsEnvir;
 extern PCmdLineCompiler optsCompiler;
 extern PCmdLineLinker optsLinker;
 
-/* The driver's state: its arguments, the target and plugin it was built for, the counts of reported diagnostics and the
- * specs of its outputs. */
 struct CLState {
     int argc;
     char **argv;
@@ -77,8 +75,6 @@ extern int convert_linker_panel_settings(PCmdLineLinker *input, PCmdLineLinker *
 extern unsigned int create_cmdline_data_blocks(void);
 extern int create_default_target(void);
 extern unsigned int check_cmdline_entries(char *context);
-/* An option the driver takes itself: its handler is called with pre set when it is seen, and without to ask whether
- * to pass it on. */
 struct DriverCommandLineOption {
     char *name;
     char **value;

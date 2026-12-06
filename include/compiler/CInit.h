@@ -21,8 +21,6 @@ struct CInit {
     UInt8 parenthesized;
 #endif
 };
-/* The initializer state CInit saves and restores around a nested initializer (cinit_state is the current one):
-   the object being initialized, its node list, the output buffer and its use, and the emit callbacks. */
 struct InitInfo {
     struct Object *obj;
     struct OLinkList *list;
@@ -132,8 +130,8 @@ extern Boolean initialize_class_object(Object *obj, Type *initObject, ENode *exp
 extern ENode *create_destructor_registration_call(Type *p1, Object *p2, ENode *p3);
 extern ENode *build_init_assignment(ENode *previous, ENode *base, SInt32 offset, Type *type, ENode *value);
 #if VERSION >= VERSION_GC_2_7
-extern Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object *ctor, Object *dtor, ENode *firstArg,
-                                            SInt32 count);
+extern Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object *ctor, Object *dtor,
+                                            ENode *firstArg, SInt32 count);
 #endif
 extern void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag);
 extern int initialize_typed_data(InitializerData *p1, CInit *p2, Type *ty, UInt32 fl, int p5);
@@ -141,24 +139,21 @@ extern void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, 
 extern void fn_004d3620(TypeBitfield *bf, unsigned char *ptr, CInt64 value);
 extern void initialize_int(InitializerData *stage, ENode *expr, Type *type, UInt32 qual);
 extern void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns, UInt32 qual);
-extern Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
 #if VERSION >= VERSION_GC_1_3
-                                          ,
-                                          Boolean allowLocal
+extern Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval, Boolean allowLocal);
+#else
+extern Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval);
 #endif
-);
 extern Boolean fn_004d3b20(Type *type);
 extern Boolean fn_004d3ba0(Type *type);
 extern UInt8 advance_initializer_state(CInit *ci);
 extern void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arg, UInt32 arg4, Boolean flag);
 extern void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr);
-extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual,
 #if VERSION >= VERSION_GC_2_7
-                                              Boolean flag
+extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, Boolean flag);
 #else
-                                              int flag
+extern void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, int flag);
 #endif
-);
 extern NameEntry *CInit_DeclarePooledString(const char *name, SInt32 len, SInt8 flag);
 extern void CInit_InitializeData(Object *obj);
 extern void CInit_DeclareReadOnlyData(Object *object, void *buffer, void *args, int size);

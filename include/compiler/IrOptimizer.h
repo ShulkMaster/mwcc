@@ -7,12 +7,10 @@
 extern "C" {
 #endif
 
-/* Head and tail of the generated statement list. */
 struct IrNodeList {
     Statement *last;
     Statement *first;
 };
-/* A temporary made for an expression (temporary_list lists them): the expression's key and the temporary. */
 struct List12 {
     ENode *nullCheckExpression;
     Object *temporary;

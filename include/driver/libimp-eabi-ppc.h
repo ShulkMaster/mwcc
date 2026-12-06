@@ -60,8 +60,6 @@ struct ReadValue {
         char data[8];
     };
 };
-/* The parameters the plugin interface gives the importer and the object data it gives back: CPrepCU's fields,
-   naturally aligned. */
 struct LibImportCU {
     struct CWPluginPrivateContext *context;
     SInt32 objectData;

@@ -196,8 +196,6 @@ struct BClassList {
     Type *type;
 };
 #pragma options align = reset
-/* A class's virtual function table: its object, the class that owns it, the offset of the table pointer in the
- * class and the table's size (CABI lays it out). */
 #pragma options align = mac68k
 struct VTable {
     Object *object;
@@ -206,7 +204,6 @@ struct VTable {
     int size;
 };
 #pragma options align = reset
-/* TypeClass flags: a TemplClass, a TemplClassInst */
 #define CLASS_IS_TEMPL 0x100
 #define CLASS_IS_TEMPL_INST 0x800
 

@@ -7,7 +7,6 @@
 extern "C" {
 #endif
 
-/* A run of switch case values and the label they branch to (case_ranges; Switch). */
 struct CaseRange {
     CInt64 base;
     CInt64 width;

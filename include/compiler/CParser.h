@@ -23,8 +23,6 @@ struct CParseRec {
     struct TypeClass *listOwner;
 };
 #pragma options align = reset
-/* A parser checkpoint (tentative parsing): the state to restore and where to longjmp when an error is raised while
-   trychain points at it */
 struct ParserTryBlock {
     struct ParserTryBlock *next;
     jmp_buf jmpbuf;
@@ -46,11 +44,7 @@ struct CallbackAction {
     struct Object *obj;
     struct TypeClass *tclass;
 };
-extern TypeIntegral stlongdouble;
-extern Type stvoid;
 extern TypeFunc data_0055d5e8;
-/* The tokens the lexer returns in tk: a character is its own token, the rest are these (keywords as the lexer names them,
- * operators in the lexer's order); numbers, as tk is a short. */
 #define TK_EOF 0
 #define TK_EOL -7
 #define TK_NEG6 -6
@@ -339,8 +333,6 @@ extern unsigned short _DAT_0058844c;
 extern unsigned short _DAT_0058848c;
 extern unsigned int _DAT_0058843e;
 extern unsigned int _DAT_0058847e;
-extern TypeIntegral stwchar;
-extern TypePointer void_ptr;
 extern Boolean CParser_IsPublicRuntimeObject(ObjBase *arg);
 
 #ifdef __cplusplus

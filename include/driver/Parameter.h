@@ -13,7 +13,6 @@ struct BytePair {
 struct ByteQuad {
     UInt8 bytes[4];
 };
-/* An option's parameter: its kind, how it is given, its name in help, and the parameter that follows it. */
 enum {
     PARAMWHICH_None,
     PARAMWHICH_FTypeCreator,

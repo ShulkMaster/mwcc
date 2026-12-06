@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* How the inliner is placing the values of the function being inlined (evalMode), and whether its temporaries
-   are global (alloc_state). */
 typedef enum AllocState { AS_NONE = 0, AS_GLOBAL = 1 } AllocState;
 typedef enum EvalMode { EM_NONE = 0, EM_REG = 2, EM_ARG = 3, EM_LOCAL = 4 } EvalMode;
 #pragma pack(push, 1)
@@ -52,7 +50,6 @@ struct ChainRec {
 };
 #pragma options align = reset
 #pragma options align = mac68k
-/* ExcBase is opaque: CInline.h only retains EMemberInfo::base; no code uses its members. */
 struct ExcBase;
 #pragma options align = reset
 #pragma options align = mac68k
@@ -82,7 +79,6 @@ struct IStmtRec {
 };
 #pragma options align = reset
 #pragma options align = mac68k
-/* InlNode is opaque: CInline.h retains only IStmtRec::list; no code uses its members. */
 struct InlNode;
 #pragma options align = reset
 #pragma pack(push, 1)
@@ -126,7 +122,6 @@ struct MemoNode {
     SInt32 val;
 };
 #pragma options align = reset
-extern Boolean anyerrors;
 extern Boolean anyerrors;
 extern ObjectList *locals;
 extern Boolean CInline_DispatchNextDeferredNode(void);

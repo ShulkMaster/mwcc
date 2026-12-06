@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* An ELF relocation with addend: BE_elf_AddRelocation appends them to a relocation section; fn_0049b920 sets each one's
-   symbol index when the object file is written. */
 struct Elf32Rela {
     UInt32 offset;
     UInt32 info;

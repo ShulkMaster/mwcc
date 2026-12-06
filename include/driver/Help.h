@@ -10,8 +10,6 @@ extern "C" {
 struct FlagTextBuffer {
     char text[64];
 };
-/* A column of the driver's option-help output (firstHelpColumn, third_help_column, helpTextColumn; laid out by
-   Help_InitColumns): text queued in a 1 KB ring and flushed a screen line at a time by write_column_line. */
 struct HelpColumn {
     SInt16 left;
     SInt16 width;

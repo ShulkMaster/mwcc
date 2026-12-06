@@ -3,7 +3,6 @@
 
 #include <stddef.h>
 
-/* The MSL stdio functions the compiler links (lib/msl/MSL_Common/Include/cstdio, Win32 configuration). */
 typedef struct {
     unsigned int open_mode       : 2;
     unsigned int io_mode         : 3;
@@ -26,7 +25,6 @@ typedef int (*__pos_proc)(__file_handle file, fpos_t *position, int mode, __idle
 typedef int (*__io_proc)(__file_handle file, unsigned char *buff, size_t *count, __idle_proc idle_proc);
 typedef int (*__close_proc)(__file_handle file);
 
-/* 0x54 bytes: __files[1] (stdout) is 0x537664, __files[2] (stderr) 0x5376b8. */
 struct _FILE {
     __file_handle handle;
     __file_modes mode;

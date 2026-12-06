@@ -7,9 +7,6 @@
 extern "C" {
 #endif
 
-/* plugin option tables of the driver. */
-/* An option: its names, where it is available, its parameters, its sub-options, the options it conflicts with and
- * its help. */
 struct Option {
     char *names;
     int avail;

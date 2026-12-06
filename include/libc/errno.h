@@ -3,8 +3,6 @@
 
 #include "version.h"
 
-/* MSL's Win32 errno: the first member of the thread's local data (lib/msl/MSL_Common/Include/cerrno,
-   lib/msl/MSL_Win32/Include/ThreadLocalData.h). */
 typedef struct {
 #if VERSION >= VERSION_GC_2_7
     int field_0x0;

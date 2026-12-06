@@ -4,6 +4,7 @@
 #include "compiler/common.h"
 #include "compiler/tokens.h"
 #include "compiler/types.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,7 +43,6 @@ struct TemplateMember {
     SInt32 endoffset;
 };
 
-/* pid.type is 1 for a type parameter, 0 for a non-type one */
 struct TemplParam {
     TemplParam *next;
     HashNameNode *name;
