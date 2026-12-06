@@ -8,6 +8,10 @@
 extern "C" {
 #endif
 
+#if VERSION >= VERSION_GC_1_3
+extern Boolean may_alias(PCodeInstruction *a, PCodeInstruction *b);
+extern void gather_alias_info(void);
+#endif
 #if VERSION >= VERSION_GC_2_7
 extern void initialize_aliases(void);
 #endif

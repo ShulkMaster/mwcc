@@ -25,10 +25,6 @@ struct VToff {
     struct VToff *next;
     SInt32 off;
 };
-struct VtOffEntry {
-    struct VtOffEntry *next;
-    SInt32 value;
-};
 extern SInt16 CABI_GetStructResultArgumentIndex(TypeFunc *type);
 extern ENode *CABI_MakeThisExpr(TypeClass *typeClass, int count);
 extern ENode *CABI_DestroyObject(Object *dtor, ENode *objexpr, UInt8 mode, Boolean flag1, Boolean flag2);
@@ -44,7 +40,7 @@ extern Statement *assign_vbase_ctor_offsets(Statement *list, TypeClass *cls);
 extern SInt32 CABI_GetCtorOffsetOffset(TypeClass *tclass, TypeClass *baseclass);
 extern BaseOffsetPath *find_shortest_virtual_base_offset_path(TypeClass *tclass, TypeClass *base);
 extern void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function);
-extern int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type);
+extern void CABI_LayoutClass(struct ClassLayout *members, TypeClass *type);
 extern SInt32 CABI_GetVTableOffset(TypeClass *tclass);
 extern void CABI_AddVTable(TypeClass *tclass);
 extern void layout_class_ivars(ClassLayout *member, TypeClass *type);

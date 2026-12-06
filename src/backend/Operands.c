@@ -24,71 +24,36 @@ short low_word_offset;
 short high_word_offset;
 
 #if VERSION >= VERSION_GC_1_3
-#define USED_GPR_COUNT used_virtual_registers[UsedVirtualRegistersGPR]
-#define USED_FPR_COUNT used_virtual_registers[UsedVirtualRegistersFPR]
-#define USED_VR_COUNT used_virtual_registers[UsedVirtualRegistersVR]
 #define LOW_WORD_OFFSET low_offset
 #define HIGH_WORD_OFFSET high_offset
-#define IS_SCALAR_FLOAT(ty)                                                                                            \
-    ((ty)->type == TYPEFLOAT && !((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19))
-#define IS_PAIRED_SINGLE(ty) ((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19)
 #define IS_FRAME_REGISTER(reg) ((reg) == _FP_ || (reg) == _CALLER_SP_)
 #define IS_POINTER_TYPE(ty) IS_TYPE_POINTER(ty)
 #else
-#define USED_GPR_COUNT gUsedVirtualRegistersGPR
-#define USED_FPR_COUNT gUsedVirtualRegistersFPR
-#define USED_VR_COUNT gUsedVirtualRegistersVR
 #define LOW_WORD_OFFSET low_word_offset
 #define HIGH_WORD_OFFSET high_word_offset
-#define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
 #define IS_FRAME_REGISTER(reg) ((reg) == stack_base_reg)
-#define IS_POINTER_TYPE(ty) ((ty)->type == TYPEPOINTER)
+#define IS_POINTER_TYPE(ty) IS_TYPE_POINTER_ONLY(ty)
 #endif
 #define IS_GPR_PAIR_TYPE(ty)                                                                                           \
     ((((ty)->type == TYPEINT || (ty)->type == TYPEENUM) && (ty)->size == 8) ||                                         \
-     (copts.operandsDebug && IS_SCALAR_FLOAT(ty) && (ty)->size != 4))
+     (copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(ty) && (ty)->size != 4))
 
 Float float_one = {{0x3ff00000, 0}};
 static Float lbl_0055e9e0 = {{0x3f800000, 0}};
 Float data_0055e9e8 = {{0x43300000, 0x80000000}};
 Float data_0055e9f0 = {{0x43300000, 0}};
 
-enum { kRegOne = 1 };
-
-#define Operands_NewReg(reg, avoid) (((reg) != 0 && (reg) != (avoid)) ? (reg) : USED_GPR_COUNT++)
-#define Operands_NewReg0(reg) ((reg) != 0 ? (reg) : USED_GPR_COUNT++)
-
 #if VERSION < VERSION_GC_1_3
-static inline int fpr(Object *x)
-{
-    int v;
-    emit_opcode_with_base_offset(PC_LFD, v = USED_FPR_COUNT++, stack_base_reg, x, 0);
-    return v;
-}
-
 static inline SInt16 gpr(void)
 {
     return USED_GPR_COUNT++;
 }
-
-static inline Object *start(Float *blk)
-{
-    Type *type = (Type *)&stdouble;
-    Object *x = CodeGen_AllocateTemporaryObject(type);
-    blk->data.words[0] = data_0055e9f0.data.words[0];
-    blk->data.words[1] = data_0055e9f0.data.words[1];
-    return x;
-}
-
-static inline Object *prelude(Float *p)
-{
-    Type *type = (Type *)&stdouble;
-    Object *r = CodeGen_AllocateTemporaryObject(type);
-    p->data.words[0] = data_0055e9e8.data.words[0];
-    p->data.words[1] = data_0055e9e8.data.words[1];
-    return r;
-}
 #endif
+
+enum { kRegOne = 1 };
+
+#define Operands_NewReg(reg, avoid) (((reg) != 0 && (reg) != (avoid)) ? (reg) : USED_GPR_COUNT++)
+#define Operands_NewReg0(reg) ((reg) != 0 ? (reg) : USED_GPR_COUNT++)
 
 static __inline SInt32 Operands_GetOpcode(Type *type, SInt32 base, SInt32 line)
 {
@@ -107,7 +72,7 @@ static __inline SInt32 Operands_GetOpcode(Type *type, SInt32 base, SInt32 line)
                 break;
         }
     } else if (!IS_POINTER_TYPE(type) && (type->type != TYPEMEMBERPOINTER || type->size != 4) &&
-               !(copts.operandsDebug && IS_SCALAR_FLOAT(type) && type->size == 4)) {
+               !(copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(type) && type->size == 4)) {
         CError_Internal(CERROR_FILE, line);
     }
     return op;
@@ -129,10 +94,7 @@ static void Operands_SetKind(Operand *op, UInt8 kind)
 #endif
 }
 
-#if VERSION < VERSION_GC_1_3
-static
-#endif
-    void Operands_SetQual(Operand *op, ENode *e)
+void Operands_SetQual(Operand *op, ENode *e)
 {
 #if VERSION >= VERSION_GC_1_3
     CError_ASSERT(118, op != NULL);
@@ -446,19 +408,12 @@ void Operands_Normalize(Operand *op)
                 UInt32 address = object->u.data.u.intconst.hi;
                 if (address == (SInt16)address) {
                     op->reg = 0;
-#if VERSION >= VERSION_GC_1_3
                     op->displacement = object->u.data.u.intconst.hi;
-#endif
                 } else {
                     PCodeUtilities_EmitInstruction(PC_LIS, op->reg = USED_GPR_COUNT++, 0,
                                                    (SInt16)((address >> 16) + ((address >> 15) & 1)));
-#if VERSION >= VERSION_GC_1_3
                     op->displacement = (SInt16)object->u.data.u.intconst.hi;
-#endif
                 }
-#if VERSION < VERSION_GC_1_3
-                op->displacement = object->u.data.u.intconst.hi;
-#endif
                 op->object = object;
                 op->kind = OpndType_GPR_ImmOffset;
             } else {
@@ -601,11 +556,7 @@ void Operands_ForceGPR(Operand *node, Type *type, SInt16 reg)
             bitIndex = node->reg;
             bitIndex <<= 2;
             bitIndex += bitOffset;
-#if VERSION >= VERSION_GC_1_3
-            PCodeUtilities_EmitInstruction(PC_RLWINM, targetReg, targetReg, (bitIndex + 1) & 31, 0x1f, 0x1f);
-#else
-            PCodeUtilities_EmitInstruction(PC_RLWINM, targetReg, targetReg, bitIndex + 1, 0x1f, 0x1f);
-#endif
+            PCodeUtilities_EmitInstruction(PC_RLWINM, targetReg, targetReg, RLWINM_SHIFT(bitIndex + 1), 0x1f, 0x1f);
             if (invert)
                 PCodeUtilities_EmitInstruction(PC_XORI, targetReg, targetReg, 1);
             break;
@@ -746,7 +697,7 @@ void Operands_ForceFPR(Operand *operand, Type *type, short requestedReg)
 {
     short resultReg;
 
-    if (copts.operandsDebug && IS_SCALAR_FLOAT(type))
+    if (copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(type))
         PPCError_FatalError(132);
 
     Operands_Normalize(operand);
@@ -757,7 +708,7 @@ void Operands_ForceFPR(Operand *operand, Type *type, short requestedReg)
         case OpndType_IndirectGPR_ImmOffset:
             resultReg = requestedReg ? requestedReg : USED_FPR_COUNT++;
 #if VERSION >= VERSION_GC_1_3
-            if (IS_PAIRED_SINGLE(type))
+            if (IS_TYPE_PAIRED_SINGLE(type))
                 fn_004ea390(resultReg, operand->reg, operand->object, operand->displacement, 0, 0x390, 1);
             else
 #endif
@@ -768,7 +719,7 @@ void Operands_ForceFPR(Operand *operand, Type *type, short requestedReg)
         case OpndType_IndirectGPR_Indexed:
             resultReg = requestedReg ? requestedReg : USED_FPR_COUNT++;
 #if VERSION >= VERSION_GC_1_3
-            if (IS_PAIRED_SINGLE(type))
+            if (IS_TYPE_PAIRED_SINGLE(type))
                 PCodeUtilities_EmitInstruction(PC_PSQ_LX, resultReg, operand->reg, operand->secondary_reg, 0, 0x390);
             else
 #endif
@@ -842,7 +793,7 @@ void Operands_ForceVR(Operand *operand, Type *type, short targetReg)
 void Operands_StorePairedSingle(short reg, Operand *op, Type *type)
 {
     Operands_Normalize(op);
-    if (IS_PAIRED_SINGLE(type)) {
+    if (IS_TYPE_PAIRED_SINGLE(type)) {
         switch (op->kind) {
             case OpndType_IndirectGPR_ImmOffset:
                 fn_004ea390(reg, op->reg, op->object, op->displacement, 0, 0x390, 0);
@@ -868,19 +819,19 @@ void Operands_EmitTypedGPRMemoryInstruction(short reg, Operand *opnd, Type *type
     Operands_Normalize(opnd);
     switch (opnd->kind) {
         case OpndType_IndirectGPR_ImmOffset:
-            op = 0x31;
+            op = PC_STW;
             if (type->type == TYPEINT || type->type == TYPEENUM) {
                 switch (type->size) {
                     case 1:
-                        op = 0x28;
+                        op = PC_STB;
                         break;
                     case 2:
-                        op = 0x2c;
+                        op = PC_STH;
                         break;
                 }
             } else if (IS_POINTER_TYPE(type)) {
             } else if (type->type == TYPEMEMBERPOINTER && type->size == 4) {
-            } else if (copts.operandsDebug && IS_SCALAR_FLOAT(type) && type->size == 4) {
+            } else if (copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(type) && type->size == 4) {
             } else {
                 CError_FATAL(ASSERT_LINE(906, 1165, 1119));
             }
@@ -889,19 +840,19 @@ void Operands_EmitTypedGPRMemoryInstruction(short reg, Operand *opnd, Type *type
             break;
 
         case OpndType_IndirectGPR_Indexed:
-            op = 0x33;
+            op = PC_STWX;
             if (type->type == TYPEINT || type->type == TYPEENUM) {
                 switch (type->size) {
                     case 1:
-                        op = 0x2a;
+                        op = PC_STBX;
                         break;
                     case 2:
-                        op = 0x2e;
+                        op = PC_STHX;
                         break;
                 }
             } else if (IS_POINTER_TYPE(type)) {
             } else if (type->type == TYPEMEMBERPOINTER && type->size == 4) {
-            } else if (copts.operandsDebug && IS_SCALAR_FLOAT(type) && type->size == 4) {
+            } else if (copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(type) && type->size == 4) {
             } else {
                 CError_FATAL(ASSERT_LINE(923, 1182, 1136));
             }
@@ -948,7 +899,7 @@ void Operands_EmitGPRMemoryInstruction(SInt16 reg, Operand *node, Type *type)
 {
     SInt16 opcode;
 
-    if (copts.operandsDebug && IS_SCALAR_FLOAT(type))
+    if (copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(type))
         PPCError_FatalError(0x84);
 
     Operands_Normalize(node);
@@ -956,17 +907,17 @@ void Operands_EmitGPRMemoryInstruction(SInt16 reg, Operand *node, Type *type)
     switch (node->kind) {
         case OpndType_IndirectGPR_ImmOffset:
             if (type->size == 4)
-                opcode = 0x96;
+                opcode = PC_STFS;
             else
-                opcode = 0x9a;
+                opcode = PC_STFD;
             emit_opcode_with_base_offset(opcode, reg, node->reg, node->object, node->displacement);
             Operands_AllocateGPR(node->flags);
             break;
         case OpndType_IndirectGPR_Indexed:
             if (type->size == 4)
-                opcode = 0x98;
+                opcode = PC_STFSX;
             else
-                opcode = 0x9c;
+                opcode = PC_STFDX;
             PCodeUtilities_EmitInstruction(opcode, reg, node->reg, node->secondary_reg);
             Operands_AllocateGPR(node->flags);
             break;
@@ -1241,7 +1192,7 @@ void Operands_EmitOpcodeWithObjectBaseOffset(short dest, Type *type, Object *obj
         }
         obj = NULL;
     }
-    emit_opcode_with_base_offset((type->size == 4) ? 0x8e : 0x92, dest, base, obj, 0);
+    emit_opcode_with_base_offset((type->size == 4) ? PC_LFS : PC_LFD, dest, base, obj, 0);
 }
 
 void Operands_ConvertSignedIntegerToFloat(struct Operand *operand, char subtract, short resultReg)
@@ -1249,7 +1200,6 @@ void Operands_ConvertSignedIntegerToFloat(struct Operand *operand, char subtract
     long immediateReg;
     short selectedReg;
     int outputReg;
-    int allocatedFPR;
     short constantReg;
     int constantFPR;
     int loadFPR;
@@ -1259,13 +1209,13 @@ void Operands_ConvertSignedIntegerToFloat(struct Operand *operand, char subtract
     Object *stackBase;
     PCodeInstruction *firstInfo;
     PCodeInstruction *secondInfo;
-    int loadResult;
     Object *object;
     int integerReg;
 
-    stackBase = prelude(&conversionConstant);
+    stackBase = CodeGen_AllocateTemporaryObject(TYPE(&stdouble));
+    conversionConstant = data_0055e9e8;
     object = TOC_GetFloatObject(TYPE(&stdouble), &conversionConstant);
-    allocatedFPR = loadFPR = constantFPR = USED_FPR_COUNT++;
+    loadFPR = constantFPR = USED_FPR_COUNT++;
     baseReg = 2;
     if (object->datatype == DDATA && PCodeUtilities_Require(object) == 0) {
         baseReg = USED_GPR_COUNT++;
@@ -1277,21 +1227,21 @@ void Operands_ConvertSignedIntegerToFloat(struct Operand *operand, char subtract
         }
         object = NULL;
     }
-    emit_opcode_with_base_offset(stdouble.size == 4 ? 142 : 146, loadFPR, baseReg, object, 0);
+    emit_opcode_with_base_offset(stdouble.size == 4 ? PC_LFS : PC_LFD, loadFPR, baseReg, object, 0);
     integerReg = USED_GPR_COUNT++;
-    PCodeUtilities_EmitInstruction(PC_XORIS, integerReg, operand->reg, 32768);
+    PCodeUtilities_EmitInstruction(PC_XORIS, integerReg, operand->reg, 0x8000);
     emit_opcode_with_base_offset(PC_STW, integerReg, stack_base_reg, stackBase, low_word_offset);
     constantReg = USED_GPR_COUNT++;
     immediateReg = constantReg;
-    PCodeUtilities_EmitInstruction(PC_LIS, immediateReg, 0, 17200);
+    PCodeUtilities_EmitInstruction(PC_LIS, immediateReg, 0, 0x4330);
     emit_opcode_with_base_offset(PC_STW, immediateReg, stack_base_reg, stackBase, high_word_offset);
-    emit_opcode_with_base_offset(PC_LFD, loadResult = valueFPR = USED_FPR_COUNT++, stack_base_reg, stackBase, 0);
+    emit_opcode_with_base_offset(PC_LFD, valueFPR = USED_FPR_COUNT++, stack_base_reg, stackBase, 0);
     if (resultReg)
         selectedReg = resultReg;
     else
         selectedReg = USED_FPR_COUNT++;
     outputReg = selectedReg;
-    PCodeUtilities_EmitInstruction(subtract != 0 ? 165 : 164, outputReg, valueFPR, constantFPR);
+    PCodeUtilities_EmitInstruction(subtract != 0 ? PC_FSUBS : PC_FSUB, outputReg, valueFPR, constantFPR);
     operand->kind = OpndType_FPR;
     operand->reg = outputReg;
 }
@@ -1309,7 +1259,8 @@ void Operands_ConvertIntegerToFloat(struct Operand *result, Boolean useOpcodeA5,
     SInt32 constantRegister;
     SInt32 memoryRegister;
     SInt32 resultRegister;
-    storage = start(&block);
+    storage = CodeGen_AllocateTemporaryObject(TYPE(&stdouble));
+    block = data_0055e9f0;
     operand = TOC_GetFloatObject(TYPE(&stdouble), &block);
     memoryRegister = constantRegister = USED_FPR_COUNT++;
     baseRegister = 2;
@@ -1323,14 +1274,14 @@ void Operands_ConvertIntegerToFloat(struct Operand *result, Boolean useOpcodeA5,
         }
         operand = NULL;
     }
-    emit_opcode_with_base_offset(stdouble.size == 4 ? 0x8e : 0x92, memoryRegister, baseRegister, operand, 0);
+    emit_opcode_with_base_offset(stdouble.size == 4 ? PC_LFS : PC_LFD, memoryRegister, baseRegister, operand, 0);
     emit_opcode_with_base_offset(PC_STW, result->reg, stack_base_reg, storage, low_word_offset);
     integerRegister = gpr();
     PCodeUtilities_EmitInstruction(PC_LIS, integerRegister, 0, 0x4330);
     emit_opcode_with_base_offset(PC_STW, integerRegister, stack_base_reg, storage, high_word_offset);
-    loadedRegister = fpr(storage);
+    emit_opcode_with_base_offset(PC_LFD, loadedRegister = USED_FPR_COUNT++, stack_base_reg, storage, 0);
     resultRegister = requestedRegister != 0 ? requestedRegister : USED_FPR_COUNT++;
-    PCodeUtilities_EmitInstruction(useOpcodeA5 ? 0xa5 : 0xa4, resultRegister, loadedRegister, constantRegister);
+    PCodeUtilities_EmitInstruction(useOpcodeA5 ? PC_FSUBS : PC_FSUB, resultRegister, loadedRegister, constantRegister);
     result->kind = OpndType_FPR;
     result->reg = resultRegister;
 }
@@ -1341,8 +1292,7 @@ void Operands_ConvertFloatToInteger(Operand *operand, SInt16 reg)
     Object *temporary;
     int floatReg;
 
-    Type *type = (Type *)&stdouble;
-    temporary = CodeGen_AllocateTemporaryObject(type);
+    temporary = CodeGen_AllocateTemporaryObject(TYPE(&stdouble));
     floatReg = USED_FPR_COUNT++;
     PCodeUtilities_EmitInstruction(PC_FCTIWZ, floatReg, operand->reg);
     emit_opcode_with_base_offset(PC_STFD, floatReg, stack_base_reg, temporary, 0);

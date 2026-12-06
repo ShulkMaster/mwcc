@@ -109,7 +109,7 @@ struct Object {
     HashNameNode *name;
     Type *type;
     UInt32 qual;
-    UInt16 sclass;
+    SInt16 sclass;
     UInt8 flags;
     UInt8 unk19;
 #if VERSION >= VERSION_GC_1_3

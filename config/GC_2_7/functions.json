@@ -7047,14 +7047,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439f20",
+    "name": "CPrep_PragmaInlineMaxTotalSize",
     "address": "0x00439f20",
-    "size": 288
+    "size": 288,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043a040",
+    "name": "CPrep_PragmaInlineMaxSize",
     "address": "0x0043a040",
-    "size": 288
+    "size": 288,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "parse_inline_limit",
@@ -7069,9 +7071,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043a410",
+    "name": "CPrep_PragmaOnce",
     "address": "0x0043a410",
-    "size": 427
+    "size": 427,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "parse_pragma_option",
@@ -7254,19 +7257,22 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043da30",
+    "name": "CPrep_ResetFileInfo",
     "address": "0x0043da30",
-    "size": 72
+    "size": 72,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043da80",
+    "name": "CPrep_GetFileOffsetInfo2",
     "address": "0x0043da80",
-    "size": 318
+    "size": 318,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043dbc0",
+    "name": "CPrep_UpdateTokenLine",
     "address": "0x0043dbc0",
-    "size": 250
+    "size": 250,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_GetFOI",
@@ -9830,10 +9836,9 @@
     "size": 334
   },
   {
-    "name": "init_register_owner_lists",
+    "name": "fn_0046d850",
     "address": "0x0046d850",
-    "size": 1374,
-    "source": "src/backend/Scheduler.c"
+    "size": 1374
   },
   {
     "name": "fn_0046ddb0",
@@ -11084,10 +11089,9 @@
     "size": 549
   },
   {
-    "name": "fn_004cd650",
+    "name": "fn_0049ea80",
     "address": "0x0049ea80",
-    "size": 537,
-    "source": "src/backend/Scheduler.c"
+    "size": 537
   },
   {
     "name": "fn_0049eca0",
@@ -11368,9 +11372,10 @@
     "size": 375
   },
   {
-    "name": "fn_004a7370",
+    "name": "fn_004614f0",
     "address": "0x004a7370",
-    "size": 398
+    "size": 398,
+    "source": "src/optimizer/IroLoop.c"
   },
   {
     "name": "fn_004a7500",
@@ -15007,9 +15012,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e6800",
+    "name": "CParser_ParseTypeOf",
     "address": "0x004e6800",
-    "size": 208
+    "size": 208,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_ParseAttribute",
@@ -15722,19 +15728,21 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f3920",
+    "name": "CFunc_GenerateLoop",
     "address": "0x004f3920",
     "size": 1534
   },
   {
-    "name": "fn_004f3f20",
+    "name": "ifstatement",
     "address": "0x004f3f20",
-    "size": 332
+    "size": 332,
+    "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f4070",
+    "name": "CFunc_HasDtorTempCallBack",
     "address": "0x004f4070",
-    "size": 24
+    "size": 24,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "generate_conditional_jump",
@@ -15906,7 +15914,8 @@
   {
     "name": "CFunc_RestoreBlock",
     "address": "0x004f62b0",
-    "size": 133
+    "size": 133,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "CFunc_NewDeclBlock",
@@ -16043,10 +16052,9 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "Scheduler_Schedule",
+    "name": "check_dynamic_aligned_frame",
     "address": "0x004f80e0",
-    "size": 465,
-    "source": "src/backend/Scheduler.c"
+    "size": 465
   },
   {
     "name": "fn_004aabb0",
@@ -16111,7 +16119,7 @@
     "size": 220
   },
   {
-    "name": "fn_004f9ce0",
+    "name": "assign_local_memory",
     "address": "0x004f9ce0",
     "size": 529
   },
@@ -16799,57 +16807,67 @@
     "size": 309
   },
   {
-    "name": "fn_00507ac0",
+    "name": "default_uses_vpermute_unit",
     "address": "0x00507ac0",
-    "size": 3
+    "size": 3,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507ad0",
+    "name": "uses_vpermute_unit",
     "address": "0x00507ad0",
-    "size": 58
+    "size": 58,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507b10",
+    "name": "is_dependent",
     "address": "0x00507b10",
-    "size": 119
+    "size": 119,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507b90",
+    "name": "Scheduler_Schedule",
     "address": "0x00507b90",
-    "size": 258
+    "size": 258,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507ca0",
+    "name": "scheduleblock",
     "address": "0x00507ca0",
-    "size": 462
+    "size": 462,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507e70",
+    "name": "selectinstruction",
     "address": "0x00507e70",
-    "size": 318
+    "size": 318,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507fb0",
+    "name": "findsuccessors",
     "address": "0x00507fb0",
-    "size": 585
+    "size": 585,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00508200",
+    "name": "serialize_store",
     "address": "0x00508200",
-    "size": 176
+    "size": 176,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_005082b0",
+    "name": "serializeregister",
     "address": "0x005082b0",
-    "size": 235
+    "size": 235,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_005083a0",
+    "name": "addsuccessor",
     "address": "0x005083a0",
-    "size": 204
+    "size": 204,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "add_memory_dependencies",
+    "name": "initresources",
     "address": "0x00508470",
     "size": 185,
     "source": "src/backend/Scheduler.c"
@@ -17345,7 +17363,7 @@
     "size": 36
   },
   {
-    "name": "fn_00511be0",
+    "name": "may_alias",
     "address": "0x00511be0",
     "size": 24
   },
@@ -17355,7 +17373,7 @@
     "size": 571
   },
   {
-    "name": "fn_00511e40",
+    "name": "gather_alias_info",
     "address": "0x00511e40",
     "size": 692
   },
@@ -17430,19 +17448,22 @@
     "size": 156
   },
   {
-    "name": "fn_00513310",
+    "name": "write_template_function_browse_record",
     "address": "0x00513310",
-    "size": 267
+    "size": 267,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513420",
+    "name": "CBrowse_RecordClassLocation",
     "address": "0x00513420",
-    "size": 266
+    "size": 266,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513530",
+    "name": "write_identifier_range_record",
     "address": "0x00513530",
-    "size": 258
+    "size": 258,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_WriteObjectBrowseInfo",
@@ -17457,35 +17478,34 @@
     "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513870",
-    "address": "0x00513870",
-    "size": 171
-  },
-  {
     "name": "write_function_browse_record",
-    "address": "0x0051391b",
-    "size": 583,
+    "address": "0x00513870",
+    "size": 754,
     "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_WriteRelatedRecord",
     "address": "0x00513b70",
-    "size": 326
+    "size": 326,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513cc0",
+    "name": "CBrowse_RecordNameRange",
     "address": "0x00513cc0",
-    "size": 310
+    "size": 310,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513e00",
+    "name": "CBrowse_WriteNameLineRange",
     "address": "0x00513e00",
-    "size": 310
+    "size": 310,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513f40",
+    "name": "CBrowse_FlushAndRestoreMemberList",
     "address": "0x00513f40",
-    "size": 166
+    "size": 166,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_WriteStructMember",
@@ -17500,14 +17520,16 @@
     "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00514230",
+    "name": "CBrowse_RestoreScope",
     "address": "0x00514230",
-    "size": 173
+    "size": 173,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_005142e0",
+    "name": "CBrowse_RecordDataObject",
     "address": "0x005142e0",
-    "size": 233
+    "size": 233,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_RecordFunction",
@@ -17518,7 +17540,8 @@
   {
     "name": "CBrowse_WriteObjMemberVar",
     "address": "0x00514530",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_GenerateClassRecord",
@@ -17557,14 +17580,16 @@
     "source": "src/frontend/CPreprocess.c"
   },
   {
-    "name": "fn_00515b90",
+    "name": "CPreprocess_EchoPragmaText",
     "address": "0x00515b90",
-    "size": 74
+    "size": 74,
+    "source": "src/frontend/CPreprocess.c"
   },
   {
-    "name": "fn_00515be0",
+    "name": "CPreprocess_EchoPragmaStart",
     "address": "0x00515be0",
-    "size": 148
+    "size": 148,
+    "source": "src/frontend/CPreprocess.c"
   },
   {
     "name": "append_escaped_text",
@@ -17728,14 +17753,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519a00",
+    "name": "append_objtype_image",
     "address": "0x00519a00",
-    "size": 292
+    "size": 292,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519b30",
+    "name": "write_objtype",
     "address": "0x00519b30",
-    "size": 292
+    "size": 292,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_enum_const",
@@ -17750,9 +17777,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519fe0",
+    "name": "serialize_reference_type_entries",
     "address": "0x00519fe0",
-    "size": 185
+    "size": 185,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_prec_recs",
@@ -17827,9 +17855,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051be00",
+    "name": "write_templ_func_instances",
     "address": "0x0051be00",
-    "size": 577
+    "size": 577,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "append_saved_prep_tokens",
@@ -19239,7 +19268,7 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052ed80",
+    "name": "CClass_DefaultConstructorCall",
     "address": "0x0052ed80",
     "size": 606
   },
@@ -19518,10 +19547,9 @@
     "size": 112
   },
   {
-    "name": "make_bitfield_type",
+    "name": "fn_00532fa0",
     "address": "0x00532fa0",
-    "size": 433,
-    "source": "src/frontend/CTemplateTools.c"
+    "size": 433
   },
   {
     "name": "fn_00533160",
@@ -19570,9 +19598,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00533da0",
+    "name": "CDecl_SpecializeTemplateClass",
     "address": "0x00533da0",
-    "size": 111
+    "size": 111,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_ParseClassDeclSpec",
@@ -19599,24 +19628,28 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534360",
+    "name": "declare_auto_generated_destructor",
     "address": "0x00534360",
-    "size": 303
+    "size": 303,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534490",
+    "name": "CDecl_MakeDefaultDtorType",
     "address": "0x00534490",
-    "size": 207
+    "size": 207,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534560",
+    "name": "generate_copy_constructor",
     "address": "0x00534560",
-    "size": 385
+    "size": 385,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_005346f0",
+    "name": "CDecl_MakeAssignmentOperatorType",
     "address": "0x005346f0",
-    "size": 268
+    "size": 268,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "declare_default_copy_constructor",
@@ -19631,30 +19664,28 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534aa0",
+    "name": "CDecl_AddDefaultConstructor",
     "address": "0x00534aa0",
-    "size": 206
+    "size": 206,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534b70",
+    "name": "make_defarg_function",
     "address": "0x00534b70",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534b80",
+    "name": "CDecl_MakeDefaultCtorType",
     "address": "0x00534b80",
-    "size": 209
+    "size": 209,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534c60",
+    "name": "parse_class_bases",
     "address": "0x00534c60",
-    "size": 408
-  },
-  {
-    "name": "BE_symbol_CreateSectionSymbol",
-    "address": "0x00534df8",
-    "size": 382,
-    "source": "src/backend/BE_symbol.c"
+    "size": 790,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_CheckNewBase",
@@ -19675,14 +19706,9 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00535220",
-    "address": "0x00535220",
-    "size": 657
-  },
-  {
     "name": "parse_class_members",
-    "address": "0x005354b1",
-    "size": 3144,
+    "address": "0x00535220",
+    "size": 3801,
     "source": "src/frontend/CDecl.c"
   },
   {
@@ -19839,9 +19865,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00539cf0",
+    "name": "CDecl_MergeArrayArgFlags",
     "address": "0x00539cf0",
-    "size": 95
+    "size": 95,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CheckDefaultArgs",
@@ -20321,9 +20348,10 @@
     "source": "src/frontend/CExpr.c"
   },
   {
-    "name": "fn_005424c0",
+    "name": "CExpr_SafeClassPointerCast",
     "address": "0x005424c0",
-    "size": 171
+    "size": 171,
+    "source": "src/frontend/CExpr.c"
   },
   {
     "name": "do_castnullcheck",
@@ -20374,9 +20402,10 @@
     "source": "src/frontend/CExpr.c"
   },
   {
-    "name": "fn_005434a0",
+    "name": "CExpr_ParseAlignof",
     "address": "0x005434a0",
-    "size": 145
+    "size": 145,
+    "source": "src/frontend/CExpr.c"
   },
   {
     "name": "scansizeof",
@@ -20867,7 +20896,7 @@
     "size": 2372
   },
   {
-    "name": "fn_0054df00",
+    "name": "CExpr_CondOperatorMatch",
     "address": "0x0054df00",
     "size": 156
   },
@@ -21387,9 +21416,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559d50",
+    "name": "CABI_ClassInitLoopCallBack",
     "address": "0x00559d50",
-    "size": 228
+    "size": 228,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "fn_0050bf30",
@@ -21440,9 +21470,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055b590",
+    "name": "find_shortest_virtual_base_offset_path",
     "address": "0x0055b590",
-    "size": 190
+    "size": 190,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "build_vbase_ptr_initializers",
@@ -21451,14 +21482,16 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055b780",
+    "name": "CABI_MakeThisExpr",
     "address": "0x0055b780",
-    "size": 233
+    "size": 233,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055b870",
+    "name": "CABI_ThisArg",
     "address": "0x0055b870",
-    "size": 52
+    "size": 52,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_MakeDefaultArgConstructor",
@@ -21467,9 +21500,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055bad0",
+    "name": "CABI_LayoutClass",
     "address": "0x0055bad0",
-    "size": 363
+    "size": 363,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "layout_vtable",
@@ -21508,14 +21542,16 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c3a0",
+    "name": "layout_nonvirtual_bases",
     "address": "0x0055c3a0",
-    "size": 152
+    "size": 152,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c440",
+    "name": "CABI_ReverseBitField",
     "address": "0x0055c440",
-    "size": 85
+    "size": 85,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_ComputeAlignmentPadding",
@@ -21734,34 +21770,40 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055fee0",
+    "name": "CInline_SerializeStatement",
     "address": "0x0055fee0",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055ffb0",
+    "name": "CInline_SerializeExpr",
     "address": "0x0055ffb0",
-    "size": 715
+    "size": 715,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560280",
+    "name": "CInline_SerializeECOND",
     "address": "0x00560280",
-    "size": 665
+    "size": 665,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560520",
+    "name": "CInline_SerializeENULLCHECK",
     "address": "0x00560520",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560700",
+    "name": "CInline_SerializeELAND",
     "address": "0x00560700",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005608e0",
+    "name": "CInline_SerializeELOR",
     "address": "0x005608e0",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "inline_expression",
@@ -21776,24 +21818,28 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560da0",
+    "name": "EstimateExpandedSizeOfFunction",
     "address": "0x00560da0",
-    "size": 125
+    "size": 125,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560e20",
+    "name": "EstimateExpandedSizeOfExpr",
     "address": "0x00560e20",
-    "size": 395
+    "size": 395,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560fb0",
+    "name": "CInline_EstimateSizeOfFunc",
     "address": "0x00560fb0",
-    "size": 180
+    "size": 180,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00561070",
+    "name": "CInline_EstimateSizeOfExpr",
     "address": "0x00561070",
-    "size": 495
+    "size": 495,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "inline_call_expression",
@@ -21820,9 +21866,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00561bc0",
+    "name": "fn_00513040",
     "address": "0x00561bc0",
-    "size": 144
+    "size": 144,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_005130b0",
@@ -21843,14 +21890,16 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005624e0",
+    "name": "CInline_ExpressionHasSideEffect",
     "address": "0x005624e0",
-    "size": 206
+    "size": 206,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005625b0",
+    "name": "fn_00513910",
     "address": "0x005625b0",
-    "size": 230
+    "size": 230,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "CInline_GetObjectIndex",
@@ -21913,14 +21962,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00563b30",
+    "name": "make_bitfield_type",
     "address": "0x00563b30",
-    "size": 281
+    "size": 281,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00563c50",
+    "name": "find_template_argument",
     "address": "0x00563c50",
-    "size": 287
+    "size": 287,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "fn_00516930",
@@ -21929,14 +21980,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00564010",
+    "name": "fn_00516b50",
     "address": "0x00564010",
-    "size": 151
+    "size": 151,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005640b0",
+    "name": "CTemplTool_DeduceDefaultArg",
     "address": "0x005640b0",
-    "size": 121
+    "size": 121,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_DeduceExpr",
@@ -21951,14 +22004,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005648c0",
+    "name": "fn_00517270",
     "address": "0x005648c0",
-    "size": 191
+    "size": 191,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00564980",
+    "name": "CTemplTool_DeduceArgDepType",
     "address": "0x00564980",
-    "size": 119
+    "size": 119,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_TemplDepTypeCompare",
@@ -22057,9 +22112,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00565a20",
+    "name": "CTemplTool_EqualParams",
     "address": "0x00565a20",
-    "size": 154
+    "size": 154,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_MergeArgNames",
@@ -22074,9 +22130,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00565ce0",
+    "name": "CTemplTool_GetFuncTempl",
     "address": "0x00565ce0",
-    "size": 56
+    "size": 56,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_GetSelfRefTemplate",
@@ -22085,9 +22142,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00565e90",
+    "name": "CTemplTool_IsIdenticalTemplArgList",
     "address": "0x00565e90",
-    "size": 248
+    "size": 248,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_MakeTemplArgList",
@@ -22096,15 +22154,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "DWARF_Init",
+    "name": "CTemplTool_InsertTemplateParameter",
     "address": "0x00566010",
     "size": 144,
-    "source": "src/backend/DWARF.c"
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005660a0",
+    "name": "CTemplTool_InitDeduceInfo",
     "address": "0x005660a0",
-    "size": 540
+    "size": 540,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_PopInstance",
@@ -23031,13 +23090,8 @@
   {
     "name": "fn_0052b1a0",
     "address": "0x00576270",
-    "size": 181,
+    "size": 223,
     "source": "src/optimizer/LoopOptimization.c"
-  },
-  {
-    "name": "fn_00576325",
-    "address": "0x00576325",
-    "size": 42
   },
   {
     "name": "remove_unused_self_addi",
@@ -23502,30 +23556,35 @@
   {
     "name": "assign_spill_locations",
     "address": "0x0057d0c0",
-    "size": 310
+    "size": 310,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "spillcall",
     "address": "0x0057d200",
-    "size": 173
+    "size": 173,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "spillcopy",
     "address": "0x0057d2b0",
-    "size": 272
+    "size": 272,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "spillinstruction",
     "address": "0x0057d3c0",
-    "size": 477
+    "size": 477,
+    "source": "src/backend/SpillCode.c"
   },
   {
-    "name": "fn_0057d5a0",
+    "name": "insert_store_spilled_register",
     "address": "0x0057d5a0",
-    "size": 648
+    "size": 648,
+    "source": "src/backend/SpillCode.c"
   },
   {
-    "name": "SpillCode_RewriteSpilledRegisterMove",
+    "name": "insert_load_spilled_register",
     "address": "0x0057d830",
     "size": 767,
     "source": "src/backend/SpillCode.c"
@@ -23533,7 +23592,8 @@
   {
     "name": "estimatespillcosts",
     "address": "0x0057db30",
-    "size": 273
+    "size": 273,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "fn_0057dc50",

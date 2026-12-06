@@ -1,7 +1,8 @@
-#define CERROR_FILE "unknown.c"
+#define CERROR_FILE "CPreprocess.c"
 #include "compiler/common.h"
 #include "compiler/CPreprocess.h"
 #include "compiler/CError.h"
+#include "compiler/CParser.h"
 #include "compiler/CPrep.h"
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CodeGen.h"
@@ -9,6 +10,14 @@
 #include <string.h>
 
 #include <stdio.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define CPREPROCESS_ASSERT_LINE 606
+#elif VERSION >= VERSION_GC_1_3
+#define CPREPROCESS_ASSERT_LINE 563
+#else
+#define CPREPROCESS_ASSERT_LINE 536
+#endif
 
 union PreprocessedText data_00586da8;
 
@@ -24,7 +33,7 @@ void fn_004d6ed0(void)
     }
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void CPreprocess_EmitLineDirective(char emitNewline)
 #else
 void CPreprocess_EmitLineDirective(void)
@@ -41,6 +50,9 @@ void CPreprocess_EmitLineDirective(void)
         if (data_00586da8.list.size > 0 && ((data_00588470 != 0 && emitNewline) ||
                                             (*data_00586da8.list.data)[data_00586da8.list.size - 1] != "\r\n"[1]))
             AppendGListName(&data_00586da8.list, "\r\n");
+#elif VERSION >= VERSION_GC_1_3
+        if (data_00588470 != 0 && emitNewline && data_00586da8.list.size > 0)
+            AppendGListName(&data_00586da8.list, "\r\n");
 #else
         if (data_00588470 != 0 && data_00586da8.list.size > 0)
             AppendGListName(&data_00586da8.list, "\r\n");
@@ -53,7 +65,7 @@ void CPreprocess_EmitLineDirective(void)
         AppendGListData(&data_00586da8.list, buffer, length);
 
         if (copts.fullpath_prepdump != 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (currentPFile->nameNode != NULL) {
                 AppendGListData(&data_00586da8.list, currentPFile->nameNode->name,
                                 strlen(currentPFile->nameNode->name));
@@ -66,7 +78,7 @@ void CPreprocess_EmitLineDirective(void)
             AppendGListData(&data_00586da8.list, buffer, strlen(buffer));
 #endif
         } else {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (currentPFile->nameNode != NULL) {
                 char *name = currentPFile->nameNode->name + strlen(currentPFile->nameNode->name);
                 while (name > currentPFile->nameNode->name && !strchr("/\\:", name[-1]))
@@ -85,7 +97,7 @@ void CPreprocess_EmitLineDirective(void)
         length = sprintf(buffer, "\"\t/* stack depth %ld */", current_file_index);
         AppendGListData(&data_00586da8.list, buffer, length);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (copts.line_prepdump && emitNewline)
             fn_004d6ed0();
 #else
@@ -204,10 +216,44 @@ void append_escaped_text(const UInt8 *p, UInt16 n)
     }
 }
 
+#if VERSION >= VERSION_GC_2_7
+static UInt8 *pragmaTextStart;
+static int pragmaTextDepth;
+
+void CPreprocess_EchoPragmaStart(const char *directive, const char *name)
+{
+    if (!copts.line_prepdump && data_00588470 && data_00586da8.list.size > 0)
+        AppendGListName(&data_00586da8.list, "\r\n");
+    AppendGListData(&data_00586da8.list, directive, strlen(directive));
+    if (name)
+        AppendGListData(&data_00586da8.list, name, strlen(name));
+    pragmaTextStart = currentTextPosition;
+    pragmaTextDepth = macro_expansion_depth;
+}
+
+void CPreprocess_EchoPragmaText(void)
+{
+    CError_ASSERT(239, pragmaTextStart);
+    if (pragmaTextDepth == macro_expansion_depth)
+        AppendGListData(&data_00586da8.list, pragmaTextStart, currentTextPosition - pragmaTextStart);
+}
+#endif
+
 void CPreprocess_OutputPreprocessedText(void)
 {
     UInt8 *tokenStart;
     short token;
+#if VERSION >= VERSION_GC_1_3
+    int innerToken;
+    char startToken;
+    char endToken;
+    int depth;
+    Boolean savedAsmPoundComment;
+    Boolean savedCplusplus;
+
+    startToken = 0;
+    depth = 0;
+#endif
 
     if (InitGList(&data_00586da8.list, 10000) != 0)
         CError_LongJump();
@@ -221,415 +267,496 @@ void CPreprocess_OutputPreprocessedText(void)
         } else if (data_00588523 != '\0') {
             AppendGListByte(&data_00586da8.list, ' ');
         }
-        switch (token) {
-            case '{':
-                AppendGListByte(&data_00586da8.list, token);
-                break;
-            case '}':
-                AppendGListByte(&data_00586da8.list, token);
-                break;
-            case -2:
-            case -1:
-                if (macro_expansion_depth > 0)
-                    tokenStart = token_start;
-                else
-                    tokenStart = (UInt8 *)data_00587fb0 + bufferedTokenPosition[-1].tokenoffset;
-                AppendGListData(&data_00586da8.list, tokenStart, currentTextPosition - tokenStart);
-                break;
-            case -3:
-                AppendGListData(&data_00586da8.list, data_00587fa0->name, strlen(data_00587fa0->name));
-                break;
-            case 0x100:
-                AppendGListData(&data_00586da8.list, "auto", 4);
-                break;
-            case 0x101:
-                AppendGListData(&data_00586da8.list, "register", 8);
-                break;
-            case 0x102:
-                AppendGListData(&data_00586da8.list, "static", 6);
-                break;
-            case 0x103:
-                AppendGListData(&data_00586da8.list, "extern", 6);
-                break;
-            case 0x104:
-                AppendGListData(&data_00586da8.list, "typedef", 7);
-                break;
-            case 0x105:
-                AppendGListData(&data_00586da8.list, "inline", 6);
-                break;
-            case 0x106:
-                AppendGListData(&data_00586da8.list, "void", 4);
-                break;
-            case 0x107:
-                AppendGListData(&data_00586da8.list, "char", 4);
-                break;
-            case 0x108:
-                AppendGListData(&data_00586da8.list, "short", 5);
-                break;
-            case 0x109:
-                AppendGListData(&data_00586da8.list, "int", 3);
-                break;
-            case 0x10a:
-                AppendGListData(&data_00586da8.list, "long", 4);
-                break;
-            case 0x10b:
-                AppendGListData(&data_00586da8.list, "float", 5);
-                break;
-            case 0x10c:
-                AppendGListData(&data_00586da8.list, "double", 6);
-                break;
-            case 0x10d:
-                AppendGListData(&data_00586da8.list, "signed", 6);
-                break;
-            case 0x10e:
-                AppendGListData(&data_00586da8.list, "unsigned", 8);
-                break;
-            case 0x10f:
-                AppendGListData(&data_00586da8.list, "struct", 6);
-                break;
-            case 0x110:
-                AppendGListData(&data_00586da8.list, "union", 5);
-                break;
-            case 0x111:
-                AppendGListData(&data_00586da8.list, "enum", 4);
-                break;
-            case 0x112:
-                AppendGListData(&data_00586da8.list, "class", 5);
-                break;
-            case 0x121:
-                AppendGListData(&data_00586da8.list, "const", 5);
-                break;
-            case 0x122:
-                AppendGListData(&data_00586da8.list, "volatile", 8);
-                break;
-            case 0x123:
-                AppendGListData(&data_00586da8.list, "pascal", 6);
-                break;
-            case 0x129:
-                AppendGListData(&data_00586da8.list, "__far", 5);
-                break;
-            case 0x12c:
-                AppendGListData(&data_00586da8.list, "oneway", 6);
-                break;
-            case 0x12d:
-                AppendGListData(&data_00586da8.list, "in", 2);
-                break;
-            case 0x12f:
-                AppendGListData(&data_00586da8.list, "out", 3);
-                break;
-            case 0x12e:
-                AppendGListData(&data_00586da8.list, "inout", 5);
-                break;
-            case 0x130:
-                AppendGListData(&data_00586da8.list, "bycopy", 6);
-                break;
-            case 0x131:
-                AppendGListData(&data_00586da8.list, "byref", 5);
-                break;
-            case 0x136:
-                AppendGListData(&data_00586da8.list, "asm", 3);
-                break;
-            case 0x137:
-                AppendGListData(&data_00586da8.list, "case", 4);
-                break;
-            case 0x138:
-                AppendGListData(&data_00586da8.list, "default", 7);
-                break;
-            case 0x139:
-                AppendGListData(&data_00586da8.list, "if", 2);
-                break;
-            case 0x13a:
-                AppendGListData(&data_00586da8.list, "else", 4);
-                break;
-            case 0x13b:
-                AppendGListData(&data_00586da8.list, "switch", 6);
-                break;
-            case 0x13c:
-                AppendGListData(&data_00586da8.list, "while", 5);
-                break;
-            case 0x13d:
-                AppendGListData(&data_00586da8.list, "do", 2);
-                break;
-            case 0x13e:
-                AppendGListData(&data_00586da8.list, "for", 3);
-                break;
-            case 0x13f:
-                AppendGListData(&data_00586da8.list, "goto", 4);
-                break;
-            case 0x140:
-                AppendGListData(&data_00586da8.list, "continue", 8);
-                break;
-            case 0x141:
-                AppendGListData(&data_00586da8.list, "break", 5);
-                break;
-            case 0x142:
-                AppendGListData(&data_00586da8.list, "return", 6);
-                break;
-            case 0x143:
-                AppendGListData(&data_00586da8.list, "sizeof", 6);
-                break;
-            case 0x144:
-                AppendGListData(&data_00586da8.list, "catch", 5);
-                break;
-            case 0x145:
-                AppendGListData(&data_00586da8.list, "delete", 6);
-                break;
-            case 0x146:
-                AppendGListData(&data_00586da8.list, "friend", 6);
-                break;
-            case 0x147:
-                AppendGListData(&data_00586da8.list, "new", 3);
-                break;
-            case 0x148:
-                AppendGListData(&data_00586da8.list, "operator", 8);
-                break;
-            case 0x149:
-                AppendGListData(&data_00586da8.list, "private", 7);
-                break;
-            case 0x14a:
-                AppendGListData(&data_00586da8.list, "protected", 9);
-                break;
-            case 0x14b:
-                AppendGListData(&data_00586da8.list, "public", 6);
-                break;
-            case 0x14c:
-                AppendGListData(&data_00586da8.list, "template", 8);
-                break;
-            case 0x14d:
-                AppendGListData(&data_00586da8.list, "this", 4);
-                break;
-            case 0x14e:
-                AppendGListData(&data_00586da8.list, "throw", 5);
-                break;
-            case 0x14f:
-                AppendGListData(&data_00586da8.list, "try", 3);
-                break;
-            case 0x150:
-                AppendGListData(&data_00586da8.list, "virtual", 7);
-                break;
-            case 0x151:
-                AppendGListData(&data_00586da8.list, "inherited", 9);
-                break;
-            case 0x152:
-                AppendGListData(&data_00586da8.list, "const_cast", 10);
-                break;
-            case 0x153:
-                AppendGListData(&data_00586da8.list, "dynamic_cast", 12);
-                break;
-            case 0x12a:
-                AppendGListData(&data_00586da8.list, "explicit", 8);
-                break;
-            case 0x12b:
-                AppendGListData(&data_00586da8.list, "mutable", 7);
-                break;
-            case 0x154:
-                AppendGListData(&data_00586da8.list, "namespace", 9);
-                break;
-            case 0x155:
-                AppendGListData(&data_00586da8.list, "reinterpret_cast", 16);
-                break;
-            case 0x156:
-                AppendGListData(&data_00586da8.list, "static_cast", 11);
-                break;
-            case 0x157:
-                AppendGListData(&data_00586da8.list, "using", 5);
-                break;
-            case 0x11d:
-                AppendGListData(&data_00586da8.list, "wchar_t", 7);
-                break;
-            case 0x120:
-                AppendGListData(&data_00586da8.list, "typename", 8);
-                break;
-            case 0x158:
-                AppendGListData(&data_00586da8.list, "true", 4);
-                break;
-            case 0x159:
-                AppendGListData(&data_00586da8.list, "false", 5);
-                break;
-            case 0x15a:
-                AppendGListData(&data_00586da8.list, "typeid", 6);
-                break;
-            case 0x15b:
-                AppendGListData(&data_00586da8.list, "export", 6);
-                break;
-            case 0x125:
-                AppendGListData(&data_00586da8.list, "__stdcall", 9);
-                break;
-            case 0x126:
-                AppendGListData(&data_00586da8.list, "__cdecl", 7);
-                break;
-            case 0x127:
-                AppendGListData(&data_00586da8.list, "__fastcall", 10);
-                break;
-            case 0x128:
-                AppendGListData(&data_00586da8.list, "__floatcall", 11);
-                break;
-            case 0x124:
-                AppendGListData(&data_00586da8.list, "__declspec", 10);
-                break;
-            case 0x15c:
-                AppendGListData(&data_00586da8.list, "*=", 2);
-                break;
-            case 0x15d:
-                AppendGListData(&data_00586da8.list, "/=", 2);
-                break;
-            case 0x15e:
-                AppendGListData(&data_00586da8.list, "%=", 2);
-                break;
-            case 0x15f:
-                AppendGListData(&data_00586da8.list, "+=", 2);
-                break;
-            case 0x160:
-                AppendGListData(&data_00586da8.list, "-=", 2);
-                break;
-            case 0x161:
-                AppendGListData(&data_00586da8.list, "<<=", 3);
-                break;
-            case 0x162:
-                AppendGListData(&data_00586da8.list, ">>=", 3);
-                break;
-            case 0x163:
-                AppendGListData(&data_00586da8.list, "&=", 2);
-                break;
-            case 0x164:
-                AppendGListData(&data_00586da8.list, "^=", 2);
-                break;
-            case 0x165:
-                AppendGListData(&data_00586da8.list, "|=", 2);
-                break;
-            case 0x166:
-                AppendGListData(&data_00586da8.list, "||", 2);
-                break;
-            case 0x167:
-                AppendGListData(&data_00586da8.list, "&&", 2);
-                break;
-            case 0x168:
-                AppendGListData(&data_00586da8.list, "==", 2);
-                break;
-            case 0x169:
-                AppendGListData(&data_00586da8.list, "!=", 2);
-                break;
-            case 0x16a:
-                AppendGListData(&data_00586da8.list, "<=", 2);
-                break;
-            case 0x16b:
-                AppendGListData(&data_00586da8.list, ">=", 2);
-                break;
-            case 0x16c:
-                AppendGListData(&data_00586da8.list, "<<", 2);
-                break;
-            case 0x16d:
-                AppendGListData(&data_00586da8.list, ">>", 2);
-                break;
-            case 0x16e:
-                AppendGListData(&data_00586da8.list, "++", 2);
-                break;
-            case 0x16f:
-                AppendGListData(&data_00586da8.list, "--", 2);
-                break;
-            case 0x170:
-                AppendGListData(&data_00586da8.list, "->", 2);
-                break;
-            case 0x171:
-                AppendGListData(&data_00586da8.list, "...", 3);
-                break;
-            case 0x172:
-                AppendGListData(&data_00586da8.list, ".*", 2);
-                break;
-            case 0x173:
-                AppendGListData(&data_00586da8.list, "->*", 3);
-                break;
-            case 0x174:
-                AppendGListData(&data_00586da8.list, "::", 2);
-                break;
-            case 0x175:
-                AppendGListData(&data_00586da8.list, "@interface", 10);
-                break;
-            case 0x176:
-                AppendGListData(&data_00586da8.list, "@implementation", 15);
-                break;
-            case 0x177:
-                AppendGListData(&data_00586da8.list, "@protocol", 9);
-                break;
-            case 0x178:
-                AppendGListData(&data_00586da8.list, "@end", 4);
-                break;
-            case 0x179:
-                AppendGListData(&data_00586da8.list, "@private", 8);
-                break;
-            case 0x17a:
-                AppendGListData(&data_00586da8.list, "@protected", 10);
-                break;
-            case 0x17b:
-                AppendGListData(&data_00586da8.list, "@public", 7);
-                break;
-            case 0x17c:
-                AppendGListData(&data_00586da8.list, "@class", 6);
-                break;
-            case 0x17d:
-                AppendGListData(&data_00586da8.list, "@selector", 9);
-                break;
-            case 0x17e:
-                AppendGListData(&data_00586da8.list, "@encode", 7);
-                break;
-            case 0x17f:
-                AppendGListData(&data_00586da8.list, "@defs", 5);
-                break;
-            case 0x180:
-                AppendGListData(&data_00586da8.list, "self", 4);
-                break;
-            case 0x181:
-                AppendGListData(&data_00586da8.list, "super", 5);
-                break;
-            case 0x11c:
-                if (copts.cplusplus == '\0' && copts.c9x)
-                    AppendGListData(&data_00586da8.list, "_Bool", 5);
-                else
-                    AppendGListData(&data_00586da8.list, "bool", 4);
-                break;
-            case 0x184:
-                if (copts.c9x)
-                    AppendGListData(&data_00586da8.list, "restrict", 8);
-                else
-                    AppendGListData(&data_00586da8.list, "__restrict", 10);
-                break;
-            case 0x11b:
-                AppendGListData(&data_00586da8.list, "__vector", 8);
-                break;
-            case 0x185:
-                AppendGListData(&data_00586da8.list, "__attribute__", 13);
-                break;
-            case 0x186:
-                AppendGListData(&data_00586da8.list, "__uuidof", 8);
-                break;
-            case 0x11e:
-                AppendGListData(&data_00586da8.list, "_Complex", 8);
-                break;
-            case 0x11f:
-                AppendGListData(&data_00586da8.list, "_Imaginary", 10);
-                break;
-            case -4:
-                if (data_005882de != 0) {
-                    AppendGListData(&data_00586da8.list, "\"\\p", 3);
-                    append_escaped_text((const UInt8 *)string_token_data + 1, token_value_kind_or_string_length - 1);
-                } else {
-                    AppendGListByte(&data_00586da8.list, '"');
-                    append_escaped_text((const UInt8 *)string_token_data, token_value_kind_or_string_length - 1);
-                }
-                AppendGListByte(&data_00586da8.list, '"');
-                break;
-            case -5:
-                AppendGListData(&data_00586da8.list, "L\"", 2);
-                output_escaped_wide_chars((UInt16 *)string_token_data,
-                                          token_value_kind_or_string_length / stwchar.size - 1);
-                AppendGListByte(&data_00586da8.list, '"');
-                break;
-            default:
-                if (' ' <= token && token <= 0xff)
+        for (;;) {
+#if VERSION >= VERSION_GC_1_3
+            switch (innerToken = token) {
+                case '(':
+                case ')':
+                case '{':
+                case '}':
                     AppendGListByte(&data_00586da8.list, token);
-                else
-                    CError_Internal("CPreprocess.c", 0x218);
-                break;
+                    if (data_0058852a) {
+                        if (innerToken == startToken) {
+                            depth++;
+                        } else if (innerToken == endToken) {
+                            if (--depth == 0) {
+                                data_0058852a = 0;
+                                data_005884fd = 0;
+                                copts.cplusplus = savedCplusplus;
+                                copts.asmpoundcomment = savedAsmPoundComment;
+                            }
+                        }
+                    }
+                    break;
+#else
+            switch (token) {
+                case '{':
+                    AppendGListByte(&data_00586da8.list, token);
+                    break;
+                case '}':
+                    AppendGListByte(&data_00586da8.list, token);
+                    break;
+#endif
+                case TK_FLOATCONST:
+                case TK_INTCONST:
+                    if (macro_expansion_depth > 0)
+                        tokenStart = token_start;
+                    else
+                        tokenStart = (UInt8 *)data_00587fb0 + bufferedTokenPosition[-1].tokenoffset;
+                    AppendGListData(&data_00586da8.list, tokenStart, currentTextPosition - tokenStart);
+                    break;
+                case TK_IDENTIFIER:
+                    AppendGListData(&data_00586da8.list, data_00587fa0->name, strlen(data_00587fa0->name));
+                    break;
+                case TK_AUTO:
+                    AppendGListData(&data_00586da8.list, "auto", 4);
+                    break;
+                case TK_REGISTER:
+                    AppendGListData(&data_00586da8.list, "register", 8);
+                    break;
+                case TK_STATIC:
+                    AppendGListData(&data_00586da8.list, "static", 6);
+                    break;
+                case TK_EXTERN:
+                    AppendGListData(&data_00586da8.list, "extern", 6);
+                    break;
+                case TK_TYPEDEF:
+                    AppendGListData(&data_00586da8.list, "typedef", 7);
+                    break;
+                case TK_INLINE:
+                    AppendGListData(&data_00586da8.list, "inline", 6);
+                    break;
+                case TK_VOID:
+                    AppendGListData(&data_00586da8.list, "void", 4);
+                    break;
+                case TK_CHAR:
+                    AppendGListData(&data_00586da8.list, "char", 4);
+                    break;
+                case TK_SHORT:
+                    AppendGListData(&data_00586da8.list, "short", 5);
+                    break;
+                case TK_INT:
+                    AppendGListData(&data_00586da8.list, "int", 3);
+                    break;
+                case TK_LONG:
+                    AppendGListData(&data_00586da8.list, "long", 4);
+                    break;
+                case TK_FLOAT:
+                    AppendGListData(&data_00586da8.list, "float", 5);
+                    break;
+                case TK_DOUBLE:
+                    AppendGListData(&data_00586da8.list, "double", 6);
+                    break;
+                case TK_SIGNED:
+                    AppendGListData(&data_00586da8.list, "signed", 6);
+                    break;
+                case TK_UNSIGNED:
+                    AppendGListData(&data_00586da8.list, "unsigned", 8);
+                    break;
+                case TK_STRUCT:
+                    AppendGListData(&data_00586da8.list, "struct", 6);
+                    break;
+                case TK_UNION:
+                    AppendGListData(&data_00586da8.list, "union", 5);
+                    break;
+                case TK_ENUM:
+                    AppendGListData(&data_00586da8.list, "enum", 4);
+                    break;
+                case TK_CLASS:
+                    AppendGListData(&data_00586da8.list, "class", 5);
+                    break;
+                case TK_CONST:
+                    AppendGListData(&data_00586da8.list, "const", 5);
+                    break;
+                case TK_VOLATILE:
+                    AppendGListData(&data_00586da8.list, "volatile", 8);
+                    break;
+                case TK_PASCAL:
+                    AppendGListData(&data_00586da8.list, "pascal", 6);
+                    break;
+                case TK_UU_FAR:
+                    AppendGListData(&data_00586da8.list, "__far", 5);
+                    break;
+                case TK_ONEWAY:
+                    AppendGListData(&data_00586da8.list, "oneway", 6);
+                    break;
+                case TK_IN:
+                    AppendGListData(&data_00586da8.list, "in", 2);
+                    break;
+                case TK_OUT:
+                    AppendGListData(&data_00586da8.list, "out", 3);
+                    break;
+                case TK_INOUT:
+                    AppendGListData(&data_00586da8.list, "inout", 5);
+                    break;
+                case TK_BYCOPY:
+                    AppendGListData(&data_00586da8.list, "bycopy", 6);
+                    break;
+                case TK_BYREF:
+                    AppendGListData(&data_00586da8.list, "byref", 5);
+                    break;
+                case TK_ASM:
+                    AppendGListData(&data_00586da8.list, "asm", 3);
+#if VERSION >= VERSION_GC_1_3
+                    startToken = endToken = 0;
+                    AppendGListByte(&data_00586da8.list, ' ');
+                    token = CPrepTokenizer_GetNextToken();
+                    if (token == TK_VOLATILE ||
+                        (token == TK_IDENTIFIER && !strcmp(data_00587fa0->name, "__volatile__"))) {
+                        AppendGListData(&data_00586da8.list, "volatile", 8);
+                        token = CPrepTokenizer_GetNextToken();
+                    }
+                    if (token) {
+                        if (token < ' ' || token > 255)
+                            continue;
+                        AppendGListByte(&data_00586da8.list, token);
+                        if (token == '(') {
+                            startToken = '(';
+                            endToken = ')';
+                        } else if (token == '{') {
+                            startToken = '{';
+                            endToken = '}';
+                        } else {
+                            continue;
+                        }
+                        data_0058852a = 1;
+                        data_005884fd = 1;
+                        depth = 1;
+                        savedAsmPoundComment = copts.asmpoundcomment;
+                        savedCplusplus = copts.cplusplus;
+                        token = CPrepTokenizer_GetNextToken();
+                        if (token == '"') {
+                            AppendGListByte(&data_00586da8.list, token);
+                            copts.cplusplus = 0;
+                            copts.asmpoundcomment = 1;
+                            break;
+                        }
+                        if (token != 0)
+                            continue;
+                    }
+#endif
+                    break;
+                case TK_CASE:
+                    AppendGListData(&data_00586da8.list, "case", 4);
+                    break;
+                case TK_DEFAULT:
+                    AppendGListData(&data_00586da8.list, "default", 7);
+                    break;
+                case TK_IF:
+                    AppendGListData(&data_00586da8.list, "if", 2);
+                    break;
+                case TK_ELSE:
+                    AppendGListData(&data_00586da8.list, "else", 4);
+                    break;
+                case TK_SWITCH:
+                    AppendGListData(&data_00586da8.list, "switch", 6);
+                    break;
+                case TK_WHILE:
+                    AppendGListData(&data_00586da8.list, "while", 5);
+                    break;
+                case TK_DO:
+                    AppendGListData(&data_00586da8.list, "do", 2);
+                    break;
+                case TK_FOR:
+                    AppendGListData(&data_00586da8.list, "for", 3);
+                    break;
+                case TK_GOTO:
+                    AppendGListData(&data_00586da8.list, "goto", 4);
+                    break;
+                case TK_CONTINUE:
+                    AppendGListData(&data_00586da8.list, "continue", 8);
+                    break;
+                case TK_BREAK:
+                    AppendGListData(&data_00586da8.list, "break", 5);
+                    break;
+                case TK_RETURN:
+                    AppendGListData(&data_00586da8.list, "return", 6);
+                    break;
+                case TK_SIZEOF:
+                    AppendGListData(&data_00586da8.list, "sizeof", 6);
+                    break;
+                case TK_CATCH:
+                    AppendGListData(&data_00586da8.list, "catch", 5);
+                    break;
+                case TK_DELETE:
+                    AppendGListData(&data_00586da8.list, "delete", 6);
+                    break;
+                case TK_FRIEND:
+                    AppendGListData(&data_00586da8.list, "friend", 6);
+                    break;
+                case TK_NEW:
+                    AppendGListData(&data_00586da8.list, "new", 3);
+                    break;
+                case TK_OPERATOR:
+                    AppendGListData(&data_00586da8.list, "operator", 8);
+                    break;
+                case TK_PRIVATE:
+                    AppendGListData(&data_00586da8.list, "private", 7);
+                    break;
+                case TK_PROTECTED:
+                    AppendGListData(&data_00586da8.list, "protected", 9);
+                    break;
+                case TK_PUBLIC:
+                    AppendGListData(&data_00586da8.list, "public", 6);
+                    break;
+                case TK_TEMPLATE:
+                    AppendGListData(&data_00586da8.list, "template", 8);
+                    break;
+                case TK_THIS:
+                    AppendGListData(&data_00586da8.list, "this", 4);
+                    break;
+                case TK_THROW:
+                    AppendGListData(&data_00586da8.list, "throw", 5);
+                    break;
+                case TK_TRY:
+                    AppendGListData(&data_00586da8.list, "try", 3);
+                    break;
+                case TK_VIRTUAL:
+                    AppendGListData(&data_00586da8.list, "virtual", 7);
+                    break;
+                case TK_INHERITED:
+                    AppendGListData(&data_00586da8.list, "inherited", 9);
+                    break;
+                case TK_CONST_CAST:
+                    AppendGListData(&data_00586da8.list, "const_cast", 10);
+                    break;
+                case TK_DYNAMIC_CAST:
+                    AppendGListData(&data_00586da8.list, "dynamic_cast", 12);
+                    break;
+                case TK_EXPLICIT:
+                    AppendGListData(&data_00586da8.list, "explicit", 8);
+                    break;
+                case TK_MUTABLE:
+                    AppendGListData(&data_00586da8.list, "mutable", 7);
+                    break;
+                case TK_NAMESPACE:
+                    AppendGListData(&data_00586da8.list, "namespace", 9);
+                    break;
+                case TK_REINTERPRET_CAST:
+                    AppendGListData(&data_00586da8.list, "reinterpret_cast", 16);
+                    break;
+                case TK_STATIC_CAST:
+                    AppendGListData(&data_00586da8.list, "static_cast", 11);
+                    break;
+                case TK_USING:
+                    AppendGListData(&data_00586da8.list, "using", 5);
+                    break;
+                case TK_WCHAR_T:
+                    AppendGListData(&data_00586da8.list, "wchar_t", 7);
+                    break;
+                case TK_TYPENAME:
+                    AppendGListData(&data_00586da8.list, "typename", 8);
+                    break;
+                case TK_TRUE:
+                    AppendGListData(&data_00586da8.list, "true", 4);
+                    break;
+                case TK_FALSE:
+                    AppendGListData(&data_00586da8.list, "false", 5);
+                    break;
+                case TK_TYPEID:
+                    AppendGListData(&data_00586da8.list, "typeid", 6);
+                    break;
+                case TK_EXPORT:
+                    AppendGListData(&data_00586da8.list, "export", 6);
+                    break;
+                case TK_UU_STDCALL:
+                    AppendGListData(&data_00586da8.list, "__stdcall", 9);
+                    break;
+                case TK_UU_CDECL:
+                    AppendGListData(&data_00586da8.list, "__cdecl", 7);
+                    break;
+                case TK_UU_FASTCALL:
+                    AppendGListData(&data_00586da8.list, "__fastcall", 10);
+                    break;
+#if VERSION < VERSION_GC_1_3
+                case TK_UU_FLOATCALL:
+                    AppendGListData(&data_00586da8.list, "__floatcall", 11);
+                    break;
+#endif
+                case TK_UU_DECLSPEC:
+                    AppendGListData(&data_00586da8.list, "__declspec", 10);
+                    break;
+                case TK_MULT_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "*=", 2);
+                    break;
+                case TK_DIV_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "/=", 2);
+                    break;
+                case TK_MOD_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "%=", 2);
+                    break;
+                case TK_ADD_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "+=", 2);
+                    break;
+                case TK_SUB_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "-=", 2);
+                    break;
+                case TK_SHL_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "<<=", 3);
+                    break;
+                case TK_SHR_ASSIGN:
+                    AppendGListData(&data_00586da8.list, ">>=", 3);
+                    break;
+                case TK_AND_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "&=", 2);
+                    break;
+                case TK_XOR_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "^=", 2);
+                    break;
+                case TK_OR_ASSIGN:
+                    AppendGListData(&data_00586da8.list, "|=", 2);
+                    break;
+                case TK_LOGICAL_OR:
+                    AppendGListData(&data_00586da8.list, "||", 2);
+                    break;
+                case TK_LOGICAL_AND:
+                    AppendGListData(&data_00586da8.list, "&&", 2);
+                    break;
+                case TK_LOGICAL_EQ:
+                    AppendGListData(&data_00586da8.list, "==", 2);
+                    break;
+                case TK_LOGICAL_NE:
+                    AppendGListData(&data_00586da8.list, "!=", 2);
+                    break;
+                case TK_LESS_EQUAL:
+                    AppendGListData(&data_00586da8.list, "<=", 2);
+                    break;
+                case TK_GREATER_EQUAL:
+                    AppendGListData(&data_00586da8.list, ">=", 2);
+                    break;
+                case TK_SHL:
+                    AppendGListData(&data_00586da8.list, "<<", 2);
+                    break;
+                case TK_SHR:
+                    AppendGListData(&data_00586da8.list, ">>", 2);
+                    break;
+                case TK_INCREMENT:
+                    AppendGListData(&data_00586da8.list, "++", 2);
+                    break;
+                case TK_DECREMENT:
+                    AppendGListData(&data_00586da8.list, "--", 2);
+                    break;
+                case TK_ARROW:
+                    AppendGListData(&data_00586da8.list, "->", 2);
+                    break;
+                case TK_ELLIPSIS:
+                    AppendGListData(&data_00586da8.list, "...", 3);
+                    break;
+                case TK_DOT_STAR:
+                    AppendGListData(&data_00586da8.list, ".*", 2);
+                    break;
+                case TK_ARROW_STAR:
+                    AppendGListData(&data_00586da8.list, "->*", 3);
+                    break;
+                case TK_COLON_COLON:
+                    AppendGListData(&data_00586da8.list, "::", 2);
+                    break;
+                case TK_AT_INTERFACE:
+                    AppendGListData(&data_00586da8.list, "@interface", 10);
+                    break;
+                case TK_AT_IMPLEMENTATION:
+                    AppendGListData(&data_00586da8.list, "@implementation", 15);
+                    break;
+                case TK_AT_PROTOCOL:
+                    AppendGListData(&data_00586da8.list, "@protocol", 9);
+                    break;
+                case TK_AT_END:
+                    AppendGListData(&data_00586da8.list, "@end", 4);
+                    break;
+                case TK_AT_PRIVATE:
+                    AppendGListData(&data_00586da8.list, "@private", 8);
+                    break;
+                case TK_AT_PROTECTED:
+                    AppendGListData(&data_00586da8.list, "@protected", 10);
+                    break;
+                case TK_AT_PUBLIC:
+                    AppendGListData(&data_00586da8.list, "@public", 7);
+                    break;
+                case TK_AT_CLASS:
+                    AppendGListData(&data_00586da8.list, "@class", 6);
+                    break;
+                case TK_AT_SELECTOR:
+                    AppendGListData(&data_00586da8.list, "@selector", 9);
+                    break;
+                case TK_AT_ENCODE:
+                    AppendGListData(&data_00586da8.list, "@encode", 7);
+                    break;
+                case TK_AT_DEFS:
+                    AppendGListData(&data_00586da8.list, "@defs", 5);
+                    break;
+                case TK_SELF:
+                    AppendGListData(&data_00586da8.list, "self", 4);
+                    break;
+                case TK_SUPER:
+                    AppendGListData(&data_00586da8.list, "super", 5);
+                    break;
+                case TK_BOOL:
+                    if (copts.cplusplus == '\0' && copts.c9x)
+                        AppendGListData(&data_00586da8.list, "_Bool", 5);
+                    else
+                        AppendGListData(&data_00586da8.list, "bool", 4);
+                    break;
+                case TK_RESTRICT:
+                    if (copts.c9x)
+                        AppendGListData(&data_00586da8.list, "restrict", 8);
+                    else
+                        AppendGListData(&data_00586da8.list, "__restrict", 10);
+                    break;
+#if VERSION >= VERSION_GC_1_3
+                case TK_UNK_115:
+                    AppendGListData(&data_00586da8.list, "__vec2x32float__", 16);
+                    break;
+#endif
+                case TK_UU_VECTOR:
+                    AppendGListData(&data_00586da8.list, "__vector", 8);
+                    break;
+#if VERSION >= VERSION_GC_1_3
+                case TK_UU_TYPEOF_UU:
+                    AppendGListData(&data_00586da8.list, "__typeof__", 10);
+                    break;
+#endif
+                case TK_UU_ATTRIBUTE:
+                    AppendGListData(&data_00586da8.list, "__attribute__", 13);
+                    break;
+#if VERSION >= VERSION_GC_1_3
+                case TK_UU_ALIGNOF_UU:
+                    AppendGListData(&data_00586da8.list, "__alignof__", 11);
+                    break;
+#endif
+                case TK_UU_UUIDOF:
+                    AppendGListData(&data_00586da8.list, "__uuidof", 8);
+                    break;
+                case TK__COMPLEX:
+                    AppendGListData(&data_00586da8.list, "_Complex", 8);
+                    break;
+                case TK__IMAGINARY:
+                    AppendGListData(&data_00586da8.list, "_Imaginary", 10);
+                    break;
+                case TK_STRING:
+                    if (data_005882de != 0) {
+                        AppendGListData(&data_00586da8.list, "\"\\p", 3);
+                        append_escaped_text((const UInt8 *)string_token_data + 1,
+                                            token_value_kind_or_string_length - 1);
+                    } else {
+                        AppendGListByte(&data_00586da8.list, '"');
+                        append_escaped_text((const UInt8 *)string_token_data, token_value_kind_or_string_length - 1);
+                    }
+                    AppendGListByte(&data_00586da8.list, '"');
+                    break;
+                case TK_STRING_WIDE:
+                    AppendGListData(&data_00586da8.list, "L\"", 2);
+                    output_escaped_wide_chars((UInt16 *)string_token_data,
+                                              token_value_kind_or_string_length / stwchar.size - 1);
+                    AppendGListByte(&data_00586da8.list, '"');
+                    break;
+                default:
+                    if (' ' <= token && token <= 0xff)
+                        AppendGListByte(&data_00586da8.list, token);
+                    else
+                        CError_FATAL(CPREPROCESS_ASSERT_LINE);
+                    break;
+            }
+            break;
         }
         CPrep_ResetBufferedTokenPosition();
         data_00588470 = 0;

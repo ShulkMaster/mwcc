@@ -15,7 +15,11 @@ struct BitVector {
 };
 #pragma pack(pop)
 extern void IroBitVect_ClearBitVector(BitVector *vector);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean IroBitVect_ContainsSubset(BitVector *subset, BitVector *superset);
+#else
 extern int IroBitVect_ContainsSubset(BitVector *subset, BitVector *superset);
+#endif
 #if VERSION >= VERSION_GC_1_3
 extern Boolean is_bitvector_empty(struct BitVector *values);
 #else

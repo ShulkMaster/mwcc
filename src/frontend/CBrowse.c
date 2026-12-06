@@ -13,7 +13,15 @@
 #include "compiler/Unmangle.h"
 #include "driver/COSToolsCLT.h"
 #include "driver/DropInCompilerLinkerPrivate.h"
+#include "compiler/CTemplateNew.h"
+#include "version.h"
 #include <string.h>
+
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 UInt8 data_005884f5;
 
@@ -27,34 +35,36 @@ static GList browse_member_list;
 static BrowseObjectBuffer browse_function_buffer;
 static SInt32 nextFunctionId;
 
-static inline void browse_write(char *pq, SInt32 id1, char *alt, SInt32 id2, int n2, int n3, SInt32 a4, SInt32 a5,
-                                Boolean b)
+static inline void browse_write(Boolean isConst, int fileID1, int fileID2, SInt32 startOffset, SInt32 endOffset,
+                                char *str, SInt32 id, char *str2, SInt32 id2)
 {
-    CError_ASSERT(582, pq != NULL);
-    AppendGListByte(&data_00581ba8.buffer, b ? (UInt8)6 : (UInt8)1);
-    AppendGListWord(&data_00581ba8.buffer, n2);
-    AppendGListWord(&data_00581ba8.buffer, n3);
-    AppendGListLong(&data_00581ba8.buffer, a4 - 1);
-    AppendGListLong(&data_00581ba8.buffer, a5 - 1);
+    CError_ASSERT(ASSERT_LINE(582, 584), str != NULL);
+    AppendGListByte(&data_00581ba8.buffer, isConst ? (UInt8)6 : (UInt8)1);
+    AppendGListWord(&data_00581ba8.buffer, fileID1);
+    AppendGListWord(&data_00581ba8.buffer, fileID2);
+    AppendGListLong(&data_00581ba8.buffer, startOffset - 1);
+    AppendGListLong(&data_00581ba8.buffer, endOffset - 1);
     AppendGListLong(&data_00581ba8.buffer, 0);
-    write_text_or_name_id(&data_00581ba8.buffer, pq, id1);
-    if (!(alt == NULL || alt == pq)) {
-        write_text_or_name_id(&data_00581ba8.buffer, alt, id2);
-    } else {
+    write_text_or_name_id(&data_00581ba8.buffer, str, id);
+    if (str2 != NULL && str2 != str)
+        write_text_or_name_id(&data_00581ba8.buffer, str2, id2);
+    else
         AppendGListWord(&data_00581ba8.buffer, 0);
-    }
 }
 
 void CBrowse_InitBrowseData(CPrepCU *classes)
 {
     struct BrowseStreamHeader header;
     if (classes == NULL) {
-        CError_Internal("CBrowse.c", 122U);
+        CError_Internal("CBrowse.c", ASSERT_LINE(122, 123));
     }
     classes->browseData = 0;
     InitGList(&data_00581ba8.buffer, 65536);
     InitGList(&browse_function_buffer.buffer, 1024);
     nextFunctionId = 1U;
+#if VERSION >= VERSION_GC_1_3
+    template_recordbrowseinfo = 0;
+#endif
     data_005884f5 = 0;
     memclrw(&header, 76U);
     header.magic = 0xbeabbaebU;
@@ -72,7 +82,7 @@ void CBrowse_StoreBrowseData(CPrepCU *arguments)
     int index;
     long result;
 
-    CError_ASSERT(149, arguments != NULL);
+    CError_ASSERT(ASSERT_LINE(149, 151), arguments != NULL);
 
     if (data_00581ba8.buffer.size >= 0x4cU) {
         COS_LockHandleHi(browse_function_buffer.buffer.data);
@@ -105,7 +115,7 @@ void write_text_or_name_id(GList *output, char *text, int index)
     unsigned int length;
 
     if (output == NULL || text == NULL || *text == 0)
-        CError_Internal("CBrowse.c", 0xbc);
+        CError_Internal("CBrowse.c", ASSERT_LINE(188, 190));
 
     if (index < 0 && data_005884f5 != 0) {
         for (entry = data_00587f88[CHash(text)]; entry != NULL; entry = entry->next) {
@@ -138,7 +148,7 @@ void CBrowse_GenerateClassRecord(DeclInfo *record, GList *out)
     char *className;
     SInt32 baseCount;
 
-    CError_ASSERT(225, record && record->thetype && out);
+    CError_ASSERT(ASSERT_LINE(225, 227), record && record->thetype && out);
     *out = browse_member_list;
     if (!(record->file && record->file->fileID && record->file->recordbrowseinfo && record->file2 &&
           record->file2->fileID && record->sourceoffset > 0)) {
@@ -154,7 +164,7 @@ void CBrowse_GenerateClassRecord(DeclInfo *record, GList *out)
     AppendGListWord(&browse_member_list, record->file->fileID);
     AppendGListWord(&browse_member_list, record->file2->fileID);
     AppendGListLong(&browse_member_list, record->sourceoffset - 1);
-    CError_ASSERT(268, browse_member_list.size == 9);
+    CError_ASSERT(ASSERT_LINE(268, 270), browse_member_list.size == 9);
     AppendGListLong(&browse_member_list, record->sourceoffset - 1);
     AppendGListLong(&browse_member_list, 0);
     name = TYPE_CLASS(record->thetype)->classname;
@@ -202,7 +212,7 @@ void CBrowse_WriteObjMemberVar(ObjMemberVar *rec, SInt32 start, SInt32 end)
     SInt16 len;
 
     if (rec == NULL)
-        CError_Internal("CBrowse.c", 0x166);
+        CError_Internal("CBrowse.c", ASSERT_LINE(358, 360));
     if (browse_member_list.data != NULL && start > 0 && end >= start) {
         if (tk == ';')
             end++;
@@ -223,12 +233,12 @@ void CBrowse_RecordFunction(Object *obj, SInt32 start, SInt32 end)
     TypeMemberFunc *func;
     SInt32 id;
 
-    CError_ASSERT(378, obj != NULL);
+    CError_ASSERT(ASSERT_LINE(378, 380), obj != NULL);
     if (CParser_IsNullOrAtOrDollarPrefixedName(obj->name))
         return;
     if (browse_member_list.data != NULL && start > 0 && end >= start) {
         flags = 0;
-        CError_ASSERT(389, obj->type != NULL && obj->type->type == TYPEFUNC);
+        CError_ASSERT(ASSERT_LINE(389, 391), obj->type != NULL && obj->type->type == TYPEFUNC);
         func = TYPE_METHOD(obj->type);
         if (!(func->flags & FUNC_AUTO_GENERATED)) {
             if (obj->datatype == DVFUNC)
@@ -263,7 +273,7 @@ void CBrowse_RecordDataObject(Object *obj, SInt32 param2, SInt32 param3)
     SInt16 len;
 
     if (obj == NULL)
-        CError_FATAL(433);
+        CError_FATAL(ASSERT_LINE(433, 435));
 
     if (browse_member_list.data != NULL && param2 > 0 && param3 >= param2 && obj->datatype == DDATA) {
         if (tk == ';')
@@ -284,7 +294,7 @@ void CBrowse_RestoreScope(SInt32 statementOffset, GList *savedScope)
     UInt32 outputOffset;
 
     if (savedScope == NULL)
-        CError_Internal("CBrowse.c", 451U);
+        CError_Internal("CBrowse.c", ASSERT_LINE(451, 453));
     if (browse_member_list.data != NULL) {
         if (browse_member_list.size > 0) {
             if (tk == ';')
@@ -304,7 +314,7 @@ void CBrowse_BuildTypeStructBrowseInfo(DeclInfo *obj, TypeStruct *info, GList *o
 {
     HashNameNode *name;
 
-    CError_ASSERT(478, obj != NULL && out != NULL);
+    CError_ASSERT(ASSERT_LINE(478, 480), obj != NULL && out != NULL);
     *out = browse_member_list;
     if (!(obj->file != NULL && obj->file->fileID != 0 && obj->file->recordbrowseinfo != 0 && obj->file2 != NULL &&
           obj->file2->fileID != 0 && obj->sourceoffset > 0)) {
@@ -320,7 +330,7 @@ void CBrowse_BuildTypeStructBrowseInfo(DeclInfo *obj, TypeStruct *info, GList *o
     AppendGListWord(&browse_member_list, obj->file->fileID);
     AppendGListWord(&browse_member_list, obj->file2->fileID);
     AppendGListLong(&browse_member_list, obj->sourceoffset - 1);
-    CError_ASSERT(519, browse_member_list.size == 9);
+    CError_ASSERT(ASSERT_LINE(519, 521), browse_member_list.size == 9);
     AppendGListLong(&browse_member_list, obj->sourceoffset - 1);
     AppendGListLong(&browse_member_list, 0);
     write_text_or_name_id(&browse_member_list, name->name, name->id);
@@ -351,7 +361,7 @@ void CBrowse_FlushAndRestoreMemberList(SInt32 value, GList *state)
 {
     unsigned int offset;
     if (state == NULL) {
-        CError_Internal("CBrowse.c", 556U);
+        CError_Internal("CBrowse.c", ASSERT_LINE(556, 558));
     }
     if (browse_member_list.data != NULL) {
         if (value > 0 && browse_member_list.size > 0) {
@@ -375,7 +385,7 @@ void CBrowse_WriteNameLineRange(NameSpace *names, HashNameNode *name, CPrepFileI
     int fileId;
 
     if (!file || !file->recordbrowseinfo)
-        CError_FATAL(616);
+        CError_FATAL(ASSERT_LINE(616, 618));
 
     if (endFile && endFile->fileID && firstLine > 0 && lastLine >= firstLine) {
         qualifiedName = CError_GetQualifiedName(names, name);
@@ -383,7 +393,7 @@ void CBrowse_WriteNameLineRange(NameSpace *names, HashNameNode *name, CPrepFileI
         endFileId = endFile->fileID;
         fileId = file->fileID;
         if (!name->name)
-            CError_FATAL(582);
+            CError_FATAL(ASSERT_LINE(582, 584));
 
         AppendGListByte(&data_00581ba8.buffer, 5);
         AppendGListWord(&data_00581ba8.buffer, fileId);
@@ -407,7 +417,7 @@ void CBrowse_RecordNameRange(NameSpace *nameSpace, HashNameNode *hn, CPrepFileIn
     SInt32 endIndex;
     SInt32 startIndex;
     if (startRecord == NULL || startRecord->recordbrowseinfo == 0) {
-        CError_Internal("CBrowse.c", 0x276);
+        CError_Internal("CBrowse.c", ASSERT_LINE(630, 632));
     }
     if (endRecord != NULL && endRecord->fileID != 0 && start > 0 && end >= start) {
         qualifiedName = CError_GetQualifiedName(nameSpace, hn);
@@ -415,7 +425,7 @@ void CBrowse_RecordNameRange(NameSpace *nameSpace, HashNameNode *hn, CPrepFileIn
         endIndex = endRecord->fileID;
         startIndex = startRecord->fileID;
         if (hn->name == NULL) {
-            CError_Internal("CBrowse.c", 0x246);
+            CError_Internal("CBrowse.c", ASSERT_LINE(582, 584));
         }
         AppendGListByte(&data_00581ba8.buffer, 4);
         AppendGListWord(&data_00581ba8.buffer, startIndex);
@@ -440,7 +450,7 @@ void CBrowse_WriteRelatedRecord(NameSpace *nameSpace, HashNameNode *name, CPrepF
     SInt32 relatedValue;
     SInt32 recordValue;
 
-    CError_ASSERT(644, record != NULL && record->recordbrowseinfo != 0);
+    CError_ASSERT(ASSERT_LINE(644, 646), record != NULL && record->recordbrowseinfo != 0);
     if (tk == ',')
         last++;
     if (relatedRecord != NULL && relatedRecord->fileID != 0 && first > 0 && last >= first) {
@@ -448,7 +458,7 @@ void CBrowse_WriteRelatedRecord(NameSpace *nameSpace, HashNameNode *name, CPrepF
         nameLength = name->id;
         relatedValue = relatedRecord->fileID;
         recordValue = record->fileID;
-        CError_ASSERT(582, name->name);
+        CError_ASSERT(ASSERT_LINE(582, 584), name->name);
         AppendGListByte(&data_00581ba8.buffer, 6);
         AppendGListWord(&data_00581ba8.buffer, recordValue);
         AppendGListWord(&data_00581ba8.buffer, relatedValue);
@@ -478,7 +488,7 @@ void write_function_browse_record(Object *obj, SInt32 fileNumber, SInt32 scopeNu
     HashNameNode *functionName;
     SInt32 nameId;
 
-    CError_ASSERT(738, obj->type != NULL && obj->type->type == TYPEFUNC);
+    CError_ASSERT(ASSERT_LINE(738, 740), obj->type != NULL && obj->type->type == TYPEFUNC);
     if (CParser_IsNullOrAtOrDollarPrefixedName(obj->name))
         return;
     functionType = (TypeMemberFunc *)obj->type;
@@ -546,7 +556,7 @@ void write_function_browse_record(Object *obj, SInt32 fileNumber, SInt32 scopeNu
         else
             aliasNameId = functionName->id;
     }
-    CError_ASSERT(582, displayName != NULL);
+    CError_ASSERT(ASSERT_LINE(582, 584), displayName != NULL);
     AppendGListByte(&data_00581ba8.buffer, 0);
     AppendGListWord(&data_00581ba8.buffer, fileNumber);
     AppendGListWord(&data_00581ba8.buffer, scopeNumber);
@@ -585,7 +595,7 @@ void CBrowse_ForwardObjectFileRange(Object *object, CPrepFileInfo *browseFile, C
                                     SInt32 startOffset, SInt32 endOffset)
 {
     if (browseFile == NULL || browseFile->recordbrowseinfo == 0)
-        CError_Internal("CBrowse.c", 0x378);
+        CError_Internal("CBrowse.c", ASSERT_LINE(888, 890));
     if (sourceFile != NULL && sourceFile->fileID != 0 && startOffset > 0 && endOffset + 1 >= startOffset)
         write_function_browse_record(object, browseFile->fileID, sourceFile->fileID, startOffset, endOffset + 1);
 }
@@ -594,18 +604,14 @@ void CBrowse_WriteObjectBrowseInfo(Object *object, CPrepFileInfo *metadata, CPre
                                    SInt32 end)
 {
     char *alternateName = NULL;
-    Boolean isFunction;
     SInt32 flags = 0;
+    Boolean isConst = is_const_object(object);
     HashNameNode *linkname;
     SInt32 linkId;
     SInt32 nameId;
-    char *name;
-    SInt32 startValue;
-    SInt32 endValue;
 
-    isFunction = is_const_object(object);
-    CError_ASSERT(910, metadata != NULL && metadata->recordbrowseinfo != 0);
-    CError_ASSERT(911, object != NULL);
+    CError_ASSERT(ASSERT_LINE(910, 912), metadata != NULL && metadata->recordbrowseinfo != 0);
+    CError_ASSERT(ASSERT_LINE(911, 913), object != NULL);
     if (tk == ';')
         end++;
     if (endMetadata != NULL && endMetadata->fileID != 0 && start > 0 && end >= start) {
@@ -614,10 +620,9 @@ void CBrowse_WriteObjectBrowseInfo(Object *object, CPrepFileInfo *metadata, CPre
             alternateName = linkname->name;
         linkId = linkname->id;
         nameId = object->name->id;
-        name = object->name->name;
-        browse_write(name, nameId, alternateName, linkId, startValue = metadata->fileID, endValue = endMetadata->fileID,
-                     start, end, isFunction);
-        if (!isFunction) {
+        browse_write(isConst, metadata->fileID, endMetadata->fileID, start, end, object->name->name, nameId,
+                     alternateName, linkId);
+        if (!isConst) {
             if (object->sclass == TK_STATIC)
                 flags |= 2;
             AppendGListLong(&data_00581ba8.buffer, flags);
@@ -631,17 +636,16 @@ void write_identifier_range_record(Macro *source, CPrepFileInfo *info, int first
     int firstIdentifier;
     int secondIdentifier;
     char *payload;
-    char *checkedPayload;
     int recordValue;
     if (info != 0 && (info->recordbrowseinfo == 0 || source->flag != 0))
-        CError_FATAL(949);
+        CError_FATAL(ASSERT_LINE(949, 951));
     if (info != NULL) {
         if ((identifier = info->fileID) != 0 && first > 0 && last >= first) {
             recordValue = source->name->id;
-            payload = checkedPayload = source->name->name;
+            payload = source->name->name;
             secondIdentifier = firstIdentifier = (int)identifier;
-            if (checkedPayload == 0)
-                CError_FATAL(582);
+            if (payload == 0)
+                CError_FATAL(ASSERT_LINE(582, 584));
             AppendGListByte(&data_00581ba8.buffer, 3);
             AppendGListWord(&data_00581ba8.buffer, firstIdentifier);
             AppendGListWord(&data_00581ba8.buffer, secondIdentifier);
@@ -660,17 +664,16 @@ void CBrowse_RecordClassLocation(struct TypeClass *type, CPrepFileInfo *location
     int file_start;
     int file_end;
     char *name;
-    char *name_check;
     int name_value;
     if (location != 0 && location->recordbrowseinfo == 0)
-        CError_FATAL(963);
+        CError_FATAL(ASSERT_LINE(963, 965));
     if (location != NULL) {
         if ((file_id = location->fileID) != 0 && first_line > 0 && last_line >= first_line) {
             name_value = type->classname->id;
-            name = name_check = type->classname->name;
+            name = type->classname->name;
             file_end = file_start = (int)file_id;
-            if (name_check == 0)
-                CError_FATAL(582);
+            if (name == 0)
+                CError_FATAL(ASSERT_LINE(582, 584));
             AppendGListByte(&data_00581ba8.buffer, 7);
             AppendGListWord(&data_00581ba8.buffer, file_start);
             AppendGListWord(&data_00581ba8.buffer, file_end);
@@ -693,7 +696,7 @@ void write_template_function_browse_record(TemplateFunction *info)
     SInt32 nameId;
 
     if (info->srcfile != NULL && info->srcfile->recordbrowseinfo == 0)
-        CError_FATAL(977);
+        CError_FATAL(ASSERT_LINE(977, 979));
 
     if (info->srcfile != NULL && info->srcfile->fileID != 0 && info->startoffset > 0 &&
         info->endoffset >= info->startoffset) {
@@ -704,7 +707,7 @@ void write_template_function_browse_record(TemplateFunction *info)
         sourceCount = info->srcfile->fileID;
         endFileId = sourceCount;
         startFileId = sourceCount;
-        CError_ASSERT(582, name != 0);
+        CError_ASSERT(ASSERT_LINE(582, 584), name != 0);
         AppendGListByte(&data_00581ba8.buffer, 7);
         AppendGListWord(&data_00581ba8.buffer, startFileId);
         AppendGListWord(&data_00581ba8.buffer, endFileId);

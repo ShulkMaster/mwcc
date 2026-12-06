@@ -30,10 +30,10 @@
 #define ASSERT_LINE(old, v13, current) (old)
 #endif
 #if VERSION >= VERSION_GC_1_3
-#define IS_SCALAR_FLOAT(ty)                                                                                            \
-    ((ty)->type == TYPEFLOAT && !((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19))
+#define LOAD_FLOATING_CONSTANT(reg, type, data) Operands_EmitOpcodeWithObjectBaseOffset(reg, type, data)
 #else
-#define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
+#define LOAD_FLOATING_CONSTANT(reg, type, data)                                                                        \
+    Operands_EmitOpcodeWithObjectBaseOffset(reg, type, TOC_GetFloatObject(type, data))
 #endif
 
 struct FunctionCallFrame *function_call_frames;
@@ -172,12 +172,7 @@ static void genOperand(ENode *n, Operand *op)
 {
     (*(data_00560648[n->type]))(n, 0, 0, op);
     if (op->kind >= 9)
-        Operands_ForceGPRPair(op, (Type *)n->rtype, 0, 0);
-}
-
-static inline SInt16 low_word(SInt32 value)
-{
-    return value;
+        Operands_ForceGPRPair(op, n->rtype, 0, 0);
 }
 
 static inline int SwapOp(int op)
@@ -470,12 +465,7 @@ void generate_postinc_postdec(ENode *expr, SInt32 outputReg, SInt32 outputRegHi,
             result->reg = reg;
             PCodeUtilities_EmitInstruction(PC_FMR, result->reg, variableReg);
             one = float_one;
-#if VERSION >= VERSION_GC_1_3
-            Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type, &one);
-#else
-            Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type,
-                                                    TOC_GetFloatObject(type, &one));
-#endif
+            LOAD_FLOATING_CONSTANT(constantReg = gUsedVirtualRegistersFPR++, type, &one);
             if (expr->type == EPOSTINC)
                 PCodeUtilities_EmitInstruction(type->size == 4 ? PC_FADDS : PC_FADD, variableReg, variableReg,
                                                constantReg);
@@ -492,12 +482,7 @@ void generate_postinc_postdec(ENode *expr, SInt32 outputReg, SInt32 outputRegHi,
             result->reg = gUsedVirtualRegistersFPR++;
             PCodeUtilities_EmitInstruction(PC_FMR, result->reg, value.reg);
             one = float_one;
-#if VERSION >= VERSION_GC_1_3
-            Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type, &one);
-#else
-            Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type,
-                                                    TOC_GetFloatObject(type, &one));
-#endif
+            LOAD_FLOATING_CONSTANT(constantReg = gUsedVirtualRegistersFPR++, type, &one);
             updatedReg = gUsedVirtualRegistersFPR++;
             if (expr->type == EPOSTINC)
                 PCodeUtilities_EmitInstruction(type->size == 4 ? PC_FADDS : PC_FADD, updatedReg, value.reg,
@@ -633,13 +618,13 @@ void select_indirect_operand(ENode *expression, int targetReg, int flags, Operan
             offset = displacement;
             sourceReg = operand.reg;
             if (displacement != (short)displacement) {
-                PCodeUtilities_EmitInstruction(66, highReg = operand.reg, sourceReg, 0,
+                PCodeUtilities_EmitInstruction(PC_ADDIS, highReg = operand.reg, sourceReg, 0,
                                                (short)((offset >> 16) + (offset >> 15 & 1)));
                 if ((short)offset != 0) {
-                    PCodeUtilities_EmitInstruction(63, highReg, highReg, 0, (short)offset);
+                    PCodeUtilities_EmitInstruction(PC_ADDI, highReg, highReg, 0, (short)offset);
                 }
             } else {
-                PCodeUtilities_EmitInstruction(63, operand.reg, sourceReg, 0, offset);
+                PCodeUtilities_EmitInstruction(PC_ADDI, operand.reg, sourceReg, 0, offset);
             }
         } else {
             valueKind = value->type;
@@ -1448,15 +1433,12 @@ static void shift_right_immediate(ENode *expr, Type *type, short shift, short ou
     memclrw(&op, sizeof(Operand));
     data_00560648[expr->type](expr, 0, 0, &op);
     if (op.kind)
-        Operands_ForceGPR(&op, (Type *)expr->rtype, 0);
+        Operands_ForceGPR(&op, expr->rtype, 0);
     reg = outputReg ? outputReg : gUsedVirtualRegistersGPR++;
     shift &= 31;
     if (is_unsigned(type))
-#if VERSION >= VERSION_GC_1_3
-        PCodeUtilities_EmitInstruction(PC_RLWINM, reg, op.reg, (32 - shift) & 31, 32 - type->size * 8 + shift, 31);
-#else
-        PCodeUtilities_EmitInstruction(PC_RLWINM, reg, op.reg, 32 - shift, 32 - type->size * 8 + shift, 31);
-#endif
+        PCodeUtilities_EmitInstruction(PC_RLWINM, reg, op.reg, RLWINM_SHIFT(32 - shift), 32 - type->size * 8 + shift,
+                                       31);
     else
         PCodeUtilities_EmitInstruction(PC_SRAWI, reg, op.reg, shift);
     output->kind = OpndType_GPR;
@@ -1473,7 +1455,7 @@ void select_right_shift(ENode *expr, short outputReg, short outputRegHi, Operand
     right = expr->data.diadic.right;
     type = expr->rtype;
 
-    if (copts.operandsDebug && IS_SCALAR_FLOAT(type)) {
+    if (copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(type)) {
         CError_FATAL(ASSERT_LINE(1403, 1530, 1535));
         return;
     }
@@ -1773,7 +1755,7 @@ void generate_assignment(ENode *node, SInt16 requestedRegister, SInt16 flags, Op
                 bitfield = destination;
                 if (bitfield.kind != OpndType_GPR)
                     Operands_ForceGPR((Operand *)&bitfield, type, 0);
-                bitfieldType = (TypeBitfield *)left->rtype;
+                bitfieldType = TYPE_BITFIELD(left->rtype);
                 Operands_InsertBitField(value.reg, &bitfield, bitfieldType);
                 Operands_EmitTypedGPRMemoryInstruction(bitfield.reg, &destination, type);
                 if (!node->ignored)
@@ -1798,11 +1780,9 @@ void generate_assignment(ENode *node, SInt16 requestedRegister, SInt16 flags, Op
         Operands_MakeIndirect(out, node);
         if ((type->type == TYPESTRUCT || type->type == TYPECLASS) && !Type_RequiresMemoryReturn(type)) {
             if (value.kind == OpndType_GPRPair) {
-                Type *integerStorageType = (Type *)&stunsignedlonglong;
-                Operands_StoreGPRPair(value.reg, value.regHi, out, integerStorageType);
+                Operands_StoreGPRPair(value.reg, value.regHi, out, TYPE(&stunsignedlonglong));
             } else if (value.kind == OpndType_GPR) {
-                Type *integerStorageType = (Type *)&stunsignedlong;
-                Operands_EmitTypedGPRMemoryInstruction(value.reg, out, integerStorageType);
+                Operands_EmitTypedGPRMemoryInstruction(value.reg, out, TYPE(&stunsignedlong));
             } else {
                 alignment = StackFrameEABI_GetTypeAlignment(type);
                 StructMoves_EmitCopy(out, &value, type->size, alignment);
@@ -2089,9 +2069,9 @@ void generate_conditional_expression(ENode *node, SInt16 outputReg, SInt16 outpu
         data_00560648[trueExpr->type](trueExpr, 0, 0, &trueOperand);
         if ((type->type == TYPESTRUCT || type->type == TYPECLASS) && !Type_RequiresMemoryReturn(type)) {
             if (trueOperand.kind == OpndType_GPRPair) {
-                Operands_StoreGPRPair(trueOperand.reg, trueOperand.regHi, output, (Type *)&stunsignedlonglong);
+                Operands_StoreGPRPair(trueOperand.reg, trueOperand.regHi, output, TYPE(&stunsignedlonglong));
             } else if (trueOperand.kind == OpndType_GPR) {
-                Operands_EmitTypedGPRMemoryInstruction(trueOperand.reg, output, (Type *)&stunsignedlong);
+                Operands_EmitTypedGPRMemoryInstruction(trueOperand.reg, output, TYPE(&stunsignedlong));
             } else
                 StructMoves_EmitCopy(output, &trueOperand, type->size, StackFrameEABI_GetTypeAlignment(type));
         } else {
@@ -2102,9 +2082,9 @@ void generate_conditional_expression(ENode *node, SInt16 outputReg, SInt16 outpu
         data_00560648[falseExpr->type](falseExpr, 0, 0, &falseOperand);
         if ((type->type == TYPESTRUCT || type->type == TYPECLASS) && !Type_RequiresMemoryReturn(type)) {
             if (falseOperand.kind == OpndType_GPRPair) {
-                Operands_StoreGPRPair(falseOperand.reg, falseOperand.regHi, output, (Type *)&stunsignedlonglong);
+                Operands_StoreGPRPair(falseOperand.reg, falseOperand.regHi, output, TYPE(&stunsignedlonglong));
             } else if (falseOperand.kind == OpndType_GPR) {
-                Operands_EmitTypedGPRMemoryInstruction(falseOperand.reg, output, (Type *)&stunsignedlong);
+                Operands_EmitTypedGPRMemoryInstruction(falseOperand.reg, output, TYPE(&stunsignedlong));
             } else
                 StructMoves_EmitCopy(output, &falseOperand, type->size, StackFrameEABI_GetTypeAlignment(type));
         } else {
@@ -2188,7 +2168,7 @@ void InstrSelection_EmitBinaryGPRInstruction(short opcode, ENode *left, ENode *r
         reg = gUsedVirtualRegistersGPR++;
     emitReg = reg;
     do {
-        if (opcode == 74) {
+        if (opcode == PC_MULLW) {
             expr = left;
             type = left->rtype;
             if (left->type != ETYPCON) {
@@ -2242,9 +2222,9 @@ void emit_gpr_immediate_instruction(short opcode, ENode *expr, short value, shor
         allocatedRegister = gUsedVirtualRegistersGPR++;
     }
     destinationRegister = allocatedRegister;
-    if ((opcode == 0x49) && (value == 0)) {
+    if ((opcode == PC_MULLI) && (value == 0)) {
         PCodeUtilities_EmitInstruction(PC_LI, destinationRegister, 0);
-    } else if ((opcode == 0x49) && (value == 1)) {
+    } else if ((opcode == PC_MULLI) && (value == 1)) {
         PCodeUtilities_EmitInstruction(PC_MR, destinationRegister, input.reg);
     } else {
         PCodeUtilities_EmitInstruction(opcode, destinationRegister, input.reg, value);
@@ -2283,10 +2263,10 @@ void emit_gpr_immediate_operation(SInt16 opcode, ENode *expr, SInt32 value, SInt
 
     if (expr->rtype->size > 2 && value != (UInt16)value) {
         if ((value & 0xffff) != 0) {
-            PCodeUtilities_EmitInstruction((opcode == 0x58) ? 0x59 : 0x5b, reg, operand.reg, value >> 16);
+            PCodeUtilities_EmitInstruction((opcode == PC_ORI) ? PC_ORIS : PC_XORIS, reg, operand.reg, value >> 16);
             PCodeUtilities_EmitInstruction(opcode, reg, reg, value);
         } else {
-            PCodeUtilities_EmitInstruction((opcode == 0x58) ? 0x59 : 0x5b, reg, operand.reg, value >> 16);
+            PCodeUtilities_EmitInstruction((opcode == PC_ORI) ? PC_ORIS : PC_XORIS, reg, operand.reg, value >> 16);
         }
     } else {
         PCodeUtilities_EmitInstruction(opcode, reg, operand.reg, value);
@@ -3205,16 +3185,16 @@ void emit_cmpli_with_addis(SInt16 condition, ENode *node, SInt32 immediate, Oper
     if (operand.kind != OpndType_GPR)
         Operands_ForceGPR(&operand, node->rtype, 0);
     tempReg = gUsedVirtualRegistersGPR++;
-    PCodeUtilities_EmitInstruction(PC_ADDIS, tempReg, operand.reg, 0, low_word(~(immediate >> 16) + 1));
-    PCodeUtilities_EmitInstruction(PC_CMPLI, 0, tempReg, low_word(immediate));
+    PCodeUtilities_EmitInstruction(PC_ADDIS, tempReg, operand.reg, 0, (SInt16)(~(immediate >> 16) + 1));
+    PCodeUtilities_EmitInstruction(PC_CMPLI, 0, tempReg, (SInt16)immediate);
     if (postIncDec) {
         SInt16 lowAdjustment = increment;
         SInt32 adjustment = increment;
         if (increment != lowAdjustment) {
             PCodeUtilities_EmitInstruction(PC_ADDIS, updateReg, updateReg, 0,
-                                           low_word((adjustment >> 16) + ((adjustment >> 15) & 1)));
-            if (low_word(adjustment) != 0)
-                PCodeUtilities_EmitInstruction(PC_ADDI, updateReg, updateReg, 0, low_word(adjustment));
+                                           (SInt16)((adjustment >> 16) + ((adjustment >> 15) & 1)));
+            if ((SInt16)adjustment != 0)
+                PCodeUtilities_EmitInstruction(PC_ADDI, updateReg, updateReg, 0, (SInt16)adjustment);
         } else {
             PCodeUtilities_EmitInstruction(PC_ADDI, updateReg, updateReg, 0, adjustment);
         }
@@ -3473,17 +3453,17 @@ void emit_gpr_pair_or(ENode *node, SInt16 reg1, SInt16 reg2, Operand *out)
     if (right->hascall) {
         data_00560648[right->type](right, 0, 0, &res2);
         if (res2.kind >= 9)
-            Operands_ForceGPRPair(&res2, (Type *)right->rtype, 0, 0);
+            Operands_ForceGPRPair(&res2, right->rtype, 0, 0);
         data_00560648[left->type](left, 0, 0, &res1);
         if (res1.kind >= 9)
-            Operands_ForceGPRPair(&res1, (Type *)left->rtype, 0, 0);
+            Operands_ForceGPRPair(&res1, left->rtype, 0, 0);
     } else {
         data_00560648[left->type](left, 0, 0, &res1);
         if (res1.kind >= 9)
-            Operands_ForceGPRPair(&res1, (Type *)left->rtype, 0, 0);
+            Operands_ForceGPRPair(&res1, left->rtype, 0, 0);
         data_00560648[right->type](right, 0, 0, &res2);
         if (res2.kind >= 9)
-            Operands_ForceGPRPair(&res2, (Type *)right->rtype, 0, 0);
+            Operands_ForceGPRPair(&res2, right->rtype, 0, 0);
     }
 
     if (res1.kind != OpndType_GPRPair || res2.kind != OpndType_GPRPair)
@@ -3617,13 +3597,13 @@ void generate_gpr_pair_assignment(ENode *node, SInt16 requestedReg, SInt16 reque
         if (regInfo->is_fpr != 0 || regInfo->is_vector != 0) {
             CError_FATAL(4636);
         } else {
-            Operands_ForceGPRPair(&rightOperand, (Type *)type, regInfo->reg, regInfo->regHi);
+            Operands_ForceGPRPair(&rightOperand, type, regInfo->reg, regInfo->regHi);
             *out = rightOperand;
         }
     } else if (type->type == TYPEINT || type->type == TYPEENUM || type->type == TYPEPOINTER ||
                (type->type == TYPEMEMBERPOINTER && type->size == 4)) {
         data_00560648[right->type](right, 0, 0, &rightOperand);
-        Operands_ForceGPRPair(&rightOperand, (Type *)right->rtype, 0, 0);
+        Operands_ForceGPRPair(&rightOperand, right->rtype, 0, 0);
         if (left->type == EBITFIELD) {
             CError_FATAL(4651);
         } else {
@@ -3656,7 +3636,7 @@ void emit_postinc_postdec_gpr_pair(ENode *expr, short outputReg, short outputReg
     resultType = expr->rtype;
     memclrw(&original, sizeof(original));
     memclrw(&value, sizeof(value));
-    if (operand->type == EOBJREF && (sourceReg = fn_004b2500_inline1((ENode *)operand)) != 0) {
+    if (operand->type == EOBJREF && (sourceReg = fn_004b2500_inline1(operand)) != 0) {
         sourceHi = (Registers_GetInfo(operand->data.objref))->regHi;
         output->kind = OpndType_GPRPair;
         useOutputReg = outputReg != 0 && (outputReg != sourceReg && outputReg != sourceHi);
@@ -3846,7 +3826,7 @@ void InstrSelection_GenerateLongLongComparison(ENode *expr, Operand *result, SIn
             scratchReg = gUsedVirtualRegistersGPR++;
             comparisonReg = gUsedVirtualRegistersGPR++;
             borrowReg = gUsedVirtualRegistersGPR++;
-            if (left->rtype != (Type *)&stunsignedlonglong && right->rtype != (Type *)&stunsignedlonglong) {
+            if (left->rtype != TYPE(&stunsignedlonglong) && right->rtype != TYPE(&stunsignedlonglong)) {
                 PCodeUtilities_EmitInstruction(PC_XORIS, scratchReg, leftOperand.regHi, 0x8000);
                 PCodeUtilities_EmitInstruction(PC_XORIS, comparisonReg, rightOperand.regHi, 0x8000);
                 leftHighReg = scratchReg;
@@ -3879,7 +3859,7 @@ void InstrSelection_GenerateLongLongComparison(ENode *expr, Operand *result, SIn
             scratchReg = gUsedVirtualRegistersGPR++;
             comparisonReg = gUsedVirtualRegistersGPR++;
             borrowReg = gUsedVirtualRegistersGPR++;
-            if (left->rtype != (Type *)&stunsignedlonglong && right->rtype != (Type *)&stunsignedlonglong) {
+            if (left->rtype != TYPE(&stunsignedlonglong) && right->rtype != TYPE(&stunsignedlonglong)) {
                 PCodeUtilities_EmitInstruction(PC_XORIS, scratchReg, leftOperand.regHi, 0x8000);
                 PCodeUtilities_EmitInstruction(PC_XORIS, comparisonReg, rightOperand.regHi, 0x8000);
                 leftHighReg = scratchReg;

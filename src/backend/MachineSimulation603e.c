@@ -10,12 +10,18 @@
 struct MachineInfo machine603e = {
     2,
     1,
+#if VERSION >= VERSION_GC_1_3
+    0,
+#endif
     (SInt32 (*)(void *))fn_0052e640,
     fn_0052e590,
     (SInt32 (*)(void *))is_instruction_issuable,
     (void (*)(void *))fn_0052e450,
     fn_0052e110,
     (SInt32 (*)(void *))get_instruction_opcode_table_value,
+#if VERSION >= VERSION_GC_1_3
+    default_uses_vpermute_unit,
+#endif
 };
 
 static MachineOpcodeInfo machineOpcodeInfo[466] = {

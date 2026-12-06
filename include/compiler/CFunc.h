@@ -89,7 +89,7 @@ struct SwitchInfo {
     Type *sizetype;
 };
 #pragma options align = reset
-extern void CFunc_Gen(Statement *context, Object *object, unsigned int options);
+extern void CFunc_Gen(Statement *context, Object *object, UInt8 options);
 extern void parse_ctor_initializers(void);
 extern void CFunc_CheckClassCtors(TypeClass *type);
 extern NameSpace *CFunc_FuncGenSetup(Statement *stmt, Object *func);
@@ -127,7 +127,7 @@ extern void CFunc_GenerateDummyCtorFunc(Object *func, Object *obj);
 extern void InitExpr_Register(ENode *expr, Object *cls);
 extern ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list);
 extern void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr);
-extern UInt32 sourceoffset;
+extern SInt32 sourceoffset;
 extern struct HashNameNode *sourcefilepath;
 extern struct Statement *curstmt;
 extern struct CLabel *Labels;
@@ -145,6 +145,10 @@ extern ENode *(*data_0058757c)(Type *, UInt8);
 extern CLabel *findlabel(void);
 extern void CheckCLabels(void);
 extern Statement *CFunc_InsertAfterStatement(int type, Statement *after);
+#if VERSION >= VERSION_GC_1_3
+extern Statement *CFunc_GenerateLoop(Statement *stmt, Type *type, ENode *lowerBound, ENode *upperBound,
+                                     ENode *increment1, ENode *increment2, ENode *(*callback)(ENode *, ENode *));
+#endif
 extern Statement *CFunc_AppendStatement(int kind);
 extern CLabel *newlabel(void);
 extern FuncArg *parameter_type_list(DeclInfo *state);

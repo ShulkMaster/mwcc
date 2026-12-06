@@ -614,7 +614,10 @@ extern SInt32 CPrep_UpdateTokenLine(FileOffsetInfo *foi);
 #if VERSION >= VERSION_GC_2_7
 extern SInt32 CPrep_BrowserTokenOffset(FileOffsetInfo *foi);
 #endif
-extern void CPrep_GetFileOffsetInfo2(FileOffsetInfo *foi, UInt32 *line, HashNameNode **name);
+extern void CPrep_GetFileOffsetInfo2(FileOffsetInfo *foi, SInt32 *line, HashNameNode **name);
+#if VERSION >= VERSION_GC_1_3
+extern void CPrep_ResetFileInfo(CPrepFileInfo *file);
+#endif
 extern void CPrep_PopFile(void);
 extern TStreamElement *CPrep_GetLastBufferedToken(void);
 extern int fn_0043f860(char *p);

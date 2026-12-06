@@ -84,7 +84,8 @@
     "src/runtime/LongLongx86.c",
     "src/runtime/stackall.c",
     "src/runtime/ExceptionX86.cpp",
-    "src/backend/InterferenceGraph.c"
+    "src/backend/InterferenceGraph.c",
+    "src/frontend/CBrowse.c"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",
@@ -116,7 +117,9 @@
     "src/driver/ParserHelpers.c",
     "src/frontend/CPrepTokenizer.c",
     "src/frontend/CObjC.c",
-    "src/driver/cc-eabi-ppc-mw.c"
+    "src/driver/cc-eabi-ppc-mw.c",
+    "src/backend/SpillCode.c",
+    "src/optimizer/IroLoop.c"
   ],
   "sources": {
     "src/driver/StringExtras.c": {

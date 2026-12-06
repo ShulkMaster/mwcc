@@ -29,6 +29,7 @@ struct VarInfo {
 };
 #pragma options align = reset
 #if VERSION >= VERSION_GC_1_3
+enum { Register0 = 0, Register2 = 2, Register13 = 13 };
 enum VarInfoFlags { VarInfoFlag_HasRegister = 0x02, VarInfoFlag_RegisterPair = 0x04 };
 #pragma options align = mac68k
 struct VarInfoGC27 {
@@ -85,6 +86,13 @@ extern short obtain_nonvolatile_register(enum RegisterClass rclass);
 extern void open_temp_registers(void);
 extern void check_temp_registers(void);
 extern void close_temp_registers(void);
+#define USED_GPR_COUNT used_virtual_registers[RegClass_GPR]
+#define USED_FPR_COUNT used_virtual_registers[RegClass_FPR]
+#define USED_VR_COUNT used_virtual_registers[RegClass_VR]
+#else
+#define USED_GPR_COUNT gUsedVirtualRegistersGPR
+#define USED_FPR_COUNT gUsedVirtualRegistersFPR
+#define USED_VR_COUNT gUsedVirtualRegistersVR
 #endif
 extern void Registers_BindVR(Object *obj, short vr);
 extern void Registers_BindFPR(Object *obj, SInt16 regnum);

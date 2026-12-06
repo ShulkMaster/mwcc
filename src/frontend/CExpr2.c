@@ -1473,12 +1473,16 @@ SInt32 check_member_pointer_conversion(Type *type, ENode *expr, Boolean convert)
 
 ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
 {
-    ENode *result = node;
-    TypeClass *currentClass = TYPE_CLASS(path->type);
-    Boolean changed = 0;
+    ENode *result;
     ClassList *base;
+    Boolean changed;
+    TypeClass *currentClass;
+    int offset;
     ENode *constant;
 
+    result = node;
+    currentClass = TYPE_CLASS(path->type);
+    changed = 0;
     CError_ASSERT(ASSERT_LINE(1567, 1691), path != NULL);
 
     if (node->rtype->type != TYPEPOINTER) {
@@ -1486,7 +1490,8 @@ ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
         return node;
     }
 
-    for (path = path->next; path != NULL; path = path->next) {
+    path = path->next;
+    while (path != NULL) {
         for (base = currentClass->bases; base != NULL; base = base->next) {
             if (TYPE(base->base) == path->type)
                 break;
@@ -1496,36 +1501,26 @@ ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
             CError_ReportError(ERR_ILLEGAL_USE_NON_STATIC_MEMBER);
             while (path->next != NULL)
                 path = path->next;
-            constant = lalloc(sizeof(ENode));
-            memclrw(constant, sizeof(ENode));
-            constant->type = EINTCONST;
-            constant->rtype = (Type *)&stsignedlong;
+            constant = nullnode();
             constant->rtype = CDecl_NewPointerType(path->type);
             return constant;
         }
 
         if (base->is_virtual) {
             if (base->base->sominfo == NULL) {
-                SInt32 offset;
                 changed = 1;
-                offset = base->offset;
-                if (offset != 0) {
-                    if (canadd(result, offset) == 0) {
-                        constant = intconstnode((Type *)&stunsignedlong, offset);
-                        result = makediadicnode(result, constant, EADD);
-                        optimizecomm(result);
-                    }
+                if ((offset = base->offset) != 0 && !canadd(result, offset)) {
+                    result = makediadicnode(result, intconstnode(TYPE(&stunsignedlong), offset), EADD);
+                    optimizecomm(result);
                 }
                 result->rtype = CDecl_NewPointerType(CDecl_NewPointerType(TYPE(base->base)));
                 result = makemonadicnode(result, EINDIRECT);
             }
         } else {
-            SInt32 offset = base->offset;
-            if (offset != 0) {
+            if ((offset = base->offset) != 0) {
                 changed = 1;
-                if (canadd(result, offset) == 0) {
-                    constant = intconstnode((Type *)&stunsignedlong, offset);
-                    result = makediadicnode(result, constant, EADD);
+                if (!canadd(result, offset)) {
+                    result = makediadicnode(result, intconstnode(TYPE(&stunsignedlong), offset), EADD);
                     optimizecomm(result);
                 }
             }
@@ -1537,16 +1532,15 @@ ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull)
             case EPREINC:
             case EPREDEC:
                 result = makemonadicnode(result, ETYPCON);
-                break;
         }
 
         result->rtype = CDecl_NewPointerType(TYPE(base->base));
         currentClass = TYPE_CLASS(path->type);
+        path = path->next;
     }
 
-    if (checkNull != 0 && changed != 0) {
+    if (checkNull && changed)
         result = do_castnullcheck(result, node);
-    }
     return result;
 }
 

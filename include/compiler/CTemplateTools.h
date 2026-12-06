@@ -33,7 +33,7 @@ extern void CTemplTool_RemoveOuterTemplateArgumentNameSpace(NameSpace *ns);
 extern void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc);
 extern void CTemplTool_InsertTemplateParameter(NameSpace *scope, TemplParam *source);
 extern Type *resolve_templ_dep_pointer_target(TypeDeduce *context, Type *typeArg, UInt32 *qualifiers);
-extern TemplClassInst *fn_00517270(TypeClass *current, TemplClassInst *limit, TemplClassInst *target);
+extern TemplClassInst *fn_00517270(TypeClass *current, TemplClass *limit, TemplClassInst *target);
 extern void CTemplTool_CheckTemplArgType(Type *type);
 extern ENode *CTempl_MakeTemplDepExpr(ENode *left, UInt8 kind, ENode *right);
 extern Boolean CTemplTool_IsTemplateArgumentDependentExpression(ENode *node);
@@ -42,7 +42,7 @@ extern void CTemplTool_SetupOuterTemplateArgumentNameSpace(NameSpace *nameSpace)
 extern struct TemplateFunction *CTemplTool_GetFuncTempl(Object *obj);
 extern Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out);
 extern struct TemplArg *find_template_argument(struct TypeDeduce *context, struct TemplParamID pid);
-extern void fn_00516930(void *context, struct TemplClass *function, TemplArg *arguments);
+extern Type *fn_00516930(void *context, struct TemplClass *function, TemplArg *arguments);
 extern ExceptSpecList *copy_resolved_except_spec_list(void *ctx, ExceptSpecList *n);
 extern unsigned char CTemplTool_IsTemplateArgumentDependentType(Type *type);
 extern TemplClassInst *find_corresponding_instance_class(TypeDeduce *list, TypeClass *targetClass);

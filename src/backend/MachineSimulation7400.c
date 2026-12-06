@@ -10,12 +10,18 @@
 struct MachineInfo machine7400 = {
     2,
     1,
+#if VERSION >= VERSION_GC_1_3
+    0,
+#endif
     (SInt32 (*)(void *))get_adjusted_opcode_table_value,
     reset_pipeline_state,
     (SInt32 (*)(void *))can_issue_instruction_in_pipeline_slots,
     (void (*)(void *))queue_instruction,
     advance_pipeline,
     (SInt32 (*)(void *))lookup_instruction_opcode_entry,
+#if VERSION >= VERSION_GC_1_3
+    fn_0052f370,
+#endif
 };
 
 static struct OpcodeScheduleInfo data_00577660[466] = {

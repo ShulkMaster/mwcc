@@ -21,6 +21,12 @@
 SInt32 source_line;
 char template_recordbrowseinfo;
 
+#if VERSION >= VERSION_GC_1_3
+#define PARSE_DIRECT_FUNC_DECL(di) (tk = CPrepTokenizer_GetNextToken(), CDecl_ParseDirectFuncDecl(di))
+#else
+#define PARSE_DIRECT_FUNC_DECL(di) CDecl_ParseDirectFuncDecl(di)
+#endif
+
 static jmp_buf template_declaration_jmpbuf;
 static Boolean data_00582108;
 
@@ -61,52 +67,52 @@ static Boolean data_00582108;
         CScope_AddObject(cscope_current, (di).name, (ObjBase *)obj);                                                   \
     } while (0)
 
-static void *FindInst(TemplClass **p8c, TemplArg **p88);
+static Type *FindInst(TemplClass **templ, TemplArg **inst_args);
 
-static inline char CTemplateNew_004ed8e0_inline1(TemplClassInst *a1, Object *v1, char a2)
+static inline char CTempl_GenMemberFunctionInstance(TemplClassInst *inst, Object *object, char flag)
 {
-    Object *v3;
-    TemplClass *t1;
-    TemplateMember *v5;
-    char v6;
-    t1 = a1->templ;
-    v3 = ((ObjectTemplated *)v1)->parent;
-    v5 = CTemplateClass_ResolveRelatedClass(t1)->members;
-    while ((int)v5 != 0) {
-        if (v5->object == v3) {
-            CTemplateNew_CompileObject(t1, a1, v5, v1, a2);
-            return (char)1;
+    Object *parent;
+    TemplClass *templ;
+    TemplateMember *member;
+    char result;
+    templ = inst->templ;
+    parent = ((ObjectTemplated *)object)->parent;
+    member = CTemplateClass_ResolveRelatedClass(templ)->members;
+    while ((int)member != 0) {
+        if (member->object == parent) {
+            CTemplateNew_CompileObject(templ, inst, member, object, flag);
+            return 1;
         }
-        v5 = v5->next;
+        member = member->next;
     }
-    if (a2 != 0) {
-        CError_Warning(ERR_CANNOT_INSTANTIATE, v1);
+    if (flag != 0) {
+        CError_Warning(ERR_CANNOT_INSTANTIATE, object);
     }
-    v6 = (char)0;
-    return v6;
+    result = 0;
+    return result;
 }
 
-static inline char CTemplateNew_004ed8e0_inline2(TemplClassInst *a1, Object *v1, char a2)
+static inline char CTempl_GenMemberDataInstance(TemplClassInst *inst, Object *object, char flag)
 {
-    TemplClass *t2;
-    Object *v7;
-    TemplateMember *v9;
-    char v10;
-    t2 = a1->templ;
-    v7 = ((ObjectTemplated *)v1)->parent;
-    v9 = CTemplateClass_ResolveRelatedClass(t2)->members;
-    while ((int)v9 != 0) {
-        if (v9->object == v7) {
-            CTemplateNew_CompileObject(t2, a1, v9, v1, a2);
-            return (char)1;
+    TemplClass *templ;
+    Object *parent;
+    TemplateMember *member;
+    char result;
+    templ = inst->templ;
+    parent = ((ObjectTemplated *)object)->parent;
+    member = CTemplateClass_ResolveRelatedClass(templ)->members;
+    while ((int)member != 0) {
+        if (member->object == parent) {
+            CTemplateNew_CompileObject(templ, inst, member, object, flag);
+            return 1;
         }
-        v9 = v9->next;
+        member = member->next;
     }
-    if (a2 != 0) {
-        CError_Warning(ERR_CANNOT_INSTANTIATE, v1);
+    if (flag != 0) {
+        CError_Warning(ERR_CANNOT_INSTANTIATE, object);
     }
-    v10 = (char)0;
-    return v10;
+    result = 0;
+    return result;
 }
 
 static inline HashNameNode *CTempl_FindConversion(TypeClass *tclass, Type *type, UInt32 qual)
@@ -231,11 +237,7 @@ ENode *parse_non_type_template_argument(Type *targetType, unsigned int qualifier
     if (expr->rtype->type != TYPETEMPLDEPEXPR) {
         switch (expr->type) {
             case EOBJREF:
-#if VERSION >= VERSION_GC_1_3
-                if (CParser_HasInternalLinkage2(expr->data.objref)) {
-#else
-                if (CParser_HasInternalLinkage(expr->data.objref)) {
-#endif
+                if (TEMPL_ARG_HAS_INTERNAL_LINKAGE(expr->data.objref)) {
                     CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
                 }
                 break;
@@ -301,23 +303,24 @@ TemplParam *parse_template_parameter(NameSpace *owner, TemplParam *value, short 
             }
             CError_ReportIllegalFlags(parsed.qual & ~(Q_CV | Q_PASCAL | Q_REFERENCE | Q_ALIGNED_MASK));
             scandeclarator(&parsed);
-            switch (*(char *)parsed.thetype) {
-                case '\x01':
-                case '\x03':
-                case '\t':
-                case '\v':
-                case '\f':
+            switch ((char)parsed.thetype->type) {
+                case TYPEINT:
+                case TYPEENUM:
+                case TYPETEMPLATE:
+                case TYPEPOINTER:
+                case TYPEARRAY:
                     break;
-                case '\n':
+                case TYPEMEMBERPOINTER:
                     CError_ReportError(ERR_UNIMPLEMENTED_C_FEATURE);
-                    parsed.thetype = (Type *)(&stsignedint);
+                    parsed.thetype = (Type *)&stsignedint;
                     break;
                 default:
                     CError_ReportError(ERR_ILLEGAL_TEMPLATE_DECLARATION);
-                    parsed.thetype = (Type *)(&stsignedint);
+                    parsed.thetype = (Type *)&stsignedint;
                     break;
             }
-            declaration->name = parsed.name, declaration->data.paramdecl.type = parsed.thetype,
+            declaration->name = parsed.name;
+            declaration->data.paramdecl.type = parsed.thetype;
             declaration->data.paramdecl.qual = parsed.qual;
             if (tk == '=') {
                 tk = CPrepTokenizer_GetNextToken();
@@ -679,8 +682,8 @@ void parse_template_member_definition(void *context, TypeClass *template_info, D
         } else {
             instance = CTemplateClass_AddTemplateArgumentOverride((TemplClass *)template_info, object,
                                                                   &function_fileinfo, &parsed_body);
-            if (((TemplClass *)template_info)->templ__params != NULL) {
-                if (CTemplTool_EqualParams(((TemplClass *)template_info)->templ__params, context, 0) == 0) {
+            if (TEMPL_CLASS(template_info)->templ__params != NULL) {
+                if (CTemplTool_EqualParams(TEMPL_CLASS(template_info)->templ__params, context, 0) == 0) {
                     CError_ReportError(ERR_TEMPLATE_PARAMETER_MISMATCH);
                 } else {
                     instance->params = context;
@@ -734,10 +737,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
             CError_ReportIllegalFlags(di.qual & ~(Q_INLINE | Q_EXPLICIT));
             di.thetype = (Type *)&void_ptr;
             di.isConstructor = 1;
-#if VERSION >= VERSION_GC_1_3
-            tk = CPrepTokenizer_GetNextToken();
-#endif
-            CDecl_ParseDirectFuncDecl(&di);
+            PARSE_DIRECT_FUNC_DECL(&di);
             if (di.thetype->type == TYPEFUNC) {
                 FuncArg *args;
                 if ((args = TYPE_FUNC(di.thetype)->args) && !args->next && args->type == (Type *)tclass) {
@@ -763,10 +763,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                 di.thetype = (Type *)&void_ptr;
                 di.isConstructor = 1;
                 CTempl_PushScope(stack, &templclass->theclass);
-#if VERSION >= VERSION_GC_1_3
-                tk = CPrepTokenizer_GetNextToken();
-#endif
-                CDecl_ParseDirectFuncDecl(&di);
+                PARSE_DIRECT_FUNC_DECL(&di);
                 if (di.thetype->type == TYPEFUNC) {
                     di.name = constructor_name;
                     if (templclass->theclass.flags & CLASS_HAS_VBASES)
@@ -806,10 +803,7 @@ void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *
                     }
                     di.thetype = (Type *)&void_ptr;
                     CTempl_PushScope(stack, &templclass->theclass);
-#if VERSION >= VERSION_GC_1_3
-                    tk = CPrepTokenizer_GetNextToken();
-#endif
-                    CDecl_ParseDirectFuncDecl(&di);
+                    PARSE_DIRECT_FUNC_DECL(&di);
                     if (di.thetype->type == TYPEFUNC) {
                         if (templclass->theclass.sominfo)
                             di.qual |= Q_VIRTUAL;
@@ -980,7 +974,7 @@ void parse_explicit_template_instantiation(void)
                 return;
             }
             if (declaration.thetype->type == TYPECLASS &&
-                (((TemplClassInst *)declaration.thetype)->theclass.flags & CLASS_IS_TEMPL) != 0) {
+                (TEMPL_CLASS_INST(declaration.thetype)->theclass.flags & CLASS_IS_TEMPL) != 0) {
                 templateClass = (TemplClass *)declaration.thetype;
                 tk = CPrepTokenizer_GetNextToken();
                 if (tk != '<') {
@@ -997,7 +991,7 @@ void parse_explicit_template_instantiation(void)
                         TemplClassInst *instantiated;
                         instantiated = (TemplClassInst *)declaration.thetype;
                         CTemplateClass_InstantiateClass(&instantiated->theclass);
-                        if ((((TemplClassInst *)declaration.thetype)->theclass.flags & CLASS_COMPLETED) != 0) {
+                        if ((TEMPL_CLASS_INST(declaration.thetype)->theclass.flags & CLASS_COMPLETED) != 0) {
                             if ((declarationFlags & 2) == 0) {
                                 instance = (templateClass)->instances;
                                 while (instance) {
@@ -1060,10 +1054,7 @@ void parse_explicit_template_instantiation(void)
         CError_ReportError(ERR_LPAREN_EXPECTED);
         return;
     }
-#if VERSION >= VERSION_GC_1_3
-    tk = CPrepTokenizer_GetNextToken();
-#endif
-    CDecl_ParseDirectFuncDecl(&declaration);
+    PARSE_DIRECT_FUNC_DECL(&declaration);
     if (declaration.thetype->type != TYPEFUNC) {
         CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_INSTANTIATION);
         return;
@@ -1092,20 +1083,20 @@ void parse_explicit_template_instantiation(void)
         CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_INSTANTIATION);
 }
 
-static void *FindInst(TemplClass **p8c, TemplArg **p88)
+static Type *FindInst(TemplClass **templ, TemplArg **inst_args)
 {
-    Type *p;
-    TemplArg *t2;
+    Type *type;
+    TemplArg *args;
 
-    t2 = parse_template_arguments(p8c, p88);
-    if (t2 == NULL)
-        p = &stvoid;
+    args = parse_template_arguments(templ, inst_args);
+    if (args == NULL)
+        type = &stvoid;
     else {
-        p = CTemplTool_IsDependentTemplate(*p8c, t2);
-        if (p == NULL)
-            p = (Type *)CTemplateClass_GetInstance(*p8c, t2, *p88);
+        type = CTemplTool_IsDependentTemplate(*templ, args);
+        if (type == NULL)
+            type = (Type *)CTemplateClass_GetInstance(*templ, args, *inst_args);
     }
-    return p;
+    return type;
 }
 
 void parse_explicit_template_specialization(void)
@@ -1133,7 +1124,11 @@ void parse_explicit_template_specialization(void)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass, AccessType access)
+#else
 void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass)
+#endif
 {
     char templateDepth;
     char emptyParameters;
@@ -1431,13 +1426,13 @@ unsigned char instantiate_members(TemplClass *templ, TemplClassInst *state, char
         if (entry->type->type == TYPEFUNC) {
             if ((force != 0 || (entry->flags & 2) != 0) &&
                 (TYPE_FUNC(entry->type)->flags & (FUNC_AUTO_GENERATED | FUNC_DEFINED)) == 0) {
-                functionResult = CTemplateNew_004ed8e0_inline1(state, entry, force);
+                functionResult = CTempl_GenMemberFunctionInstance(state, entry, force);
                 if (functionResult != 0 && (TYPE_FUNC(entry->type)->flags & FUNC_DEFINED) != 0)
                     changed = 1;
             }
         } else if (state->static_instantiated == 0 && entry->datatype == DDATA && (entry->qual & Q_INLINE_DATA) == 0 &&
                    (entry->flags & 4) == 0) {
-            entryResult = CTemplateNew_004ed8e0_inline2(state, entry, force);
+            entryResult = CTempl_GenMemberDataInstance(state, entry, force);
             if (entryResult != 0)
                 changed = 1;
         }
@@ -1491,7 +1486,7 @@ Boolean CTemplateNew_InstantiatePendingTemplates(void)
                 }
                 if ((found == NULL && (entry->object->flags & 2) != 0 &&
                      (TYPE_FUNC(entry->object->type)->flags & FUNC_DEFINED) == 0) ||
-                    (found != NULL && (TYPE_FUNC(((Object *)found->object)->type)->flags & FUNC_DEFINED) == 0 &&
+                    (found != NULL && (TYPE_FUNC(OBJECT(found->object)->type)->flags & FUNC_DEFINED) == 0 &&
                      (OBJECT(found->object)->flags & 2) != 0)) {
                     entry->is_instantiated = 1;
                     if (CTemplateNew_InstantiateFunction(nspace, entry, 0))

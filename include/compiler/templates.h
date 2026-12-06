@@ -58,6 +58,10 @@ struct TemplParam {
             UInt32 qual;
             ENode *defaultarg;
         } paramdecl;
+        struct {
+            TemplParam *plist;
+            Type *defaultarg;
+        } templparam;
     } data;
 };
 
@@ -73,6 +77,7 @@ struct TemplArg {
             ENode *expr;
             Boolean is_ref;
         } paramdecl;
+        Type *ttargtype;
     } data;
     Boolean is_deduced;
 };
@@ -143,6 +148,11 @@ struct TemplClass {
     UInt16 lex_order_count;
     SInt8 align;
     UInt8 flags;
+};
+
+enum {
+    TEMPLCLASS_HAS_VTABLE = 1,
+    TEMPLCLASS_FLAGS_2 = 2
 };
 
 struct TemplClassInst {

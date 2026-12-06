@@ -4,7 +4,7 @@
 #include "version.h"
 
 typedef struct {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     int field_0x0;
 #endif
     int errno;

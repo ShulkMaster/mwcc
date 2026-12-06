@@ -42,6 +42,11 @@ struct Operand {
 #endif
 };
 #pragma pack(pop)
+#if VERSION >= VERSION_GC_1_3
+#define RLWINM_SHIFT(n) ((n) & 31)
+#else
+#define RLWINM_SHIFT(n) (n)
+#endif
 struct ConstInfo2 {
     SInt32 multiplier;
     SInt32 shift;
@@ -141,15 +146,6 @@ extern void get_objaccess_cached_value(ENode *node, UInt32 argument2, UInt32 arg
 extern void (*data_00560648[])(void *, short, short, void *);
 extern struct FunctionCallFrame *function_call_frames;
 #if VERSION >= VERSION_GC_1_3
-enum UsedVirtualRegisterIndex {
-    UsedVirtualRegistersSPR = 0,
-    UsedVirtualRegistersCRField = 1,
-    UsedVirtualRegistersVR = 2,
-    UsedVirtualRegistersFPR = 3,
-    UsedVirtualRegistersGPR = 4,
-    UsedVirtualRegisterClassCount = 5
-};
-extern int used_virtual_registers[UsedVirtualRegisterClassCount];
 extern int gUsedVirtualRegistersFPR;
 extern int gUsedVirtualRegistersGPR;
 #else
