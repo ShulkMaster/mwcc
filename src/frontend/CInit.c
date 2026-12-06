@@ -25,9 +25,37 @@
 #include <string.h>
 
 #if VERSION >= VERSION_GC_2_7
-#define CInit_AssignmentPromotion CExpr_AssignmentPromotion
+#define ELEMENT_STRIDE elemSize2
 #else
-#define CInit_AssignmentPromotion oldassignmentpromotion
+#define ELEMENT_STRIDE elemSize
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#define INIT_POINTER_SIZE 4
+#define RELOC_INIT_CHECK(node, pobj, pval, allowLocal) CInit_RelocInitCheck(node, pobj, pval, allowLocal)
+#define RELOC_LOCAL_ALLOWED(allowLocal) (allowLocal)
+#define RELOC_CAST_SIZE_DIFFERS(node) 0
+#define INIT_PARENTHESIS(ci) (ci)->parenthesisDepth
+#define INIT_PARENTHESIS_DEPTH(ci) initializer_parenthesis_depth(ci)
+#define ARRAY_BLOCK_FULL(pool, arraySize, elementSize) ((pool)->size + (elementSize) > (pool)->capacity)
+#define CAN_IMPLICITLY_CONVERT(expr, type, qual) CExpr_CanImplicitlyConvert(expr, type, qual)
+#define USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor) ((staticInit) == 0 && (dtor) == NULL)
+#define ARRAY_DTOR_TYPE ((Type *)arrayDtorType)
+#define AUTO_OBJECT_RETURNS_ARRAY(type) ((type)->type == TYPEARRAY)
+#else
+#define ASSERT_LINE(old, current) (old)
+#define INIT_POINTER_SIZE stunsignedlong.size
+#define RELOC_INIT_CHECK(node, pobj, pval, allowLocal) CInit_RelocInitCheck(node, pobj, pval)
+#define RELOC_LOCAL_ALLOWED(allowLocal) 0
+#define RELOC_CAST_SIZE_DIFFERS(node) ((node)->rtype->size != stunsignedlong.size)
+#define INIT_PARENTHESIS(ci) (ci)->parenthesized
+#define INIT_PARENTHESIS_DEPTH(ci) (ci)->parenthesized
+#define ARRAY_BLOCK_FULL(pool, arraySize, elementSize) ((arraySize) > (pool)->offset + (pool)->capacity)
+#define CAN_IMPLICITLY_CONVERT(expr, type, qual) 0
+#define USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor) 0
+#define ARRAY_DTOR_TYPE ((Type *)&data_0055d5e8)
+#define AUTO_OBJECT_RETURNS_ARRAY(type) 0
 #endif
 
 struct InitInfo *cinit_state;
@@ -40,11 +68,7 @@ static struct InitListItem *tentative_init_list;
 static struct ENodeList *data_00581ba0;
 static UInt8 data_00581ba4;
 
-enum { TYPESTRUCT_004d2700 = 4, TYPEARRAY_004d2700 = 12 };
-
 enum InitKind { IK_ONE = 1, IK_TWO = 2 };
-
-typedef enum { BF_FALSE, BF_TRUE } BoolFlag;
 
 static inline UInt8 CInit_StringEmissionMode(void)
 {
@@ -102,11 +126,6 @@ static inline void CInit_SetupSave(InitInfo *save, Object *obj, void (*emit)(ENo
     save->insert_expr_cb = emit;
     save->register_object_cb = (ENode * (*)(Type *, Object *, SInt32, SInt32)) destruct;
 }
-
-#ifndef TRUE
-#endif
-#ifndef FALSE
-#endif
 
 static Boolean CInit_IsZero(UInt8 *p, SInt32 n)
 {
@@ -202,28 +221,6 @@ static void CInit_DefaultInit(Type *type, ENode *node)
         CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
     }
 }
-
-static inline UInt8 initializer_uses_constructor_syntax(const CInit *initializer)
-{
-    return initializer->usesConstructorSyntax;
-}
-
-#if VERSION >= VERSION_GC_1_3
-static inline SInt32 initializer_parenthesis_depth(const CInit *initializer)
-{
-    return initializer->parenthesisDepth;
-}
-#else
-static inline UInt8 initializer_is_parenthesized(const CInit *initializer)
-{
-    return initializer->parenthesized;
-}
-
-static inline void initializer_set_parenthesized(CInit *initializer, UInt8 parenthesized)
-{
-    initializer->parenthesized = parenthesized;
-}
-#endif
 
 void CInit_Init(void)
 {
@@ -328,6 +325,13 @@ ENode *parse_initializer_expression(ENode *node)
     return node;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static inline SInt32 initializer_parenthesis_depth(const CInit *initializer)
+{
+    return initializer->parenthesisDepth;
+}
+#endif
+
 UInt8 advance_initializer_state(CInit *initializer)
 {
     DeclInfo declaration;
@@ -342,7 +346,7 @@ UInt8 advance_initializer_state(CInit *initializer)
     }
     switch (initializer->state) {
         case 0:
-            if (initializer_uses_constructor_syntax(initializer) != 0) {
+            if (initializer->usesConstructorSyntax != 0) {
                 if (tk == '(') {
                     tk = CPrepTokenizer_GetNextToken();
                     CParser_GetDeclSpecs(&declaration, 1);
@@ -366,18 +370,14 @@ UInt8 advance_initializer_state(CInit *initializer)
                         (lookahead == TK_IDENTIFIER && strcmp("vector", data_00587fa0->name) == 0))
                         advance_initializer_state(initializer);
 #else
-                    initializer_set_parenthesized(initializer, 1);
+                    initializer->parenthesized = 1;
 #endif
                     initializer->state = 1;
                     return initializer->state;
                 }
             } else if (tk == '{') {
                 tk = CPrepTokenizer_GetNextToken();
-#if VERSION >= VERSION_GC_1_3
-                initializer->parenthesisDepth = 0;
-#else
-                initializer_set_parenthesized(initializer, 0);
-#endif
+                INIT_PARENTHESIS(initializer) = 0;
                 initializer->state = 1;
                 return initializer->state;
             }
@@ -393,24 +393,18 @@ UInt8 advance_initializer_state(CInit *initializer)
             if (tk == ',') {
                 tk = CPrepTokenizer_GetNextToken();
             } else {
-#if VERSION >= VERSION_GC_1_3
-                if (initializer->parenthesisDepth != 0) {
+                if (INIT_PARENTHESIS(initializer) != 0) {
                     if (tk != ')') {
                         CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
                     }
+#if VERSION >= VERSION_GC_1_3
                     if (initializer->parenthesisDepth > 1) {
                         initializer->parenthesisDepth--;
                         tk = CPrepTokenizer_GetNextToken();
                         advance_initializer_state(initializer);
                     }
-                } else {
-#else
-                if (initializer_is_parenthesized(initializer) != 0) {
-                    if (tk != ')') {
-                        CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-                    }
-                } else {
 #endif
+                } else {
                     if (tk != '}') {
                         CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
                     }
@@ -421,11 +415,7 @@ UInt8 advance_initializer_state(CInit *initializer)
             break;
 
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(389);
-#else
-            CError_FATAL(368);
-#endif
+            CError_FATAL(ASSERT_LINE(368, 389));
     }
 
     switch (tk) {
@@ -437,30 +427,23 @@ UInt8 advance_initializer_state(CInit *initializer)
             initializer->state = 3;
             return initializer->state;
         case '(':
-            if (initializer_uses_constructor_syntax(initializer) != 0) {
+            if (initializer->usesConstructorSyntax != 0) {
                 tk = CPrepTokenizer_GetNextToken();
                 initializer->state = 1;
                 return initializer->state;
             }
         case ')':
+            if (initializer->usesConstructorSyntax != 0 && INIT_PARENTHESIS_DEPTH(initializer) != 0) {
 #if VERSION >= VERSION_GC_1_3
-            if (initializer_uses_constructor_syntax(initializer) != 0 &&
-                initializer_parenthesis_depth(initializer) != 0) {
                 if (initializer->parenthesisDepth > 1) {
                     initializer->parenthesisDepth--;
                     tk = CPrepTokenizer_GetNextToken();
                     advance_initializer_state(initializer);
                 }
-                initializer->state = 3;
-                return initializer->state;
-            }
-#else
-            if (initializer_uses_constructor_syntax(initializer) != 0 &&
-                initializer_is_parenthesized(initializer) != 0) {
-                initializer->state = 3;
-                return initializer->state;
-            }
 #endif
+                initializer->state = 3;
+                return initializer->state;
+            }
             break;
         default:
             break;
@@ -540,13 +523,11 @@ void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr)
     }
 }
 
-Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
 #if VERSION >= VERSION_GC_1_3
-                             ,
-                             Boolean allowLocal
+Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval, Boolean allowLocal)
+#else
+Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval)
 #endif
-
-)
 {
     Object *obj;
     Object *lbase;
@@ -564,19 +545,11 @@ Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
             case EOBJREF:
                 obj = node->data.objref;
                 if (obj->datatype == DALIAS) {
-#if VERSION >= VERSION_GC_1_3
-                    CError_ASSERT(521, obj->u.alias.offset == 0);
-#else
-                    CError_ASSERT(496, obj->u.alias.offset == 0);
-#endif
+                    CError_ASSERT(ASSERT_LINE(496, 521), obj->u.alias.offset == 0);
                     obj = obj->u.alias.object;
                 }
                 lbase = obj;
-                if (lbase->datatype == DLOCAL
-#if VERSION >= VERSION_GC_1_3
-                    && !allowLocal
-#endif
-                )
+                if (lbase->datatype == DLOCAL && !RELOC_LOCAL_ALLOWED(allowLocal))
                     return 0;
                 *pobj = lbase;
                 return 1;
@@ -590,28 +563,15 @@ Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
                         return 0;
 #endif
                     node = node->data.monadic;
-                    if (
-#if VERSION < VERSION_GC_1_3
-                        node->rtype->size != stunsignedlong.size ||
-#endif
+                    if (RELOC_CAST_SIZE_DIFFERS(node) ||
                         (node->rtype->type != TYPEPOINTER && node->rtype->type != TYPEINT))
                         return 0;
                 } while (node->type == ETYPCON);
                 break;
             case EADD:
-                if (!CInit_RelocInitCheck(node->data.diadic.left, &lbase, &lval
-#if VERSION >= VERSION_GC_1_3
-                                          ,
-                                          allowLocal
-#endif
-                                          ))
+                if (!RELOC_INIT_CHECK(node->data.diadic.left, &lbase, &lval, allowLocal))
                     return 0;
-                if (!CInit_RelocInitCheck(node->data.diadic.right, &rbase, &rval
-#if VERSION >= VERSION_GC_1_3
-                                          ,
-                                          allowLocal
-#endif
-                                          ))
+                if (!RELOC_INIT_CHECK(node->data.diadic.right, &rbase, &rval, allowLocal))
                     return 0;
                 if (lbase != NULL && rbase != NULL)
                     return 0;
@@ -619,19 +579,9 @@ Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
                 *pval = CMach_CalcIntDiadic((Type *)&stunsignedlong, lval, '+', rval);
                 return 1;
             case ESUB:
-                if (!CInit_RelocInitCheck(node->data.diadic.left, &lbase, &lval
-#if VERSION >= VERSION_GC_1_3
-                                          ,
-                                          allowLocal
-#endif
-                                          ))
+                if (!RELOC_INIT_CHECK(node->data.diadic.left, &lbase, &lval, allowLocal))
                     return 0;
-                if (!CInit_RelocInitCheck(node->data.diadic.right, &rbase, &rval
-#if VERSION >= VERSION_GC_1_3
-                                          ,
-                                          allowLocal
-#endif
-                                          ))
+                if (!RELOC_INIT_CHECK(node->data.diadic.right, &rbase, &rval, allowLocal))
                     return 0;
                 if (rbase != NULL)
                     return 0;
@@ -650,14 +600,9 @@ void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns,
     Object *flag;
     CInt64 val;
 
-    node = CInit_AssignmentPromotion(node, ns, qual & Q_CV, 1);
+    node = ASSIGNMENT_PROMOTION(node, ns, qual & Q_CV, 1);
     if (node->rtype->type == TYPEPOINTER || node->type == EINTCONST) {
-        if (CInit_RelocInitCheck(node, &flag, &val
-#if VERSION >= VERSION_GC_1_3
-                                 ,
-                                 0
-#endif
-                                 )) {
+        if (RELOC_INIT_CHECK(node, &flag, &val, 0)) {
             if (flag) {
                 p = lalloc(sizeof(*p));
                 p->next = ctx->owner->relocations;
@@ -678,17 +623,12 @@ void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns,
 
 void initialize_int(InitializerData *stage, ENode *expr, Type *type, UInt32 qual)
 {
-    expr = CInit_AssignmentPromotion(expr, type, qual & Q_CV, 1);
+    expr = ASSIGNMENT_PROMOTION(expr, type, qual & Q_CV, 1);
     if (expr->rtype->type == TYPEINT) {
         if (expr->type == EINTCONST) {
             CMach_InitIntMem(type, expr->data.intval, stage->buffer + stage->size);
         } else if (expr->type == ETYPCON && expr->data.monadic->rtype->type == TYPEPOINTER &&
-#if VERSION >= VERSION_GC_1_3
-                   expr->rtype->size == 4 &&
-#else
-                   expr->rtype->size == stunsignedlong.size &&
-#endif
-                   (copts.cplusplus || !copts.ANSIstrict)) {
+                   expr->rtype->size == INIT_POINTER_SIZE && (copts.cplusplus || !copts.ANSIstrict)) {
             initialize_pointer_or_intconst(stage, expr->data.monadic, expr->data.monadic->rtype, qual);
         } else {
             append_initializer_entry(stage, type, expr);
@@ -831,11 +771,7 @@ void initialize_array_data(InitializerData *pool, CInit *iter, TypePointer *arra
             if (incompleteArray) {
                 arraySize = (index + 1) * elementSize;
                 pool->size = base + arraySize - elementSize - pool->offset;
-#if VERSION >= VERSION_GC_1_3
-                if (pool->size + elementSize > pool->capacity) {
-#else
-                if (arraySize > pool->offset + pool->capacity) {
-#endif
+                if (ARRAY_BLOCK_FULL(pool, arraySize, elementSize)) {
                     block = (InitializerData *)lalloc(0x26);
                     memclrw(block, 0x26);
                     block->owner = pool->owner;
@@ -931,7 +867,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
             return;
     }
     if (!braced && ci->state == 2 && (allowIncomplete || ci->expr->rtype == type)) {
-        ci->expr = CInit_AssignmentPromotion(ci->expr, type, qual, 1);
+        ci->expr = ASSIGNMENT_PROMOTION(ci->expr, type, qual, 1);
         if (ci->expr->rtype->type == TYPESTRUCT)
             append_initializer_entry(ctx, type, ci->expr);
         return;
@@ -956,15 +892,9 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
         if ((kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 14 && ci->expr != NULL)
             CError_ASSERT(1218, ci->expr->type != EVECTOR128CONST);
 #endif
-#if VERSION >= VERSION_GC_2_7
         do {
             member = member->next;
         } while (member != NULL && (member->qual & Q_WEAK) != 0);
-#else
-        member = member->next;
-        while (member != NULL && (member->qual & Q_WEAK) != 0)
-            member = member->next;
-#endif
         if (member == NULL || TYPE_STRUCT(type)->stype == STRUCT_TYPE_UNION) {
             if (braced) {
                 switch (advance_initializer_state(ci)) {
@@ -1064,7 +994,7 @@ static inline void CInit_InitTypeBitfield(InitializerData *data, ENode *expr, Ty
     Type *baseType = bitfield->bitfieldtype;
     if (baseType->type == TYPEENUM)
         baseType = TYPE_ENUM(baseType)->enumtype;
-    expr = CInit_AssignmentPromotion(expr, baseType, qualifiers & Q_CV, 1);
+    expr = ASSIGNMENT_PROMOTION(expr, baseType, qualifiers & Q_CV, 1);
     if (expr->rtype->type == TYPEINT) {
         if (expr->type == EINTCONST)
             fn_004d3620(bitfield, data->buffer + data->size, expr->data.intval);
@@ -1075,14 +1005,11 @@ static inline void CInit_InitTypeBitfield(InitializerData *data, ENode *expr, Ty
     }
 }
 
-void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual,
 #if VERSION >= VERSION_GC_1_3
-                                       Boolean flag
+void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, Boolean flag)
 #else
-                                       int flag
+void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *type, UInt32 qual, int flag)
 #endif
-
-)
 {
 #if VERSION >= VERSION_GC_1_3
     ObjMemberVar *member;
@@ -1124,12 +1051,9 @@ void initialize_class_initializer_data(InitializerData *dst, CInit *op, Type *ty
         case IK_ONE:
         case IK_TWO:
             if (!braced && kind == IK_TWO) {
-                if ((char)flag || (initialExpr = op->expr)->rtype == type
-#if VERSION >= VERSION_GC_1_3
-                    || CExpr_CanImplicitlyConvert(initialExpr, type, 0)
-#endif
-                ) {
-                    expr = op->expr = CInit_AssignmentPromotion(op->expr, type, qual, 1);
+                if ((char)flag || (initialExpr = op->expr)->rtype == type ||
+                    CAN_IMPLICITLY_CONVERT(initialExpr, type, 0)) {
+                    expr = op->expr = ASSIGNMENT_PROMOTION(op->expr, type, qual, 1);
                     if (expr->rtype->type == TYPECLASS)
                         append_initializer_entry(dst, type, expr);
                     return;
@@ -1247,7 +1171,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
                 case TYPEFLOAT: {
                     ENode *expr;
                     expr = init->expr;
-                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
+                    expr = ASSIGNMENT_PROMOTION(expr, type, qualifiers & Q_CV, 1);
                     if (expr->rtype->type == TYPEFLOAT) {
                         if (expr->type == EFLOATCONST)
                             CMach_InitFloatMem(type, expr->data.floatval, data->buffer + data->size);
@@ -1261,7 +1185,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
                 case TYPEENUM: {
                     ENode *expr;
                     expr = init->expr;
-                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
+                    expr = ASSIGNMENT_PROMOTION(expr, type, qualifiers & Q_CV, 1);
                     if (expr->rtype->type == TYPEENUM) {
                         if (expr->type == EINTCONST)
                             CMach_InitIntMem(TYPE_ENUM(type)->enumtype, expr->data.intval, data->buffer + data->size);
@@ -1278,7 +1202,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
                 case TYPEMEMBERPOINTER: {
                     ENode *expr;
                     expr = init->expr;
-                    expr = CInit_AssignmentPromotion(expr, type, qualifiers & Q_CV, 1);
+                    expr = ASSIGNMENT_PROMOTION(expr, type, qualifiers & Q_CV, 1);
                     if (expr->type == EINTCONST)
                         CMach_InitIntMem((Type *)&stsignedlong, expr->data.intval, data->buffer + data->size);
                     else
@@ -1289,11 +1213,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
                     CInit_InitTypeBitfield(data, init->expr, TYPE_BITFIELD(type), qualifiers);
                     break;
                 default:
-#if VERSION >= VERSION_GC_1_3
-                    CError_FATAL(1542);
-#else
-                    CError_FATAL(1474);
-#endif
+                    CError_FATAL(ASSERT_LINE(1474, 1542));
                     break;
             }
             if (braced != 0) {
@@ -1322,11 +1242,7 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
             break;
 
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(1573);
-#else
-            CError_FATAL(1505);
-#endif
+            CError_FATAL(ASSERT_LINE(1505, 1573));
             break;
     }
 }
@@ -1344,7 +1260,7 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
     memclrw(data, 38);
     data->owner = data;
     if (type->size == 0) {
-        if (type->type == TYPEARRAY_004d2700) {
+        if (type->type == TYPEARRAY) {
             data->capacity = TPTR_TARGET(type)->size << 4;
         } else {
             CError_ReportError(ERR_DATA_TYPE_INCOMPLETE);
@@ -1357,7 +1273,7 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
     data->unknown9 = flag;
     state.state = 0;
     state.usesConstructorSyntax = 0;
-    if (type->type == TYPESTRUCT_004d2700) {
+    if (type->type == TYPESTRUCT) {
         structKind = ((TypeStruct *)type)->stype;
         if (structKind >= 4 && structKind <= 14) {
 #if VERSION >= VERSION_GC_1_3
@@ -1366,9 +1282,9 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
             data->unknown9 = 1;
         }
     }
-    if (type->type == TYPEARRAY_004d2700) {
+    if (type->type == TYPEARRAY) {
         array = (TypePointer *)type;
-        if (array->target->type == TYPESTRUCT_004d2700) {
+        if (array->target->type == TYPESTRUCT) {
             structKind = TYPE_STRUCT(array->target)->stype;
             if (structKind >= 4 && structKind <= 14)
                 data->unknown9 = 1;
@@ -1386,11 +1302,7 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
             buffer = lalloc(size);
             block = data;
             while (block != NULL) {
-#if VERSION >= VERSION_GC_1_3
-                CError_ASSERT(1647, block->offset + block->size <= size);
-#else
-                CError_ASSERT(1577, block->offset + block->size <= size);
-#endif
+                CError_ASSERT(ASSERT_LINE(1577, 1647), block->offset + block->size <= size);
                 memcpy(buffer + block->offset, block->buffer, block->size);
                 block = block->next;
             }
@@ -1620,12 +1532,7 @@ void init_int_or_relocation(Type *type, ENode *expression)
     Object *object;
     CInt64 value;
 
-    if (CInit_RelocInitCheck(expression, &object, &value
-#if VERSION >= VERSION_GC_1_3
-                             ,
-                             0
-#endif
-                             )) {
+    if (RELOC_INIT_CHECK(expression, &object, &value, 0)) {
         if (object != NULL) {
             relocation = lalloc(sizeof(OLinkList));
             relocation->next = cinit_state->list;
@@ -1652,11 +1559,7 @@ void init_int(Type *type, ENode *node)
     if (node->type == EINTCONST) {
         CMach_InitIntMem(type, node->data.intval, cinit_state->buffer + cinit_state->expr_offset);
     } else if (node->type == ETYPCON && node->data.monadic->rtype->type == TYPEPOINTER &&
-#if VERSION >= VERSION_GC_1_3
-               node->rtype->size == 4 && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
-#else
-               node->rtype->size == stunsignedlong.size && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
-#endif
+               node->rtype->size == INIT_POINTER_SIZE && (copts.cplusplus != 0 || copts.ANSIstrict == 0)) {
         init_int_or_relocation(node->data.monadic->rtype, node->data.monadic);
     } else {
         if (cinit_state->expr_cb != NULL) {
@@ -1716,11 +1619,7 @@ void fn_004d1d90(Type *type, ENode *node)
             return;
 
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2082);
-#else
-            CError_FATAL(2012);
-#endif
+            CError_FATAL(ASSERT_LINE(2012, 2082));
             return;
     }
 }
@@ -1731,7 +1630,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
     SInt8 chars;
     SInt8 wide;
     SInt32 elemSize;
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
     SInt32 elemSize2;
 #endif
     Type *element;
@@ -1832,11 +1731,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
             if (tptr->size) {
                 if (ctor) {
                     for (; tptr->size > i * elemSize; i++) {
-#if VERSION >= VERSION_GC_2_7
-                        cinit_state->expr_offset = start + i * elemSize2;
-#else
-                        cinit_state->expr_offset = start + i * elemSize;
-#endif
+                        cinit_state->expr_offset = start + i * ELEMENT_STRIDE;
                         if ((callback = cinit_state->expr_cb) != NULL) {
                             callback(tptr->target, NULL, 1);
                             cinit_state->expr_cb_called = 1;
@@ -1853,13 +1748,8 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
             return;
         }
         if (tptr->size == 0) {
-#if VERSION >= VERSION_GC_2_7
-            cinit_state->expr_offset = start + i * elemSize2;
-            write_buffer_at_offset(NULL, cinit_state->expr_offset, elemSize2);
-#else
-            cinit_state->expr_offset = start + i * elemSize;
-            write_buffer_at_offset(NULL, cinit_state->expr_offset, elemSize);
-#endif
+            cinit_state->expr_offset = start + i * ELEMENT_STRIDE;
+            write_buffer_at_offset(NULL, cinit_state->expr_offset, ELEMENT_STRIDE);
             if (ctor) {
                 if (cinit_state->expr_cb) {
                     cinit_state->expr_cb(tptr->target, conv_assignment_expression(), 1);
@@ -1873,11 +1763,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
                 i--;
                 CError_ReportError(ERR_TOO_MANY_INITIALIZERS);
             }
-#if VERSION >= VERSION_GC_2_7
-            cinit_state->expr_offset = start + i * elemSize2;
-#else
-            cinit_state->expr_offset = start + i * elemSize;
-#endif
+            cinit_state->expr_offset = start + i * ELEMENT_STRIDE;
             if (ctor) {
                 if (cinit_state->expr_cb) {
                     cinit_state->expr_cb(tptr->target, conv_assignment_expression(), 1);
@@ -1928,7 +1814,7 @@ void initialize_struct(Type *type, Boolean brace)
         return;
     }
     if (type->type == TYPESTRUCT && structKind >= 4 && structKind <= 0xe && tk != '{') {
-        expression = CInit_AssignmentPromotion(conv_assignment_expression(), type, 0, 1);
+        expression = ASSIGNMENT_PROMOTION(conv_assignment_expression(), type, 0, 1);
         InitExprWrap(type, expression, expression->type == EVECTOR128CONST);
         return;
     }
@@ -2038,7 +1924,7 @@ void initialize_class_data(Type *t, Boolean flag)
     } else {
         if (brace)
             CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
-        fn_004d1d90(t, CInit_AssignmentPromotion(conv_assignment_expression(), t, 0, 1));
+        fn_004d1d90(t, ASSIGNMENT_PROMOTION(conv_assignment_expression(), t, 0, 1));
     }
     cinit_state->expr_offset = base + t->size;
     if (tk == '}' && brace)
@@ -2067,7 +1953,7 @@ void initialize_data_by_type(Type *node, UInt32 mode, Boolean flag)
             if (tk == '{') {
                 tk = CPrepTokenizer_GetNextToken();
                 ctx = parse_initializer_expression(&localA);
-                n = CInit_AssignmentPromotion(ctx, node, mode & 3, 1);
+                n = ASSIGNMENT_PROMOTION(ctx, node, mode & 3, 1);
                 if (tk == ',' && copts.cplusplus != 0)
                     tk = CPrepTokenizer_GetNextToken();
                 if (tk != '}')
@@ -2076,7 +1962,7 @@ void initialize_data_by_type(Type *node, UInt32 mode, Boolean flag)
                     tk = CPrepTokenizer_GetNextToken();
             } else {
                 ctx = parse_initializer_expression(&localA);
-                n = CInit_AssignmentPromotion(ctx, node, mode & 3, 1);
+                n = ASSIGNMENT_PROMOTION(ctx, node, mode & 3, 1);
             }
             fn_004d1d90(node, n);
             return;
@@ -2088,7 +1974,7 @@ void initialize_data_by_type(Type *node, UInt32 mode, Boolean flag)
             ty = TYPE_BITFIELD(node)->bitfieldtype;
             if (ty->type == TYPEENUM)
                 ty = TYPE_ENUM(ty)->enumtype;
-            n = CInit_AssignmentPromotion(ctx, ty, 0, 1);
+            n = ASSIGNMENT_PROMOTION(ctx, ty, 0, 1);
             if (n->type == EINTCONST)
                 fn_004d3620(TYPE_BITFIELD(node), cinit_state->buffer + cinit_state->expr_offset, n->data.intval);
             else
@@ -2116,11 +2002,7 @@ void initialize_data_by_type(Type *node, UInt32 mode, Boolean flag)
             return;
 
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2482);
-#else
-            CError_FATAL(2411);
-#endif
+            CError_FATAL(ASSERT_LINE(2411, 2482));
             return;
     }
 }
@@ -2201,18 +2083,13 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
     SInt32 size;
 
     do {
-#if VERSION >= VERSION_GC_2_7
         cinit_state->expr_cb = contextOffset;
         objectNode = NULL;
-#else
-        objectNode = NULL;
-        cinit_state->expr_cb = contextOffset;
-#endif
         if (tk == '(') {
             if (type->type == TYPEARRAY)
                 CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
             tk = CPrepTokenizer_GetNextToken();
-            result = CInit_AssignmentPromotion(conv_assignment_expression(), type, qual, 1);
+            result = ASSIGNMENT_PROMOTION(conv_assignment_expression(), type, qual, 1);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else
@@ -2252,12 +2129,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
                     InitBuffer(type->size);
                     initialize_data_by_type(type, obj->qual, 1);
                     if (obj->type->size != (size = cinit_state->bufferSize))
-
-#if VERSION >= VERSION_GC_2_7
-                        CError_FATAL(2639);
-#else
-                        CError_FATAL(2567);
-#endif
+                        CError_FATAL(ASSERT_LINE(2567, 2639));
                     if (cinit_state->list != NULL || !IsZeroed(cinit_state->buffer, size))
                         emit_object(obj, cinit_state->buffer, cinit_state->list, size = obj->type->size, 0);
                     else
@@ -2272,18 +2144,10 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
                 default:
                     goto fatal;
             }
-#if VERSION >= VERSION_GC_2_7
             if (obj)
                 qualifiers = obj->qual & Q_CV;
             else
                 qualifiers = cinit_state->emitObject->qual & Q_CV;
-#else
-            if (obj)
-                qualifiers = obj->qual;
-            else
-                qualifiers = cinit_state->emitObject->qual;
-            qualifiers &= Q_CONST | Q_VOLATILE;
-#endif
             if (tk == '{') {
                 tk = CPrepTokenizer_GetNextToken();
                 initializer = assignment_expression();
@@ -2296,7 +2160,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
             } else {
                 initializer = assignment_expression();
             }
-            result = CInit_AssignmentPromotion(initializer, type, qualifiers, 1);
+            result = ASSIGNMENT_PROMOTION(initializer, type, qualifiers, 1);
         }
 
         if (obj == NULL)
@@ -2346,12 +2210,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
             if (obj) {
                 CanAllocObject(obj->type);
                 if (obj->type->size != type->size)
-
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(2750);
-#else
-                    CError_FATAL(2675);
-#endif
+                    CError_FATAL(ASSERT_LINE(2675, 2750));
                 emit_object(obj, NULL, NULL, obj->type->size, 0);
             }
             return result;
@@ -2359,12 +2218,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
         InitBuffer(type->size);
         fn_004d1d90(type, result);
         if (obj->type->size != cinit_state->bufferSize)
-
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(2759);
-#else
-            CError_FATAL(2684);
-#endif
+            CError_FATAL(ASSERT_LINE(2684, 2759));
         CanAllocObject(obj->type);
         inlineData = !cinit_state->hasRuntimeInitialization && is_const_object(targetObject);
         if (cinit_state->list != NULL || !IsZeroed(cinit_state->buffer, obj->type->size)) {
@@ -2380,12 +2234,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
         }
         break;
     fatal:
-
-#if VERSION >= VERSION_GC_2_7
-        CError_FATAL(2779);
-#else
-        CError_FATAL(2704);
-#endif
+        CError_FATAL(ASSERT_LINE(2704, 2779));
     } while (0);
     return NULL;
 }
@@ -2409,11 +2258,7 @@ void CInit_ExportConst(Object *obj)
             CMach_InitFloatMem(obj->type, *obj->u.data.u.floatconst, buf);
             break;
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2810);
-#else
-            CError_FATAL(2735);
-#endif
+            CError_FATAL(ASSERT_LINE(2735, 2810));
             break;
     }
     if (is_const_object(obj))
@@ -2485,12 +2330,10 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
         }
     } else {
         if (ctor != NULL) {
-#if VERSION >= VERSION_GC_1_3
-            if (staticInit == 0 && dtor == NULL) {
+            if (USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor)) {
                 CInit_ConstructClassArray(NULL, (TypeClass *)type, ctor, dtor, create_objectrefnode(obj), count);
                 node = nullnode();
             } else {
-#endif
                 if (dtor != NULL) {
                     dtorRef = create_objectrefnode(CABI_GetDestructorObject(dtor, 1));
                 } else {
@@ -2499,9 +2342,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
                 node = CExpr_FuncCallSix(class_array_initializer, create_objectrefnode(obj), create_objectrefnode(ctor),
                                          dtorRef, intconstnode((Type *)&stunsignedlong, type->size),
                                          intconstnode((Type *)&stunsignedlong, count), NULL);
-#if VERSION >= VERSION_GC_1_3
             }
-#endif
         } else {
             node = nullnode();
         }
@@ -2516,11 +2357,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
 #endif
                 arrayDtor = CParser_NewCompilerDefFunctionObject();
                 arrayDtor->name = CParser_AppendUniqueName("__arraydtor");
-#if VERSION >= VERSION_GC_1_3
-                arrayDtor->type = (Type *)arrayDtorType;
-#else
-                arrayDtor->type = (Type *)&data_0055d5e8;
-#endif
+                arrayDtor->type = ARRAY_DTOR_TYPE;
                 arrayDtor->sclass = TK_STATIC;
                 arrayDtor->qual = Q_INLINE;
                 CParser_RegisterSingleExprFunction(arrayDtor,
@@ -2561,7 +2398,7 @@ void initialize_class_array(Object *obj, Type *type, Boolean staticInit)
     }
 }
 
-ENode *create_scopebegin_node(Type *type)
+ENode *create_scopebegin_node(Type *type, Boolean flag)
 {
     ENode *node;
     node = CExpr_NewETEMPNode(type, 0);
@@ -2693,8 +2530,6 @@ void find_dtor_temp_arg(ENode *e)
 
 Boolean initialize_from_assignment(Object *obj, Boolean flag)
 {
-    ENode *create_scopebegin_node(Type *, Boolean);
-
     Type *type;
     Object *temporary;
     ENode *initializer;
@@ -2706,25 +2541,17 @@ Boolean initialize_from_assignment(Object *obj, Boolean flag)
             data_0058757c = create_temp_object_expr;
         tk = CPrepTokenizer_GetNextToken();
         initializer = assignment_expression();
-        initializer = CInit_AssignmentPromotion(initializer, obj->type, obj->qual & Q_CV, 1);
+        initializer = ASSIGNMENT_PROMOTION(initializer, obj->type, obj->qual & Q_CV, 1);
         data_0058757c = NULL;
         if (flag) {
             type = obj->type;
-#if VERSION >= VERSION_GC_2_7
-            CError_ASSERT(3167, type->type == TYPEPOINTER);
-#else
-            CError_ASSERT(3042, type->type == TYPEPOINTER);
-#endif
+            CError_ASSERT(ASSERT_LINE(3042, 3167), type->type == TYPEPOINTER);
             if (TYPE_POINTER(type)->target->type == TYPECLASS) {
                 data_00581ba0 = NULL;
                 data_00581ba4 = 0;
                 find_dtor_temp_arg(initializer);
                 if (data_00581ba0 != NULL) {
-#if VERSION >= VERSION_GC_2_7
-                    CError_ASSERT(3175, data_00581ba4 == 0);
-#else
-                    CError_ASSERT(3050, data_00581ba4 == 0);
-#endif
+                    CError_ASSERT(ASSERT_LINE(3050, 3175), data_00581ba4 == 0);
                     temporary = create_temp_object(data_00581ba0->node->data.temp.type);
                     cinit_state->register_object_cb(data_00581ba0->node->data.temp.type, temporary, 0, 0);
                     data_00581ba0->node = create_objectrefnode(temporary);
@@ -2735,11 +2562,7 @@ Boolean initialize_from_assignment(Object *obj, Boolean flag)
             cinit_state->expr_cb = emit_indirect_assignment;
             InitBuffer(obj->type->size);
             init_int_or_relocation(obj->type, initializer);
-#if VERSION >= VERSION_GC_2_7
-            CError_ASSERT(3216, obj->type->size == cinit_state->bufferSize);
-#else
-            CError_ASSERT(3091, obj->type->size == cinit_state->bufferSize);
-#endif
+            CError_ASSERT(ASSERT_LINE(3091, 3216), obj->type->size == cinit_state->bufferSize);
             if (cinit_state->list != NULL || !CInit_IsZero(cinit_state->buffer, obj->type->size)) {
                 CanAllocObject(obj->type);
                 (void)obj->type->size;
@@ -2893,12 +2716,9 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
         result->rtype = type;
         result->flags = qualifiers & ENODE_FLAG_QUALS;
         expression = makecommaexpression(expression, result);
-    }
-#if VERSION >= VERSION_GC_1_3
-    else if (type->type == TYPEARRAY) {
+    } else if (AUTO_OBJECT_RETURNS_ARRAY(type)) {
         expression = makecommaexpression(expression, create_objectnode(object));
     }
-#endif
     return expression;
 }
 
@@ -2979,7 +2799,7 @@ void CInit_InitializeAutoData(Object *obj, void (*emitInitializer)(ENode *),
                 }
                 expression = conv_assignment_expression();
             }
-            expression = CInit_AssignmentPromotion(expression, obj->type, obj->qual & Q_CV, 1);
+            expression = ASSIGNMENT_PROMOTION(expression, obj->type, obj->qual & Q_CV, 1);
             emitInitializer(makediadicnode(create_objectnode2(obj), expression, 0x1e));
             return;
         } else {
@@ -3456,6 +3276,8 @@ void CInit_RewriteString(ENode *node, SInt32 flag_arg)
 
 #if VERSION >= VERSION_GC_2_7
     CError_ASSERT(4229, node->rtype->type == TYPEPOINTER);
+#elif VERSION >= VERSION_GC_1_3
+    CError_ASSERT(4223, node->rtype->type == TYPEPOINTER);
 #else
     CError_ASSERT(4019, node->rtype->type == TYPEPOINTER);
 #endif

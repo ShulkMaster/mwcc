@@ -18,8 +18,15 @@
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
+#include "version.h"
 #include <string.h>
 #include <stdio.h>
+
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 struct Object *throw_func;
 struct ECacheNode *cached_objects;
@@ -74,16 +81,6 @@ static inline Boolean CException_HasThrow(Statement *s)
 }
 
 #endif
-
-static inline void reverse_one(ENodeList **arr, SInt32 i, ENodeList *found)
-{
-    if (arr[i] == found)
-        return;
-    {
-        ENode *result = rewrite_expr_temporaries(arr[i]->node);
-        arr[i]->node = result;
-    }
-}
 
 static Statement *InsertPrevStatement(int type)
 {
@@ -197,11 +194,7 @@ static Statement *CExcept_DestroyLocal(ExceptionAction *action, Statement *state
     if (offset != 0)
         expr = makediadicnode(expr, intconstnode((Type *)&stunsignedlong, offset), EADD);
     expr = CABI_DestroyObject(dtor, expr, 1, 1, 0);
-#if VERSION >= VERSION_GC_1_3
-    CError_ASSERT(687, expr->type == EFUNCCALL && expr->data.funccall.funcref->type == EOBJREF);
-#else
-    CError_ASSERT(609, expr->type == EFUNCCALL && expr->data.funccall.funcref->type == EOBJREF);
-#endif
+    CError_ASSERT(ASSERT_LINE(609, 687), expr->type == EFUNCCALL && expr->data.funccall.funcref->type == EOBJREF);
     if (expr->data.funccall.funcref->data.objref->datatype == DVFUNC)
         expr->data.funccall.funcref->flags |= ENODE_FLAG_80;
     statement = CFunc_InsertAfterStatement(ST_EXPRESSION, statement);
@@ -217,11 +210,7 @@ static Object *CException_StdType(void *name)
     Object *type;
     obj = CScope_FindObjectList(&lookup, GetHashNameNode(name));
     if (obj == NULL || (type = (Object *)obj->object)->otype != 5 || type->datatype != DLOCAL) {
-#if VERSION >= VERSION_GC_1_3
-        CError_FATAL(580);
-#else
-        CError_FATAL(502);
-#endif
+        CError_FATAL(ASSERT_LINE(502, 580));
         type = NULL;
     }
     return type;
@@ -283,11 +272,7 @@ void CExcept_CheckStackRefs(ExceptionAction *node)
             case EAT_TERMINATE:
                 break;
             default:
-#if VERSION >= VERSION_GC_1_3
-                CError_FATAL(192);
-#else
-                CError_FATAL(131);
-#endif
+                CError_FATAL(ASSERT_LINE(131, 192));
                 break;
         }
         node = node->next;
@@ -381,11 +366,7 @@ Boolean CExcept_ActionCompare(ExceptionAction *left, ExceptionAction *right)
             case EAT_SPECIFICATION:
                 return left->data.specification.ids == right->data.specification.ids;
             default:
-#if VERSION >= VERSION_GC_1_3
-                CError_FATAL(314);
-#else
-                CError_FATAL(253);
-#endif
+                CError_FATAL(ASSERT_LINE(253, 314));
         }
     }
     return 0;
@@ -412,11 +393,7 @@ unsigned char CExcept_ActionNeedsDestruction(ExceptionAction *entry)
         case EAT_DESTROYBASE:
             break;
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(363);
-#else
-            CError_FATAL(302);
-#endif
+            CError_FATAL(ASSERT_LINE(302, 363));
             break;
     }
     result = 0;
@@ -482,7 +459,7 @@ void CExcept_RegisterDeleteObject(Statement *expr, Object *first, Object *second
 
 void insert_exception_action(Statement *stmt, ExceptionAction *action)
 {
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
     ExceptionAction *catchScan;
 #endif
     ExceptionAction *act;
@@ -611,11 +588,7 @@ void CExcept_RegisterMember(Statement *statement, Object *objectptr, SInt32 offs
         node->data.member.objectptr = objectptr;
         node->data.member.offset = offset;
     } else {
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(632, condition->type == TYPE(&stsignedshort));
-#else
-        CError_ASSERT(554, &condition->type->type == &stsignedshort.type);
-#endif
+        CError_ASSERT(ASSERT_LINE(554, 632), condition->type == TYPE(&stsignedshort));
         node->kind = EAT_DESTROYMEMBERCOND;
         node->data.member_cond.objectptr = objectptr;
         node->data.member_cond.cond = condition;
@@ -694,11 +667,7 @@ Statement *CExcept_ActionCleanup(ExceptionAction *cleanup, Statement *statement)
             }
             break;
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(827);
-#else
-            CError_FATAL(749);
-#endif
+            CError_FATAL(ASSERT_LINE(749, 827));
         case EAT_DESTROYLOCALCOND:
         case EAT_DESTROYLOCALPOINTER:
         case 6:
@@ -738,11 +707,7 @@ void fn_004e2940(TypeClass *exceptionData)
     while (entry != NULL) {
         if (entry->is_global == 0 && entry->is_templ == 0 && entry->name == NULL) {
             if (cscope_currentfunc == NULL) {
-#if VERSION >= VERSION_GC_1_3
-                CError_FATAL(868);
-#else
-                CError_FATAL(790);
-#endif
+                CError_FATAL(ASSERT_LINE(790, 868));
             }
             sprintf(name, "*%lx*%lx*", &cscope_currentfunc, (int)&entry);
             AppendGListName(&data_00583548, name);
@@ -957,21 +922,14 @@ ENode *create_call_with_arg_and_default_args(Object *func, TypeClass *cls, ENode
     ENode *call;
     ENodeList *p;
 
-#if VERSION >= VERSION_GC_1_3
-    CError_ASSERT(1169, IS_TYPE_FUNC(func->type) && (fa = TYPE_FUNC(func->type)->args) != 0 && (fa = fa->next) != 0);
-#else
-    CError_ASSERT(1092, IS_TYPE_FUNC(func->type) && (fa = TYPE_FUNC(func->type)->args) != 0 && (fa = fa->next) != 0);
-#endif
+    CError_ASSERT(ASSERT_LINE(1092, 1169),
+                  IS_TYPE_FUNC(func->type) && (fa = TYPE_FUNC(func->type)->args) != 0 && (fa = fa->next) != 0);
 
     call = funccallexpr(func, which, NULL, NULL, NULL);
     list = call->data.funccall.args;
 
     if (cls->flags & CLASS_HAS_VBASES) {
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(1179, (fa = fa->next) != 0);
-#else
-        CError_ASSERT(1102, (fa = fa->next) != 0);
-#endif
+        CError_ASSERT(ASSERT_LINE(1102, 1179), (fa = fa->next) != 0);
         list->next = (ENodeList *)lalloc(8);
         list = list->next;
         list->next = NULL;
@@ -983,11 +941,7 @@ ENode *create_call_with_arg_and_default_args(Object *func, TypeClass *cls, ENode
     p->next = NULL;
     p->node = arg;
     while ((fa = fa->next) != NULL) {
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(1195, fa->dexpr != 0);
-#else
-        CError_ASSERT(1118, fa->dexpr != 0);
-#endif
+        CError_ASSERT(ASSERT_LINE(1118, 1195), fa->dexpr != 0);
         p->next = (ENodeList *)lalloc(8);
         p = p->next;
         p->next = NULL;
@@ -1082,11 +1036,7 @@ void fn_004e1fb0(Statement *firstScope, Statement *insertionScope, Statement *la
             entry->data.catch_block.label = entries->handlerEntry->label;
             if (entries->exceptionType != NULL) {
                 stringNode = create_type_stringconst(entries->exceptionType, entries->declarationData, 0);
-#if VERSION >= VERSION_GC_1_3
-                CError_ASSERT(1086, stringNode->type == ESTRINGCONST);
-#else
-                CError_ASSERT(1009, stringNode->type == ESTRINGCONST);
-#endif
+                CError_ASSERT(ASSERT_LINE(1009, 1086), stringNode->type == ESTRINGCONST);
                 entry->data.catch_block.typeInfo =
                     CInit_DeclareString(stringNode->data.string.data, stringNode->data.string.size, 0, 0);
             }
@@ -1104,11 +1054,7 @@ void fn_004e1fb0(Statement *firstScope, Statement *insertionScope, Statement *la
         if ((current = scope->dobjstack) != originalList) {
             for (;;) {
                 if (current == NULL)
-#if VERSION >= VERSION_GC_1_3
-                    CError_FATAL(1404);
-#else
-                    CError_FATAL(1320);
-#endif
+                    CError_FATAL(ASSERT_LINE(1320, 1404));
                 if (current->next == replacementList)
                     break;
                 if (current->next == originalList) {
@@ -1353,13 +1299,9 @@ ENode *fn_004e1940(ENode *node)
         ExceptionAction *stmt;
         type->object = obj;
         type->initializationFlag = NULL;
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(1749, node->data.objref->otype == OT_OBJECT &&
-                                (type->classObject = CClass_Destructor((TypeClass *)node->data.objref)) != 0);
-#else
-        CError_ASSERT(1643, node->data.objref->otype == OT_OBJECT &&
-                                (type->classObject = CClass_Destructor((TypeClass *)node->data.objref)) != 0);
-#endif
+        CError_ASSERT(ASSERT_LINE(1643, 1749),
+                      node->data.objref->otype == OT_OBJECT &&
+                          (type->classObject = CClass_Destructor((TypeClass *)node->data.objref)) != 0);
         stmt = CException_NewStmtNode();
         stmt->kind = EAT_DESTROYLOCAL;
         stmt->data.local.object = type->object;
@@ -1593,7 +1535,8 @@ ENode *rewrite_funccall_temporaries(ENode *node, Boolean reverse)
             }
             while (index > 0) {
                 index--;
-                reverse_one(reverseArgs, index, temporaryArg);
+                if (reverseArgs[index] != temporaryArg)
+                    reverseArgs[index]->node = rewrite_expr_temporaries(reverseArgs[index]->node);
             }
         } else {
             for (argument = node->data.funccall.args; argument != NULL; argument = argument->next) {
@@ -1614,11 +1557,7 @@ ENode *rewrite_funccall_temporaries(ENode *node, Boolean reverse)
         temporary->initializationFlag = NULL;
         if (temporaryExpr->data.temp.type->type != TYPECLASS ||
             !(temporary->classObject = CClass_Destructor((TypeClass *)temporaryExpr->data.temp.type)))
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2046);
-#else
-            CError_FATAL(1825);
-#endif
+            CError_FATAL(ASSERT_LINE(1825, 2046));
         temporaryExpr->type = EOBJREF;
         temporaryExpr->data.objref = temporary->object;
 
@@ -1781,11 +1720,7 @@ ENode *rewrite_expr_temporaries(ENode *expr)
         case EVECTOR128CONST:
             return expr;
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2236);
-#else
-            CError_FATAL(2016);
-#endif
+            CError_FATAL(ASSERT_LINE(2016, 2236));
             return expr;
     }
 }
@@ -1877,11 +1812,7 @@ ENode *fn_004e1050(ENode *expression)
         case EVECTOR128CONST:
             return expression;
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2350);
-#else
-            CError_FATAL(2127);
-#endif
+            CError_FATAL(ASSERT_LINE(2127, 2350));
             return expression;
     }
 }
@@ -1897,11 +1828,7 @@ Statement *generate_temporary_object_destruction(Statement *arg)
             current_dobjstack->data.local.object == p->object)
             current_dobjstack = current_dobjstack->next;
         else
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2374);
-#else
-            CError_FATAL(2151);
-#endif
+            CError_FATAL(ASSERT_LINE(2151, 2374));
         if (p->initializationFlag != NULL) {
             stmt = CFunc_InsertAfterStatement(ST_IFNGOTO, stmt);
             stmt->expr = create_objectnode(p->initializationFlag);
@@ -1924,8 +1851,8 @@ Statement *generate_temporary_object_destruction(Statement *arg)
 
 void insert_temporary_object_destruction(Statement *statement, char flag1, char flag2)
 {
-#if VERSION >= VERSION_GC_1_3
     Statement *last;
+#if VERSION >= VERSION_GC_2_7
     Statement *previous;
     Statement *next;
 #endif
@@ -1938,8 +1865,8 @@ void insert_temporary_object_destruction(Statement *statement, char flag1, char 
 
 #if VERSION >= VERSION_GC_2_7
     previous = data_00581c36;
-    last = statement;
 #endif
+    last = statement;
     temporary_object_list = NULL;
 #if VERSION >= VERSION_GC_2_7
     cexcept_serialize = 0;
@@ -1997,11 +1924,7 @@ void insert_temporary_object_destruction(Statement *statement, char flag1, char 
             }
             saved.statement = *statement;
             statement->type = ST_EXPRESSION;
-#if VERSION >= VERSION_GC_2_7
             statement = generate_temporary_object_destruction(last);
-#else
-            statement = generate_temporary_object_destruction(statement);
-#endif
             statement = CFunc_InsertAfterStatement(saved.words[1], statement);
             statement->label = saved.statement.label;
             if (flag2 != 0)
@@ -2009,11 +1932,7 @@ void insert_temporary_object_destruction(Statement *statement, char flag1, char 
             else
                 statement->expr = nullnode();
         } else {
-#if VERSION >= VERSION_GC_2_7
             generate_temporary_object_destruction(last);
-#else
-            generate_temporary_object_destruction(statement);
-#endif
         }
     }
 }
@@ -2136,11 +2055,7 @@ void setup_exception_specification(struct Statement *statements, struct ExceptSp
     handler_index = 0;
     for (handler = handlers; handler != NULL; handler = handler->next) {
         expression = create_type_stringconst(handler->type, handler->qual, 0);
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(1086, expression->type == ESTRINGCONST);
-#else
-        CError_ASSERT(1009, expression->type == ESTRINGCONST);
-#endif
+        CError_ASSERT(ASSERT_LINE(1009, 1086), expression->type == ESTRINGCONST);
         region->data.specification.ids[handler_index++] =
             CInit_DeclareString(expression->data.string.data, expression->data.string.size, 0, 0);
     }
@@ -2177,11 +2092,11 @@ void fn_004e0b20(ENode *expr)
 #endif
 }
 
-unsigned char fn_004e0ab0(
 #if VERSION >= VERSION_GC_1_3
-    Object *func,
+unsigned char fn_004e0ab0(Object *func, Statement *node)
+#else
+unsigned char fn_004e0ab0(Statement *node)
 #endif
-    Statement *node)
 {
     data_00581c30 = 0;
     for (; node != NULL; node = node->next) {

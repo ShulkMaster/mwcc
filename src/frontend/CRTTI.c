@@ -17,17 +17,16 @@
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
+#include "version.h"
 
 #include <string.h>
 
 #if VERSION >= VERSION_GC_1_3
-#define IS_BASE_CLASS(a, b) CClass_IsBaseClass(a, b, NULL, 0, 1)
 #define NEITHER_IS_FUNC(a, b) ((a)->type != TYPEFUNC && (b)->type != TYPEFUNC)
 #define RTTI_OFFSET_ASSERT_LINE 404
 #define CAST_NEEDS_COMPLETE(to, from)                                                                                  \
     ((to)->type != TYPEVOID && !((from)->type == TYPEPOINTER && TPTR_TARGET(from)->type == TYPEVOID))
 #else
-#define IS_BASE_CLASS(a, b) CClass_FindBasePath(a, b, 0, 1)
 #define NEITHER_IS_FUNC(a, b) 1
 #define RTTI_OFFSET_ASSERT_LINE 382
 #define CAST_NEEDS_COMPLETE(to, from) ((to)->type != TYPEVOID)
@@ -659,11 +658,7 @@ ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode)
     Boolean err;
 
     if (expr->type == EOBJLIST)
-#if VERSION >= VERSION_GC_2_7
-        return CExpr_AssignmentPromotion(expr, type, flags & 3, 1);
-#else
-        return oldassignmentpromotion(expr, type, flags & 3, 1);
-#endif
+        return ASSIGNMENT_PROMOTION(expr, type, flags & 3, 1);
 
     set = wrap = err = 0;
 
@@ -679,8 +674,8 @@ ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode)
             if (TYPE_POINTER(type)->qual & Q_REFERENCE) {
                 if (!IsSameType(TPTR_TARGET(type), expr->rtype) && mode == 2 &&
                     !(TPTR_TARGET(type)->type == TYPECLASS && expr->rtype->type == TYPECLASS &&
-                      (IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(type)), TYPE_CLASS(expr->rtype)) ||
-                       IS_BASE_CLASS(TYPE_CLASS(expr->rtype), TYPE_CLASS(TPTR_TARGET(type))))))
+                      (CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(type)), TYPE_CLASS(expr->rtype), 0, 1) ||
+                       CLASS_IS_BASE_CLASS(TYPE_CLASS(expr->rtype), TYPE_CLASS(TPTR_TARGET(type)), 0, 1))))
                     err = 1;
             } else if (expr->rtype->type == TYPEPOINTER) {
                 if (mode == 3 || IsSameType(type, expr->rtype) || TPTR_TARGET(type)->type == TYPEVOID ||
@@ -688,8 +683,10 @@ ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode)
                     set = wrap = 1;
                 } else if (mode == 2 &&
                            !(TPTR_TARGET(type)->type == TYPECLASS && TPTR_TARGET(expr->rtype)->type == TYPECLASS &&
-                             (IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(type)), TYPE_CLASS(TPTR_TARGET(expr->rtype))) ||
-                              IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(expr->rtype)), TYPE_CLASS(TPTR_TARGET(type)))))) {
+                             (CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(type)), TYPE_CLASS(TPTR_TARGET(expr->rtype)),
+                                                  0, 1) ||
+                              CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(expr->rtype)), TYPE_CLASS(TPTR_TARGET(type)),
+                                                  0, 1)))) {
                     err = 1;
                 }
             } else {
@@ -771,8 +768,8 @@ ENode *CRTTI_ParseDynamicCast(void)
             return expr;
         }
         sourceClass = (TypeClass *)expr->rtype;
-        if (targetClass != NULL &&
-            (sourceClass == TYPE_CLASS(targetClass) || IS_BASE_CLASS(sourceClass, TYPE_CLASS(targetClass)) != 0))
+        if (targetClass != NULL && (sourceClass == TYPE_CLASS(targetClass) ||
+                                    CLASS_IS_BASE_CLASS(sourceClass, TYPE_CLASS(targetClass), 0, 1) != 0))
             return do_typecast(expr, parsed.thetype, parsed.qual);
         expr = getnodeaddress(expr, 1);
     } else {
@@ -781,8 +778,8 @@ ENode *CRTTI_ParseDynamicCast(void)
             return expr;
         }
         sourceClass = (TypeClass *)((TypePointer *)expr->rtype)->target;
-        if (targetClass != NULL &&
-            (sourceClass == TYPE_CLASS(targetClass) || IS_BASE_CLASS(sourceClass, TYPE_CLASS(targetClass)) != 0))
+        if (targetClass != NULL && (sourceClass == TYPE_CLASS(targetClass) ||
+                                    CLASS_IS_BASE_CLASS(sourceClass, TYPE_CLASS(targetClass), 0, 1) != 0))
             return do_typecast(expr, parsed.thetype, parsed.qual);
     }
     if ((sourceClass->flags & CLASS_COMPLETED) == 0) {

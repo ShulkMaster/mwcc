@@ -45,6 +45,7 @@
 #include "driver/CWParserPluginsPrivate.h"
 #include "driver/CWPluginsPrivate.h"
 #include "driver/Files.h"
+#include "version.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -166,7 +167,6 @@ void fn_00449dc0(void)
     data_005805ee = -1;
     buffered_token = NULL;
     cerror_locktoken = NULL;
-    return;
 }
 
 void CError_SetBufferedToken(TStreamElement *entry)
@@ -194,7 +194,6 @@ void CError_SetWrittenEntry(TStreamElement **entry)
 void CError_ResetErrorSkip(void)
 {
     data_005805ee = -1;
-    return;
 }
 
 static void CError_BufferGrow(StrBuf *eb, UInt32 amount)
@@ -1282,30 +1281,22 @@ int CError_Internal(const char *file, int line)
 }
 
 void CError_LongJump(void)
-
 {
     data_00588516 = 1;
     longjmp(error_jmp_buf, 1);
-    return;
 }
 
 void CError_Longjmp(void)
-
 {
     CompilerGetCString(8, error_message_buffer);
     longjmp(error_jmp_buf, 1);
-    return;
 }
 
 void CError_DispatchAndLongJump(void)
 {
-    unsigned int lift_value_1;
-    struct DispatchObject_0041b830 *lift_value_2;
-    unsigned int lift_call_3;
     CompilerGetCString(9, error_message_buffer);
-    lift_value_1 = ((unsigned int)cprep_cu);
-    lift_value_2 = *(struct DispatchObject_0041b830 **)(lift_value_1);
-    lift_call_3 = CWPluginsPrivate_InvokeMessageCallback(lift_value_2, 0U, error_message_buffer, 0U, 2U, 0U);
+    CWPluginsPrivate_InvokeMessageCallback(((struct CPrepCU *)cprep_cu)->context, NULL, error_message_buffer, NULL, 2,
+                                           0);
     longjmp(error_jmp_buf, 1);
 }
 

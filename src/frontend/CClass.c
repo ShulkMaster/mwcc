@@ -22,9 +22,21 @@
 
 #if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
+#define FUNC_OVERRIDE_2 0x400000
+#define IS_MORE_CV_QUALIFIED(a, b) CParser_IsMoreCVQualified(a, b)
+#define BITFIELD_CHAR_SIZE stsignedchar.size
+#define BITFIELD_SHORT_SIZE stsignedshort.size
+#define BITFIELD_LONG_SIZE stsignedlong.size
 #else
 #define ASSERT_LINE(old, current) (old)
+#define FUNC_OVERRIDE_2 0x20000000
+#define IS_MORE_CV_QUALIFIED(a, b) has_qual(b, a)
+#define BITFIELD_CHAR_SIZE 1
+#define BITFIELD_SHORT_SIZE 2
+#define BITFIELD_LONG_SIZE 4
 #endif
+
+#define FT_PTR(o) TYPE_POINTER(TYPE_METHOD((o)->type)->functype)
 
 struct ClassList *base_path[64];
 SInt16 base_path_depth;
@@ -57,26 +69,6 @@ static void *data_00581cd4;
 static void *data_00581cd8;
 static void *data_00581cdc;
 #pragma options align = reset
-
-#if VERSION >= VERSION_GC_1_3
-#define FUNC_OVERRIDE_2 0x400000
-#else
-#define FUNC_OVERRIDE_2 0x20000000
-#endif
-
-#if VERSION >= VERSION_GC_2_7
-#define ASSIGNMENT_PROMOTION CExpr_AssignmentPromotion
-#else
-#define ASSIGNMENT_PROMOTION oldassignmentpromotion
-#endif
-
-#define FT_PTR(o) TYPE_POINTER(TYPE_METHOD((o)->type)->functype)
-
-#if VERSION >= VERSION_GC_1_3
-#define IS_MORE_CV_QUALIFIED(a, b) CParser_IsMoreCVQualified(a, b)
-#else
-#define IS_MORE_CV_QUALIFIED(a, b) has_qual(b, a)
-#endif
 
 static Boolean simple_base(TypeClass *a, TypeClass *b);
 #if VERSION < VERSION_GC_1_3
@@ -1509,9 +1501,7 @@ static Object *CClass_FindFuncObject(NameSpace *nspace, HashNameNode *name)
     }
     return NULL;
 }
-#endif
 
-#if VERSION < VERSION_GC_1_3
 static SInt32 vbase_offset(TypeClass *tclass, TypeClass *baseclass)
 {
     VClassList *vbase;
@@ -1520,7 +1510,7 @@ static SInt32 vbase_offset(TypeClass *tclass, TypeClass *baseclass)
         if (vbase->base == baseclass)
             return vbase->offset;
     }
-    CError_FATAL(ASSERT_LINE(1182, 1342));
+    CError_FATAL(1182);
     return 0;
 }
 #endif
@@ -2236,16 +2226,6 @@ Type *CClass_CombineClassAccessQualifiers(Type *type, UInt32 qual1, UInt32 qual2
     *outflags = qual1;
     return type;
 }
-#endif
-
-#if VERSION >= VERSION_GC_1_3
-#define BITFIELD_CHAR_SIZE stsignedchar.size
-#define BITFIELD_SHORT_SIZE stsignedshort.size
-#define BITFIELD_LONG_SIZE stsignedlong.size
-#else
-#define BITFIELD_CHAR_SIZE 1
-#define BITFIELD_SHORT_SIZE 2
-#define BITFIELD_LONG_SIZE 4
 #endif
 
 void narrow_bitfield_type(Type **type, int *displacement)

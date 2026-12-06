@@ -109,6 +109,11 @@ extern ENode *CExpr_AssignmentPromotion(ENode *expression, Type *type, UInt32 qu
 extern Boolean CExpr_CanImplicitlyConvert(ENode *expr, Type *type, UInt32 qualifiers);
 #endif
 extern ENode *oldassignmentpromotion(ENode *e, Type *t, SInt16 sz, SInt32 flag);
+#if VERSION >= VERSION_GC_1_3
+#define ASSIGNMENT_PROMOTION CExpr_AssignmentPromotion
+#else
+#define ASSIGNMENT_PROMOTION oldassignmentpromotion
+#endif
 extern void check_implicit_pointer_qual_conversion(ENode *a, Type *b, SInt16 c);
 extern ENode *CExpr_GeneratePointerAndRewriteConst(ENode *expr);
 extern SInt32 fn_004f8ae0(Type *type);
