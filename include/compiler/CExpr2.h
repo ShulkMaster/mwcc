@@ -80,7 +80,7 @@ extern ENode *CExpr_MakeFunctionCall(ENode *expr, ENodeList *args);
 extern ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr);
 extern ENode *CExpr_GenericPtmfCall(Object *obj, Type *functype, ENodeList *args);
 extern Boolean has_class_objref(ENode *node);
-extern void make_funccall_with_dexprs(ENode *funcref, ENodeList *args, TypeFunc *ftype, FuncArg *arglist);
+extern ENode *make_funccall_with_dexprs(ENode *funcref, ENodeList *args, TypeFunc *ftype, FuncArg *arglist);
 extern void CExpr_FuncArgMatch(NameSpaceObjectList *source, void *context, ENodeList *objects, ArgMatch *state,
                                ENode *mode, char exclude);
 extern Boolean CExpr_GetFuncMatchArgs(Object *obj, ENodeList *arguments, ENode *instance, MemberCallArguments *result);

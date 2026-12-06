@@ -68,6 +68,7 @@ extern UInt8 data_00588526;
 extern struct IROLinear *last_linear;
 extern Boolean IrOptimizer_ConvertToVectorConstant(ENode *e, union MWVector128 *dst, TypeStruct *tstruct);
 extern IROLinear *IrOptimizer_NewLinear(unsigned char kind);
+extern ENode *fn_0042ea50(ENode *expr);
 
 #ifdef __cplusplus
 }
