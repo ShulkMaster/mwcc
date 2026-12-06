@@ -53,7 +53,7 @@ ObjectList *locals;
 struct ExceptionAction *cexcept_dobjstack;
 struct TypeClass *cscope_currentclass;
 ObjectList *arguments;
-UInt32 sourceoffset;
+SInt32 sourceoffset;
 struct CLabel *Labels;
 Object *cscope_currentfunc;
 FileOffsetInfo function_fileinfo;

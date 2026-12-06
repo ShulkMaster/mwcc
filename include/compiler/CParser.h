@@ -67,6 +67,7 @@ extern TypeFunc data_0055d5e8;
 #define TK_CHAR 263
 #define TK_SHORT 264
 #define TK_INT 265
+#define TK_LONG 266
 #define TK_FLOAT 267
 #define TK_DOUBLE 268
 #define TK_SIGNED 269
@@ -122,7 +123,9 @@ extern TypeFunc data_0055d5e8;
 #define TK_ELSE 314
 #define TK_SWITCH 315
 #define TK_WHILE 316
+#define TK_DO 317
 #define TK_FOR 318
+#define TK_GOTO 319
 #define TK_CONTINUE 320
 #define TK_BREAK 321
 #define TK_RETURN 322
@@ -140,6 +143,7 @@ extern TypeFunc data_0055d5e8;
 #define TK_THROW 334
 #define TK_TRY 335
 #define TK_VIRTUAL 336
+#define TK_INHERITED 337
 #define TK_CONST_CAST 338
 #define TK_DYNAMIC_CAST 339
 #define TK_NAMESPACE 340
@@ -186,13 +190,17 @@ extern TypeFunc data_0055d5e8;
 #define TK_AT_SELECTOR 381
 #define TK_AT_ENCODE 382
 #define TK_AT_DEFS 383
+#define TK_SELF 384
+#define TK_SUPER 385
 #if VERSION >= VERSION_GC_1_3
 #define TK_UU_ALIGNOF_UU 388
 #define TK_RESTRICT 389
 #define TK_UU_ATTRIBUTE 390
+#define TK_UU_UUIDOF 391
 #else
 #define TK_RESTRICT 388
 #define TK_UU_ATTRIBUTE 389
+#define TK_UU_UUIDOF 390
 #endif
 extern SInt16 tk;
 extern NameSpaceName *runtime_operator_namespace_name;

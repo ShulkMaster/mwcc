@@ -127,7 +127,7 @@ extern void CFunc_GenerateDummyCtorFunc(Object *func, Object *obj);
 extern void InitExpr_Register(ENode *expr, Object *cls);
 extern ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list);
 extern void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr);
-extern UInt32 sourceoffset;
+extern SInt32 sourceoffset;
 extern struct HashNameNode *sourcefilepath;
 extern struct Statement *curstmt;
 extern struct CLabel *Labels;

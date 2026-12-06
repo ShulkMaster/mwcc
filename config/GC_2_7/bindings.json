@@ -126,6 +126,7 @@
   "_PCodeUtilities_Require": "0x004b51b0",
   "_PCode_CloneInstruction": "0x004dd050",
   "_PointerAnalysis_Cleanup": "0x0047e730",
+  "_PointerAnalysis_PragmaMode": "0x0047b2b0",
   "_PointerAnalysis_Setup": "0x0047e770",
   "_Scheduler_ReturnZero": "0x507b10",
   "__DAT_0058843e": "0x005ef1b0",

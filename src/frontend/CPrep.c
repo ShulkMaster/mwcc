@@ -48,7 +48,7 @@
 #define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective()
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define VAR_INFO_SIZE sizeof(VarInfoGC27)
 #else
 #define VAR_INFO_SIZE sizeof(VarInfo)
@@ -68,6 +68,12 @@
 #else
 #define CACHED_NAME_NODE(entry) ((entry)->value)
 #define CACHED_MOD_DATE(entry) ((entry)->auxiliaryValue)
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define MAX_MACRO_ARGS 128
+#else
+#define MAX_MACRO_ARGS 64
 #endif
 
 #if VERSION >= VERSION_GC_2_7
@@ -625,6 +631,29 @@ static inline void CPrep_ParseListingOption(void)
 
 #pragma sym off
 
+#if VERSION >= VERSION_GC_1_3
+static HashNameNode *CPrep_PragmaOnceName(UInt8 *name, Boolean flag)
+{
+    char buffer[256];
+    char *myname;
+    char *src;
+    char *dst;
+    short length;
+
+    length = name[0];
+    if (length > 250)
+        length = 250;
+    myname = &buffer[1];
+    dst = myname;
+    src = (char *)&name[1];
+    while (length-- > 0)
+        *dst++ = tolower(*src++);
+    *dst = 0;
+    *--myname = (copts.syspath_once && flag) ? '$' : -'\\';
+    return GetHashNameNode(myname);
+}
+#endif
+
 static inline void warn_structalignment(void)
 {
     if (copts.warn_illpragma) {
@@ -656,13 +685,15 @@ static inline Macro **macro_bucket_link(HashNameNode *name)
 static inline void CPrep_MacroRedefError(char *name, Boolean *flag)
 {
     if (!*flag) {
-        if (!copts.gcc_extensions) {
-            if (copts.cpp_extensions) {
-                if (copts.extended_errorcheck)
-                    CPrep_WarningName(0x6c, name);
-            } else {
-                CPrep_ErrorName(0x6c, name);
-            }
+        if (copts.gcc_extensions) {
+#if VERSION >= VERSION_GC_1_3
+            CPrep_WarningName(0x6c, name);
+#endif
+        } else if (copts.cpp_extensions) {
+            if (copts.extended_errorcheck)
+                CPrep_WarningName(0x6c, name);
+        } else {
+            CPrep_ErrorName(0x6c, name);
         }
         *flag = 1;
     }
@@ -2056,30 +2087,79 @@ void CPrep_GetFOI(FileOffsetInfo *location, TStreamElement *record)
     location->is_inline = 0;
 }
 
-SInt32 CPrep_UpdateTokenLine(FileOffsetInfo *foi)
+static inline void CPrep_UpdateFileOffsetInfo(FileOffsetInfo *foi)
 {
     int i;
-    SInt32 line;
+    SInt32 value;
 
     if (buffered_tokens < bufferedTokenPosition &&
         bufferedTokenPosition[-1].tokenfile == (struct CPrepFileInfo *)foi->file) {
-        line = bufferedTokenPosition[-1].tokenline;
-        if (line > foi->tokenline)
-            foi->tokenline = line;
+        value = bufferedTokenPosition[-1].tokenline;
+        if (value > foi->tokenline)
+            foi->tokenline = value;
+#if VERSION >= VERSION_GC_1_3
+        if (bufferedTokenPosition[-1].tokenoffset > foi->tokenoffset)
+            foi->tokenoffset = bufferedTokenPosition[-1].tokenoffset;
+#endif
     } else if (foi->file == data_0057f94a[current_file_index]) {
         if (data_00587ef0 > foi->tokenline)
             foi->tokenline = data_00587ef0;
+#if VERSION >= VERSION_GC_1_3
+        if (macro_expansion_depth)
+            value = macro_stack[0].pos - data_0057f94a[current_file_index]->textbuffer;
+        else
+            value = (char *)currentTextPosition - data_0057f94a[current_file_index]->textbuffer;
+        if (value > foi->tokenoffset)
+            foi->tokenoffset = value;
+#endif
     } else {
         for (i = current_file_index - 1; i >= 0; i--) {
             if (foi->file == data_0057f94a[i]) {
                 if (data_0057f94a[i]->linenumber > foi->tokenline)
                     foi->tokenline = data_0057f94a[i]->linenumber;
+#if VERSION >= VERSION_GC_1_3
+                if (data_0057f94a[i]->pos > foi->tokenoffset)
+                    foi->tokenoffset = data_0057f94a[i]->pos;
+#endif
                 break;
             }
         }
     }
+}
+
+SInt32 CPrep_UpdateTokenLine(FileOffsetInfo *foi)
+{
+    CPrep_UpdateFileOffsetInfo(foi);
     return foi->tokenline;
 }
+
+#if VERSION >= VERSION_GC_1_3
+void CPrep_GetFileOffsetInfo2(FileOffsetInfo *foi, SInt32 *line, HashNameNode **name)
+{
+    CPrep_UpdateFileOffsetInfo(foi);
+    if (foi->file && foi->file->lineOffset)
+        *line = data_00587ef0;
+    else
+        *line = foi->tokenline;
+    CError_ASSERT(ASSERT_LINE(0, 2011, 2019), *line >= 0);
+    *name = foi->file ? foi->file->nameNode : NULL;
+}
+
+void CPrep_ResetFileInfo(CPrepFileInfo *file)
+{
+    HashNameNode *name;
+    HashNameNode *mainName;
+
+    if (file && file->hasprepline) {
+        name = fn_00441850(&file->textfile, NULL);
+        if (file->nameNode != name) {
+            mainName = fn_00441850(&((CPrepCU *)cprep_cu)->mainFile, NULL);
+            file->lineOffset = 0;
+            file->nameNode = name == mainName ? NULL : name;
+        }
+    }
+}
+#endif
 
 void CPrep_GetPosition(CPrepFileInfo **position, SInt32 *offset)
 {
@@ -2618,7 +2698,7 @@ void define_macro(void)
     Boolean variadic;
     Boolean paste;
     Boolean lastArgument;
-    HashNameNode *arguments[64];
+    HashNameNode *arguments[MAX_MACRO_ARGS];
 
     data_00588470 = macrocheck = 0;
     token = CPrepTokenizer_GetToken();
@@ -2666,7 +2746,12 @@ void define_macro(void)
                 if (previousArgs[argumentCount - 1] != data_00587fa0 && !copts.cpp_extensions)
                     CPrep_MacroRedefError(name->name, &warned);
             }
-            argumentCount++;
+#if VERSION >= VERSION_GC_1_3
+            if (argumentCount >= MAX_MACRO_ARGS)
+                CError_ReportError(0x6e);
+            else
+#endif
+                argumentCount++;
             token = CPrepTokenizer_ScanToken();
             if (data_00588470) {
                 remap_and_report_error(0x70);
@@ -2681,7 +2766,12 @@ void define_macro(void)
         if (token == 0x171) {
             variadic = 1;
             arguments[argumentCount - 1] = GetHashNameNodeExport("__VA_ARGS__");
-            argumentCount++;
+#if VERSION >= VERSION_GC_1_3
+            if (argumentCount >= MAX_MACRO_ARGS)
+                CError_ReportError(0x6e);
+            else
+#endif
+                argumentCount++;
             token = CPrepTokenizer_ScanToken();
             if (data_00588470) {
                 remap_and_report_error(0x70);
@@ -2821,7 +2911,7 @@ void define_macro(void)
                     cursor->next = cursor->next->next;
                     break;
                 }
-                CError_ASSERT(2854, cursor = cursor->next);
+                CError_ASSERT(ASSERT_LINE(2854, 2848, 2858), cursor = cursor->next);
             }
         }
     }
@@ -3500,7 +3590,9 @@ UInt8 *expand_macro(Macro *macro)
     char **arguments;
     char **expandedArguments;
     SInt32 argumentCount;
+#if VERSION < VERSION_GC_1_3
     UInt8 *savedInput;
+#endif
     SInt32 parameterCount;
     Boolean variadic;
     UInt16 nargs;
@@ -3521,7 +3613,7 @@ UInt8 *expand_macro(Macro *macro)
     variadic = (macro->nargs & 0x8000) != 0;
     if (nargs != 0) {
         skip_line_breaks_and_expand_macros();
-        CError_ASSERT(3520, CPrepTokenizer_NextChar() == '(');
+        CError_ASSERT(ASSERT_LINE(3520, 3294, 3360), CPrepTokenizer_NextChar() == '(');
 
         if (nargs > 1) {
             variadicArgument = variadic && nargs == 2;
@@ -3637,17 +3729,24 @@ UInt8 *expand_macro(Macro *macro)
         return (UInt8 *)expand_macros_in_text(macro, text);
 
     macro_text.size = 0;
+#if VERSION < VERSION_GC_1_3
     savedInput = currentTextPosition;
+#endif
     while ((token = *text++) != 0) {
         switch (token) {
             case 0x22:
             case 0x27: {
+#if VERSION >= VERSION_GC_1_3
+                result = text - 1;
+                text = CPrep_MatchChar2(text, token, 0);
+#else
                 currentTextPosition = (UInt8 *)text;
                 text--;
                 result = text;
                 SKIP_TO_CHAR(token);
                 text = (char *)currentTextPosition;
                 currentTextPosition = savedInput;
+#endif
                 AppendGListData(&macro_text, result, text - result);
                 continue;
             }
@@ -3909,6 +4008,40 @@ void parse_pragma_option(int directive)
         CPrep_Warning(ERR_ILLEGAL_PRAGMA);
 }
 
+#if VERSION >= VERSION_GC_1_3
+static void CPrep_PragmaOnce(void)
+{
+    UInt8 filename[256];
+    HashNameNode *namenode;
+    Macro *macro;
+
+    if (CPrep_ScanMacroExpandedChar() != 0) {
+        if (CPrepTokenizer_ScanToken() == -3) {
+            if (memcmp(PN, "on", 3) == 0) {
+                data_0057f9d3 = 1;
+                return;
+            }
+            if (memcmp(PN, "off", 4) == 0) {
+                data_0057f9d3 = 0;
+                return;
+            }
+        }
+        if (copts.warn_illpragma)
+            CPrep_Warning(ERR_ILLEGAL_PRAGMA);
+        return;
+    }
+    COS_FileGetFSSpecInfo(&currentPFile->textfile, NULL, NULL, filename);
+    namenode = CPrep_PragmaOnceName(filename, currentPFile->isDefault);
+    if (!lookup_available_macro(namenode)) {
+        macro = galloc(sizeof(Macro));
+        memclrw(macro, sizeof(Macro));
+        macro->name = namenode;
+        macro->next = macro_buckets[namenode->hashval];
+        macro_buckets[namenode->hashval] = macro;
+    }
+}
+#endif
+
 #pragma sym reset
 
 void fn_0043be10(void)
@@ -3997,6 +4130,56 @@ void parse_inline_limit(void)
     if (copts.warn_illpragma)
         CPrep_Warning(0xba);
 }
+
+#if VERSION >= VERSION_GC_1_3
+static void CPrep_PragmaInlineMaxSize(void)
+{
+    if (CPrep_ScanMacroExpandedChar() && CPrepTokenizer_ScanToken() == '(' && CPrep_ScanMacroExpandedChar()) {
+        switch (CPrepTokenizer_ScanToken()) {
+            case -1:
+                copts.inlineMaxSize = intconst_lo;
+                break;
+            default:
+                CPrep_Warning(ERR_ILLEGAL_PRAGMA);
+                CPrepTokenizer_SkipToEndOfLine();
+                return;
+        }
+        if (CPrep_ScanMacroExpandedChar() == 0 || CPrepTokenizer_ScanToken() != ')')
+            CPrep_Warning(ERR_RPAREN_EXPECTED);
+        if (CPrep_ScanMacroExpandedChar()) {
+            CPrep_Warning(ERR_END_LINE_EXPECTED);
+            CPrepTokenizer_SkipToEndOfLine();
+        }
+        return;
+    }
+    if (copts.warn_illpragma)
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
+}
+
+static void CPrep_PragmaInlineMaxTotalSize(void)
+{
+    if (CPrep_ScanMacroExpandedChar() && CPrepTokenizer_ScanToken() == '(' && CPrep_ScanMacroExpandedChar()) {
+        switch (CPrepTokenizer_ScanToken()) {
+            case -1:
+                copts.inlineMaxTotalSize = intconst_lo;
+                break;
+            default:
+                CPrep_Warning(ERR_ILLEGAL_PRAGMA);
+                CPrepTokenizer_SkipToEndOfLine();
+                return;
+        }
+        if (CPrep_ScanMacroExpandedChar() == 0 || CPrepTokenizer_ScanToken() != ')')
+            CPrep_Warning(ERR_RPAREN_EXPECTED);
+        if (CPrep_ScanMacroExpandedChar()) {
+            CPrep_Warning(ERR_END_LINE_EXPECTED);
+            CPrepTokenizer_SkipToEndOfLine();
+        }
+        return;
+    }
+    if (copts.warn_illpragma)
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
+}
+#endif
 
 void read_pragma_token(void)
 {
@@ -4384,32 +4567,53 @@ static void CPrep_ErrorBA(void)
     CPrepTokenizer_SkipToEndOfLine();
 }
 
+#if VERSION >= VERSION_GC_2_7
+#define LEAVE_PRAGMA goto finish
+#else
+#define LEAVE_PRAGMA return
+#endif
+
 void parse_pragma(void)
 {
+#if VERSION < VERSION_GC_1_3
     char filename[256];
     char macroName[256];
+#endif
     PragmaNode *pragma;
+#if VERSION < VERSION_GC_1_3
     char *src;
     SInt16 remaining;
+#endif
     UInt8 savedWarning;
+#if VERSION < VERSION_GC_1_3
     Macro *macro;
+#endif
     OptionEntry *option;
+#if VERSION < VERSION_GC_1_3
     HashNameNode *name;
     HashNameNode *lookupName;
     UInt8 isDefault;
     char *dest;
     int enabled;
     SInt16 length;
+#endif
 
     if (!CPrep_ScanMacroExpandedChar())
         return;
     macrocheck = 0;
     if (CPrepTokenizer_GetToken() == -3) {
+#if VERSION >= VERSION_GC_2_7
+        if (data_0058850f)
+            CPreprocess_EchoPragmaStart("#pragma ", PN);
+#endif
         if (memcmp(PN, "pack", 5) == 0) {
             parse_structalignment();
         } else if (memcmp(PN, "optimization_level", 19) == 0) {
             parse_optimization_level_pragma();
         } else if (memcmp(PN, "once", 5) == 0) {
+#if VERSION >= VERSION_GC_1_3
+            CPrep_PragmaOnce();
+#else
             if (CPrep_ScanMacroExpandedChar() != 0) {
                 CPrep_ParseListingOption();
             } else {
@@ -4435,14 +4639,23 @@ void parse_pragma(void)
                     macro_buckets[name->hashval] = macro;
                 }
             }
+#endif
         } else if (memcmp(PN, "unused", 7) == 0) {
             fn_0043be10();
         } else if (memcmp(PN, "inline_depth", 13) == 0) {
             parse_inline_limit();
+#if VERSION >= VERSION_GC_1_3
+        } else if (memcmp(PN, "inline_max_size", 16) == 0) {
+            CPrep_PragmaInlineMaxSize();
+        } else if (memcmp(PN, "inline_max_total_size", 22) == 0) {
+            CPrep_PragmaInlineMaxTotalSize();
+        } else if (memcmp(PN, "opt_pointer_analysis_mode", 26) == 0) {
+            PointerAnalysis_PragmaMode();
+#endif
         } else if (memcmp(PN, "options", 8) == 0) {
             parse_align_pragma();
             macrocheck = 1;
-            return;
+            LEAVE_PRAGMA;
         } else if (memcmp(PN, "segment", 8) == 0) {
             read_pragma_token();
         } else if (memcmp(PN, "push", 5) == 0) {
@@ -4469,7 +4682,7 @@ void parse_pragma(void)
         } else if (memcmp(PN, "mark", 5) == 0) {
             CPrepTokenizer_SkipToEndOfLine();
             macrocheck = 1;
-            return;
+            LEAVE_PRAGMA;
         } else if (memcmp(PN, "precompile_target", 18) == 0) {
             if (CPrep_ScanMacroExpandedChar() == 0) {
                 remap_and_report_error(ERR_UNEXPECTED_END_LINE);
@@ -4528,7 +4741,7 @@ void parse_pragma(void)
             CodeGen_ParsePragma(data_00587fa0);
             data_0058850d = savedWarning;
             macrocheck = 1;
-            return;
+            LEAVE_PRAGMA;
         }
     } else {
         if (copts.warn_illpragma) {
@@ -4536,7 +4749,7 @@ void parse_pragma(void)
         }
         CPrepTokenizer_SkipToEndOfLine();
         macrocheck = 1;
-        return;
+        LEAVE_PRAGMA;
     }
 done:
     if (CPrep_ScanMacroExpandedChar() != 0) {
@@ -4545,6 +4758,11 @@ done:
     }
     f87_enabled = copts.dollar_identifiers != 0;
     macrocheck = 1;
+#if VERSION >= VERSION_GC_2_7
+finish:
+    if (data_0058850f)
+        CPreprocess_EchoPragmaText();
+#endif
 }
 
 #pragma sym reset
@@ -4686,14 +4904,14 @@ void fn_0043a0a0(char allowInclude)
 
 void parse_line_directive(void)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     char filename[256];
 #else
     unsigned char filename[256];
 #endif
     SInt16 ch;
     SInt16 length;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     DropinFileCallback input;
     SInt32 fileModDate;
     SInt32 lineOffset;
@@ -4716,7 +4934,7 @@ void parse_line_directive(void)
     }
     data_00587ef0 = intconst_lo - 1;
     if (CPrep_ScanMacroExpandedChar() == 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         fileName = data_0057f94a[current_file_index]->nameNode;
         if (fileName == NULL)
             fileName = fn_00441850(&data_0057f94a[current_file_index]->textfile, NULL);
@@ -4744,7 +4962,7 @@ void parse_line_directive(void)
             filename[length++] = ch;
         }
         filename[length] = 0;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
         CTool_CtoPstr(filename);
         COS_FileSetFSSpec(data_0057f94a[current_file_index], filename);
         if (copts.filesyminfo != 0 && ((CPrepCU *)cprep_cu)->precompiling == 0) {
@@ -4760,7 +4978,7 @@ void parse_line_directive(void)
             CPrepTokenizer_SkipToEndOfLine();
         }
     }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     memset(&input, 0, sizeof(input));
     input.enableDependencyLookup = 1;
     input.suppressFileReferenceLookup = 0;
@@ -5578,13 +5796,13 @@ VarInfo *CPrep_AllocateVarInfo(void)
     VarInfo *info;
     info = (VarInfo *)lalloc(VAR_INFO_SIZE);
     memclrw(info, VAR_INFO_SIZE);
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     info->usage = 0;
 #endif
     info->deftoken = *CPrep_GetLastBufferedToken();
     info->varnumber = next_varnumber;
     next_varnumber++;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
     info->noregister = 0;
     info->used = 0;
     info->reg = 0;

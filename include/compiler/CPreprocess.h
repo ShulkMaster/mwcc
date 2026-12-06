@@ -22,6 +22,10 @@ extern void CPreprocess_EmitLineDirective(char emitNewline);
 extern void CPreprocess_EmitLineDirective(void);
 #endif
 extern void fn_004d6ed0(void);
+#if VERSION >= VERSION_GC_2_7
+extern void CPreprocess_EchoPragmaStart(const char *directive, const char *name);
+extern void CPreprocess_EchoPragmaText(void);
+#endif
 extern union PreprocessedText {
     GList list;
     struct StorageHandle *handle;

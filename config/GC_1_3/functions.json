@@ -6746,14 +6746,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043a020",
+    "name": "CPrep_PragmaInlineMaxTotalSize",
     "address": "0x0043a020",
-    "size": 288
+    "size": 288,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043a140",
+    "name": "CPrep_PragmaInlineMaxSize",
     "address": "0x0043a140",
-    "size": 288
+    "size": 288,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "parse_inline_limit",
@@ -6768,9 +6770,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043a510",
+    "name": "CPrep_PragmaOnce",
     "address": "0x0043a510",
-    "size": 427
+    "size": 427,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "parse_pragma_option",
@@ -6947,19 +6950,22 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043dad0",
+    "name": "CPrep_ResetFileInfo",
     "address": "0x0043dad0",
-    "size": 72
+    "size": 72,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043db20",
+    "name": "CPrep_GetFileOffsetInfo2",
     "address": "0x0043db20",
-    "size": 318
+    "size": 318,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043dc60",
+    "name": "CPrep_UpdateTokenLine",
     "address": "0x0043dc60",
-    "size": 250
+    "size": 250,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_GetFOI",
@@ -16684,9 +16690,10 @@
     "size": 191
   },
   {
-    "name": "fn_005132e0",
+    "name": "CPreprocess_OutputPreprocessedText",
     "address": "0x005132e0",
-    "size": 4128
+    "size": 4128,
+    "source": "src/frontend/CPreprocess.c"
   },
   {
     "name": "append_escaped_text",
