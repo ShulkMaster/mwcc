@@ -20,7 +20,8 @@
   {
     "name": "?ExX86_FindExceptionRecord@@YAXPADPAUExceptionInfo@@@Z",
     "address": "0x00401150",
-    "size": 403
+    "size": 403,
+    "source": "src/runtime/ExceptionX86.cpp"
   },
   {
     "name": "?ExX86_CurrentAction@@YAGPBUActionIterator@@@Z",
@@ -155,13 +156,8 @@
   {
     "name": "?ExX86_ThrowHandler@@YAXPAUThrowContext@@@Z",
     "address": "0x00401af0",
-    "size": 459,
+    "size": 467,
     "source": "src/runtime/ExceptionX86.cpp"
-  },
-  {
-    "name": "fn_00401cbb",
-    "address": "0x00401cbb",
-    "size": 8
   },
   {
     "name": "__throw",
@@ -196,7 +192,8 @@
   {
     "name": "__get_MSL_init_count",
     "address": "0x00401dd0",
-    "size": 6
+    "size": 6,
+    "source": "src/msl/startup.win32.c"
   },
   {
     "name": "_CRTStartup",
@@ -243,7 +240,8 @@
   {
     "name": "atexit",
     "address": "0x00402140",
-    "size": 58
+    "size": 58,
+    "source": "src/msl/abort_exit.c"
   },
   {
     "name": "exit",
@@ -321,12 +319,13 @@
     "name": "parse_format",
     "address": "0x00402780",
     "size": 804,
-    "source": "src/msl/scanf.c"
+    "source": "src/msl/printf.c"
   },
   {
     "name": "long2str",
     "address": "0x00402ab0",
-    "size": 453
+    "size": 453,
+    "source": "src/msl/printf.c"
   },
   {
     "name": "longlong2str",
@@ -1508,14 +1507,16 @@
     "source": "src/driver/CLMain.c"
   },
   {
-    "name": "fn_0040aa30",
+    "name": "fn_0040a7a0",
     "address": "0x0040aa30",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/CLMain.c"
   },
   {
-    "name": "fn_0040aa40",
+    "name": "set_listlink_next_to_global",
     "address": "0x0040aa40",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/CLMain.c"
   },
   {
     "name": "fn_0040a7c0",
@@ -1718,34 +1719,40 @@
     "source": "src/driver/ParserFace.c"
   },
   {
-    "name": "fn_0040bfb0",
+    "name": "get_name_and_length",
     "address": "0x0040bfb0",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040bfd0",
+    "name": "set_next_to_global",
     "address": "0x0040bfd0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040bfe0",
+    "name": "copy_global_to_value",
     "address": "0x0040bfe0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040bff0",
+    "name": "get_stored_value",
     "address": "0x0040bff0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c000",
+    "name": "fn_0040be10",
     "address": "0x0040c000",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c010",
+    "name": "fn_0040be20",
     "address": "0x0040c010",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
     "name": "fn_0040be30",
@@ -1754,14 +1761,16 @@
     "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c030",
+    "name": "set_listnode_next_to_global",
     "address": "0x0040c030",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c040",
+    "name": "set_link_next_to_global",
     "address": "0x0040c040",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
     "name": "get_global_name_and_length",
@@ -1810,49 +1819,58 @@
     "source": "src/driver/cc-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c190",
+    "name": "get_stored_name_and_length",
     "address": "0x0040c190",
-    "size": 25
+    "size": 25,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1b0",
+    "name": "fn_0040bfc0",
     "address": "0x0040c1b0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1c0",
+    "name": "get_global_value",
     "address": "0x0040c1c0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1d0",
+    "name": "fn_0040bff0",
     "address": "0x0040c1d0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1e0",
+    "name": "fn_0040c010",
     "address": "0x0040c1e0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c1f0",
+    "name": "set_next_from_global",
     "address": "0x0040c1f0",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c200",
+    "name": "get_buffer",
     "address": "0x0040c200",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c210",
+    "name": "set_list_link_next",
     "address": "0x0040c210",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
-    "name": "fn_0040c220",
+    "name": "fn_0040c050",
     "address": "0x0040c220",
-    "size": 15
+    "size": 15,
+    "source": "src/driver/libimp-eabi-ppc-mw.c"
   },
   {
     "name": "fn_0040c060",
@@ -2634,9 +2652,10 @@
     "source": "src/msl/time.c"
   },
   {
-    "name": "fn_004108b0",
+    "name": "week_num",
     "address": "0x004108b0",
-    "size": 61
+    "size": 61,
+    "source": "src/msl/time.c"
   },
   {
     "name": "fn_004108f0",
@@ -3310,9 +3329,10 @@
     "source": "src/driver/Files.c"
   },
   {
-    "name": "fn_00414fd0",
+    "name": "Files_Tell",
     "address": "0x00414fd0",
-    "size": 46
+    "size": 46,
+    "source": "src/driver/Files.c"
   },
   {
     "name": "Files_SetPosition",
@@ -5057,9 +5077,10 @@
     "source": "src/driver/MacFileTypes.c"
   },
   {
-    "name": "fn_00423000",
+    "name": "parse_format",
     "address": "0x00423000",
-    "size": 721
+    "size": 721,
+    "source": "src/msl/scanf.c"
   },
   {
     "name": "__sformatter",
@@ -7902,14 +7923,16 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004422c0",
+    "name": "COS_FileGetSize",
     "address": "0x004422c0",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_004422d0",
+    "name": "COS_FileRead",
     "address": "0x004422d0",
-    "size": 21
+    "size": 21,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_FileWrite",
@@ -7918,9 +7941,10 @@
     "source": "src/driver/COSToolsCLT.c"
   },
   {
-    "name": "fn_00442310",
+    "name": "COS_FileGetPos",
     "address": "0x00442310",
-    "size": 16
+    "size": 16,
+    "source": "src/driver/COSToolsCLT.c"
   },
   {
     "name": "COS_FileSetPos",
@@ -8013,9 +8037,10 @@
     "source": "src/msl/wcstold.c"
   },
   {
-    "name": "fn_00443460",
+    "name": "__strtold",
     "address": "0x00443460",
-    "size": 1595
+    "size": 1595,
+    "source": "src/msl/strtold.c"
   },
   {
     "name": "strtod",
@@ -11941,9 +11966,10 @@
     "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
-    "name": "fn_004b56c0",
+    "name": "fn_0048b2d0",
     "address": "0x004b56c0",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/ObjGen_PPC_EABI.c"
   },
   {
     "name": "fn_0048b2e0",
@@ -12663,9 +12689,10 @@
     "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004c12c0",
+    "name": "CMach_FloatIsNegOne",
     "address": "0x004c12c0",
-    "size": 26
+    "size": 26,
+    "source": "src/backend/CMachine.c"
   },
   {
     "name": "CMach_FloatIsOne",
@@ -16185,9 +16212,10 @@
     "source": "src/backend/Exceptions.c"
   },
   {
-    "name": "fn_004fd7c0",
+    "name": "fn_004be830",
     "address": "0x004fd7c0",
-    "size": 1
+    "size": 1,
+    "source": "src/backend/DumpIR.c"
   },
   {
     "name": "fn_004be840",
@@ -23159,14 +23187,16 @@
     "size": 76
   },
   {
-    "name": "fn_00579cd0",
+    "name": "get_opcode_table_entry",
     "address": "0x00579cd0",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
-    "name": "fn_00579cf0",
+    "name": "retire_and_advance_pending_instructions",
     "address": "0x00579cf0",
-    "size": 799
+    "size": 799,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
     "name": "assign_entry_to_execution_unit",
@@ -23180,9 +23210,10 @@
     "size": 86
   },
   {
-    "name": "fn_0057a0f0",
+    "name": "fn_0052e000",
     "address": "0x0057a0f0",
-    "size": 171
+    "size": 171,
+    "source": "src/backend/MachineSimulation603.c"
   },
   {
     "name": "fn_0057a1a0",
@@ -23190,14 +23221,16 @@
     "size": 71
   },
   {
-    "name": "fn_0057a1f0",
+    "name": "get_instruction_opcode_table_value",
     "address": "0x0057a1f0",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
-    "name": "fn_0057a210",
+    "name": "fn_0052e110",
     "address": "0x0057a210",
-    "size": 799
+    "size": 799,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
     "name": "fn_0052e450",
@@ -23211,9 +23244,10 @@
     "size": 153
   },
   {
-    "name": "fn_0057a660",
+    "name": "fn_0052e590",
     "address": "0x0057a660",
-    "size": 171
+    "size": 171,
+    "source": "src/backend/MachineSimulation603e.c"
   },
   {
     "name": "fn_0057a710",
@@ -23221,9 +23255,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057a760",
+    "name": "get_opcode_table_value",
     "address": "0x0057a760",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation604.c"
   },
   {
     "name": "advance_instruction_stages_and_retire",
@@ -23255,9 +23290,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057ad40",
+    "name": "get_opcode_table_first_entry",
     "address": "0x0057ad40",
-    "size": 20
+    "size": 20,
+    "source": "src/backend/MachineSimulation750.c"
   },
   {
     "name": "advance_simulation_pipeline",

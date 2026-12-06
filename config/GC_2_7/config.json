@@ -69,7 +69,21 @@
     "src/runtime/exchand.cpp",
     "src/runtime/runinit.c",
     "src/runtime/delarrop.cpp",
-    "src/runtime/delop.cpp"
+    "src/runtime/delop.cpp",
+    "src/msl/ThreadLocalData.c",
+    "src/msl/abort_exit.c",
+    "src/msl/alloc.c",
+    "src/msl/ctype.c",
+    "src/msl/extras.c",
+    "src/msl/file_io.c",
+    "src/msl/file_io.win32.c",
+    "src/msl/startup.win32.c",
+    "src/msl/string_io.c",
+    "src/msl/strtold.c",
+    "src/msl/wcstold.c",
+    "src/runtime/LongLongx86.c",
+    "src/runtime/stackall.c",
+    "src/runtime/ExceptionX86.cpp"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",
@@ -125,6 +139,33 @@
         "-Cpp_exceptions",
         "off"
       ]
+    },
+    "src/msl/abort_exit.c": {
+      "compiler": "pro53"
+    },
+    "src/msl/alloc.c": {
+      "compiler": "pro53"
+    },
+    "src/msl/printf.c": {
+      "compiler": "pro53"
+    },
+    "src/msl/startup.win32.c": {
+      "compiler": "pro53"
+    },
+    "src/msl/strtold.c": {
+      "compiler": "pro53"
+    },
+    "src/msl/time.c": {
+      "compiler": "pro53"
+    },
+    "src/msl/wcstold.c": {
+      "compiler": "pro53"
+    },
+    "src/runtime/ExceptionX86.cpp": {
+      "compiler": "pro53"
+    },
+    "src/runtime/newop.cpp": {
+      "compiler": "pro53"
     }
   },
   "fail_closed_literals": true
