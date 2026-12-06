@@ -44,7 +44,6 @@ typedef enum TypeTag { TV = 0, TI = 1, TF = 2, TE = 3, TP = 11 } TypeTag;
 
 typedef void (*CodeGenDispatch)(void *, short, short, void *);
 
-/* The code generator of each ENode type. */
 CodeGenDispatch data_00560648[75] = {
     (CodeGenDispatch)generate_postinc_postdec,
     (CodeGenDispatch)generate_postinc_postdec,
@@ -348,28 +347,11 @@ static void signed_div_negpow2(ENode *left, int sh, short reg, Operand *result)
     result->reg = r;
 }
 
-static inline void ClearOps(Operand *a, Operand *b, Operand *c)
-{
-    memclrw(a, 0x16);
-    memclrw(b, 0x16);
-    memclrw(c, 0x16);
-}
-
-static SInt32 InstrSelection_GetVR0(ENode *node)
+static SInt32 InstrSelection_GetVR(ENode *node)
 {
     if (Registers_GetInfo(node->data.objref) != NULL)
         return Registers_GetInfo(node->data.objref)->reg;
     return 0;
-}
-
-static inline SInt32 InstrSelection_GetVR(ENode *n)
-{
-    return InstrSelection_GetVR0(n);
-}
-
-static inline void StoreOp(SInt16 r, Operand *o, Type *t)
-{
-    Operands_EmitTypedGPRMemoryInstruction(r, o, t);
 }
 
 static inline int AddOffset(SInt16 dest, SInt16 source, SInt32 size)
@@ -385,11 +367,6 @@ static inline int AddOffset(SInt16 dest, SInt16 source, SInt32 size)
         PCodeUtilities_EmitInstruction(PC_ADDI, (SInt16)dest, source, 0, size);
     }
     return 1;
-}
-
-static inline int AddOffset2(SInt32 d, Operand *s, SInt32 n)
-{
-    return AddOffset(d, s->reg, n);
 }
 
 void InstrSelection_EmitSwitchTables(Object *function)
@@ -461,7 +438,9 @@ void generate_postinc_postdec(ENode *expr, SInt32 outputReg, SInt32 outputRegHi,
     bitfield = NULL;
     lvalue = expr->data.monadic->data.monadic;
     type = expr->rtype;
-    ClearOps(&address, &value, &bitfieldValue);
+    memclrw(&address, sizeof(address));
+    memclrw(&value, sizeof(value));
+    memclrw(&bitfieldValue, sizeof(bitfieldValue));
     secondReg = outputRegHi;
     if (copts.operandsDebug) {
         if (type->type == TYPEFLOAT) {
@@ -564,13 +543,13 @@ void generate_postinc_postdec(ENode *expr, SInt32 outputReg, SInt32 outputRegHi,
             result->reg = gUsedVirtualRegistersGPR++;
             PCodeUtilities_EmitInstruction(PC_MR, result->reg, value.reg);
             updatedReg = gUsedVirtualRegistersGPR++;
-            AddOffset2(updatedReg, &value, step);
+            AddOffset(updatedReg, value.reg, step);
             if (bitfield != NULL) {
                 Operands_InsertBitField(updatedReg, &bitfieldValue, bitfield);
                 updatedReg = bitfieldValue.reg;
             }
             constantReg = updatedReg;
-            StoreOp(constantReg, &address, type);
+            Operands_EmitTypedGPRMemoryInstruction(constantReg, &address, type);
         }
     }
 }
@@ -1942,8 +1921,6 @@ void report_fatal_error(void)
 {
     CError_FATAL(1933);
 }
-
-/* Register-pair or pointer result of instruction selection. */
 
 void make_intval_operand(ENode *node, SInt16 reg1, SInt16 reg2, Operand *op)
 {
@@ -3850,7 +3827,6 @@ void InstrSelection_GenerateLongLongComparison(ENode *expr, Operand *result, SIn
             swapOperand = leftOperand;
             leftOperand = rightOperand;
             rightOperand = swapOperand;
-            /* fall through */
         case ELESS:
             scratchReg = gUsedVirtualRegistersGPR++;
             comparisonReg = gUsedVirtualRegistersGPR++;
@@ -3884,7 +3860,6 @@ void InstrSelection_GenerateLongLongComparison(ENode *expr, Operand *result, SIn
             swapOperand = leftOperand;
             leftOperand = rightOperand;
             rightOperand = swapOperand;
-            /* fall through */
         case EGREATEREQU:
             scratchReg = gUsedVirtualRegistersGPR++;
             comparisonReg = gUsedVirtualRegistersGPR++;

@@ -32,12 +32,9 @@ typedef void (*GenNodeProc)(ENode *node, SInt32 a, SInt32 b, Operand *op);
 
 typedef void (*PCodeFn)(void *, int, int, void *);
 
-/* Each intrinsic's function object, by its number (the function's u.intconst.hi). */
 static Object *intrinsics[313];
-/* The intrinsic whose call is being generated. */
 static Object *current_intrinsic = NULL;
 
-/* The AltiVec intrinsics' overloads: for each argument type combination, the result type and the instruction. */
 static TypePointer stvectorunsignedchar_ptr = {TYPEPOINTER, 4, TYPE(&stvectorunsignedchar)};
 
 static TypePointer stvectorsignedchar_ptr = {TYPEPOINTER, 4, TYPE(&stvectorsignedchar)};
@@ -3122,8 +3119,6 @@ void emit_three_vr_instruction(ENode *firstExpression, ENode *secondExpression, 
     result->kind = OpndType_VR;
     result->reg = resultReg;
 }
-
-/* Operand/register descriptor filled by the per-enode emit routines. */
 
 void emit_two_gpr_immediate_instruction(ENode *destination, ENode *source, ENode *immediate, SInt16 op)
 {

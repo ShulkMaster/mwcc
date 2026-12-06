@@ -68,6 +68,3 @@ SInt32 BitVectors_CopyAndCheckChanged(UInt32 *destination, UInt32 *source, SInt3
     }
     return changed;
 }
-
-#ifdef __MWERKS__
-#endif
