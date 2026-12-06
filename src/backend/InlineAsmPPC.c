@@ -2745,7 +2745,7 @@ void InlineAsmPPC_ParseInstruction(void)
 PCodeInstruction *create_pcode_asm_instruction(ParsedAsmInstruction *ia, SInt32 argcount, UInt8 flag)
 {
     PCodeInstruction *instr;
-    struct PCodeAsmOperand *out;
+    PCodeArg *out;
     EncodedOperand *operand;
     PCodeOpcodeDescriptor *info;
     SInt32 i = 0;
@@ -2784,7 +2784,7 @@ PCodeInstruction *create_pcode_asm_instruction(ParsedAsmInstruction *ia, SInt32 
     }
     instr->opcode = ia->opcode;
     instr->flags = info->flags;
-    out = instr->operandData.assemblyOperands;
+    out = instr->operandData.args;
     operand = ia->data.operands;
     for (; i < argcount; i++, out++, operand++) {
         if (i >= ia->operand_count)

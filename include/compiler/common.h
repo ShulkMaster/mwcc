@@ -308,6 +308,7 @@ typedef struct ExceptionTypeReferenceRecord ExceptionTypeReferenceRecord;
 typedef struct FILEPATH_T FILEPATH_T;
 typedef struct FileOffsetInfo FileOffsetInfo;
 typedef struct PCodeOperand PCodeOperand;
+typedef struct PCodeArg PCodeArg;
 typedef struct FTYPE_T FTYPE_T;
 typedef struct FileIdentifierInfo FileIdentifierInfo;
 typedef struct FileInputNode FileInputNode;

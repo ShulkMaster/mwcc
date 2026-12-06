@@ -85,6 +85,10 @@ enum {
 #define IS_TYPE_ARRAY(ty) ((ty)->type == TYPEARRAY)
 #define IS_TYPE_BITFIELD(ty) ((ty)->type == TYPEBITFIELD)
 #define IS_TYPE_MEMBERPOINTER(ty) ((ty)->type == TYPEMEMBERPOINTER)
+#define IS_TYPE_4BYTES_MEMBERPOINTER(ty) ((ty)->type == TYPEMEMBERPOINTER && (ty)->size == 4)
+#define TYPE_FITS_IN_REGISTER(ty)                                                                                      \
+    ((ty)->type == TYPEINT || (ty)->type == TYPEENUM || (IS_TYPE_POINTER(ty) && (ty)->type != TYPEARRAY) ||            \
+     IS_TYPE_4BYTES_MEMBERPOINTER(ty))
 #define IS_TYPESTRUCT_VECTOR(ty) ((ty)->stype >= STRUCT_VECTOR_UCHAR && (ty)->stype <= STRUCT_VECTOR_PIXEL)
 #define IS_TYPE_VECTOR(ty) ((ty)->type == TYPESTRUCT && IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
 #define IS_TYPE_NONVECTOR_STRUCT(ty) ((ty)->type == TYPESTRUCT && !IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))

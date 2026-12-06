@@ -86,23 +86,22 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
     switch (instr->opcode) {
         case PC_BL: {
             int absoluteBranch = instr->flags & fAbsolute;
-            if (instr->operandData.assemblyOperands[0].kind == 5) {
-                bits |= instr->operandData.assemblyOperands[0].data.mem.offset & 0x3FFFFFC;
+            if (instr->operandData.args[0].kind == 5) {
+                bits |= instr->operandData.args[0].data.mem.offset & 0x3FFFFFC;
                 relocation->type = 2;
-                relocation->object = instr->operandData.assemblyOperands[0].data.mem.obj;
+                relocation->object = instr->operandData.args[0].data.mem.obj;
                 if (absoluteBranch == 0) {
                     relocation->type = 2;
                 } else {
                     relocation->type = 10;
                     bits |= 2;
                 }
-            } else if (instr->operandData.assemblyOperands[0].kind == 4) {
-                bits |= instr->operandData.assemblyOperands[0].data.imm.value & 0x3FFFFFC;
+            } else if (instr->operandData.args[0].kind == 4) {
+                bits |= instr->operandData.args[0].data.imm.value & 0x3FFFFFC;
                 if (absoluteBranch)
                     bits |= 2;
             } else {
-                bits |= (instr->operandData.assemblyOperands[0].data.label.label->target.block->code_offset - offset) &
-                        0x3FFFFFC;
+                bits |= (instr->operandData.args[0].data.label.label->target.block->code_offset - offset) & 0x3FFFFFC;
                 if (absoluteBranch)
                     CError_FATAL(119);
             }
@@ -111,22 +110,21 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
 
         case PC_B: {
             int absoluteBranch = instr->flags & fAbsolute;
-            if (instr->operandData.assemblyOperands[0].kind == 5) {
-                bits |= instr->operandData.assemblyOperands[0].data.mem.offset & 0x3FFFFFC;
-                relocation->object = instr->operandData.assemblyOperands[0].data.mem.obj;
+            if (instr->operandData.args[0].kind == 5) {
+                bits |= instr->operandData.args[0].data.mem.offset & 0x3FFFFFC;
+                relocation->object = instr->operandData.args[0].data.mem.obj;
                 if (absoluteBranch == 0) {
                     relocation->type = 2;
                 } else {
                     relocation->type = 10;
                     bits |= 2;
                 }
-            } else if (instr->operandData.assemblyOperands[0].kind == 4) {
-                bits |= instr->operandData.assemblyOperands[0].data.imm.value & 0x3FFFFFC;
+            } else if (instr->operandData.args[0].kind == 4) {
+                bits |= instr->operandData.args[0].data.imm.value & 0x3FFFFFC;
                 if (absoluteBranch)
                     bits |= 2;
             } else {
-                bits |= (instr->operandData.assemblyOperands[0].data.label.label->target.block->code_offset - offset) &
-                        0x3FFFFFC;
+                bits |= (instr->operandData.args[0].data.label.label->target.block->code_offset - offset) & 0x3FFFFFC;
                 if (absoluteBranch)
                     CError_FATAL(160);
             }
@@ -138,9 +136,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_BDNZ:
         case PC_BDZ: {
             int absoluteBranch = instr->flags & fAbsolute;
-            if (instr->operandData.assemblyOperands[0].kind == 5) {
-                bits |= instr->operandData.assemblyOperands[0].data.mem.offset & 0xFFFC;
-                relocation->object = instr->operandData.assemblyOperands[0].data.mem.obj;
+            if (instr->operandData.args[0].kind == 5) {
+                bits |= instr->operandData.args[0].data.mem.offset & 0xFFFC;
+                relocation->object = instr->operandData.args[0].data.mem.obj;
                 if (absoluteBranch == 0) {
                     relocation->type = 8;
                 } else {
@@ -148,10 +146,10 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     bits |= 2;
                 }
             } else {
-                if (instr->operandData.assemblyOperands[0].kind == 4)
-                    value = instr->operandData.assemblyOperands[0].data.imm.value;
+                if (instr->operandData.args[0].kind == 4)
+                    value = instr->operandData.args[0].data.imm.value;
                 else
-                    value = instr->operandData.assemblyOperands[0].data.label.label->target.block->code_offset - offset;
+                    value = instr->operandData.args[0].data.label.label->target.block->code_offset - offset;
                 bits |= (UInt16)value;
                 if (value < 0) {
                     if (instr->flags & 0x200000)
@@ -168,14 +166,12 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
 
         case PC_BC: {
             int absoluteBranch = instr->flags & fAbsolute;
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 31) << 21;
-            bits |= ((instr->operandData.assemblyOperands[1].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[2].data.imm.value) &
-                     31)
+            bits |= (instr->operandData.args[0].data.imm.value & 31) << 21;
+            bits |= ((instr->operandData.args[1].data.reg.reg * 4 + instr->operandData.args[2].data.imm.value) & 31)
                     << 16;
-            if (instr->operandData.assemblyOperands[3].kind == 5) {
-                bits |= instr->operandData.assemblyOperands[3].data.mem.offset & 0xFFFC;
-                relocation->object = instr->operandData.assemblyOperands[3].data.mem.obj;
+            if (instr->operandData.args[3].kind == 5) {
+                bits |= instr->operandData.args[3].data.mem.offset & 0xFFFC;
+                relocation->object = instr->operandData.args[3].data.mem.obj;
                 if (absoluteBranch == 0) {
                     relocation->type = 8;
                 } else {
@@ -183,10 +179,10 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     bits |= 2;
                 }
             } else {
-                if (instr->operandData.assemblyOperands[3].kind == 4)
-                    value = instr->operandData.assemblyOperands[3].data.imm.value;
+                if (instr->operandData.args[3].kind == 4)
+                    value = instr->operandData.args[3].data.imm.value;
                 else
-                    value = instr->operandData.assemblyOperands[3].data.label.label->target.block->code_offset - offset;
+                    value = instr->operandData.args[3].data.label.label->target.block->code_offset - offset;
                 bits |= (UInt16)value;
                 if (value < 0) {
                     if (instr->flags & 0x200000)
@@ -208,13 +204,11 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_BDZT:
         case PC_BDZF: {
             int absoluteBranch = instr->flags & fAbsolute;
-            bits |= ((instr->operandData.assemblyOperands[0].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[1].data.imm.value) &
-                     31)
+            bits |= ((instr->operandData.args[0].data.reg.reg * 4 + instr->operandData.args[1].data.imm.value) & 31)
                     << 16;
-            if (instr->operandData.assemblyOperands[2].kind == 5) {
-                bits |= instr->operandData.assemblyOperands[2].data.mem.offset & 0xFFFC;
-                relocation->object = instr->operandData.assemblyOperands[2].data.mem.obj;
+            if (instr->operandData.args[2].kind == 5) {
+                bits |= instr->operandData.args[2].data.mem.offset & 0xFFFC;
+                relocation->object = instr->operandData.args[2].data.mem.obj;
                 if (absoluteBranch == 0) {
                     relocation->type = 8;
                 } else {
@@ -222,10 +216,10 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     bits |= 2;
                 }
             } else {
-                if (instr->operandData.assemblyOperands[2].kind == 4)
-                    value = instr->operandData.assemblyOperands[2].data.imm.value;
+                if (instr->operandData.args[2].kind == 4)
+                    value = instr->operandData.args[2].data.imm.value;
                 else
-                    value = instr->operandData.assemblyOperands[2].data.label.label->target.block->code_offset - offset;
+                    value = instr->operandData.args[2].data.label.label->target.block->code_offset - offset;
                 bits |= (UInt16)value;
                 if (value < 0) {
                     if (instr->flags & 0x200000)
@@ -246,9 +240,7 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_BTCTR:
         case PC_BFLR:
         case PC_BFCTR:
-            bits |= ((instr->operandData.assemblyOperands[0].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[1].data.imm.value) &
-                     31)
+            bits |= ((instr->operandData.args[0].data.reg.reg * 4 + instr->operandData.args[1].data.imm.value) & 31)
                     << 16;
             if (instr->flags & fLink)
                 bits |= 1;
@@ -258,10 +250,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
 
         case PC_BCLR:
         case PC_BCCTR:
-            bits |= instr->operandData.assemblyOperands[0].data.imm.value << 21;
-            bits |= ((instr->operandData.assemblyOperands[1].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[2].data.imm.value) &
-                     31)
+            bits |= instr->operandData.args[0].data.imm.value << 21;
+            bits |= ((instr->operandData.args[1].data.reg.reg * 4 + instr->operandData.args[2].data.imm.value) & 31)
                     << 16;
         case PC_BLR:
         case PC_BCTR:
@@ -281,23 +271,17 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_CROR:
         case PC_CRORC:
         case PC_CRXOR:
-            bits |= ((instr->operandData.assemblyOperands[0].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[1].data.imm.value) &
-                     31)
+            bits |= ((instr->operandData.args[0].data.reg.reg * 4 + instr->operandData.args[1].data.imm.value) & 31)
                     << 21;
-            bits |= ((instr->operandData.assemblyOperands[2].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[3].data.imm.value) &
-                     31)
+            bits |= ((instr->operandData.args[2].data.reg.reg * 4 + instr->operandData.args[3].data.imm.value) & 31)
                     << 16;
-            bits |= ((instr->operandData.assemblyOperands[4].data.reg.reg * 4 +
-                      instr->operandData.assemblyOperands[5].data.imm.value) &
-                     31)
+            bits |= ((instr->operandData.args[4].data.reg.reg * 4 + instr->operandData.args[5].data.imm.value) & 31)
                     << 11;
             break;
 
         case PC_MCRF:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 18;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
+            bits |= instr->operandData.args[1].data.reg.reg << 18;
             break;
 
         case PC_LBZ:
@@ -324,11 +308,11 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_STFSU:
         case PC_STFD:
         case PC_STFDU:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            if (instr->operandData.assemblyOperands[2].kind == 5) {
-                object = instr->operandData.assemblyOperands[2].data.mem.obj;
-                value = instr->operandData.assemblyOperands[2].data.mem.offset;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            if (instr->operandData.args[2].kind == 5) {
+                object = instr->operandData.args[2].data.mem.obj;
+                value = instr->operandData.args[2].data.mem.offset;
                 switch (object->datatype) {
                     case DLOCAL:
                         if (Registers_GetInfo(object)->in_param_area) {
@@ -351,14 +335,14 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                         value += object->u.var.uid;
                         break;
                     case DDATA:
-                        if (instr->operandData.assemblyOperands[2].arg == 10 || fn_004913b0(object)) {
-                            if (instr->operandData.assemblyOperands[2].arg == 6)
+                        if (instr->operandData.args[2].arg == 10 || fn_004913b0(object)) {
+                            if (instr->operandData.args[2].arg == 6)
                                 relocation->type = 5;
-                            else if (instr->operandData.assemblyOperands[2].arg == 2)
+                            else if (instr->operandData.args[2].arg == 2)
                                 relocation->type = 3;
-                            else if (instr->operandData.assemblyOperands[2].arg == 3)
+                            else if (instr->operandData.args[2].arg == 3)
                                 relocation->type = 4;
-                            else if (instr->operandData.assemblyOperands[2].arg == 10)
+                            else if (instr->operandData.args[2].arg == 10)
                                 relocation->type = 14;
                             else
                                 CError_FATAL(487);
@@ -371,19 +355,19 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                         CError_FATAL(510);
                 }
                 bits |= (UInt16)value;
-            } else if (instr->operandData.assemblyOperands[2].kind == 7) {
-                if (instr->operandData.assemblyOperands[2].arg == 0)
+            } else if (instr->operandData.args[2].kind == 7) {
+                if (instr->operandData.args[2].arg == 0)
                     value = value;
-                value = instr->operandData.assemblyOperands[2].data.labeldiff.labelA->target.block->code_offset -
-                        instr->operandData.assemblyOperands[2].data.labeldiff.labelB->target.block->code_offset +
-                        instr->operandData.assemblyOperands[2].data.labeldiff.offset;
-                if (instr->operandData.assemblyOperands[2].arg == 1)
+                value = instr->operandData.args[2].data.labeldiff.labelA->target.block->code_offset -
+                        instr->operandData.args[2].data.labeldiff.labelB->target.block->code_offset +
+                        instr->operandData.args[2].data.labeldiff.offset;
+                if (instr->operandData.args[2].arg == 1)
                     value = -value;
                 if (value > 0x7FFF || value < -0x8000)
                     PPCError_ReportError(109);
                 bits |= (UInt16)value;
             } else {
-                bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+                bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             }
             break;
 
@@ -422,9 +406,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_ECOWX:
         case PC_DCREAD:
         case PC_TLBSX:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -441,8 +425,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_ICCCI:
         case PC_ICREAD:
         case PC_DCBA:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             break;
 
         case PC_ADD:
@@ -456,15 +440,15 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_SUBF:
         case PC_SUBFC:
         case PC_SUBFE:
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
         case PC_ADDME:
         case PC_ADDZE:
         case PC_NEG:
         case PC_SUBFME:
         case PC_SUBFZE:
         case PC_MFROM:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
             if (instr->flags & fOverflow)
                 bits |= 0x400;
             if (instr->flags & fRecordBit)
@@ -474,11 +458,11 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_ADDI:
         case PC_ADDIC:
         case PC_ADDICR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            if (instr->operandData.assemblyOperands[2].kind == 5) {
-                object = instr->operandData.assemblyOperands[2].data.mem.obj;
-                value = instr->operandData.assemblyOperands[2].data.mem.offset;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            if (instr->operandData.args[2].kind == 5) {
+                object = instr->operandData.args[2].data.mem.obj;
+                value = instr->operandData.args[2].data.mem.offset;
                 switch (object->datatype) {
                     case DLOCAL:
                         if (Registers_GetInfo(object)->in_param_area)
@@ -490,13 +474,13 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     case DDATA:
                     case DFUNC:
                     case DVFUNC:
-                        if (instr->operandData.assemblyOperands[2].arg == 6)
+                        if (instr->operandData.args[2].arg == 6)
                             relocation->type = 5;
-                        else if (instr->operandData.assemblyOperands[2].arg == 2)
+                        else if (instr->operandData.args[2].arg == 2)
                             relocation->type = 3;
-                        else if (instr->operandData.assemblyOperands[2].arg == 3)
+                        else if (instr->operandData.args[2].arg == 3)
                             relocation->type = 4;
-                        else if (instr->operandData.assemblyOperands[2].arg == 10)
+                        else if (instr->operandData.args[2].arg == 10)
                             relocation->type = 14;
                         else
                             CError_FATAL(700);
@@ -508,28 +492,28 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                         CError_FATAL(719);
                 }
                 bits |= (UInt16)value;
-            } else if (instr->operandData.assemblyOperands[2].kind == 7) {
-                if (instr->operandData.assemblyOperands[2].arg == 0)
+            } else if (instr->operandData.args[2].kind == 7) {
+                if (instr->operandData.args[2].arg == 0)
                     value = value;
-                value = instr->operandData.assemblyOperands[2].data.labeldiff.labelA->target.block->code_offset -
-                        instr->operandData.assemblyOperands[2].data.labeldiff.labelB->target.block->code_offset +
-                        instr->operandData.assemblyOperands[2].data.labeldiff.offset;
-                if (instr->operandData.assemblyOperands[2].arg == 1)
+                value = instr->operandData.args[2].data.labeldiff.labelA->target.block->code_offset -
+                        instr->operandData.args[2].data.labeldiff.labelB->target.block->code_offset +
+                        instr->operandData.args[2].data.labeldiff.offset;
+                if (instr->operandData.args[2].arg == 1)
                     value = -value;
                 if (value > 0x7FFF || value < -0x8000)
                     PPCError_ReportError(109);
                 bits |= (UInt16)value;
             } else {
-                bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+                bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             }
             break;
 
         case PC_ADDIS:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            if (instr->operandData.assemblyOperands[2].kind == 5) {
-                value = instr->operandData.assemblyOperands[2].data.mem.offset;
-                switch (instr->operandData.assemblyOperands[2].arg) {
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            if (instr->operandData.args[2].kind == 5) {
+                value = instr->operandData.args[2].data.mem.offset;
+                switch (instr->operandData.args[2].arg) {
                     case 8:
                         relocation->type = 7;
                         break;
@@ -545,37 +529,37 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     default:
                         CError_FATAL(774);
                 }
-                relocation->object = instr->operandData.assemblyOperands[2].data.mem.obj;
+                relocation->object = instr->operandData.args[2].data.mem.obj;
                 relocation->addend = value;
-            } else if (instr->operandData.assemblyOperands[2].kind == 7) {
-                if (instr->operandData.assemblyOperands[2].arg == 0)
+            } else if (instr->operandData.args[2].kind == 7) {
+                if (instr->operandData.args[2].arg == 0)
                     value = value;
-                value = instr->operandData.assemblyOperands[2].data.labeldiff.labelA->target.block->code_offset -
-                        instr->operandData.assemblyOperands[2].data.labeldiff.labelB->target.block->code_offset +
-                        instr->operandData.assemblyOperands[2].data.labeldiff.offset;
-                if (instr->operandData.assemblyOperands[2].arg == 1)
+                value = instr->operandData.args[2].data.labeldiff.labelA->target.block->code_offset -
+                        instr->operandData.args[2].data.labeldiff.labelB->target.block->code_offset +
+                        instr->operandData.args[2].data.labeldiff.offset;
+                if (instr->operandData.args[2].arg == 1)
                     value = -value;
                 if (value > 0x7FFF || value < -0x8000)
                     PPCError_ReportError(109);
                 bits |= (UInt16)value;
             } else {
-                bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+                bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             }
             break;
 
         case PC_MULLI:
         case PC_SUBFIC:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             break;
 
         case PC_LI:
         case PC_LIS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            if (instr->operandData.assemblyOperands[1].kind == 5) {
-                value = instr->operandData.assemblyOperands[1].data.mem.offset;
-                switch (instr->operandData.assemblyOperands[1].arg) {
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            if (instr->operandData.args[1].kind == 5) {
+                value = instr->operandData.args[1].data.mem.offset;
+                switch (instr->operandData.args[1].arg) {
                     case 8:
                         relocation->type = 7;
                         break;
@@ -600,10 +584,10 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     default:
                         CError_FATAL(859);
                 }
-                relocation->object = instr->operandData.assemblyOperands[1].data.mem.obj;
+                relocation->object = instr->operandData.args[1].data.mem.obj;
                 relocation->addend = value;
             } else {
-                bits |= (UInt16)instr->operandData.assemblyOperands[1].data.imm.value;
+                bits |= (UInt16)instr->operandData.args[1].data.imm.value;
             }
             break;
 
@@ -613,11 +597,11 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_ORIS:
         case PC_XORI:
         case PC_XORIS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            if (instr->operandData.assemblyOperands[2].kind == 5) {
-                object = instr->operandData.assemblyOperands[2].data.mem.obj;
-                value = instr->operandData.assemblyOperands[2].data.mem.offset;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            if (instr->operandData.args[2].kind == 5) {
+                object = instr->operandData.args[2].data.mem.obj;
+                value = instr->operandData.args[2].data.mem.offset;
                 switch (object->datatype) {
                     case DLOCAL:
                         value += Registers_GetInfo(object)->in_param_area
@@ -628,19 +612,19 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     case DDATA:
                     case DFUNC:
                     case DVFUNC:
-                        if (instr->operandData.assemblyOperands[2].arg == 6)
+                        if (instr->operandData.args[2].arg == 6)
                             relocation->type = 5;
-                        else if (instr->operandData.assemblyOperands[2].arg == 7)
+                        else if (instr->operandData.args[2].arg == 7)
                             relocation->type = 6;
-                        else if (instr->operandData.assemblyOperands[2].arg == 8)
+                        else if (instr->operandData.args[2].arg == 8)
                             relocation->type = 7;
-                        else if (instr->operandData.assemblyOperands[2].arg == 2)
+                        else if (instr->operandData.args[2].arg == 2)
                             relocation->type = 3;
-                        else if (instr->operandData.assemblyOperands[2].arg == 3)
+                        else if (instr->operandData.args[2].arg == 3)
                             relocation->type = 4;
-                        else if (instr->operandData.assemblyOperands[2].arg == 10)
+                        else if (instr->operandData.args[2].arg == 10)
                             relocation->type = 14;
-                        else if (instr->operandData.assemblyOperands[2].arg == 11)
+                        else if (instr->operandData.args[2].arg == 11)
                             relocation->type = 15;
                         else
                             CError_FATAL(931);
@@ -652,19 +636,19 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                         CError_FATAL(957);
                 }
                 bits |= (UInt16)value;
-            } else if (instr->operandData.assemblyOperands[2].kind == 7) {
-                if (instr->operandData.assemblyOperands[2].arg == 0)
+            } else if (instr->operandData.args[2].kind == 7) {
+                if (instr->operandData.args[2].arg == 0)
                     value = value;
-                value = instr->operandData.assemblyOperands[2].data.labeldiff.labelA->target.block->code_offset -
-                        instr->operandData.assemblyOperands[2].data.labeldiff.labelB->target.block->code_offset +
-                        instr->operandData.assemblyOperands[2].data.labeldiff.offset;
-                if (instr->operandData.assemblyOperands[2].arg == 1)
+                value = instr->operandData.args[2].data.labeldiff.labelA->target.block->code_offset -
+                        instr->operandData.args[2].data.labeldiff.labelB->target.block->code_offset +
+                        instr->operandData.args[2].data.labeldiff.offset;
+                if (instr->operandData.args[2].arg == 1)
                     value = -value;
                 if (value > 0x7FFF || value < -0x8000)
                     PPCError_ReportError(109);
                 bits |= (UInt16)value;
             } else {
-                bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+                bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             }
             break;
 
@@ -679,9 +663,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_SLW:
         case PC_SRW:
         case PC_SRAW:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -689,69 +673,69 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_EXTSB:
         case PC_EXTSH:
         case PC_CNTLZW:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_MR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_NOT:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_SRAWI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 31) << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= (instr->operandData.args[2].data.imm.value & 31) << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_RLWINM:
         case PC_RLWIMI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 31) << 11;
-            bits |= (instr->operandData.assemblyOperands[3].data.imm.value & 31) << 6;
-            bits |= (instr->operandData.assemblyOperands[4].data.imm.value & 31) << 1;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= (instr->operandData.args[2].data.imm.value & 31) << 11;
+            bits |= (instr->operandData.args[3].data.imm.value & 31) << 6;
+            bits |= (instr->operandData.args[4].data.imm.value & 31) << 1;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_RLWNM:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
-            bits |= (instr->operandData.assemblyOperands[3].data.imm.value & 31) << 6;
-            bits |= (instr->operandData.assemblyOperands[4].data.imm.value & 31) << 1;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
+            bits |= (instr->operandData.args[3].data.imm.value & 31) << 6;
+            bits |= (instr->operandData.args[4].data.imm.value & 31) << 1;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_CMP:
         case PC_CMPL:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             break;
 
         case PC_CMPI:
         case PC_CMPLI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             break;
 
         case PC_MTXER:
@@ -763,23 +747,23 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_MFCTR:
         case PC_MFLR:
         case PC_MFCR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
             break;
 
         case PC_MFFS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_MTCRF:
-            bits |= instr->operandData.assemblyOperands[0].data.imm.value << 12;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.imm.value << 12;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
             break;
 
         case PC_MTFSF:
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 0xFF) << 17;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= (instr->operandData.args[0].data.imm.value & 0xFF) << 17;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -793,8 +777,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_FRSP:
         case PC_FCTIW:
         case PC_FCTIWZ:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -805,9 +789,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_FSUBS:
         case PC_FDIV:
         case PC_FDIVS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -821,26 +805,26 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_FNMSUB:
         case PC_FNMSUBS:
         case PC_FSEL:
-            bits |= instr->operandData.assemblyOperands[3].data.reg.reg << 11;
+            bits |= instr->operandData.args[3].data.reg.reg << 11;
         case PC_FMUL:
         case PC_FMULS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 6;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 6;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_FCMPU:
         case PC_FCMPO:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             break;
 
         case PC_MTSPR:
-            if (instr->operandData.assemblyOperands[0].kind == 2) {
-                switch (instr->operandData.assemblyOperands[0].data.reg.reg) {
+            if (instr->operandData.args[0].kind == 2) {
+                switch (instr->operandData.args[0].data.reg.reg) {
                     case 0:
                         break;
                     case 2:
@@ -852,28 +836,28 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     default:
                         CError_FATAL(1261);
                 }
-            } else if (instr->operandData.assemblyOperands[0].kind == 4) {
-                bits |= ((instr->operandData.assemblyOperands[0].data.imm.value & 0x1F) << 16) +
-                        ((instr->operandData.assemblyOperands[0].data.imm.value & 0x3E0) << 6);
+            } else if (instr->operandData.args[0].kind == 4) {
+                bits |= ((instr->operandData.args[0].data.imm.value & 0x1F) << 16) +
+                        ((instr->operandData.args[0].data.imm.value & 0x3E0) << 6);
             } else {
                 CError_FATAL(1266);
             }
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
             break;
 
         case PC_MTDCR:
-            if (instr->operandData.assemblyOperands[0].kind == 4)
-                bits |= ((instr->operandData.assemblyOperands[0].data.imm.value & 0x1F) << 16) +
-                        ((instr->operandData.assemblyOperands[0].data.imm.value & 0x3E0) << 6);
+            if (instr->operandData.args[0].kind == 4)
+                bits |= ((instr->operandData.args[0].data.imm.value & 0x1F) << 16) +
+                        ((instr->operandData.args[0].data.imm.value & 0x3E0) << 6);
             else
                 CError_FATAL(1275);
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
             break;
 
         case PC_MFSPR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            if (instr->operandData.assemblyOperands[1].kind == 2) {
-                switch (instr->operandData.assemblyOperands[1].data.reg.reg) {
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            if (instr->operandData.args[1].kind == 2) {
+                switch (instr->operandData.args[1].data.reg.reg) {
                     case 0:
                         break;
                     case 2:
@@ -885,76 +869,76 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
                     default:
                         CError_FATAL(1299);
                 }
-            } else if (instr->operandData.assemblyOperands[1].kind == 4) {
-                bits |= ((instr->operandData.assemblyOperands[1].data.imm.value & 0x1F) << 16) +
-                        ((instr->operandData.assemblyOperands[1].data.imm.value & 0x3E0) << 6);
+            } else if (instr->operandData.args[1].kind == 4) {
+                bits |= ((instr->operandData.args[1].data.imm.value & 0x1F) << 16) +
+                        ((instr->operandData.args[1].data.imm.value & 0x3E0) << 6);
             } else {
                 CError_FATAL(1304);
             }
             break;
 
         case PC_MFDCR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            if (instr->operandData.assemblyOperands[1].kind == 4)
-                bits |= ((instr->operandData.assemblyOperands[1].data.imm.value & 0x1F) << 16) +
-                        ((instr->operandData.assemblyOperands[1].data.imm.value & 0x3E0) << 6);
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            if (instr->operandData.args[1].kind == 4)
+                bits |= ((instr->operandData.args[1].data.imm.value & 0x1F) << 16) +
+                        ((instr->operandData.args[1].data.imm.value & 0x3E0) << 6);
             else
                 CError_FATAL(1313);
             break;
 
         case PC_LSWI:
         case PC_STSWI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 31) << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= (instr->operandData.args[2].data.imm.value & 31) << 11;
             break;
 
         case PC_MCRFS:
-            bits |= (instr->operandData.assemblyOperands[1].data.imm.value & 7) << 18;
+            bits |= (instr->operandData.args[1].data.imm.value & 7) << 18;
         case PC_MCRXR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
             break;
 
         case PC_MFTB:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= ((instr->operandData.assemblyOperands[1].data.imm.value & 0x1F) << 16) +
-                    ((instr->operandData.assemblyOperands[1].data.imm.value & 0x3E0) << 6);
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= ((instr->operandData.args[1].data.imm.value & 0x1F) << 16) +
+                    ((instr->operandData.args[1].data.imm.value & 0x3E0) << 6);
             break;
 
         case PC_MTSR:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 15) << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= (instr->operandData.args[0].data.imm.value & 15) << 16;
             break;
 
         case PC_MFSR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= (instr->operandData.assemblyOperands[1].data.imm.value & 15) << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= (instr->operandData.args[1].data.imm.value & 15) << 16;
             break;
 
         case PC_MFSRIN:
         case PC_MTSRIN:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             break;
 
         case PC_MTFSB0:
         case PC_MTFSB1:
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 31) << 21;
+            bits |= (instr->operandData.args[0].data.imm.value & 31) << 21;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_MTFSFI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
-            bits |= (instr->operandData.assemblyOperands[1].data.imm.value & 15) << 12;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
+            bits |= (instr->operandData.args[1].data.imm.value & 15) << 12;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_FSQRT:
         case PC_FSQRTS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -962,49 +946,49 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_TLBIE:
         case PC_TLBLD:
         case PC_TLBLI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 11;
             break;
 
         case PC_TW:
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 31) << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= (instr->operandData.args[0].data.imm.value & 31) << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             break;
 
         case PC_TWI:
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 31) << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+            bits |= (instr->operandData.args[0].data.imm.value & 31) << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             break;
 
         case PC_OPWORD:
-            if (instr->operandData.assemblyOperands[0].kind == 7) {
-                if (instr->operandData.assemblyOperands[0].arg == 0)
+            if (instr->operandData.args[0].kind == 7) {
+                if (instr->operandData.args[0].arg == 0)
                     value = value;
-                value = instr->operandData.assemblyOperands[0].data.labeldiff.labelA->target.block->code_offset -
-                        instr->operandData.assemblyOperands[0].data.labeldiff.labelB->target.block->code_offset +
-                        instr->operandData.assemblyOperands[0].data.labeldiff.offset;
-                if (instr->operandData.assemblyOperands[0].arg == 1)
+                value = instr->operandData.args[0].data.labeldiff.labelA->target.block->code_offset -
+                        instr->operandData.args[0].data.labeldiff.labelB->target.block->code_offset +
+                        instr->operandData.args[0].data.labeldiff.offset;
+                if (instr->operandData.args[0].arg == 1)
                     value = -value;
                 bits = value;
             } else {
-                bits = instr->operandData.assemblyOperands[0].data.imm.value;
+                bits = instr->operandData.args[0].data.imm.value;
             }
             break;
 
         case PC_MASKG:
         case PC_MASKIR:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_LSCBX:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -1013,9 +997,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_DIVS:
         case PC_DOZ:
         case PC_MUL:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fOverflow)
                 bits |= 0x400;
             if (instr->flags & fRecordBit)
@@ -1024,8 +1008,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
 
         case PC_NABS:
         case PC_ABS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
             if (instr->flags & fOverflow)
                 bits |= 0x400;
             if (instr->flags & fRecordBit)
@@ -1033,24 +1017,24 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
             break;
 
         case PC_CLCS:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_DOZI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= (UInt16)instr->operandData.assemblyOperands[2].data.imm.value;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= (UInt16)instr->operandData.args[2].data.imm.value;
             break;
 
         case PC_RLMI:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
-            bits |= (instr->operandData.assemblyOperands[3].data.imm.value & 31) << 6;
-            bits |= (instr->operandData.assemblyOperands[4].data.imm.value & 31) << 1;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
+            bits |= (instr->operandData.args[3].data.imm.value & 31) << 6;
+            bits |= (instr->operandData.args[4].data.imm.value & 31) << 1;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -1066,9 +1050,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_SRLQ:
         case PC_SRQ:
         case PC_RRIB:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -1078,57 +1062,57 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_SRAIQ:
         case PC_SRIQ:
         case PC_SRLIQ:
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 31) << 11;
+            bits |= instr->operandData.args[1].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= (instr->operandData.args[2].data.imm.value & 31) << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
 
         case PC_TLBRE:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 1) << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= (instr->operandData.args[2].data.imm.value & 1) << 11;
             break;
 
         case PC_TLBWE:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 1) << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= (instr->operandData.args[2].data.imm.value & 1) << 11;
             break;
 
         case PC_WRTEE:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
             break;
 
         case PC_WRTEEI:
-            bits |= instr->operandData.assemblyOperands[0].data.imm.value << 15;
+            bits |= instr->operandData.args[0].data.imm.value << 15;
             break;
 
         case PC_DSTT:
         case PC_DSTSTT:
             bits |= 0x2000000;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 3) << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
+            bits |= (instr->operandData.args[2].data.imm.value & 3) << 21;
             break;
 
         case PC_DST:
         case PC_DSTST:
-            bits |= (instr->operandData.assemblyOperands[3].data.imm.value & 1) << 25;
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 3) << 21;
+            bits |= (instr->operandData.args[3].data.imm.value & 1) << 25;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
+            bits |= (instr->operandData.args[2].data.imm.value & 3) << 21;
             break;
 
         case PC_DSSALL:
             bits |= 0x2000000;
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 3) << 21;
+            bits |= (instr->operandData.args[0].data.imm.value & 3) << 21;
             break;
 
         case PC_DSS:
-            bits |= (instr->operandData.assemblyOperands[1].data.imm.value & 1) << 25;
-            bits |= (instr->operandData.assemblyOperands[0].data.imm.value & 3) << 21;
+            bits |= (instr->operandData.args[1].data.imm.value & 1) << 25;
+            bits |= (instr->operandData.args[0].data.imm.value & 3) << 21;
             break;
 
         case PC_LVEBX:
@@ -1234,9 +1218,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_VSUM4SHS:
         case PC_VSUM4UBS:
         case PC_VXOR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             break;
 
         case PC_VCFSX:
@@ -1246,9 +1230,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_VSPLTB:
         case PC_VSPLTH:
         case PC_VSPLTW:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
-            bits |= (instr->operandData.assemblyOperands[2].data.imm.value & 31) << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
+            bits |= (instr->operandData.args[2].data.imm.value & 31) << 16;
             break;
 
         case PC_VEXPTEFP:
@@ -1265,8 +1249,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_VUPKLPX:
         case PC_VUPKLSB:
         case PC_VUPKLSH:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             break;
 
         case PC_VCMPBFP:
@@ -1282,9 +1266,9 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_VCMPGTUB:
         case PC_VCMPGTUH:
         case PC_VCMPGTUW:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 0x400;
             break;
@@ -1292,8 +1276,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_VSPLTISB:
         case PC_VSPLTISH:
         case PC_VSPLTISW:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= (instr->operandData.assemblyOperands[1].data.imm.value & 31) << 16;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= (instr->operandData.args[1].data.imm.value & 31) << 16;
             break;
 
         case PC_VMHADDSHS:
@@ -1307,80 +1291,80 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_VMSUMUHS:
         case PC_VPERM:
         case PC_VSEL:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
-            bits |= instr->operandData.assemblyOperands[3].data.reg.reg << 6;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[3].data.reg.reg << 6;
             break;
 
         case PC_VMADDFP:
         case PC_VNMSUBFP:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 6;
-            bits |= instr->operandData.assemblyOperands[3].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 6;
+            bits |= instr->operandData.args[3].data.reg.reg << 11;
             break;
 
         case PC_VSLDOI:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
-            bits |= (instr->operandData.assemblyOperands[3].data.imm.value & 15) << 6;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
+            bits |= (instr->operandData.args[3].data.imm.value & 15) << 6;
             break;
 
         case PC_VMR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             break;
 
         case PC_VMRP:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             break;
 
         case PC_MFVSCR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
             break;
 
         case PC_MTVSCR:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 11;
             break;
 
         case PC_PSQ_L:
         case PC_PSQ_LU:
         case PC_PSQ_ST:
         case PC_PSQ_STU:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[3].data.imm.value << 15;
-            bits |= instr->operandData.assemblyOperands[4].data.imm.value << 12;
-            bits |= instr->operandData.assemblyOperands[2].data.imm.value & 0xFFF;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[3].data.imm.value << 15;
+            bits |= instr->operandData.args[4].data.imm.value << 12;
+            bits |= instr->operandData.args[2].data.imm.value & 0xFFF;
             break;
 
         case PC_PSQ_LX:
         case PC_PSQ_LUX:
         case PC_PSQ_STX:
         case PC_PSQ_STUX:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
-            bits |= instr->operandData.assemblyOperands[3].data.imm.value << 10;
-            bits |= instr->operandData.assemblyOperands[4].data.imm.value << 7;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[3].data.imm.value << 10;
+            bits |= instr->operandData.args[4].data.imm.value << 7;
             break;
 
         case PC_DCBZ_L:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 16;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             break;
 
         case PC_PS_ADD:
         case PC_PS_SUB:
         case PC_PS_DIV:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -1394,13 +1378,13 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_PS_SUM1:
         case PC_PS_MADDS0:
         case PC_PS_MADDS1:
-            bits |= instr->operandData.assemblyOperands[3].data.reg.reg << 11;
+            bits |= instr->operandData.args[3].data.reg.reg << 11;
         case PC_PS_MUL:
         case PC_PS_MULS0:
         case PC_PS_MULS1:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 6;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 6;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -1411,8 +1395,8 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_PS_NEG:
         case PC_PS_MR:
         case PC_PS_RSQRTE:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;
@@ -1421,18 +1405,18 @@ UInt32 encode_assembly_instruction(PCodeInstruction *instr, UInt32 offset, Weird
         case PC_PS_CMPO0:
         case PC_PS_CMPU1:
         case PC_PS_CMPO1:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 23;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 23;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             break;
 
         case PC_PS_MERGE00:
         case PC_PS_MERGE01:
         case PC_PS_MERGE10:
         case PC_PS_MERGE11:
-            bits |= instr->operandData.assemblyOperands[0].data.reg.reg << 21;
-            bits |= instr->operandData.assemblyOperands[1].data.reg.reg << 16;
-            bits |= instr->operandData.assemblyOperands[2].data.reg.reg << 11;
+            bits |= instr->operandData.args[0].data.reg.reg << 21;
+            bits |= instr->operandData.args[1].data.reg.reg << 16;
+            bits |= instr->operandData.args[2].data.reg.reg << 11;
             if (instr->flags & fRecordBit)
                 bits |= 1;
             break;

@@ -32,6 +32,9 @@ union PCodeOperandValue {
 #define PCOp_MEMORY 5
 #define PCOp_LABEL 6
 #define PCOp_VR 9
+#if VERSION >= VERSION_GC_2_7
+#define PCOp_REGISTER 0
+#endif
 
 #pragma pack(push, 2)
 struct PCodeOperand {
@@ -41,6 +44,38 @@ struct PCodeOperand {
     struct Object *object;
     unsigned char unknown_0a[2];
 };
+struct PCodeArg {
+    unsigned char kind;
+#if VERSION >= VERSION_GC_2_7
+    signed char arg;
+#else
+    unsigned char arg;
+#endif
+    union {
+        struct {
+#if VERSION >= VERSION_GC_2_7
+            unsigned short effect;
+#endif
+            short reg;
+        } reg;
+        struct {
+            int value;
+            struct Object *obj;
+        } imm;
+        struct {
+            int offset;
+            struct Object *obj;
+        } mem;
+        struct {
+            struct PCodeLabel *label;
+        } label;
+        struct {
+            short offset;
+            struct PCodeLabel *labelA;
+            struct PCodeLabel *labelB;
+        } labeldiff;
+    } data;
+};
 struct PCodeLabelDifference {
     UInt8 kind;
     UInt8 negate;
@@ -49,6 +84,18 @@ struct PCodeLabelDifference {
     struct PCodeLabel *addLabel;
 };
 #pragma pack(pop)
+#if VERSION >= VERSION_GC_2_7
+#define PC_OP_IS_ANY_REGISTER(_op, _rclass) ((_op)->kind == PCOp_REGISTER && (_op)->arg == (_rclass))
+#define PC_OP_REG_EFFECT(_op) ((_op)->data.reg.effect)
+#else
+#define PC_OP_IS_ANY_REGISTER(_op, _rclass) ((_op)->kind == (_rclass))
+#define PC_OP_REG_EFFECT(_op) ((signed char)(_op)->arg)
+#endif
+#define PC_OP_IS_READ_ANY_REGISTER(_op, _rclass)                                                                       \
+    (PC_OP_IS_ANY_REGISTER(_op, _rclass) && (PC_OP_REG_EFFECT(_op) & PCodeOperand_Use))
+#define PC_OP_IS_WRITE_ANY_REGISTER(_op, _rclass)                                                                      \
+    (PC_OP_IS_ANY_REGISTER(_op, _rclass) && (PC_OP_REG_EFFECT(_op) & PCodeOperand_Definition))
+
 #define PC_B 0
 #define PC_BL 1
 #define PC_BC 2
@@ -554,32 +601,7 @@ struct PCodeInstruction {
     short operand_count;
     union {
         PCodeOperand operands[1];
-        struct PCodeAsmOperand {
-            unsigned char kind;
-            unsigned char arg;
-            union {
-                struct {
-                    short reg;
-                    int effect;
-                } reg;
-                struct {
-                    int value;
-                    struct Object *obj;
-                } imm;
-                struct {
-                    int offset;
-                    struct Object *obj;
-                } mem;
-                struct {
-                    struct PCodeLabel *label;
-                } label;
-                struct {
-                    short offset;
-                    struct PCodeLabel *labelA;
-                    struct PCodeLabel *labelB;
-                } labeldiff;
-            } data;
-        } assemblyOperands[1];
+        PCodeArg args[1];
     } operandData;
 };
 #pragma pack(pop)

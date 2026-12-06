@@ -23,18 +23,27 @@
 #if VERSION >= VERSION_GC_2_7
 #define IS_SCALAR_FLOAT(ty)                                                                                            \
     ((ty)->type == TYPEFLOAT && !((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19))
+#define RETURNS_IN_GPR(ty) TYPE_FITS_IN_REGISTER(ty)
+#define ALLOCATE_LIVENESS(nbits) SpillCode_AllocateLiveness()
 #define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness()
 #define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness()
 #else
 #define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
+#define RETURNS_IN_GPR(ty)                                                                                             \
+    ((ty)->type == TYPEINT || (ty)->type == TYPEENUM || (ty)->type == TYPEPOINTER ||                                   \
+     ((ty)->type == TYPEMEMBERPOINTER && (ty)->size == 4))
+#define ALLOCATE_LIVENESS(nbits) SpillCode_AllocateLiveness(nbits)
 #define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness(regClass)
 #define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness(nbits)
 #endif
 
 struct PCodeLiveness *gPCodeBlockLiveness;
 
-#if VERSION < VERSION_GC_2_7
-void SpillCode_BuildLocalLiveness(int reg_class)
+#if VERSION >= VERSION_GC_2_7
+void SpillCode_BuildLocalLiveness(void)
+#else
+void SpillCode_BuildLocalLiveness(int coloring_class)
+#endif
 {
     PCodeBlock *block;
 
@@ -48,25 +57,25 @@ void SpillCode_BuildLocalLiveness(int reg_class)
         use = liveness->use;
         def = liveness->def;
         for (instruction = block->instructions; instruction != NULL; instruction = instruction->next) {
-            PCodeOperand *operand;
+            PCodeArg *operand;
             int count;
 
-            operand = instruction->operandData.operands;
+            operand = instruction->operandData.args;
             count = instruction->operand_count;
             while (count--) {
-                if (operand->kind == reg_class && ((signed char)operand->flags & PCodeOperand_Use) != 0) {
-                    int reg = operand->value.reg;
+                if (PC_OP_IS_READ_ANY_REGISTER(operand, coloring_class)) {
+                    int reg = operand->data.reg.reg;
                     if ((def[reg >> 5] & (1U << reg)) == 0) {
                         use[reg >> 5] |= 1U << reg;
                     }
                 }
                 operand++;
             }
-            operand = instruction->operandData.operands;
+            operand = instruction->operandData.args;
             count = instruction->operand_count;
             while (count--) {
-                if (operand->kind == reg_class && ((signed char)operand->flags & PCodeOperand_Definition) != 0) {
-                    int reg = operand->value.reg;
+                if (PC_OP_IS_WRITE_ANY_REGISTER(operand, coloring_class)) {
+                    int reg = operand->data.reg.reg;
                     if ((use[reg >> 5] & (1U << reg)) == 0) {
                         def[reg >> 5] |= 1U << reg;
                     }
@@ -76,7 +85,6 @@ void SpillCode_BuildLocalLiveness(int reg_class)
         }
     }
 }
-#endif
 
 #if VERSION >= VERSION_GC_2_7
 void SpillCode_SolveLiveness(void)
@@ -84,54 +92,81 @@ void SpillCode_SolveLiveness(void)
 void SpillCode_SolveLiveness(UInt32 nbits)
 #endif
 {
+#if VERSION >= VERSION_GC_2_7
+    UInt32 nbits;
+#endif
     PCodeBlockLink *successor;
     PCodeLiveness *live;
-    UInt32 *def;
-    UInt32 *live_out;
     UInt32 *use;
+    UInt32 *def;
     UInt32 *live_in;
-    UInt32 value;
-    int word;
-    SInt32 changed;
+    UInt32 *live_out;
     SInt32 nwords;
     SInt32 count;
+    SInt32 changed;
     PCodeBlock *block;
-#if VERSION >= VERSION_GC_2_7
-    UInt32 nbits = used_virtual_registers[coloring_class];
-#endif
+    UInt32 value;
+    int word;
 
+#if VERSION >= VERSION_GC_2_7
+    nbits = used_virtual_registers[coloring_class];
+#endif
     nwords = (nbits + 31) >> 5;
-    do {
+    changed = 1;
+    while (changed) {
         changed = 0;
         count = gPCodeBlockCount;
         while (count) {
-            count--;
-            if ((block = gPCodeBlockOrder[count]) == NULL)
-                continue;
-            live = &gPCodeBlockLiveness[block->index];
-            if ((successor = block->successors) != NULL) {
-                live_out = live->liveout;
-                bitvectorcopy(live_out, gPCodeBlockLiveness[successor->payload.block->index].livein, nbits);
-                for (successor = successor->next; successor != NULL; successor = successor->next)
-                    bitvectorunion(live_out, gPCodeBlockLiveness[successor->payload.block->index].livein, nbits);
-            }
-            live_out = live->liveout;
-            live_in = live->livein;
-            use = live->use;
-            def = live->def;
-            for (word = 0; word < nwords; word++) {
-                value = (~*def & *live_out) | *use;
-                if (value != *live_in) {
-                    *live_in = value;
-                    changed = 1;
+            if ((block = gPCodeBlockOrder[--count]) != NULL) {
+                live = &gPCodeBlockLiveness[block->index];
+                if ((successor = block->successors) != NULL) {
+                    live_out = live->liveout;
+                    bitvectorcopy(live_out, gPCodeBlockLiveness[successor->payload.block->index].livein, nbits);
+                    for (successor = successor->next; successor != NULL; successor = successor->next)
+                        bitvectorunion(live_out, gPCodeBlockLiveness[successor->payload.block->index].livein, nbits);
                 }
-                live_in++;
-                live_out++;
-                use++;
-                def++;
+                live_out = live->liveout;
+                live_in = live->livein;
+                use = live->use;
+                def = live->def;
+                for (word = 0; word < nwords; word++) {
+                    value = (~*def & *live_out) | *use;
+                    if (value != *live_in) {
+                        *live_in = value;
+                        changed = 1;
+                    }
+                    live_in++;
+                    live_out++;
+                    use++;
+                    def++;
+                }
             }
         }
-    } while (changed);
+    }
+}
+
+#if VERSION >= VERSION_GC_2_7
+static void SpillCode_AllocateLiveness(void)
+#else
+static void SpillCode_AllocateLiveness(UInt32 nbits)
+#endif
+{
+#if VERSION >= VERSION_GC_2_7
+    UInt32 nbits;
+#endif
+    PCodeLiveness *liveness;
+    int blockIndex;
+
+#if VERSION >= VERSION_GC_2_7
+    nbits = used_virtual_registers[coloring_class];
+#endif
+    gPCodeBlockLiveness = oalloc(gPCodeBlockCount * sizeof(PCodeLiveness));
+    for (blockIndex = 0, liveness = gPCodeBlockLiveness; blockIndex < gPCodeBlockCount; blockIndex++, liveness++) {
+        bitvectorinitialize(liveness->use = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
+        bitvectorinitialize(liveness->def = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
+        bitvectorinitialize(liveness->livein = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
+        bitvectorinitialize(liveness->liveout = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
+    }
 }
 
 #if VERSION >= VERSION_GC_2_7
@@ -141,30 +176,16 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
 #endif
 {
     Type *returnType;
-    int blockIndex;
-    PCodeLiveness *liveness;
 #if VERSION >= VERSION_GC_2_7
-    UInt32 nbits;
-    PCodeBlock *block;
+    int blockIndex;
     GlobalRegisterVariable *variable;
+    PCodeBlock *block;
 #endif
 
     returnType = TYPE_FUNC(func->type)->functype;
 
     SpillCode_BuildBlockOrder();
-#if VERSION >= VERSION_GC_2_7
-    nbits = used_virtual_registers[coloring_class];
-#endif
-    gPCodeBlockLiveness = oalloc(gPCodeBlockCount * sizeof(PCodeLiveness));
-    liveness = gPCodeBlockLiveness;
-
-    for (blockIndex = 0; blockIndex < gPCodeBlockCount; blockIndex++) {
-        bitvectorinitialize(liveness->use = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
-        bitvectorinitialize(liveness->def = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
-        bitvectorinitialize(liveness->livein = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
-        bitvectorinitialize(liveness->liveout = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
-        liveness++;
-    }
+    ALLOCATE_LIVENESS(nbits);
 
     BUILD_LOCAL_LIVENESS(coloring_class);
 #if VERSION >= VERSION_GC_2_7
@@ -178,9 +199,7 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
     }
 #endif
 
-    if (coloring_class == RegClass_GPR &&
-        (returnType->type == TYPEINT || returnType->type == TYPEENUM || returnType->type == TYPEPOINTER ||
-         (returnType->type == TYPEMEMBERPOINTER && returnType->size == 4))) {
+    if (coloring_class == RegClass_GPR && RETURNS_IN_GPR(returnType)) {
         gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 8;
         if ((returnType->type == TYPEINT || returnType->type == TYPEENUM) && returnType->size == 8) {
             gPCodeBlockLiveness[gCurrentBlock->index].use[0] |= 0x10;
