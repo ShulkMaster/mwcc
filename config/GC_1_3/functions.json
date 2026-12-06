@@ -20565,9 +20565,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00559a30",
+    "name": "CInline_GeneratePendingFunctionBody",
     "address": "0x00559a30",
-    "size": 317
+    "size": 317,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "generate_guarded_initializers",
@@ -20597,9 +20598,10 @@
     "size": 203
   },
   {
-    "name": "fn_0055a040",
+    "name": "fn_0050ee60",
     "address": "0x0055a040",
-    "size": 578
+    "size": 578,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "check_statement_count_and_locals_size",
@@ -20695,9 +20697,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055c3c0",
+    "name": "inline_statement_list",
     "address": "0x0055c3c0",
-    "size": 378
+    "size": 378,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_005114e0",
@@ -20706,24 +20709,28 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055c6d0",
+    "name": "inline_statement",
     "address": "0x0055c6d0",
-    "size": 391
+    "size": 391,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055c860",
+    "name": "expand_inline_calls",
     "address": "0x0055c860",
-    "size": 323
+    "size": 323,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055c9b0",
+    "name": "try_inline_statement",
     "address": "0x0055c9b0",
-    "size": 203
+    "size": 203,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055ca80",
+    "name": "generate_inline_statements",
     "address": "0x0055ca80",
-    "size": 1228
+    "size": 1228,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "copy_exception_actions",
@@ -20732,9 +20739,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055d240",
+    "name": "CInline_GetObjectByIndex",
     "address": "0x0055d240",
-    "size": 252
+    "size": 252,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0055d340",
@@ -20742,34 +20750,40 @@
     "size": 244
   },
   {
-    "name": "fn_0055d440",
+    "name": "CInline_SerializeStatement",
     "address": "0x0055d440",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055d510",
+    "name": "CInline_SerializeExpr",
     "address": "0x0055d510",
-    "size": 715
+    "size": 715,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055d7e0",
+    "name": "CInline_SerializeECOND",
     "address": "0x0055d7e0",
-    "size": 665
+    "size": 665,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055da80",
+    "name": "CInline_SerializeENULLCHECK",
     "address": "0x0055da80",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055dc60",
+    "name": "CInline_SerializeELAND",
     "address": "0x0055dc60",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055de40",
+    "name": "CInline_SerializeELOR",
     "address": "0x0055de40",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "inline_expression",
@@ -20783,24 +20797,28 @@
     "size": 330
   },
   {
-    "name": "fn_0055e330",
+    "name": "EstimateExpandedSizeOfFunction",
     "address": "0x0055e330",
-    "size": 125
+    "size": 125,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055e3b0",
+    "name": "EstimateExpandedSizeOfExpr",
     "address": "0x0055e3b0",
-    "size": 395
+    "size": 395,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055e540",
+    "name": "CInline_EstimateSizeOfFunc",
     "address": "0x0055e540",
-    "size": 180
+    "size": 180,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055e600",
+    "name": "CInline_EstimateSizeOfExpr",
     "address": "0x0055e600",
-    "size": 495
+    "size": 495,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0055e7f0",
@@ -20808,19 +20826,22 @@
     "size": 839
   },
   {
-    "name": "fn_0055eb40",
+    "name": "fn_005129f0",
     "address": "0x0055eb40",
-    "size": 8
+    "size": 8,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055eb50",
+    "name": "setup_inline_locals_and_arguments",
     "address": "0x0055eb50",
-    "size": 1102
+    "size": 1102,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055efa0",
+    "name": "copy_result_reference",
     "address": "0x0055efa0",
-    "size": 427
+    "size": 427,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_00513040",
@@ -20846,14 +20867,16 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055fa70",
+    "name": "CInline_ExpressionHasSideEffect",
     "address": "0x0055fa70",
-    "size": 206
+    "size": 206,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055fb40",
+    "name": "fn_00513910",
     "address": "0x0055fb40",
-    "size": 230
+    "size": 230,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "CInline_GetObjectIndex",

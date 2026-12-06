@@ -21750,34 +21750,40 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055fee0",
+    "name": "CInline_SerializeStatement",
     "address": "0x0055fee0",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055ffb0",
+    "name": "CInline_SerializeExpr",
     "address": "0x0055ffb0",
-    "size": 715
+    "size": 715,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560280",
+    "name": "CInline_SerializeECOND",
     "address": "0x00560280",
-    "size": 665
+    "size": 665,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560520",
+    "name": "CInline_SerializeENULLCHECK",
     "address": "0x00560520",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560700",
+    "name": "CInline_SerializeELAND",
     "address": "0x00560700",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005608e0",
+    "name": "CInline_SerializeELOR",
     "address": "0x005608e0",
-    "size": 470
+    "size": 470,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "inline_expression",
@@ -21792,24 +21798,28 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560da0",
+    "name": "EstimateExpandedSizeOfFunction",
     "address": "0x00560da0",
-    "size": 125
+    "size": 125,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560e20",
+    "name": "EstimateExpandedSizeOfExpr",
     "address": "0x00560e20",
-    "size": 395
+    "size": 395,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00560fb0",
+    "name": "CInline_EstimateSizeOfFunc",
     "address": "0x00560fb0",
-    "size": 180
+    "size": 180,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00561070",
+    "name": "CInline_EstimateSizeOfExpr",
     "address": "0x00561070",
-    "size": 495
+    "size": 495,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "inline_call_expression",
@@ -21860,14 +21870,16 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005624e0",
+    "name": "CInline_ExpressionHasSideEffect",
     "address": "0x005624e0",
-    "size": 206
+    "size": 206,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_005625b0",
+    "name": "fn_00513910",
     "address": "0x005625b0",
-    "size": 230
+    "size": 230,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "CInline_GetObjectIndex",

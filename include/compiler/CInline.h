@@ -157,7 +157,11 @@ extern Boolean can_inline(ENode *node);
 extern ENode *inline_call_expression(ENode *expr);
 extern void fn_005129f0(ENode *expr);
 extern void forward_objref(ENode *expr);
+#if VERSION >= VERSION_GC_1_3
+extern ENode *copy_result_reference(ENode *e, Boolean flag);
+#else
 extern ENode *copy_result_reference(ENode *e);
+#endif
 extern ENode *fn_00513040(ENode *expr, UInt8 mode);
 extern unsigned char fn_0050ebc0(void);
 extern void add_undefined_exception_function_objects(ExceptionAction *entry);
@@ -165,12 +169,15 @@ extern void add_undefined_function_object(Object *object);
 extern void generate_inline_code(Object *object, CInlineInfo *input, char mode);
 extern unsigned char fn_00511180(Object *function, Statement *statement);
 extern SInt16 CInline_GetStatementIndex(Statement *link, Statement *target);
-extern Object *CInline_GetObjectByIndex(UInt32 index, char useTable);
+extern Object *CInline_GetObjectByIndex(SInt32 index, char useTable);
 extern void set_object_sclass(Object *object, UInt8 kind);
 extern void fn_005130b0(ENode *node, Boolean flag);
 extern ENode *fn_00513240(ENode *e);
 extern ENodeList *copy_enode_list(ENodeList *values);
 extern Boolean fn_00513910(ENode *expr);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CInline_ExpressionHasSideEffect(ENode *expr);
+#endif
 extern unsigned int CInline_GetObjectIndex(struct Object *object);
 extern ENode *fold_constants(ENode *node);
 extern ENode *setup_inline_locals_and_arguments(Object *function, CInlineInfo *inlineInfo, ENodeList *arguments);
@@ -180,7 +187,7 @@ extern void fn_0050f240(Object *object);
 extern void CInline_SaveInfo(CInlineInfo *out, Statement *list, Object *function);
 struct CPrecNode;
 extern void parse_inline_definition(struct CPrecNode *inlineInfo);
-extern Object *create_local_object(Type *type, unsigned int qual, unsigned int storageClassFlags);
+extern Object *create_local_object(Type *type, short qual, UInt8 sflags);
 extern void *create_inline_switch_data(Statement *base, Statement *classInfo);
 extern void CInline_GeneratePendingFunctionBody(void);
 extern PendingFunction *generate_guarded_initializers(PendingFunction *pending);

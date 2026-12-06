@@ -82,6 +82,7 @@
     CError_ReportError(ERR_ILLEGAL_OPERAND_TYPE, (expr)->rtype, (expr)->flags & ENODE_FLAG_QUALS)
 #define IS_MORE_CV_QUALIFIED(qual, than) CParser_IsMoreCVQualified(qual, than)
 #define BRACE_INITIALIZER_FOLLOWS() (tk == '{' && (copts.ANSIstrict == 0 || copts.c9x))
+#define HAS_SIDE_EFFECT(expr) CInline_ExpressionHasSideEffect(expr)
 #else
 #define SFPE_DOUBLE_PARAM_CLASS 10
 #define CHECK_VECTOR_OPERATION(expr) (expr)
@@ -96,6 +97,7 @@
 #define REPORT_ILLEGAL_OPERAND(expr) CError_ReportError(ERR_ILLEGAL_OPERAND)
 #define IS_MORE_CV_QUALIFIED(qual, than) CExpr_QualMismatch(qual, than)
 #define BRACE_INITIALIZER_FOLLOWS() (copts.ANSIstrict == 0 && tk == '{')
+#define HAS_SIDE_EFFECT(expr) fn_00513910(expr)
 #endif
 
 char non_type_template_argument_mode;
@@ -527,7 +529,7 @@ ENode *CExpr_New_EMUL_Node(ENode *lhs, ENode *rhs)
         } else {
             n = intconstnode(x->rtype, 0);
         }
-        return fn_00513910(x) ? makediadicnode(x, n, ECOMMA) : n;
+        return HAS_SIDE_EFFECT(x) ? makediadicnode(x, n, ECOMMA) : n;
     }
     if (iszero(rhs)) {
         x = lhs;
@@ -539,7 +541,7 @@ ENode *CExpr_New_EMUL_Node(ENode *lhs, ENode *rhs)
         } else {
             n = intconstnode(x->rtype, 0);
         }
-        return fn_00513910(x) ? makediadicnode(x, n, ECOMMA) : n;
+        return HAS_SIDE_EFFECT(x) ? makediadicnode(x, n, ECOMMA) : n;
     }
     if (CExpr_IsOne(rhs))
         return lhs;
@@ -588,7 +590,7 @@ ENode *CExpr_New_EDIV_Node(ENode *left, ENode *right, Boolean flag)
         } else {
             n = intconstnode(r->rtype, 0);
         }
-        return fn_00513910(r) ? makediadicnode(r, n, ECOMMA) : n;
+        return HAS_SIDE_EFFECT(r) ? makediadicnode(r, n, ECOMMA) : n;
     }
     if (left->type == EINTCONST && right->type == EINTCONST) {
         left->data.intval = CMach_CalcIntDiadic(left->rtype, left->data.intval, 0x2f, right->data.intval);
@@ -3905,7 +3907,7 @@ ENode *simplify_unsigned_zero_comparison(ENode *node, Boolean lessThan, Boolean 
         } else {
             constant = intconstnode(node->rtype, !lessThan);
         }
-        return fn_00513910(node) ? makediadicnode(node, constant, ECOMMA) : constant;
+        return HAS_SIDE_EFFECT(node) ? makediadicnode(node, constant, ECOMMA) : constant;
     }
     return set_comparison_result_type(node);
 }
@@ -5525,11 +5527,11 @@ Boolean fn_004f0f40(ENode *node)
             }
             return 0;
         case ECOMMA:
-            return fn_00513910(node->data.cond.expr1);
+            return HAS_SIDE_EFFECT(node->data.cond.expr1);
         case ECOND:
             result = 1;
-            operandResult = fn_00513910(node->data.cond.expr1);
-            if ((operandResult == 0) && (operandResult = fn_00513910(node->data.cond.expr2), operandResult == 0)) {
+            operandResult = HAS_SIDE_EFFECT(node->data.cond.expr1);
+            if ((operandResult == 0) && (operandResult = HAS_SIDE_EFFECT(node->data.cond.expr2), operandResult == 0)) {
                 result = 0;
             }
             return result;
@@ -5634,10 +5636,10 @@ void CExpr_CheckUnusedExpression(ENode *node)
                 }
                 break;
             case ECOMMA:
-                result = fn_00513910(node->data.diadic.right);
+                result = HAS_SIDE_EFFECT(node->data.diadic.right);
                 break;
             case ECOND:
-                result = fn_00513910(node->data.cond.expr1) || fn_00513910(node->data.cond.expr2);
+                result = HAS_SIDE_EFFECT(node->data.cond.expr1) || HAS_SIDE_EFFECT(node->data.cond.expr2);
                 break;
             case EPOSTINC:
             case EPOSTDEC:
