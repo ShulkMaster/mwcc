@@ -19526,10 +19526,9 @@
     "size": 112
   },
   {
-    "name": "make_bitfield_type",
+    "name": "fn_00532fa0",
     "address": "0x00532fa0",
-    "size": 433,
-    "source": "src/frontend/CTemplateTools.c"
+    "size": 433
   },
   {
     "name": "fn_00533160",
@@ -21926,14 +21925,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00563b30",
+    "name": "make_bitfield_type",
     "address": "0x00563b30",
-    "size": 281
+    "size": 281,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00563c50",
+    "name": "find_template_argument",
     "address": "0x00563c50",
-    "size": 287
+    "size": 287,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "fn_00516930",
@@ -21942,14 +21943,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00564010",
+    "name": "fn_00516b50",
     "address": "0x00564010",
-    "size": 151
+    "size": 151,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005640b0",
+    "name": "CTemplTool_DeduceDefaultArg",
     "address": "0x005640b0",
-    "size": 121
+    "size": 121,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_DeduceExpr",
@@ -21964,14 +21967,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005648c0",
+    "name": "fn_00517270",
     "address": "0x005648c0",
-    "size": 191
+    "size": 191,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00564980",
+    "name": "CTemplTool_DeduceArgDepType",
     "address": "0x00564980",
-    "size": 119
+    "size": 119,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_TemplDepTypeCompare",
@@ -22070,9 +22075,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00565a20",
+    "name": "CTemplTool_EqualParams",
     "address": "0x00565a20",
-    "size": 154
+    "size": 154,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_MergeArgNames",
@@ -22087,9 +22093,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00565ce0",
+    "name": "CTemplTool_GetFuncTempl",
     "address": "0x00565ce0",
-    "size": 56
+    "size": 56,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_GetSelfRefTemplate",
@@ -22098,9 +22105,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00565e90",
+    "name": "CTemplTool_IsIdenticalTemplArgList",
     "address": "0x00565e90",
-    "size": 248
+    "size": 248,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_MakeTemplArgList",
@@ -22109,15 +22117,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "DWARF_Init",
+    "name": "CTemplTool_InsertTemplateParameter",
     "address": "0x00566010",
     "size": 144,
-    "source": "src/backend/DWARF.c"
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005660a0",
+    "name": "CTemplTool_InitDeduceInfo",
     "address": "0x005660a0",
-    "size": 540
+    "size": 540,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_PopInstance",

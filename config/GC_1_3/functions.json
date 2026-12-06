@@ -20880,9 +20880,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005604b0",
+    "name": "CTemplTool_DeduceTypeCopy",
     "address": "0x005604b0",
-    "size": 1184
+    "size": 1184,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "copy_resolved_except_spec_list",
@@ -20891,14 +20892,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00560ac0",
+    "name": "CTemplTool_DeduceArgCopy",
     "address": "0x00560ac0",
-    "size": 163
+    "size": 163,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00560b70",
+    "name": "resolve_templ_dep_pointer_target",
     "address": "0x00560b70",
-    "size": 280
+    "size": 280,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "fn_00560c90",
@@ -20906,49 +20909,58 @@
     "size": 1071
   },
   {
-    "name": "fn_005610c0",
+    "name": "make_bitfield_type",
     "address": "0x005610c0",
-    "size": 281
+    "size": 281,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005611e0",
+    "name": "find_template_argument",
     "address": "0x005611e0",
-    "size": 287
+    "size": 287,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00561300",
+    "name": "fn_00516930",
     "address": "0x00561300",
-    "size": 666
+    "size": 666,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005615a0",
+    "name": "fn_00516b50",
     "address": "0x005615a0",
-    "size": 151
+    "size": 151,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00561640",
+    "name": "CTemplTool_DeduceDefaultArg",
     "address": "0x00561640",
-    "size": 121
+    "size": 121,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005616c0",
+    "name": "CTemplTool_DeduceExpr",
     "address": "0x005616c0",
-    "size": 1550
+    "size": 1550,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00561cd0",
+    "name": "find_corresponding_instance_class",
     "address": "0x00561cd0",
-    "size": 376
+    "size": 376,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00561e50",
+    "name": "fn_00517270",
     "address": "0x00561e50",
-    "size": 191
+    "size": 191,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00561f10",
+    "name": "CTemplTool_DeduceArgDepType",
     "address": "0x00561f10",
-    "size": 119
+    "size": 119,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_TemplDepTypeCompare",
@@ -20963,9 +20975,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005624c0",
+    "name": "CTemplTool_EqualArgs",
     "address": "0x005624c0",
-    "size": 181
+    "size": 181,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_CheckTemplArgType",
@@ -20980,14 +20993,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00562660",
+    "name": "CTemplTool_EqualExprTypes",
     "address": "0x00562660",
-    "size": 641
+    "size": 641,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005628f0",
+    "name": "CTemplTool_IsDependentTemplate",
     "address": "0x005628f0",
-    "size": 277
+    "size": 277,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_IsTemplate",
@@ -20996,9 +21011,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00562a70",
+    "name": "CTemplTool_IsSameTemplate",
     "address": "0x00562a70",
-    "size": 218
+    "size": 218,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_IsTemplateArgumentDependentExpression",
@@ -21007,9 +21023,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00562b70",
+    "name": "CTemplTool_IsTemplateArgumentDependentType",
     "address": "0x00562b70",
-    "size": 182
+    "size": 182,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_RemoveTemplateArgumentNameSpace",
@@ -21036,14 +21053,16 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00562d80",
+    "name": "CTemplTool_SetupTemplateArgumentNameSpace",
     "address": "0x00562d80",
-    "size": 556
+    "size": 556,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00562fb0",
+    "name": "CTemplTool_EqualParams",
     "address": "0x00562fb0",
-    "size": 154
+    "size": 154,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_MergeArgNames",
@@ -21052,24 +21071,28 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005631a0",
+    "name": "CTemplTool_MergeDefaultArgs",
     "address": "0x005631a0",
-    "size": 208
+    "size": 208,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00563270",
+    "name": "CTemplTool_GetFuncTempl",
     "address": "0x00563270",
-    "size": 56
+    "size": 56,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005632b0",
+    "name": "CTemplTool_GetSelfRefTemplate",
     "address": "0x005632b0",
-    "size": 360
+    "size": 360,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_00563420",
+    "name": "CTemplTool_IsIdenticalTemplArgList",
     "address": "0x00563420",
-    "size": 248
+    "size": 248,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "CTemplTool_MakeTemplArgList",
@@ -21078,9 +21101,10 @@
     "source": "src/frontend/CTemplateTools.c"
   },
   {
-    "name": "fn_005635a0",
+    "name": "CTemplTool_InsertTemplateParameter",
     "address": "0x005635a0",
-    "size": 144
+    "size": 144,
+    "source": "src/frontend/CTemplateTools.c"
   },
   {
     "name": "fn_00563630",
@@ -21220,14 +21244,16 @@
     "size": 156
   },
   {
-    "name": "fn_00565ed0",
+    "name": "CTemplateClass_ParseDouble",
     "address": "0x00565ed0",
-    "size": 71
+    "size": 71,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
-    "name": "fn_00565f20",
+    "name": "CTemplateClass_InstantiateClass",
     "address": "0x00565f20",
-    "size": 1594
+    "size": 1594,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "instantiate_friend_declaration",
@@ -21236,14 +21262,16 @@
     "source": "src/frontend/CTemplateClass.c"
   },
   {
-    "name": "fn_005666f0",
+    "name": "instantiate_namespace_objects",
     "address": "0x005666f0",
-    "size": 331
+    "size": 331,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
-    "name": "fn_00566840",
+    "name": "instantiate_object_type",
     "address": "0x00566840",
-    "size": 558
+    "size": 558,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "fn_00566a70",
@@ -21256,9 +21284,10 @@
     "size": 450
   },
   {
-    "name": "fn_00566f50",
+    "name": "instantiate_objtype",
     "address": "0x00566f50",
-    "size": 267
+    "size": 267,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "fn_00567060",
@@ -21266,9 +21295,10 @@
     "size": 259
   },
   {
-    "name": "fn_00567170",
+    "name": "initialize_enum_constants",
     "address": "0x00567170",
-    "size": 307
+    "size": 307,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "fn_005672b0",
@@ -21276,9 +21306,10 @@
     "size": 305
   },
   {
-    "name": "fn_005673f0",
+    "name": "instantiate_bases",
     "address": "0x005673f0",
-    "size": 438
+    "size": 438,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "fn_0051cec0",
@@ -21313,14 +21344,16 @@
     "size": 652
   },
   {
-    "name": "fn_00567e80",
+    "name": "CTemplateClass_ParseClassDeclaration",
     "address": "0x00567e80",
-    "size": 728
+    "size": 728,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
-    "name": "fn_00568160",
+    "name": "CTemplateClass_ParsePartialSpecialization",
     "address": "0x00568160",
-    "size": 945
+    "size": 945,
+    "source": "src/frontend/CTemplateClass.c"
   },
   {
     "name": "CTemplateClass_AddTemplateArgumentOverride",

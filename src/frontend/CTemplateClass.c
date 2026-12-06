@@ -5,6 +5,7 @@
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
 #include "compiler/types.h"
+#include "compiler/CABI.h"
 #include "compiler/CBrowse.h"
 #include "compiler/CClass.h"
 #include "compiler/CDecl.h"
@@ -13,6 +14,7 @@
 #include "compiler/CFunc.h"
 #include "compiler/CInt64.h"
 #include "compiler/CMangler.h"
+#include "compiler/CParser.h"
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CTemplateFunc.h"
 #include "compiler/CodeGen.h"
@@ -21,9 +23,11 @@
 #include "version.h"
 
 #if VERSION >= VERSION_GC_2_7
-#define ASSERT_LINE(old, current) (current)
+#define ASSERT_LINE(old, v13, current) (current)
+#elif VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, v13, current) (v13)
 #else
-#define ASSERT_LINE(old, current) (old)
+#define ASSERT_LINE(old, v13, current) (old)
 #endif
 
 struct TemplClass *class_template_list;
@@ -306,7 +310,7 @@ TemplClassInst *CTemplateClass_GetInstance(TemplClass *cls, TemplArg *key, Templ
 
     while (instance != NULL) {
         if (flag != NULL)
-            CError_FATAL(ASSERT_LINE(353, 356));
+            CError_FATAL(ASSERT_LINE(353, 353, 356));
         if (CTemplTool_EqualArgs(key, instance->oargs ? instance->oargs : instance->inst_args))
             return instance;
         instance = instance->next;
@@ -338,6 +342,34 @@ struct TemplateMember *CTemplateClass_AddTemplateArgumentOverride(TemplClass *ow
     return entry;
 }
 
+#if VERSION >= VERSION_GC_1_3
+#define DECLARING_NAMESPACE nspace
+#else
+#define DECLARING_NAMESPACE scope->scope->parent
+#endif
+
+static void parse_class_body(TemplClass *record, short access, SInt32 *state)
+{
+    DeclInfo context;
+
+    record->align = copts.structalignment;
+    memclrw(&context, sizeof(context));
+    context.file = CPrep_GetPFile();
+    CPrep_GetBrowseFilePosition(&context.file2, &context.sourceoffset);
+    context.sourceoffset = *state;
+    context.pendingClass = &record->theclass;
+    CDecl_ParseClass(&context, access, 1, 0);
+#if VERSION >= VERSION_GC_1_3
+    if (tk == TK_UU_ATTRIBUTE)
+        CParser_ParseAttribute(context.thetype, NULL);
+#endif
+    if (tk != ';') {
+        CError_ReportError(ERR_SEMICOLON_EXPECTED);
+    }
+    CBrowse_RecordClassLocation(&record->theclass, context.file2, context.sourceoffset,
+                                CPrep_GetCurrentTextOffset() + 1);
+}
+
 void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct TemplParam *parameters, short access,
                                                SInt32 *position)
 {
@@ -345,17 +377,21 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
     TemplClass *templateClass;
     TemplParam *parameter;
     TemplPartialSpec *specialization;
+    TemplArg *arguments;
     TemplArg *argument;
     TemplParam *templateParameter;
     TemplClass *instance;
-    TemplArg *arguments;
-    DeclInfo declaration;
+#if VERSION >= VERSION_GC_1_3
+    NameSpace *nspace;
+
+    nspace = scope->scope;
+#endif
     tk = CPrepTokenizer_GetNextToken();
     if (tk != TK_IDENTIFIER) {
         CError_ReportError(ERR_IDENTIFIER_EXPECTED);
         return;
     }
-    type = (TypeClass *)CScope_GetLocalTagType(scope->scope->parent, data_00587fa0);
+    type = (TypeClass *)CScope_GetLocalTagType(DECLARING_NAMESPACE, data_00587fa0);
     if (type == NULL) {
         CError_ReportError(ERR_UNDEFINED_IDENTIFIER, data_00587fa0->name);
         return;
@@ -366,9 +402,31 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
     }
     templateClass = (TemplClass *)type;
     tk = CPrepTokenizer_GetNextToken();
-    CError_ASSERT(ASSERT_LINE(461, 472), tk == '<');
+    CError_ASSERT(ASSERT_LINE(461, 469, 472), tk == '<');
     parameter = parameters;
     for (; parameter != NULL; parameter = parameter->next) {
+#if VERSION >= VERSION_GC_1_3
+        switch (parameter->pid.type) {
+            case TPT_TYPE:
+                if (parameter->data.typeparam.type == NULL)
+                    continue;
+                CError_ReportError(ERR_ILLEGAL_PARTIAL_SPECIALIZATION);
+                break;
+            case TPT_NONTYPE:
+                if (parameter->data.paramdecl.defaultarg == NULL)
+                    continue;
+                CError_ReportError(ERR_ILLEGAL_PARTIAL_SPECIALIZATION);
+                break;
+            case TPT_TEMPLATE:
+                if (parameter->data.templparam.defaultarg == NULL)
+                    continue;
+                CError_ReportError(ERR_ILLEGAL_PARTIAL_SPECIALIZATION);
+                break;
+            default:
+                CError_FATAL(ASSERT_LINE(0, 501, 504));
+        }
+        break;
+#else
         if (parameter->pid.type != 0) {
             if (parameter->data.typeparam.type == NULL) {
                 continue;
@@ -380,6 +438,7 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
             CError_ReportError(ERR_ILLEGAL_PARTIAL_SPECIALIZATION);
             break;
         }
+#endif
     }
     arguments = CTemplateNew_ParseTemplateArguments(templateClass->templ__params, 0);
     tk = CPrepTokenizer_GetNextToken();
@@ -404,6 +463,10 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
         argument = argument->next;
         templateParameter = templateParameter->next;
     }
+#if VERSION >= VERSION_GC_1_3
+    if (CTemplTool_IsSameTemplate(templateClass->templ__params, arguments))
+        CError_ReportError(ERR_ILLEGAL_PARTIAL_SPECIALIZATION);
+#endif
     specialization = templateClass->pspecs;
     if (specialization != NULL) {
         do {
@@ -418,7 +481,7 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
         instance = (TemplClass *)galloc(90);
         memclrw(instance, 90);
         instance->templ__params = parameters;
-        CDecl_DefineClass(scope->scope->parent, templateClass->theclass.classname, &instance->theclass, access, 0, 0);
+        CDecl_DefineClass(DECLARING_NAMESPACE, templateClass->theclass.classname, &instance->theclass, access, 0, 0);
         instance->theclass.flags = CLASS_IS_TEMPL;
         instance->pspec_owner = templateClass;
         specialization = (TemplPartialSpec *)galloc(12);
@@ -439,21 +502,11 @@ void CTemplateClass_ParsePartialSpecialization(TemplateScopeState *scope, struct
     switch (tk) {
         case ':':
         case '{':
+#if VERSION < VERSION_GC_1_3
             specialization->templ->theclass.nspace->parent = scope->scope;
             scope->linkedNamespace = specialization->templ->theclass.nspace;
-            instance = specialization->templ;
-            instance->align = copts.structalignment;
-            memclrw(&declaration, 92);
-            declaration.file = CPrep_GetPFile();
-            CPrep_GetBrowseFilePosition(&declaration.file2, &declaration.sourceoffset);
-            declaration.sourceoffset = *position;
-            declaration.pendingClass = &instance->theclass;
-            CDecl_ParseClass(&declaration, access, 1, 0);
-            if (tk != ';') {
-                CError_ReportError(ERR_SEMICOLON_EXPECTED);
-            }
-            CBrowse_RecordClassLocation(&instance->theclass, declaration.file2, declaration.sourceoffset,
-                                        CPrep_GetCurrentTextOffset() + 1);
+#endif
+            parse_class_body(specialization->templ, access, position);
             break;
         default:
             CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
@@ -472,25 +525,35 @@ void CTemplateClass_ParseClassDeclaration(TemplateScopeState *scope, TemplParam 
     struct TemplateAction *entry;
     struct TemplateAction **tail;
     TemplClass *owner;
-    DeclInfo context;
+#if VERSION >= VERSION_GC_1_3
+    NameSpace *nspace;
+    UInt8 classDeclSpec = 0;
 
+    nspace = scope->scope;
+    if ((tk = CPrepTokenizer_GetNextToken()) == TK_UU_DECLSPEC)
+        CDecl_ParseClassDeclSpec(&classDeclSpec);
+#else
     tk = CPrepTokenizer_GetNextToken();
+#endif
     if (tk != TK_IDENTIFIER) {
         CError_ReportError(ERR_IDENTIFIER_EXPECTED);
         return;
     }
-    existing = (struct TypeClass *)CScope_GetLocalTagType(scope->scope->parent, data_00587fa0);
+    existing = (struct TypeClass *)CScope_GetLocalTagType(DECLARING_NAMESPACE, data_00587fa0);
     if (existing == NULL) {
         record = (TemplClass *)galloc(sizeof(*record));
         memclrw(record, sizeof(*record));
         record->next = class_template_list;
         class_template_list = record;
         record->templ__params = parameters;
-        CDecl_DefineClass(scope->scope->parent, data_00587fa0, &record->theclass, access, 0, 1);
+        CDecl_DefineClass(DECLARING_NAMESPACE, data_00587fa0, &record->theclass, access, 0, 1);
         record->theclass.flags = CLASS_IS_TEMPL;
+#if VERSION >= VERSION_GC_1_3
+        record->theclass.eflags = classDeclSpec;
+#endif
         tk = CPrepTokenizer_GetNextToken();
-        if (scope->scope->parent->theclass != NULL && (scope->scope->parent->theclass->flags & CLASS_IS_TEMPL) != 0) {
-            record->templ_parent = (TemplClass *)scope->scope->parent->theclass;
+        if (DECLARING_NAMESPACE->theclass != NULL && (DECLARING_NAMESPACE->theclass->flags & CLASS_IS_TEMPL) != 0) {
+            record->templ_parent = (TemplClass *)DECLARING_NAMESPACE->theclass;
             entry = galloc(sizeof(*entry));
             memclrw(entry, sizeof(*entry));
             entry->type = TAT_NESTEDCLASS;
@@ -517,6 +580,9 @@ void CTemplateClass_ParseClassDeclaration(TemplateScopeState *scope, TemplParam 
             return;
         }
         CTemplTool_MergeDefaultArgs(record->templ__params, parameters);
+#if VERSION >= VERSION_GC_1_3
+        record->theclass.eflags |= classDeclSpec;
+#endif
         tk = CPrepTokenizer_GetNextToken();
         if ((record->theclass.flags & CLASS_COMPLETED) != 0 && tk != ';') {
             CError_ReportError(ERR_STRUCT_UNION_ENUM_CLASS_TAG_REDEFINED, record->theclass.classname->name);
@@ -529,21 +595,12 @@ void CTemplateClass_ParseClassDeclaration(TemplateScopeState *scope, TemplParam 
     switch (tk) {
         case ':':
         case '{':
+#if VERSION < VERSION_GC_1_3
         case TK_UU_DECLSPEC:
             record->theclass.nspace->parent = scope->scope;
             scope->linkedNamespace = record->theclass.nspace;
-            record->align = copts.structalignment;
-            memclrw(&context, sizeof(context));
-            context.file = CPrep_GetPFile();
-            CPrep_GetBrowseFilePosition(&context.file2, &context.sourceoffset);
-            context.sourceoffset = *state;
-            context.pendingClass = &record->theclass;
-            CDecl_ParseClass(&context, access, 1, 0);
-            if (tk != ';') {
-                CError_ReportError(ERR_SEMICOLON_EXPECTED);
-            }
-            CBrowse_RecordClassLocation(&record->theclass, context.file2, context.sourceoffset,
-                                        CPrep_GetCurrentTextOffset() + 1);
+#endif
+            parse_class_body(record, access, state);
             break;
         default:
             CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
@@ -625,7 +682,7 @@ TemplArg *match_specialization_arguments(TemplPartialSpec *arguments, TemplArg *
             if (CTemplTool_IsTemplateArgumentDependentExpression(pattern->data.paramdecl.expr)) {
                 index = CTemplateFunc_GetArgumentParameterIndex(pattern);
                 if (index < 0)
-                    CError_FATAL(ASSERT_LINE(749, 800));
+                    CError_FATAL(ASSERT_LINE(749, 789, 800));
                 if (state.args[index].is_deduced != 0) {
                     if (!CTemplTool_EqualExprTypes(candidate->data.paramdecl.expr,
                                                    state.args[index].data.paramdecl.expr))
@@ -658,7 +715,7 @@ unsigned char match_template_arguments(TemplPartialSpec *arguments, TemplPartial
     for (;;) {
         if (argument == NULL) {
             if (patternArgument != NULL)
-                CError_FATAL(ASSERT_LINE(796, 867));
+                CError_FATAL(ASSERT_LINE(796, 856, 867));
             index = 0;
             while (index < state.maxCount) {
                 if (state.args[index].is_deduced == 0)
@@ -668,9 +725,9 @@ unsigned char match_template_arguments(TemplPartialSpec *arguments, TemplPartial
             return 1;
         }
         if (patternArgument == NULL)
-            CError_FATAL(ASSERT_LINE(805, 876));
+            CError_FATAL(ASSERT_LINE(805, 865, 876));
         if (argument->pid.type != patternArgument->pid.type)
-            CError_FATAL(ASSERT_LINE(806, 877));
+            CError_FATAL(ASSERT_LINE(806, 866, 877));
         if (argument->pid.type != 0) {
             if (qualtest(patternArgument->data.typeparam.qual, argument->data.typeparam.qual))
                 return 0;
@@ -686,7 +743,7 @@ unsigned char match_template_arguments(TemplPartialSpec *arguments, TemplPartial
         } else if (CTemplTool_IsTemplateArgumentDependentExpression(patternArgument->data.paramdecl.expr) != 0) {
             matchIndex = CTemplateFunc_GetArgumentParameterIndex(patternArgument);
             if (matchIndex < 0)
-                CError_FATAL(ASSERT_LINE(845, 918));
+                CError_FATAL(ASSERT_LINE(845, 907, 918));
             if (state.args[matchIndex].is_deduced != 0) {
                 if (argument->data.typeparam.type != NULL) {
                     if (state.args[matchIndex].data.typeparam.type == NULL ||
@@ -928,7 +985,7 @@ void instantiate_bases(TypeDeduce *context, TypeClass *instance, TemplClass *cla
                         instanceBase = instance->bases;
                         for (;;) {
                             if (base == NULL || instanceBase == NULL) {
-                                CError_FATAL(ASSERT_LINE(1146, 1233));
+                                CError_FATAL(ASSERT_LINE(1146, 1222, 1233));
                             }
                             if (base == declaration->u.base.insert_after) {
                                 newBase->next = instanceBase->next;
@@ -1032,7 +1089,7 @@ void initialize_enum_constants(TypeDeduce *context, struct TemplateAction *objec
             if (binding->name == item->name)
                 break;
         if (binding == NULL)
-            CError_FATAL(ASSERT_LINE(1256, 1343));
+            CError_FATAL(ASSERT_LINE(1256, 1332, 1343));
         if (parameter->u.enumerator.initexpr != NULL) {
             expression = CTemplTool_DeduceExpr(context, parameter->u.enumerator.initexpr);
             if (expression->type != EINTCONST) {
@@ -1043,7 +1100,7 @@ void initialize_enum_constants(TypeDeduce *context, struct TemplateAction *objec
             }
         } else {
             if (expression == NULL)
-                CError_FATAL(ASSERT_LINE(1271, 1358));
+                CError_FATAL(ASSERT_LINE(1271, 1347, 1358));
             expression->data.intval = CInt64_Add(expression->data.intval, cint64_one);
         }
         binding->val = expression->data.intval;
@@ -1064,7 +1121,7 @@ void instantiate_ivars(TypeDeduce *ctx, TypeClass *dst, TemplClass *src)
     p = src->theclass.ivars;
     out = &dst->ivars;
     for (; p != NULL; p = p->next) {
-        CError_ASSERT(ASSERT_LINE(1321, 1408), !p->has_path);
+        CError_ASSERT(ASSERT_LINE(1321, 1397, 1408), !p->has_path);
         m = (ObjMemberVar *)galloc(sizeof(ObjMemberVar));
         *m = *p;
         for (q = (ctx->tmclass)->actions; q != NULL; q = q->next) {
@@ -1113,7 +1170,7 @@ void instantiate_objtype(TypeDeduce *context, ObjType *type, HashNameNode *name)
 
     objects = CScope_FindName(TYPE_CLASS(context->inst)->nspace, name);
     if (objects != NULL && objects->object->otype == OT_TYPETAG) {
-        CError_ASSERT(ASSERT_LINE(1394, 1481), objects->next == NULL);
+        CError_ASSERT(ASSERT_LINE(1394, 1470, 1481), objects->next == NULL);
         extra = (NameSpaceObjectList *)galloc(8);
         extra->object = objects->object;
         extra->next = NULL;
@@ -1136,7 +1193,7 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
     FuncArg *arg;
     TemplateAction *head;
 
-    CError_ASSERT(ASSERT_LINE(1440, 1527), (list = obj->u.templateFunction) != NULL && list->params != NULL);
+    CError_ASSERT(ASSERT_LINE(1440, 1516, 1527), (list = obj->u.templateFunction) != NULL && list->params != NULL);
 
     head = (ctx->tmclass)->actions;
     found = head;
@@ -1148,7 +1205,7 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
         } while (found != NULL);
     }
 
-    copy = galloc(0x44);
+    copy = galloc(sizeof(*copy));
     *copy = *list;
     function = templateFunctions;
     copyFunction = copy;
@@ -1156,12 +1213,12 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
     templateFunctions = copy;
     copy->original = list;
 
-    newobj = galloc(0x36);
+    newobj = galloc(sizeof(*newobj));
     *newobj = *obj;
     newobj->u.templateFunction = copy;
     newobj->nspace = TYPE_CLASS(ctx->inst)->nspace;
 
-    CError_ASSERT(ASSERT_LINE(1465, 1552), ctx->processingArgument == 0);
+    CError_ASSERT(ASSERT_LINE(1465, 1541, 1552), ctx->processingArgument == 0);
     ctx->processingArgument = 1;
     ctx->nindex = (list->params)->pid.nindex;
 
@@ -1172,11 +1229,11 @@ void fn_0051c680(TypeDeduce *ctx, Object *obj)
     }
     ctx->processingArgument = 0;
 
-    CError_ASSERT(ASSERT_LINE(1477, 1564), newobj->type->type == TYPEFUNC);
+    CError_ASSERT(ASSERT_LINE(1477, 1553, 1564), newobj->type->type == TYPEFUNC);
     TYPE_FUNC(newobj->type)->flags |= FUNC_IS_TEMPL;
 
     if ((TYPE_FUNC(newobj->type)->flags & FUNC_IS_CTOR) != 0 && ctx->hasNewVBases != 0 && found == NULL) {
-        CError_ASSERT(ASSERT_LINE(1484, 1571), TYPE_FUNC(newobj->type)->args != NULL);
+        CError_ASSERT(ASSERT_LINE(1484, 1560, 1571), TYPE_FUNC(newobj->type)->args != NULL);
         arg = CParser_NewFuncArg();
         arg->type = (Type *)&stsignedshort;
         arg->next = TYPE_FUNC(newobj->type)->args->next;
@@ -1195,7 +1252,7 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
 
     if (templ->nspace != TYPE_CLASS(ctx->tmclass)->nspace) {
         if (templ->datatype != DALIAS)
-            CError_FATAL(ASSERT_LINE(1511, 1598));
+            CError_FATAL(ASSERT_LINE(1511, 1587, 1598));
         needsNewNamespace = 0;
     }
     if (templ->type->type == TYPEFUNC && (TYPE_FUNC(templ->type)->flags & FUNC_IS_TEMPL) != 0) {
@@ -1235,14 +1292,14 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
         case DVFUNC:
             obj->object.u.func.linkname = NULL;
             if (obj->object.type->type != TYPEFUNC)
-                CError_FATAL(ASSERT_LINE(1574, 1661));
+                CError_FATAL(ASSERT_LINE(1574, 1650, 1661));
             if (obj->object.u.func.u != NULL || obj->object.u.func.defargdata != NULL)
-                CError_FATAL(ASSERT_LINE(1575, 1662));
+                CError_FATAL(ASSERT_LINE(1575, 1651, 1662));
             if ((TYPE_FUNC(obj->object.type)->flags & FUNC_IS_CTOR) != 0 && ctx->hasNewVBases != 0 &&
                 matchingInstance == NULL) {
                 FuncArg *arg;
                 if (TYPE_FUNC(obj->object.type)->args == NULL)
-                    CError_FATAL(ASSERT_LINE(1581, 1668));
+                    CError_FATAL(ASSERT_LINE(1581, 1657, 1668));
                 arg = CParser_NewFuncArg();
                 arg->type = (Type *)&stsignedshort;
                 arg->next = ((FuncArg *)((TypeFunc *)obj->object.type)->args)->next;
@@ -1250,10 +1307,10 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
             }
             if ((TYPE_FUNC(obj->object.type)->flags & FUNC_CONVERSION) != 0) {
                 if (templ->type->type != TYPEFUNC)
-                    CError_FATAL(ASSERT_LINE(1589, 1676));
+                    CError_FATAL(ASSERT_LINE(1589, 1665, 1676));
                 if (CTemplTool_IsTemplateArgumentDependentType(TYPE_FUNC(templ->type)->functype)) {
                     if (matchingInstance == NULL)
-                        CError_FATAL(ASSERT_LINE(1592, 1679));
+                        CError_FATAL(ASSERT_LINE(1592, 1668, 1679));
                     return;
                 }
             }
@@ -1266,9 +1323,9 @@ void instantiate_template_object(TypeDeduce *ctx, Object *templ)
             break;
         case DLOCAL:
         case DEXPR:
-            CError_FATAL(ASSERT_LINE(1612, 1699));
+            CError_FATAL(ASSERT_LINE(1612, 1688, 1699));
         default:
-            CError_FATAL(ASSERT_LINE(1615, 1702));
+            CError_FATAL(ASSERT_LINE(1615, 1691, 1702));
             break;
         case DABSOLUTE:
         case DINLINEFUNC:
@@ -1296,17 +1353,17 @@ void instantiate_object_type(TypeDeduce *context, TemplateAction *function, ObjB
         return;
     }
     if (object->otype != OT_OBJECT)
-        CError_FATAL(ASSERT_LINE(1661, 1748));
+        CError_FATAL(ASSERT_LINE(1661, 1737, 1748));
     currentFunction = (Object *)function->u.refobj;
     if (IS_TYPE_FUNC(currentFunction->type) && (TYPE_FUNC(currentFunction->type)->flags & FUNC_IS_TEMPL)) {
         currentFunction = (Object *)currentFunction->u.templateFunction;
-        CError_ASSERT(ASSERT_LINE(1671, 1758), currentFunction != NULL);
-        CError_ASSERT(ASSERT_LINE(1672, 1759), !context->processingArgument);
+        CError_ASSERT(ASSERT_LINE(1671, 1747, 1758), currentFunction != NULL);
+        CError_ASSERT(ASSERT_LINE(1672, 1748, 1759), !context->processingArgument);
         context->processingArgument = 1;
         context->nindex = ((TypeBitfield *)((TemplateFunction *)currentFunction)->params)->offset;
         OBJECT(object)->type = CTemplTool_DeduceTypeCopy(context, OBJECT(object)->type, &OBJECT(object)->qual);
         context->processingArgument = 0;
-        CError_ASSERT(ASSERT_LINE(1677, 1764), IS_TYPE_FUNC(OBJECT(object)->type));
+        CError_ASSERT(ASSERT_LINE(1677, 1753, 1764), IS_TYPE_FUNC(OBJECT(object)->type));
         TYPE_FUNC(OBJECT(object)->type)->flags |= FUNC_IS_TEMPL;
         return;
     }
@@ -1317,9 +1374,9 @@ void instantiate_object_type(TypeDeduce *context, TemplateAction *function, ObjB
     switch (OBJECT(object)->datatype) {
         case DFUNC:
         case DVFUNC:
-            CError_ASSERT(ASSERT_LINE(1693, 1780), IS_TYPE_FUNC(OBJECT(object)->type));
+            CError_ASSERT(ASSERT_LINE(1693, 1769, 1780), IS_TYPE_FUNC(OBJECT(object)->type));
             if (TYPE_FUNC(OBJECT(object)->type)->flags & FUNC_CONVERSION) {
-                CError_ASSERT(ASSERT_LINE(1696, 1783), IS_TYPE_FUNC(OBJECT(object)->type));
+                CError_ASSERT(ASSERT_LINE(1696, 1772, 1783), IS_TYPE_FUNC(OBJECT(object)->type));
                 if (CTemplTool_IsTemplateArgumentDependentType(TYPE_FUNC(currentFunction->type)->functype)) {
                     OBJECT(object)->name = CMangler_ConversionFuncName(TYPE_FUNC(OBJECT(object)->type)->functype,
                                                                        TYPE_FUNC(OBJECT(object)->type)->qual);
@@ -1329,7 +1386,7 @@ void instantiate_object_type(TypeDeduce *context, TemplateAction *function, ObjB
             }
             if ((TYPE_FUNC(OBJECT(object)->type)->flags & FUNC_IS_CTOR) && context->hasNewVBases) {
                 FuncArg *argument;
-                CError_ASSERT(ASSERT_LINE(1710, 1797), TYPE_FUNC(OBJECT(object)->type)->args != NULL);
+                CError_ASSERT(ASSERT_LINE(1710, 1786, 1797), TYPE_FUNC(OBJECT(object)->type)->args != NULL);
                 argument = CParser_NewFuncArg();
                 argument->type = (Type *)&stsignedshort;
                 argument->next = TYPE_FUNC(OBJECT(object)->type)->args->next;
@@ -1348,7 +1405,7 @@ void instantiate_namespace_objects(TypeDeduce *map, TypeClass *unused, TypeClass
     NameSpaceObjectList *objects;
 
     if (obj->nspace->is_hash != 0) {
-        CError_FATAL(ASSERT_LINE(1754, 1841));
+        CError_FATAL(ASSERT_LINE(1754, 1830, 1841));
     }
     for (entry = obj->nspace->data.list; entry != NULL; entry = entry->next) {
         for (objects = &entry->first; objects != NULL; objects = objects->next) {
@@ -1371,13 +1428,13 @@ void instantiate_namespace_objects(TypeDeduce *map, TypeClass *unused, TypeClass
                     instantiate_objtype(map, member, entry->name);
                     break;
                 case 3:
-                    CError_FATAL(ASSERT_LINE(1778, 1865));
+                    CError_FATAL(ASSERT_LINE(1778, 1854, 1865));
                 case 5:
                     templateObject = (Object *)objects->object;
                     instantiate_template_object(map, templateObject);
                     break;
                 default:
-                    CError_FATAL(ASSERT_LINE(1785, 1872));
+                    CError_FATAL(ASSERT_LINE(1785, 1861, 1872));
                     break;
             }
         }
@@ -1413,7 +1470,7 @@ void instantiate_friend_declaration(TypeDeduce *ctx, struct TemplateFriend *decl
                     break;
                 case TPT_TEMPLATE:
                 default:
-                    CError_FATAL(ASSERT_LINE(1930, 1941));
+                    CError_FATAL(ASSERT_LINE(0, 1930, 1941));
             }
 #else
             if (parameter->pid.type) {
@@ -1443,27 +1500,45 @@ void instantiate_friend_declaration(TypeDeduce *ctx, struct TemplateFriend *decl
         }
     } else {
         if (instance.thetype->type != TYPECLASS)
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(ASSERT_LINE(1963, 1974));
-#else
-            CError_FATAL(1881);
-#endif
+            CError_FATAL(ASSERT_LINE(1881, 1963, 1974));
         CDecl_AddFriend(TYPE_CLASS(ctx->inst), NULL, TYPE_CLASS(instance.thetype));
     }
+}
+
+static void instantiate_using_declaration(TypeDeduce *instantiation, TypeTemplDep *templateType, UInt8 access)
+{
+    Type *instantiatedType;
+    UInt32 typeResult;
+
+    typeResult = 0;
+    CError_ASSERT(ASSERT_LINE(1802, 1878, 1889), !(templateType->type != TYPETEMPLATE || templateType->dtype != 1));
+    instantiatedType = CTemplTool_DeduceTypeCopy(instantiation, (Type *)templateType->u.qual.type, &typeResult);
+    if (instantiatedType->type != TYPECLASS) {
+        CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE, templateType->u.qual.name->name);
+    } else {
+        CDecl_CompleteType(instantiatedType);
+        CScope_AddClassUsingDeclaration(TYPE_CLASS(instantiation->inst), (TypeClass *)instantiatedType,
+                                        templateType->u.qual.name, access);
+    }
+}
+
+static TemplClass *get_master_template(TemplClass *templ)
+{
+    if (templ->inst_parent != NULL) {
+        templ = (TemplClass *)templ->theclass.nspace->theclass;
+        CError_ASSERT(42, (templ->theclass.flags & CLASS_IS_TEMPL) != 0);
+    }
+    return templ;
 }
 
 unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
 {
     struct TemplateAction *declaration;
-    TemplClass *templateClass;
-    Type *instantiatedType;
     struct ParserTryBlock *savedState;
     struct DefAction *objectMapping;
     Object *object;
     ENode *initializer;
     struct DefAction *typeMapping;
-    unsigned char access;
-    TypeTemplDep *templateType;
     struct DefAction *baseMapping;
     char savedMode;
     TemplClassInst *classInstance;
@@ -1475,21 +1550,21 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
     TypeDeduce instantiation;
     TStreamElement *sourceSave;
     TemplArg *resolvedArgs;
-    UInt32 typeResult;
-    CError_ASSERT(ASSERT_LINE(1907, 2000), (theclass->flags & CLASS_IS_TEMPL_INST) != 0);
+    CError_ASSERT(ASSERT_LINE(1907, 1989, 2000), (theclass->flags & CLASS_IS_TEMPL_INST) != 0);
     if ((theclass->flags & CLASS_COMPLETED) != 0)
         return 1;
     if ((classInstance = (TemplClassInst *)theclass)->is_specialized != 0)
         return 0;
-    templateClass = classInstance->templ;
-    if (templateClass->inst_parent != NULL) {
-        templateClass = (TemplClass *)templateClass->theclass.nspace->theclass;
-        CError_ASSERT(42, (templateClass->theclass.flags & CLASS_IS_TEMPL) != 0);
-    }
-    resolvedTemplate = templateClass;
-    if (templateClass->pspecs != NULL &&
+#if VERSION >= VERSION_GC_1_3
+    resolvedTemplate = classInstance->templ;
+    if (!(resolvedTemplate->flags & TEMPLCLASS_FLAGS_2))
+        resolvedTemplate = get_master_template(resolvedTemplate);
+#else
+    resolvedTemplate = get_master_template(classInstance->templ);
+#endif
+    if (resolvedTemplate->pspecs != NULL &&
         CTemplateClass_SelectSpecialization(classInstance->inst_args, &resolvedTemplate, &resolvedArgs) != 0) {
-        CError_ASSERT(ASSERT_LINE(1926, 2024), classInstance->oargs == 0);
+        CError_ASSERT(ASSERT_LINE(1926, 2013, 2024), classInstance->oargs == 0);
         classInstance->templ = resolvedTemplate;
         classInstance->oargs = classInstance->inst_args;
         classInstance->inst_args = resolvedArgs;
@@ -1508,9 +1583,9 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
     instantiation.inst = classInstance;
     instantiation.params = resolvedTemplate->templ__params;
     instantiation.args = classInstance->inst_args;
-    CError_ASSERT(ASSERT_LINE(1958, 2056), resolvedTemplate->theclass.sominfo == 0);
-    CError_ASSERT(ASSERT_LINE(1959, 2058), resolvedTemplate->theclass.objcinfo == 0);
-    CError_ASSERT(ASSERT_LINE(1960, 2060), resolvedTemplate->theclass.vtable == 0);
+    CError_ASSERT(ASSERT_LINE(1958, 2045, 2056), resolvedTemplate->theclass.sominfo == 0);
+    CError_ASSERT(ASSERT_LINE(1959, 2047, 2058), resolvedTemplate->theclass.objcinfo == 0);
+    CError_ASSERT(ASSERT_LINE(1960, 2049, 2060), resolvedTemplate->theclass.vtable == 0);
     classInstance->theclass.flags |= resolvedTemplate->theclass.flags & 8312;
     instantiate_bases(&instantiation, &classInstance->theclass, resolvedTemplate);
     instantiation.hasNewVBases = (classInstance->theclass.flags & CLASS_HAS_VBASES) != 0 &&
@@ -1532,7 +1607,7 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
                 CError_SetWrittenEntry(&sourceSave);
                 break;
             default:
-                CError_FATAL(ASSERT_LINE(2005, 2105));
+                CError_FATAL(ASSERT_LINE(2005, 2094, 2105));
             case TAT_FRIEND:
             case TAT_ENUMERATOR:
             case TAT_BASE:
@@ -1544,7 +1619,7 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
     }
     instantiate_ivars(&instantiation, &classInstance->theclass, resolvedTemplate);
     instantiate_namespace_objects(&instantiation, &classInstance->theclass, &resolvedTemplate->theclass);
-    CError_ASSERT(ASSERT_LINE(2016, 2116), resolvedTemplate->theclass.friends == 0);
+    CError_ASSERT(ASSERT_LINE(2016, 2105, 2116), resolvedTemplate->theclass.friends == 0);
     for (memberDeclaration = resolvedTemplate->actions; memberDeclaration != NULL;
          memberDeclaration = memberDeclaration->next) {
         switch (memberDeclaration->type) {
@@ -1571,7 +1646,7 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
                 break;
             case TAT_OBJECTINIT:
                 for (objectMapping = instantiation.defActions;; objectMapping = objectMapping->next) {
-                    CError_ASSERT(ASSERT_LINE(2047, 2147), objectMapping != 0);
+                    CError_ASSERT(ASSERT_LINE(2047, 2136, 2147), objectMapping != 0);
                     if (objectMapping->action == memberDeclaration) {
                         CError_ResetErrorSkip();
                         CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
@@ -1593,27 +1668,14 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
             case TAT_USINGDECL:
                 CError_ResetErrorSkip();
                 CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
-                templateType = memberDeclaration->u.usingdecl.type;
-                access = memberDeclaration->u.usingdecl.access;
-                typeResult = 0;
-                CError_ASSERT(ASSERT_LINE(1802, 1889),
-                              !(templateType->type != TYPETEMPLATE || templateType->dtype != 1));
-                instantiatedType =
-                    CTemplTool_DeduceTypeCopy(&instantiation, (Type *)templateType->u.qual.type, &typeResult);
-                if (instantiatedType->type != TYPECLASS) {
-                    CError_ReportError(ERR_ILLEGAL_USE_TEMPLATE_ARGUMENT_DEPENDENT_TYPE,
-                                       templateType->u.qual.name->name);
-                } else {
-                    CDecl_CompleteType(instantiatedType);
-                    CScope_AddClassUsingDeclaration(TYPE_CLASS(instantiation.inst), (TypeClass *)instantiatedType,
-                                                    templateType->u.qual.name, access);
-                }
+                instantiate_using_declaration(&instantiation, memberDeclaration->u.usingdecl.type,
+                                              memberDeclaration->u.usingdecl.access);
                 CError_ResetErrorSkip();
                 CError_SetWrittenEntry(&sourceSave);
                 break;
             case TAT_OBJECTDEF:
                 for (baseMapping = instantiation.defActions;; baseMapping = baseMapping->next) {
-                    CError_ASSERT(ASSERT_LINE(2067, 2167), baseMapping != 0);
+                    CError_ASSERT(ASSERT_LINE(2067, 2156, 2167), baseMapping != 0);
                     if (baseMapping->action == memberDeclaration) {
                         CError_ResetErrorSkip();
                         CError_SaveAndSetWrittenEntry(&memberDeclaration->source_ref, &sourceSave);
@@ -1627,11 +1689,22 @@ unsigned char CTemplateClass_InstantiateClass(TypeClass *theclass)
     }
     memclrw(&classInfo, 14);
     classInfo.lex_order_count = (SInt16)resolvedTemplate->lex_order_count;
+#if VERSION >= VERSION_GC_1_3
+    classInfo.has_vtable = (resolvedTemplate->flags & TEMPLCLASS_HAS_VTABLE) != 0;
+#else
     classInfo.has_vtable = resolvedTemplate->flags;
+#endif
     savedMode = copts.structalignment;
     copts.structalignment = resolvedTemplate->align;
     CDecl_CompleteClass(&classInfo, &classInstance->theclass);
     copts.structalignment = savedMode;
+#if VERSION >= VERSION_GC_1_3
+    if (resolvedTemplate->theclass.align > classInstance->theclass.align) {
+        classInstance->theclass.align = resolvedTemplate->theclass.align;
+        classInstance->theclass.size +=
+            CABI_ComputeAlignmentPadding((Type *)classInstance, classInstance->theclass.size);
+    }
+#endif
     CTemplTool_PopInstance(&templateSave);
     CScope_RestoreScope(&scopeSave);
     trychain = savedState;
