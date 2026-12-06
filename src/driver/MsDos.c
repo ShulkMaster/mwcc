@@ -38,7 +38,6 @@ char *__stdcall OS_GetErrText(DWORD errorCode)
 
 unsigned int data_0054b770 = 0;
 static DWORD open_access_modes[4] = {0x80000000, 0x40000000, 0xC0000000, 0x40000000};
-/* The zeros OS_Write writes to extend a file to its position. */
 static char zero_fill[32] = {0};
 static DWORD seek_origins[3] = {1, 0, 2};
 
@@ -497,7 +496,7 @@ unsigned int OS_CanonPath(const char *src, char *dst)
     if (length > 259)
         return 111;
     if (dst == NULL)
-        dst = (char *)src; /* (canonicalised in place) */
+        dst = (char *)src;
 
     read = src;
     write = dst;
@@ -1183,7 +1182,6 @@ unsigned int __stdcall OS_RefToMac(unsigned int value)
     }
     return value + 1U;
 }
-
 
 int OS_MacToRef(short value)
 {

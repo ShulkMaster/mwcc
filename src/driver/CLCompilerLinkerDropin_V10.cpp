@@ -29,6 +29,12 @@ extern "C" {
 #include "driver/MemUtils.h"
 #include "driver/StringExtras.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
+#endif
+
 typedef OSSpec DropinPath;
 
 int __stdcall UCBCachePrecompiledHeader(unsigned int context, short *callback, int argument)
@@ -513,11 +519,7 @@ unsigned int __stdcall UCBUnitNameToFileName(unsigned int unused, const char *na
         CLIO_FormatAndDispatchText("Callback: %s\n", (unsigned char *)"UCBUnitNameToFileName");
     }
     strcpy(output, name);
-#if VERSION >= VERSION_GC_2_7
-    if (ustrcmp(output + strlen(output) - 2, ".p") != 0) {
-#else
-    if (ClientGlue_CompareLowercaseStrings(output + strlen(output) - 2, ".p") != 0) {
-#endif
+    if (COMPARE_LOWERCASE(output + strlen(output) - 2, ".p") != 0) {
         strcat(output, ".p");
     }
     return 0;

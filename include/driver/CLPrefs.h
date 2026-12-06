@@ -10,16 +10,8 @@ extern "C" {
 
 struct NameTableEntry {
     char *name;
-    union {
-        struct {
-            struct StorageHandle *destination;
-            struct StorageHandle *temporary;
-        } storage;
-        struct {
-            unsigned char **source;
-            unsigned char **destination;
-        } preference;
-    } handles;
+    struct StorageHandle *destination;
+    struct StorageHandle *temporary;
     struct NameTableEntry *next;
 };
 extern StorageHandle *CLPrefs_CopyDestinationToTemporary(NameTableEntry *preferences);

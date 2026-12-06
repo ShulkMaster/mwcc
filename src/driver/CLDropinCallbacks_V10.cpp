@@ -27,7 +27,6 @@ extern "C" {
 
 #include <string.h>
 #include "mwcc/Plugins.h"
-
 }
 
 extern "C" {
@@ -434,7 +433,6 @@ int __stdcall UCBReportMessage(struct DiagnosticContext *context, struct Diagnos
     char lastDetailChar;
     int diagnosticKind;
     DiagnosticSourcePosition record;
-    /* The format of a message, then of a message and its detail, by which of them end with a newline. */
     static char *data_0054cbdc[2][4] = {{"%\n", "%", "%\n", "%"}, {"%\n%\n", "%%\n", "%\n%", "%%"}};
 
     if (optsCmdLine.verbose > 4) {
@@ -595,15 +593,6 @@ unsigned int __stdcall UCBGetPluginData(unsigned int context, unsigned int plugi
     CLErrors_ReportInternalError("CLDropinCallbacks_V10.cpp", 1280, "UCBGetPluginData not implemented");
     return 2U;
 }
-
-/* cdecl, 2 args */
-/* stdcall, 2 args */
-/* stdcall, 1 arg */
-/* stdcall, 2 args */
-/* cdecl, 2 args */
-/* cdecl, 1 arg */
-/* stdcall, 2 args */
-/* stdcall, 3 args */
 
 int __stdcall UCBSetModDate(int callbackContext, char *name, SInt32 *modificationDate, int reserved)
 {
@@ -1165,7 +1154,6 @@ unsigned int __stdcall UCBResolveRelativePath(unsigned int clientContext, unsign
 
 static char lbl_0054d038[] = "UCBMacOSErrToCWResult";
 
-/* The callbacks a plug-in calls back into the driver through. */
 static void *data_0054d050[43] = {
     (void *)UCBGetFileInfo,
     (void *)UCBFindAndLoadFile,

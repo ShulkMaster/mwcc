@@ -4,7 +4,6 @@
 #include "driver/AssertionFailure.h"
 #include "driver/CLIO.h"
 #include "driver/MacSpecs.h"
-/* A file-type list node: 8 bytes, payload at 0x00 and link at 0x04. */
 
 #include <stdlib.h>
 #include <string.h>

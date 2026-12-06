@@ -20,6 +20,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
+#endif
+
 PtrList data_00587688[1];
 ParserTool *pTool;
 short data_00587ce6;
@@ -151,21 +157,13 @@ void **copy_resource_by_name(char *name)
     int index;
     struct StorageHandle *handle;
     for (index = 0; index < pTool->numPrefDataPanels; index++) {
-#if VERSION >= VERSION_GC_2_7
-        if (!ustrcmp(name, pTool->prefDataPanels[index].name)) {
-#else
-        if (!ClientGlue_CompareLowercaseStrings(name, pTool->prefDataPanels[index].name)) {
-#endif
+        if (!COMPARE_LOWERCASE(name, pTool->prefDataPanels[index].name)) {
             handle = (struct StorageHandle *)Memory_NewHandle(pTool->prefDataPanels[index].size);
             if (!handle)
                 return NULL;
             fn_00413a00(handle);
             memcpy(handle->data, pTool->prefDataPanels[index].data, pTool->prefDataPanels[index].size);
-#if VERSION >= VERSION_GC_2_7
             fn_00413a50(handle);
-#else
-            fn_00413a50((void **)handle);
-#endif
             return (void **)handle;
         }
     }

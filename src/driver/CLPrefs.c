@@ -7,8 +7,14 @@
 #include "driver/CLIO.h"
 #include "driver/CLMain.h"
 #include <string.h>
+#include "version.h"
 
-/* Source and destination handles for a preference data copy. */
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_IGNORE_CASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_IGNORE_CASE(left, right) CLIO_CompareStringsIgnoreCase(left, right)
+#endif
+
 #pragma auto_inline off
 
 static NameTableEntry *name_table_entries;
@@ -20,46 +26,46 @@ StorageHandle *CLPrefs_CopyDestinationToTemporary(NameTableEntry *preferences)
     NameTableEntry *copy;
     unsigned int size;
     copy = preferences;
-    size = Memory_GetHandleSize(copy->handles.storage.destination);
-    if (copy->handles.storage.temporary == NULL) {
-        copy->handles.storage.temporary = (StorageHandle *)Memory_NewHandle(size);
+    size = Memory_GetHandleSize(copy->destination);
+    if (copy->temporary == NULL) {
+        copy->temporary = (StorageHandle *)Memory_NewHandle(size);
     } else {
-        Memory_ResizeStorageHandle(copy->handles.storage.temporary, size);
+        Memory_ResizeStorageHandle(copy->temporary, size);
     }
     if (Memory_GetError() != 0) {
         CLIO_ReportAssertionFailure("MemError()==noErr", "CLPrefs.c", 60);
     }
-    fn_00413a00(copy->handles.storage.destination);
-    fn_00413a00(copy->handles.storage.temporary);
-    memcpy(copy->handles.storage.temporary->data, copy->handles.storage.destination->data, size);
-    fn_00413a50(copy->handles.storage.temporary);
-    fn_00413a50(copy->handles.storage.destination);
-    return copy->handles.storage.temporary;
+    fn_00413a00(copy->destination);
+    fn_00413a00(copy->temporary);
+    memcpy(copy->temporary->data, copy->destination->data, size);
+    fn_00413a50(copy->temporary);
+    fn_00413a50(copy->destination);
+    return copy->temporary;
 }
 
 int CLPrefs_CopyStorage(NameTableEntry *storage, StorageHandle *source)
 {
     unsigned int size = Memory_GetHandleSize(source);
-    if (source != storage->handles.storage.temporary) {
-        if (storage->handles.storage.temporary == NULL) {
-            storage->handles.storage.temporary = (StorageHandle *)Memory_NewHandle(size);
+    if (source != storage->temporary) {
+        if (storage->temporary == NULL) {
+            storage->temporary = (StorageHandle *)Memory_NewHandle(size);
         } else {
-            Memory_ResizeStorageHandle(storage->handles.storage.temporary, size);
+            Memory_ResizeStorageHandle(storage->temporary, size);
         }
         if (Memory_GetError() != 0) {
             return 0;
         }
-        fn_00413a00(storage->handles.storage.temporary);
+        fn_00413a00(storage->temporary);
         fn_00413a00(source);
-        memcpy(storage->handles.storage.temporary->data, source->data, size);
+        memcpy(storage->temporary->data, source->data, size);
         fn_00413a50(source);
-        fn_00413a50(storage->handles.storage.temporary);
+        fn_00413a50(storage->temporary);
     }
-    fn_00413a00(storage->handles.storage.destination);
-    fn_00413a00(storage->handles.storage.temporary);
-    memcpy(storage->handles.storage.destination->data, storage->handles.storage.temporary->data, size);
-    fn_00413a50(storage->handles.storage.temporary);
-    fn_00413a50(storage->handles.storage.destination);
+    fn_00413a00(storage->destination);
+    fn_00413a00(storage->temporary);
+    memcpy(storage->destination->data, storage->temporary->data, size);
+    fn_00413a50(storage->temporary);
+    fn_00413a50(storage->destination);
     return 1;
 }
 
@@ -86,11 +92,7 @@ NameTableEntry *CLPrefs_FindNameTableEntry(char *name)
 {
     NameTableEntry *entry = name_table_entries;
     while (entry != NULL) {
-#if VERSION >= VERSION_GC_2_7
-        if (ustrcmp(entry->name, name) == 0) {
-#else
-        if (CLIO_CompareStringsIgnoreCase(entry->name, name) == 0) {
-#endif
+        if (COMPARE_IGNORE_CASE(entry->name, name) == 0) {
             break;
         }
         entry = entry->next;

@@ -10,12 +10,11 @@
 #include <stdio.h>
 #include <string.h>
 
-/* (the date and time formatting's tables; nothing calls it, so the linker strips its code but keeps them) */
 static int month_days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 static char weekday_offsets[] = "-bed=pen+mad.";
 static char *day_names[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-static char *month_names[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September",
-                                "October", "November", "December"};
+static char *month_names[12] = {"January", "February", "March",     "April",   "May",      "June",
+                                "July",    "August",   "September", "October", "November", "December"};
 
 void copy_pstring(UInt8 *destination, UInt8 *source)
 {
@@ -76,8 +75,6 @@ UInt32 COS_GetTicks(void)
     return CLFileOps_GetScaledTicks();
 }
 
-/* The date SECONDS (since the start of 1904) is, as the Mac's IUDateString writes it in FORM: short, long or
-   abbreviated. */
 void COS_DateString(UInt32 seconds, SInt16 form, char *text)
 {
     UInt32 days = seconds / 86400;
@@ -114,7 +111,6 @@ void COS_DateString(UInt32 seconds, SInt16 form, char *text)
     }
 }
 
-/* The time of day SECONDS is, as the Mac's IUTimeString writes it. */
 void COS_TimeString(UInt32 seconds, Boolean wantSeconds, char *text)
 {
     int hour = (seconds / 3600) % 24;

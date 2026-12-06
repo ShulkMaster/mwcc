@@ -4,9 +4,6 @@
 #include "driver/ClientGlue.h"
 #include "driver/cc-eabi-ppc.h"
 
-/* The static plugins the tool links in: the C/C++ compiler, a linker stub, the compiler's message strings and the
- * library importer. Each plugin's descriptions are its getters' data. */
-
 #pragma scheduling off
 
 static PluginDesc data_005434a8 = {2, 'Comp', 8, 0xB0000000, 'c++ ', 11};

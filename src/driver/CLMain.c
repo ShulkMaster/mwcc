@@ -20,6 +20,15 @@
 #include "driver/StringExtras.h"
 #include "driver/cc-eabi-ppc-mw.h"
 #include <string.h>
+#include "version.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_IGNORE_CASE(left, right) ustrcmp(left, right)
+#define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_IGNORE_CASE(left, right) CLIO_CompareStringsIgnoreCase(left, right)
+#define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
+#endif
 
 char input_name[32];
 char output_name[32];
@@ -37,8 +46,6 @@ PCmdLineEnvir optsEnvir = {0x1000};
 PCmdLineCompiler optsCompiler = {0x1004};
 PCmdLineLinker optsLinker = {0x1002};
 CLState clState;
-
-/* The driver is itself a plugin ('cldr'): its descriptions are its getters' data. */
 
 unsigned int __stdcall return_zero(unsigned int unused)
 {
@@ -125,7 +132,6 @@ unsigned int fn_0040a7c0(void)
     ClientGlue_AddPlugin((PluginRequiredInputRecord *)driver_callbacks);
 }
 
-/* The "Command-line strings" (12000) the driver's messages index. */
 static char *command_line_strings[107] = {
     "Could not get current working directory",
     "Cannot find my executable '%s'",
@@ -266,7 +272,6 @@ Boolean is_enabled_or_global_nonzero(Boolean pre, char *argument)
     return license_path != NULL;
 }
 
-/* The options the driver takes before its parser sees the command line; the first is named at run time. */
 static struct DriverCommandLineOption driver_options[3] = {
     {"", NULL, invoke_if_requested},
     {"--use-license-file", &license_path, is_enabled_or_global_nonzero},
@@ -354,11 +359,7 @@ int CLMain_Initialize(int argc, char **argv)
 
     CLProj_CopyStringBounded(buf, *argv, strlen(*argv), sizeof(buf));
     buf[sizeof(buf) - 1] = 0;
-#if VERSION >= VERSION_GC_2_7
-    if (strlen(buf) < 4 || ustrcmp(buf + strlen(buf) - 4, ".exe") != 0)
-#else
-    if (strlen(buf) < 4 || CLIO_CompareStringsIgnoreCase(buf + strlen(buf) - 4, ".exe") != 0)
-#endif
+    if (strlen(buf) < 4 || COMPARE_IGNORE_CASE(buf + strlen(buf) - 4, ".exe") != 0)
         CLProj_AppendString(buf, ".exe", sizeof(buf));
 
     CLIO_InitializeStreamBuffering();
@@ -609,11 +610,7 @@ unsigned int check_cmdline_entries(char *context)
 {
     NameTableEntry *entry;
     StorageHandle *handle;
-#if VERSION >= VERSION_GC_2_7
-    if (!context || !ustrcmp(context, "CmdLine Panel")) {
-#else
-    if (!context || !ClientGlue_CompareLowercaseStrings(context, "CmdLine Panel")) {
-#endif
+    if (!context || !COMPARE_LOWERCASE(context, "CmdLine Panel")) {
         entry = CLPrefs_FindNameTableEntry("CmdLine Panel");
         if (entry && (handle = CLPrefs_CopyDestinationToTemporary(entry)) != NULL) {
             if (context && !((int (*)(void *, void *))fn_0040af70)((PCmdLine *)handle->data, &optsCmdLine))
@@ -623,11 +620,7 @@ unsigned int check_cmdline_entries(char *context)
             return 0;
         }
     }
-#if VERSION >= VERSION_GC_2_7
-    if (!context || !ustrcmp(context, "CmdLine Environment")) {
-#else
-    if (!context || !ClientGlue_CompareLowercaseStrings(context, "CmdLine Environment")) {
-#endif
+    if (!context || !COMPARE_LOWERCASE(context, "CmdLine Environment")) {
         entry = CLPrefs_FindNameTableEntry("CmdLine Environment");
         if (entry && (handle = CLPrefs_CopyDestinationToTemporary(entry)) != NULL) {
             if (context &&
@@ -638,11 +631,7 @@ unsigned int check_cmdline_entries(char *context)
             return 0;
         }
     }
-#if VERSION >= VERSION_GC_2_7
-    if (!context || !ustrcmp(context, "CmdLine Compiler Panel")) {
-#else
-    if (!context || !ClientGlue_CompareLowercaseStrings(context, "CmdLine Compiler Panel")) {
-#endif
+    if (!context || !COMPARE_LOWERCASE(context, "CmdLine Compiler Panel")) {
         entry = CLPrefs_FindNameTableEntry("CmdLine Compiler Panel");
         if (entry && (handle = CLPrefs_CopyDestinationToTemporary(entry)) != NULL) {
             if (context && !((int (*)(void *, void *))convert_command_line_panel_settings)(
@@ -653,11 +642,7 @@ unsigned int check_cmdline_entries(char *context)
             return 0;
         }
     }
-#if VERSION >= VERSION_GC_2_7
-    if (!context || !ustrcmp(context, "CmdLine Linker Panel")) {
-#else
-    if (!context || !ClientGlue_CompareLowercaseStrings(context, "CmdLine Linker Panel")) {
-#endif
+    if (!context || !COMPARE_LOWERCASE(context, "CmdLine Linker Panel")) {
         entry = CLPrefs_FindNameTableEntry("CmdLine Linker Panel");
         if (entry && (handle = CLPrefs_CopyDestinationToTemporary(entry)) != NULL) {
             if (context &&

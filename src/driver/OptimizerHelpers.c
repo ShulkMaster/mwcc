@@ -13,7 +13,6 @@ typedef char *(*TextFormatFunction)(char *buffer, unsigned int capacity, const c
 
 static Boolean data_0054a2f8 = 0;
 
-/* The settings of the IR optimizer's #pragma options, set on the command line. */
 static struct {
     char commonSubs;
     char loopInvariants;
@@ -75,56 +74,56 @@ int parse_optimizer_settings(SInt32 option, unsigned char *options, int unused, 
             enabled.b = alternateEnabled;
         } else {
             UInt16 optionCode = (cursor[0] << 8) | cursor[1];
-            if ((optionCode >= 0x4730 && optionCode <= 0x4734) || optionCode == 0x4773 || optionCode == 0x4770)
+            if ((optionCode >= 'G0' && optionCode <= 'G4') || optionCode == 'Gs' || optionCode == 'Gp')
                 fn_0040d8c0(option, 0, 0, 0);
             switch (optionCode) {
-                case 0x4373: /* Cs */
+                case 'Cs':
                     data_0054a2fc.commonSubs = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x4c69: /* Li */
+                case 'Li':
                     data_0054a2fc.loopInvariants = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x5072: /* Pr */
+                case 'Pr':
                     data_0054a2fc.propagation = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x4473: /* Ds */
+                case 'Ds':
                     data_0054a2fc.deadAssignments = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x5372: /* Sr */
+                case 'Sr':
                     data_0054a2fc.strengthReduction = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x4463: /* Dc */
+                case 'Dc':
                     data_0054a2fc.deadCode = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x4c74: /* Lt */
+                case 'Lt':
                     data_0054a2fc.lifetimes = enabled.b ? forceOn : forceOff;
                     data_0054a2f8 = 1;
                     break;
-                case 0x4730: /* G0 */
+                case 'G0':
                     pGlobalOptimizer.optimizationlevel = enabled.b ? 0 : 0;
                     break;
-                case 0x4731: /* G1 */
+                case 'G1':
                     pGlobalOptimizer.optimizationlevel = enabled.b ? 1 : 0;
                     break;
-                case 0x4732: /* G2 */
+                case 'G2':
                     pGlobalOptimizer.optimizationlevel = enabled.b ? 2 : 0;
                     break;
-                case 0x4733: /* G3 */
+                case 'G3':
                     pGlobalOptimizer.optimizationlevel = enabled.b ? 3 : 0;
                     break;
-                case 0x4734: /* G4 */
+                case 'G4':
                     pGlobalOptimizer.optimizationlevel = enabled.b ? 4 : 0;
                     break;
-                case 0x4773: /* Gs */
+                case 'Gs':
                     pGlobalOptimizer.optfor = enabled.b ? forceOn : clear;
                     break;
-                case 0x4770: /* Gp */
+                case 'Gp':
                     pGlobalOptimizer.optfor = enabled.b ? clear : forceOn;
                     break;
                 default:

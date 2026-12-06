@@ -11,11 +11,7 @@ extern "C" {
 extern void cc_eabi_ppc_ReportCompilingFunction(char *name);
 extern int __stdcall dispatch_compiler_plugin_request(CWPluginPrivateContext *input);
 extern void initialize_copts(CPrepCU *source);
-#if VERSION >= VERSION_GC_2_7
 extern signed char initialize_compiler_plugin_cu(CWPluginPrivateContext *context);
-#else
-extern signed char initialize_compiler_plugin_cu(unsigned int input);
-#endif
 extern Boolean data_0054c3d0;
 extern int data_00588258;
 extern struct CPrepCU compiler_plugin_cu;

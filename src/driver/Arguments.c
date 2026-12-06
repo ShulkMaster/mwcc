@@ -29,6 +29,12 @@
 #include <setjmp.h>
 #include <string.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define DUPLICATE_STRING(text) xstrdup(text)
+#else
+#define DUPLICATE_STRING(text) ClientGlue_DuplicateString(text)
+#endif
+
 int data_005876ac;
 char *data_00587eb0;
 char argument_space;
@@ -105,11 +111,7 @@ void append_coalesced_argument(short kind, char *text)
     entry = token_texts + coalesced_argument_count;
     entry->kind = kind;
     if (text) {
-#if VERSION >= VERSION_GC_2_7
-        entry->text = xstrdup(text);
-#else
-        entry->text = ClientGlue_DuplicateString(text);
-#endif
+        entry->text = DUPLICATE_STRING(text);
     } else {
         entry->text = NULL;
     }
@@ -554,11 +556,7 @@ void append_text_to_ptrlist_item(struct PtrList *list, char *text)
     char *value = text;
     char **slot = &list->items[list->count];
     if (!*slot) {
-#if VERSION >= VERSION_GC_2_7
-        *slot = xstrdup(value);
-#else
-        *slot = ClientGlue_DuplicateString(value);
-#endif
+        *slot = DUPLICATE_STRING(value);
     } else {
         char *string = value;
         *slot = ToolHelpers_ResizeBuffer("command line", *slot, strlen(*slot) + strlen(string) + 1);

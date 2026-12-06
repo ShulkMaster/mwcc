@@ -5,7 +5,6 @@
 #include "driver/ParserGlue-eabi-ppc-cc.h"
 #include "driver/StringUtils.h"
 
-/* Data of the original file that none of its linked code uses. */
 static char lbl_0054C5A0 = 5;
 
 #pragma optimization_level 2

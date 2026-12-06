@@ -34,7 +34,6 @@ int RegisterLibImporterResources(void)
 static struct LibImportCU libimp_cu;
 static UInt8 nonNativeByteOrder;
 
-/* An ELF file's first four bytes. */
 static unsigned int data_0054c490 = 0x464C457F;
 
 void format_message_and_longjmp()
@@ -230,7 +229,6 @@ void fn_0041ee00(void *argument, short request)
 }
 #pragma optimization_level reset
 
-/* The ticks before the importer next lets the IDE break in. */
 static SInt32 data_0054c4d0 = 0;
 
 void check_ticks_and_longjmp(void)
@@ -452,64 +450,43 @@ void clear_file_input_data_handles(FileInputNode *args)
     }
 }
 
-static inline void ReportModeError(unsigned int error, char *location, const char *name)
-{
-    CompilerTools_ReportDiagnostic(error, location, name);
-}
-
-static inline void ReportInvalidMode(unsigned int error, const void *modeName, char *location, const char *name)
-{
-    CompilerTools_ReportDiagnostic(error, modeName, location, name);
-}
-
-static inline void ReportInvalidKind(unsigned int error, char *subject, const void *prefix, char *location,
-                                     const void *suffix, const void *message)
-{
-    CompilerTools_ReportDiagnostic(error, subject, prefix, location, suffix, message);
-}
-
-static inline void ReportUnsupportedKind(char *location, char *name)
-{
-    ReportInvalidKind(54U, *name ? name : location, *name ? " of archive '" : "", *name ? location : "",
-                      *name ? "'" : "", (unsigned char *)"PowerPC");
-}
-
 #pragma optimization_level reset
 #pragma scheduling off
 unsigned char fn_0041f430(Elf32Header *record, char *location, char *name)
 {
     if (record->dataEncoding == 1U) {
         if (copts.littleendian == 0U) {
-            ReportModeError(48U, location, name);
+            CompilerTools_ReportDiagnostic(48, location, name);
             return 0U;
         }
     } else if (record->dataEncoding == 2U) {
         if (copts.littleendian != 0U) {
-            ReportModeError(48U, location, name);
+            CompilerTools_ReportDiagnostic(48, location, name);
             return 0U;
         }
     } else {
-        ReportInvalidMode(46U, (unsigned char *)"EI_DATA", location, name);
+        CompilerTools_ReportDiagnostic(46, "EI_DATA", location, name);
         return 0U;
     }
 
     if (record->elfClass == 1U) {
         if (data_00588517 != 0) {
-            ReportModeError(47U, location, name);
+            CompilerTools_ReportDiagnostic(47, location, name);
             return 0U;
         }
     } else if (record->elfClass == 2U) {
         if (data_00588517 == 0) {
-            ReportModeError(47U, location, name);
+            CompilerTools_ReportDiagnostic(47, location, name);
             return 0U;
         }
     } else {
-        ReportInvalidMode(46U, (signed char *)"EI_CLASS", location, name);
+        CompilerTools_ReportDiagnostic(46, "EI_CLASS", location, name);
         return 0U;
     }
 
     if (record->machine != 0x14U && record->machine != 0x11U) {
-        ReportUnsupportedKind(location, name);
+        CompilerTools_ReportDiagnostic(54, *name ? name : location, *name ? " of archive '" : "", *name ? location : "",
+                                       *name ? "'" : "", "PowerPC");
         return 0U;
     }
     return 1U;
@@ -636,7 +613,6 @@ void classify_archive_members(FileInputNode *list, char *arg)
 #pragma optimization_level reset
 #pragma optimization_level 2
 
-/* Record header with a four-byte prefix and a kind byte. */
 short dispatch_file_input_by_kind(FileInputNode *record, char *buffer)
 {
     short result = _Setjmp(file_input_jmpbuf);

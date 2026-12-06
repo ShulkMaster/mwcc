@@ -12,8 +12,13 @@
 
 #include "version.h"
 
-static char hprintf_buffer[256];
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
+static char hprintf_buffer[256];
 
 UInt8 *_pstrcpy(UInt8 *destination, UInt8 *string)
 {
@@ -75,11 +80,7 @@ char *mvprintf(char *buffer, unsigned int size, const char *format, va_list args
     int length;
 
     if (buffer == NULL)
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("mybuf != NULL", "StringUtils.c", 134U);
-#else
-        CLIO_ReportAssertionFailure("mybuf != NULL", "StringUtils.c", 135U);
-#endif
+        CLIO_ReportAssertionFailure("mybuf != NULL", "StringUtils.c", ASSERT_LINE(135, 134));
 
     capacity = size - 1;
     result = buffer;

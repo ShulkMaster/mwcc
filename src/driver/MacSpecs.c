@@ -11,6 +11,13 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "version.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 static unsigned int next_entry_index = 3;
 static unsigned int next_entry_id = 2;
@@ -95,7 +102,6 @@ struct MacSpecEntry *lookup_dir_id(unsigned int dirID)
     return mac_spec_entries[index][entryIndex];
 }
 
-/* A named entry and the table that owns its entry chain. */
 MacSpecEntry *find_or_create_child_entry(MacSpecEntry *table, char *name)
 {
     MacSpecEntry **link;
@@ -166,11 +172,7 @@ int find_or_create_spec_entry(OSPathSpec *spec, unsigned int *typePtr, unsigned 
     rec = &node->root;
     p = str + 1;
     if (str[0] != '\\')
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("*pb == OS_PATHSEP", "MacSpecs.c", 267);
-#else
-        CLIO_ReportAssertionFailure("*pb == OS_PATHSEP", "MacSpecs.c", 0x108);
-#endif
+        CLIO_ReportAssertionFailure("*pb == OS_PATHSEP", "MacSpecs.c", ASSERT_LINE(264, 267));
     while (*p != '\0') {
         tok = p;
 #if VERSION >= VERSION_GC_2_7
@@ -343,7 +345,6 @@ DWORD __stdcall fn_00413670(short kind, int value, OSPathSpec *path)
     return 0;
 }
 
-/* Unused lookup request declaration removed: no accesses or allocations. */
 int __stdcall MacSpecs_MakeOSSpec(CWFileSpec *record, OSSpec *spec)
 {
     int result = fn_00413670(record->vRefNum, record->parID, &spec->path);

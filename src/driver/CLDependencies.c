@@ -17,10 +17,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "compiler/ENode.h"
-
-#include "compiler/Types.h"
-
 static struct AccessPathEntry *data_0054d898 = NULL;
 
 #define EMPTYS ("")
@@ -28,9 +24,15 @@ static struct AccessPathEntry *data_0054d898 = NULL;
 #if VERSION >= VERSION_GC_2_7
 #define FIND_PATH_ASSERT_LINE 0xaf
 #define SEARCH_TYPE_ERROR_LINE 0x1d4
+#define ACCESS_PATH_VERBOSITY 2
+#define FREE_DEPS_BLOCK(ptr) xfree(ptr)
+#define CACHED_RECORD_USABLE(record, searchFirst) ((record)->flag != 0 && (searchFirst) == 0)
 #else
 #define FIND_PATH_ASSERT_LINE 0x9b
 #define SEARCH_TYPE_ERROR_LINE 0x197
+#define ACCESS_PATH_VERBOSITY 1
+#define FREE_DEPS_BLOCK(ptr) free(ptr)
+#define CACHED_RECORD_USABLE(record, searchFirst) 1
 #endif
 
 unsigned char CLDependencies_InitDeps(Deps *state, CLTarget *target)
@@ -52,18 +54,10 @@ void CLDependencies_FreeDeps(Deps *block)
 {
     AccessPaths *paths;
     if (block->text != NULL) {
-#if VERSION >= VERSION_GC_2_7
-        xfree(block->text);
-#else
-        free(block->text);
-#endif
+        FREE_DEPS_BLOCK(block->text);
     }
     if (block->records != NULL) {
-#if VERSION >= VERSION_GC_2_7
-        xfree(block->records);
-#else
-        free(block->records);
-#endif
+        FREE_DEPS_BLOCK(block->records);
     }
     paths = block->scope;
     CLAccessPaths_FreeItems(paths);
@@ -218,23 +212,16 @@ unsigned char CLDependencies_FindFile(Deps *dependencies, char *file, char searc
     AccessPathEntry *result;
     AccessPathEntry *value;
 
-#if VERSION >= VERSION_GC_2_7
     found = 0;
+#if VERSION >= VERSION_GC_2_7
     if (optsCompiler.includeSearch == 3 && searchFirst != 0) {
         set_access_path_from_include_stack();
     }
-    *index = -1;
-#else
-    *index = -1;
-    found = 0;
 #endif
+    *index = -1;
     cached = fn_00427ad0(dependencies, searchFirst, file, context->path.s, index, &record);
     if (cached != 0) {
-#if VERSION >= VERSION_GC_2_7
-        if (record->contextPath == data_0054d898 && record->flag != 0 && searchFirst == 0) {
-#else
-        if (record->contextPath == data_0054d898) {
-#endif
+        if (record->contextPath == data_0054d898 && CACHED_RECORD_USABLE(record, searchFirst)) {
             found = 1;
         } else if (record->searchPath == NULL) {
             cached = 0;
@@ -253,11 +240,7 @@ unsigned char CLDependencies_FindFile(Deps *dependencies, char *file, char searc
                 found = find_access_path_entry(result, file, &result, context->path.s);
                 value = NULL;
             }
-#if VERSION >= VERSION_GC_2_7
-            if (found == 0 && cached != 0 && record->flag != 0 && searchFirst == 0) {
-#else
-            if (found == 0 && cached != 0) {
-#endif
+            if (found == 0 && cached != 0 && CACHED_RECORD_USABLE(record, searchFirst)) {
                 result = record->resolvedPath;
                 value = record->searchPath;
                 lookupText = NULL;
@@ -317,7 +300,6 @@ SInt32 CLDependencies_SetAccessPath(OSSpec *name, Boolean flag)
         case 1:
             if (!flag)
                 return 1;
-            /* fall through */
         case 3:
             if (name != NULL) {
                 path = &name->path;
@@ -338,11 +320,7 @@ SInt32 CLDependencies_SetAccessPath(OSSpec *name, Boolean flag)
 
     data_0054d898 = find_or_create_access_path_entry(default_target->dependencyTable.scope, path);
 
-#if VERSION >= VERSION_GC_2_7
-    if (optsCmdLine.verbose > 2) {
-#else
-    if (optsCmdLine.verbose > 1) {
-#endif
+    if (optsCmdLine.verbose > ACCESS_PATH_VERBOSITY) {
         CLErrors_ForwardMessage(0x69, OS_PathSpecToString(path, data_005880e0, 0x104));
     }
     return 1;

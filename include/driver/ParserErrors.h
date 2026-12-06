@@ -13,7 +13,7 @@ extern void Targets_ReportFormattedMessage(char *format, char *arguments);
 extern void format_and_dispatch_message(char *first, char *second);
 extern void format_and_forward_message(char *message, unsigned int *arguments);
 extern void format_and_report_message(const char *text, va_list position);
-extern void report_operating_system_error(char *name, DWORD value, unsigned int *result);
+extern unsigned char report_operating_system_error(char *message, int errorCode, va_list arguments);
 extern char *Targets_GetResourceCString(SInt32 argument, char *buffer);
 extern void fn_0040ecb1(SInt32 a, ...);
 extern void Targets_ReportMessage(int a, ...);

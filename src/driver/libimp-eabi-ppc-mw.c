@@ -4,8 +4,6 @@
 #include "driver/ClientGlue.h"
 #include "driver/libimp-eabi-ppc.h"
 
-/* The library importer's static plugin. */
-
 #pragma scheduling off
 
 static PluginDesc data_00549eb0 = {2, 'Comp', 8, 0x80400000, '????', 11};

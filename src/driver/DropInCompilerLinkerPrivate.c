@@ -1,7 +1,6 @@
 #include "compiler/common.h"
 #include "driver/DropInCompilerLinkerPrivate.h"
 #include "driver/CWPluginsPrivate.h"
-/* Object record with an opaque prefix and a validation tag. */
 
 unsigned char has_valid_shell_signature(CWPluginPrivateContext *object)
 {
@@ -21,9 +20,6 @@ int __stdcall fn_0041bcb0(CWPluginPrivateContext *object, struct StorageHandle *
         object, argument2, argument3);
 }
 
-/* Object with an opaque prefix and a dispatch table. */
-/* Dispatch table; the earlier entries are not used here. */
-/* Opaque instance storage followed by an indexed dispatch table. */
 unsigned int __stdcall dispatch_request_callback(CWPluginPrivateContext *context, unsigned int request, void *data)
 {
     if (has_valid_shell_signature(context) == 0) {
