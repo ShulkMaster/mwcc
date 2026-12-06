@@ -25,10 +25,7 @@ SInt16 sfpe_right_operand_reg;
 short returnRegHi;
 SInt16 sfpe_right_operand_reg_hi;
 
-/* r3, where a runtime routine takes its argument and returns its result */
 enum { RESULT_GPR = 3 };
-
-typedef void (*ExpressionGenerator)(ENode *, short, short, Operand *);
 
 typedef enum ConversionTypeKind {
     ConversionTypeKind1 = TYPEINT,
@@ -527,9 +524,6 @@ void SFPE_PPC_EABI_GenerateMonadicOperand(ENode *input, short firstRegister, sho
         Operands_MakeIndirect(result, expression);
     }
 }
-
-/* node->type is held in an enum-typed local: the compiler spills an enum
- * with a 4-byte store where a UInt8 local would use a byte store. */
 
 int SFPE_PPC_EABI_GenerateComparison(ENode *node, Operand *result, int branch)
 {

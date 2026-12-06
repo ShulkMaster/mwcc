@@ -54,7 +54,6 @@ struct SOMClassBuildState {
     UInt8 hasDeleteOperator;
 };
 #pragma pack(pop)
-/* SOM class descriptor image; pointer slots are supplied by relocations. */
 struct SOMClassDescriptor {
     UInt32 value0;
     struct SOMClassData *classData;

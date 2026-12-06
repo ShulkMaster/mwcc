@@ -12,6 +12,9 @@ extern "C" {
 struct CParseCacheNode {
     struct CParseCacheNode *next;
     struct Object *object;
+#if VERSION >= VERSION_GC_2_7
+    struct Object *dummyObject;
+#endif
     struct ENode *expr;
 };
 #pragma options align = mac68k
@@ -20,8 +23,6 @@ struct CParseRec {
     struct TypeClass *listOwner;
 };
 #pragma options align = reset
-/* A parser checkpoint (tentative parsing): the state to restore and where to longjmp when an error is raised while
-   trychain points at it */
 struct ParserTryBlock {
     struct ParserTryBlock *next;
     jmp_buf jmpbuf;
@@ -43,11 +44,7 @@ struct CallbackAction {
     struct Object *obj;
     struct TypeClass *tclass;
 };
-extern TypeIntegral stlongdouble;
-extern Type stvoid;
 extern TypeFunc data_0055d5e8;
-/* The tokens the lexer returns in tk: a character is its own token, the rest are these (keywords as the lexer names them,
- * operators in the lexer's order); numbers, as tk is a short. */
 #define TK_EOF 0
 #define TK_EOL -7
 #define TK_NEG6 -6
@@ -205,9 +202,12 @@ extern Boolean CParser_IsAnonymousUnion(Type **ptype, Boolean flag);
 extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
 #if VERSION >= VERSION_GC_2_7
+extern Type *CParser_ParseTypeID(UInt32 *qual, Boolean *flag);
 extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
 #else
 extern unsigned char CParser_CheckTemplateClassScope(Type *type);
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type)
 #endif
 extern int parse_dtype_specifiers(DeclInfo *state);
 extern void CParser_ParseDeclSpec(DeclInfo *st, int arg2);
@@ -242,13 +242,18 @@ extern Type *CParser_GetBoolType(void);
 extern FuncArg *CParser_NewFuncArg(void);
 #if VERSION >= VERSION_GC_2_7
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion, Boolean parseConversionType);
+#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
+    CParser_ParseOperatorName(token, allowConversion, parseConversionType)
 #else
 extern Boolean CParser_ParseOperatorName(SInt16 *operatorToken, Boolean allowConversion);
+#define PARSE_OPERATOR_NAME(token, allowConversion, parseConversionType)                                               \
+    CParser_ParseOperatorName(token, allowConversion)
 #endif
 extern void CParser_Cleanup(void);
 extern unsigned int CParser_NewClassAction(TypeClass *type);
 extern void CParser_NewCallBackAction(Object *object, TypeClass *theclass);
 extern void CParser_RegisterSingleExprFunction(Object *object, ENode *expr);
+extern void CParser_RegisterDummyCtorFunction(Object *object, Object *dummyObject);
 extern void CParser_RegisterNonGlobalClass(TypeClass *type);
 extern Object *CParser_NewCompilerDefFunctionObject(void);
 extern Object *CParser_NewCompilerDefDataObject(void);
@@ -328,8 +333,6 @@ extern unsigned short _DAT_0058844c;
 extern unsigned short _DAT_0058848c;
 extern unsigned int _DAT_0058843e;
 extern unsigned int _DAT_0058847e;
-extern TypeIntegral stwchar;
-extern TypePointer void_ptr;
 extern Boolean CParser_IsPublicRuntimeObject(ObjBase *arg);
 
 #ifdef __cplusplus

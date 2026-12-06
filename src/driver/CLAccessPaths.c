@@ -13,9 +13,15 @@
 #if VERSION >= VERSION_GC_2_7
 #define FREE_MEMORY(ptr) xfree(ptr)
 #define ASSERT_LINE(old, current) (current)
+#define SUBDIRECTORY_NAME_SIZE 256
+#define MOVED_PATH_COUNT(list, index) ((list)->count - (index) - 1)
+#define DELETE_ACCESS_PATH(list, index) delete_access_path(list, index)
 #else
 #define FREE_MEMORY(ptr) free(ptr)
 #define ASSERT_LINE(old, current) (old)
+#define SUBDIRECTORY_NAME_SIZE 67
+#define MOVED_PATH_COUNT(list, index) ((list)->count - (index))
+#define DELETE_ACCESS_PATH(list, index) remove_access_path(list, index)
 #endif
 
 AccessPathEntry *init_access_path_entry(OSPathSpec *src, AccessPathEntry *result)
@@ -116,32 +122,25 @@ Boolean CLAccessPaths_InsertItem(AccessPaths *paths, UInt16 index, void *value)
     return 0;
 }
 
-#if VERSION >= VERSION_GC_2_7
 unsigned char remove_access_path(AccessPaths *list, UInt16 index)
 {
     if (index >= list->count)
         return 0;
-    memmove(&list->items[index], &list->items[index + 1], (list->count - index - 1) * sizeof(*list->items));
+#if VERSION < VERSION_GC_2_7
+    free_access_path_entry(list->items[index]);
+#endif
+    memmove(&list->items[index], &list->items[index + 1], MOVED_PATH_COUNT(list, index) * sizeof(*list->items));
     list->count--;
     return 1;
 }
 
+#if VERSION >= VERSION_GC_2_7
 unsigned char delete_access_path(AccessPaths *list, UInt16 index)
 {
     if (index >= list->count)
         return 0;
     free_access_path_entry(list->items[index]);
     return remove_access_path(list, index);
-}
-#else
-unsigned char remove_access_path(AccessPaths *list, UInt16 index)
-{
-    if (index >= list->count)
-        return 0;
-    free_access_path_entry(list->items[index]);
-    memmove(&list->items[index], &list->items[index + 1], (list->count - index) * sizeof(*list->items));
-    list->count--;
-    return 1;
 }
 #endif
 
@@ -183,11 +182,7 @@ Boolean add_subdirectory_access_paths(AccessPaths *ctx, AccessPathEntry *param2)
         DirectorySearch state;
     } bufA;
     OSSpec bufB;
-#if VERSION >= VERSION_GC_2_7
-    char bufC[256];
-#else
-    char bufC[67];
-#endif
+    char bufC[SUBDIRECTORY_NAME_SIZE];
     Boolean flag;
     DWORD status;
     int count = 0;
@@ -219,11 +214,7 @@ Boolean add_subdirectory_access_paths(AccessPaths *ctx, AccessPathEntry *param2)
                     break;
                 s = CLAccessPaths_GetCount(ctx) + 0xFFFF;
                 if (!add_subdirectory_access_paths(ctx, ptr))
-#if VERSION >= VERSION_GC_2_7
-                    delete_access_path(ctx, s);
-#else
-                    remove_access_path(ctx, s);
-#endif
+                    DELETE_ACCESS_PATH(ctx, s);
             } else {
                 count++;
                 if (count % 50 == 0 && fn_004151f0())
@@ -259,7 +250,6 @@ int count_access_paths_recursive(AccessPaths *accessPaths)
     return count;
 }
 
-/* An access-path entry and its nested list. */
 void copy_access_paths_to_file_specs(CWFileSpec **destination, AccessPaths *paths, short *remaining)
 {
     int validEntry;

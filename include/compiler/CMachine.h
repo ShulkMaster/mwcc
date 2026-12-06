@@ -56,6 +56,9 @@ extern Boolean fn_004bff30(Type *type);
 extern int CMach_GetQUALalign(int qualifiers);
 extern void CMach_PrintFloat(char *output, Float value);
 extern Float CMachine_RoundFloatToType(Type *type, Float value);
+#if VERSION >= VERSION_GC_2_7
+extern void fn_004bf290(DeclInfo *declinfo);
+#endif
 extern void CMach_ReInitRuntimeObjects(void);
 extern Float CMach_FloatReciprocal(Float value);
 #if VERSION >= VERSION_GC_2_7
@@ -78,7 +81,6 @@ extern Boolean Type_RequiresMemoryReturn(Type *type);
 extern const char *CMach_GetCPU(void);
 extern Boolean CMach_PassResultInHiddenArg(Type *type);
 extern Boolean CMach_GetFunctionResultClass(TypeFunc *functype);
-extern TypeIntegral stshortdouble;
 
 #ifdef __cplusplus
 }

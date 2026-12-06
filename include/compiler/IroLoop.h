@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* An address expression split into its terms (IroVars_CreateAddrRecord creates one, IroVars_CollectAddrRecordElements collects the operands of
-   its EADD tree): the object references, the integer constants and everything else. */
 #pragma options align = mac68k
 struct IROAddrRecord {
     struct IROLinear *linear;
@@ -49,8 +47,6 @@ enum {
     IROLinearUnknown2,
     IROLinearEnd
 };
-/* An IR node's flags (IROLinear.flags), as the optimizer's dump prints them (<reffed>, <assigned>, <used>, ...); its other
- * bits are not named. */
 #define IROLF_Reffed 0x2
 #define IROLF_Assigned 0x4
 #define IROLF_Used 0x10
@@ -133,7 +129,6 @@ struct IROLoopInd {
     struct IROLoopInd *next;
 };
 #pragma options align = reset
-/* A loop's analysis (fn_0045faa0, 0x3c bytes): its blocks, its test and the induction variable the test uses. */
 #pragma options align = mac68k
 struct IROLoop {
     UInt32 flags;

@@ -37,6 +37,21 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+#include <stddef.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective(1)
+#define CACHED_NAME_NODE(entry) ((entry)->name->nameNode)
+#define CACHED_MOD_DATE(entry) ((entry)->name->fileModDate)
+#define VAR_INFO_SIZE sizeof(VarInfoGC27)
+#define ASSERT_LINE(old, current) (current)
+#else
+#define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective()
+#define CACHED_NAME_NODE(entry) ((entry)->value)
+#define CACHED_MOD_DATE(entry) ((entry)->auxiliaryValue)
+#define VAR_INFO_SIZE sizeof(VarInfo)
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 MacroStack macro_stack[128];
 UInt32 intconst_lo;
@@ -408,7 +423,7 @@ static inline void restorePrepSetting(void)
 {
     struct IROOptNode *node = saved_options;
     while (node != NULL) {
-        if (node->flag != 0 && node->code == 0xd1) {
+        if (node->flag != 0 && node->code == offsetof(struct CompilerLinkerOptions, fd1)) {
             copts.fd1 = node->value;
             node->flag = 0;
             return;
@@ -422,7 +437,7 @@ static inline void ApplyUnrollOption(void)
 {
     IROOptNode *option = saved_options;
     while (option != NULL) {
-        if (option->flag != 0 && option->code == 0xd0) {
+        if (option->flag != 0 && option->code == offsetof(struct CompilerLinkerOptions, unrollOption)) {
             copts.unrollOption = option->value;
             option->flag = 0;
             return;
@@ -436,7 +451,7 @@ static inline void CPrep_RestoreOptimizationLevel(void)
 {
     IROOptNode *p = saved_options;
     while (p != NULL) {
-        if (p->flag != 0 && p->code == 0xc1) {
+        if (p->flag != 0 && p->code == offsetof(struct CompilerLinkerOptions, deleteDeadInstructions)) {
             copts.deleteDeadInstructions = p->value;
             p->flag = 0;
             return;
@@ -472,9 +487,6 @@ static inline Macro **macro_bucket_link(HashNameNode *name)
     return &macro_buckets[name->hashval];
 }
 
-/* strcmp */
-/* memcpy */
-
 static inline void remap_and_report_error(SInt16 code)
 {
     Boolean save = data_005884fd;
@@ -492,6 +504,15 @@ static inline void CPrep_ErrorName(SInt16 code, char *name)
     data_005884fd = 0;
     data_0057f9dc = 1;
     CError_ReportError(code, name);
+    data_005884fd = save;
+}
+
+static inline void CPrep_Warning(SInt16 code)
+{
+    Boolean save = data_005884fd;
+    data_005884fd = 0;
+    data_0057f9dc = 1;
+    CError_Warning(code);
     data_005884fd = save;
 }
 
@@ -1095,11 +1116,7 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
     data_00587fb0 = currentPFile->textbuffer;
     textend = (UInt8 *)currentPFile->textbuffer + currentPFile->textlength;
     if (data_0058850f != 0 && copts.simple_prepdump == 0)
-#if VERSION >= VERSION_GC_2_7
-        CPreprocess_EmitLineDirective(1);
-#else
-        CPreprocess_EmitLineDirective();
-#endif
+        EMIT_FILE_LINE_DIRECTIVE();
 #if VERSION >= VERSION_GC_2_7
     data_005df25c = NULL;
 #endif
@@ -1165,11 +1182,7 @@ void CPrep_UngetToken(void)
     remainingBufferedTokenCount++;
     bufferedTokenPosition--;
     if (bufferedTokenPosition < buffered_tokens)
-#if VERSION >= VERSION_GC_2_7
-        CError_FATAL(909);
-#else
-        CError_FATAL(1237);
-#endif
+        CError_FATAL(ASSERT_LINE(1237, 909));
 }
 
 void CPrep_SetPosition(SInt32 *position)
@@ -1391,18 +1404,15 @@ void CPrep_InsertTokenBuffer(TokenStream *arg, SInt32 *result)
 
 void CPrep_RemoveBufferedTokens(TokenStream *stream, SInt32 *firstIndex)
 {
-    int remainingCount;
-    int index;
     TStreamElement *firstEntry;
+    SInt32 remainingCount;
 
-    index = *firstIndex;
-    remainingCount = bufferedTokenPosition - buffered_tokens;
-    firstEntry = buffered_tokens + index;
-    remainingCount = remainingCount - index - stream->tokens + remainingBufferedTokenCount;
+    firstEntry = buffered_tokens + *firstIndex;
+    remainingCount =
+        remainingBufferedTokenCount + ((bufferedTokenPosition - buffered_tokens) - *firstIndex - stream->tokens);
     if (remainingCount >= 0) {
-        if (remainingCount != 0) {
-            memmove(firstEntry, firstEntry + stream->tokens, remainingCount * sizeof(*firstEntry));
-        }
+        if (remainingCount)
+            memmove(firstEntry, firstEntry + stream->tokens, remainingCount * sizeof(TStreamElement));
         bufferedTokenPosition = firstEntry;
         remainingBufferedTokenCount = remainingCount;
     }
@@ -1527,8 +1537,6 @@ TStreamElement *CPrep_GetLastBufferedToken(void)
 
 #pragma sym off
 
-/* Where an error is: the file and offset of TOKEN (else of the current token or the current position), its line and
-   column, the source line around it with the error's column marked, and the text just before it. */
 void CPrep_GetTokenLocation(TStreamElement *token, CPrepFileInfo **file, SInt32 *position, short *column, SInt32 *line,
                             char *text, short *textpos, short *textcol, char *context, short *contextpos)
 {
@@ -1689,41 +1697,21 @@ void fn_0043f3b0(short warningCode)
 
 #pragma sym reset
 
-#if VERSION >= VERSION_GC_2_7
-void CPrep_PopFile(void)
-{
-    if (current_file_index < 0)
-        return;
-    fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
-    currentPFile->textbuffer = NULL;
-    if (data_005df25c != NULL && data_005df25c->textbuffer != NULL) {
-        fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textbuffer);
-        data_005df25c->textbuffer = NULL;
-        data_005df25c = NULL;
-    }
-    --current_file_index;
-    if (current_file_index >= 0) {
-        currentPFile = data_0057f94a[current_file_index];
-        data_00587fb0 = currentPFile->textbuffer;
-        textend = (UInt8 *)currentPFile->textbuffer + currentPFile->textlength;
-        currentTextPosition = (UInt8 *)data_00587fb0 + currentPFile->pos;
-        data_00587ef0 = currentPFile->linenumber;
-        data_0057f9dd = currentPFile->hasprepline;
-        data_00588524 = 1;
-    }
-    if (data_0058850f != 0 && copts.simple_prepdump == 0)
-        CPreprocess_EmitLineDirective(1);
-}
-#else
 void CPrep_PopFile(void)
 {
     CPrepFileInfo *input;
 
     if (current_file_index < 0)
         return;
-
-    fn_0041b7f0(((struct CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
+    fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
     currentPFile->textbuffer = NULL;
+#if VERSION >= VERSION_GC_2_7
+    if (data_005df25c != NULL && data_005df25c->textbuffer != NULL) {
+        fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textbuffer);
+        data_005df25c->textbuffer = NULL;
+        data_005df25c = NULL;
+    }
+#endif
     --current_file_index;
     if (current_file_index >= 0) {
         input = data_0057f94a[current_file_index];
@@ -1736,14 +1724,11 @@ void CPrep_PopFile(void)
         data_00588524 = 1;
     }
     if (data_0058850f != 0 && copts.simple_prepdump == 0)
-        CPreprocess_EmitLineDirective();
+        EMIT_FILE_LINE_DIRECTIVE();
 }
-
-#endif
 
 #pragma sym off
 
-#if VERSION >= VERSION_GC_2_7
 void fn_0043f1f0(FileOffsetInfo *name)
 {
     PrepNameCacheEntry *entry;
@@ -1765,70 +1750,30 @@ void fn_0043f1f0(FileOffsetInfo *name)
     for (entry = data_0057f9ca; entry != NULL; entry = entry->next) {
         if (currentName == entry->name) {
             if (((CPrepCU *)cprep_cu)->precompiling != 1)
-                fn_0048b160(entry->name->nameNode, entry->name->fileModDate, 0);
+                fn_0048b160(CACHED_NAME_NODE(entry), CACHED_MOD_DATE(entry), 0);
             data_005875f8 = name->file;
             return;
         }
     }
+#if VERSION >= VERSION_GC_2_7
     if (currentName == data_005df25c) {
         if (((CPrepCU *)cprep_cu)->precompiling != 1)
             fn_0048b160(data_005df25c->nameNode, data_005df25c->fileModDate, 0);
         data_005875f8 = name->file;
         return;
     }
-    newEntry = galloc(sizeof(PrepNameCacheEntry));
-    newEntry->next = data_0057f9ca;
-    data_0057f9ca = newEntry;
-    newEntry->name = name->file;
-    if (((CPrepCU *)cprep_cu)->precompiling != 1)
-        fn_0048b160(newEntry->name->nameNode, newEntry->name->fileModDate, 1);
-    data_005875f8 = name->file;
-}
-#else
-void fn_0043f1f0(FileOffsetInfo *name)
-{
-    PrepNameCacheEntry *entry;
-    PrepNameCacheEntry *newEntry;
-    HashNameNode *value;
-    CPrepFileInfo *currentName;
-
-    if ((currentName = name->file) == NULL) {
-        return;
-    }
-    if (currentName == (CPrepFileInfo *)data_0057f94a[0]) {
-        if (data_005875f8 == NULL) {
-            return;
-        }
-        if (*(cprep_cu + 0xe0) != '\x01') {
-            fn_0048b160(NULL, 0, 0);
-        }
-        data_005875f8 = NULL;
-        return;
-    }
-    if (data_005875f8 == currentName) {
-        return;
-    }
-    for (entry = data_0057f9ca; entry != NULL; entry = entry->next) {
-        if (currentName == entry->name) {
-            if (*(cprep_cu + 0xe0) != '\x01') {
-                fn_0048b160(entry->value, entry->auxiliaryValue, 0);
-            }
-            data_005875f8 = name->file;
-            return;
-        }
-    }
-    newEntry = galloc(sizeof(PrepNameCacheEntry));
-    newEntry->next = data_0057f9ca;
-    data_0057f9ca = newEntry;
-    newEntry->name = name->file;
-    value = fn_00441850(&newEntry->name->textfile, &newEntry->auxiliaryValue);
-    newEntry->value = value;
-    if (*(cprep_cu + 0xe0) != '\x01') {
-        fn_0048b160(newEntry->value, newEntry->auxiliaryValue, 1);
-    }
-    data_005875f8 = name->file;
-}
 #endif
+    newEntry = galloc(sizeof(PrepNameCacheEntry));
+    newEntry->next = data_0057f9ca;
+    data_0057f9ca = newEntry;
+    newEntry->name = name->file;
+#if VERSION < VERSION_GC_2_7
+    newEntry->value = fn_00441850(&newEntry->name->textfile, &newEntry->auxiliaryValue);
+#endif
+    if (((CPrepCU *)cprep_cu)->precompiling != 1)
+        fn_0048b160(CACHED_NAME_NODE(newEntry), CACHED_MOD_DATE(newEntry), 1);
+    data_005875f8 = name->file;
+}
 
 void CPrep_GetFOI(FileOffsetInfo *location, TStreamElement *record)
 {
@@ -2090,9 +2035,6 @@ Macro *lookup_expandable_macro(void)
     return NULL;
 }
 
-/* Hash-bucket entry: chained by next, back-pointer to the name at +4,
- * a 16-bit kind at +0xc and a byte flag at +0xf. */
-
 Macro *find_expandable_macro(UInt8 *text)
 {
     char character;
@@ -2343,7 +2285,6 @@ SInt16 CPrep_ScanMacroExpandedChar(void)
                     data_00588523 = 1;
                     break;
                 }
-                /* fall through */
             case 13:
                 return 0;
             default:
@@ -2611,51 +2552,33 @@ void define_macro(void)
 
 void undefine_macro(void)
 {
-    Macro *entry;
-    Boolean savedFlag;
     short token;
+    Macro *entry;
     Macro **link;
     HashNameNode *key;
 
     data_00588470 = 0;
     token = CPrepTokenizer_GetToken();
     if (data_00588470 != 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_UNEXPECTED_END_LINE);
-        data_005884fd = savedFlag;
+        CPrep_Error(ERR_UNEXPECTED_END_LINE);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
     if (token != -3) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_IDENTIFIER_EXPECTED);
-        data_005884fd = savedFlag;
+        CPrep_Error(ERR_IDENTIFIER_EXPECTED);
         CPrepTokenizer_SkipToEndOfLine();
         return;
     }
     key = data_00587fa0;
-    link = macro_bucket_link(key);
-    entry = *link;
-    while (entry != NULL) {
+    for (link = macro_bucket_link(key), entry = *link; entry; link = &entry->next, entry = *link) {
         if (entry->name == key) {
             *link = entry->next;
             macrocheck = 1;
             return;
         }
-        link = &entry->next;
-        entry = entry->next;
     }
-    token = CPrep_ScanMacroExpandedChar();
-    if (token != 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_END_LINE_EXPECTED);
-        data_005884fd = savedFlag;
+    if (CPrep_ScanMacroExpandedChar()) {
+        CPrep_Error(ERR_END_LINE_EXPECTED);
         CPrepTokenizer_SkipToEndOfLine();
     }
 }
@@ -2698,7 +2621,7 @@ Boolean evaluate_pragma_option(void)
             if (strcmp(data_00587fa0->name, option->name) == 0) {
                 offset = option->flags & 0x1fff;
                 result = ((UInt8 *)&copts)[offset];
-                if (offset == 0x75 && copts.cplusplus == 0)
+                if (offset == offsetof(struct CompilerLinkerOptions, booltruefalse) && copts.cplusplus == 0)
                     result = 0;
                 goto option_found;
             }
@@ -3464,8 +3387,6 @@ void CPrep_SaveAndSetOption(unsigned int index, UInt8 value)
     *CPrep_OptionAddress(index) = value;
 }
 
-/* The option key is a byte offset into CompilerLinkerOptions, not a fixed member index. */
-/* The option key is a byte offset into CompilerLinkerOptions, not a fixed member index. */
 void CPrep_RestoreOption(int optionOffset)
 {
     IROOptNode *entry;
@@ -3535,10 +3456,9 @@ void apply_pragma_object_flags(unsigned int flags)
 void parse_pragma_option(int directive)
 {
     unsigned int option;
-    int alignment;
-    char savedFlag;
-    char allowSpecial = (directive & 8192) != 0;
-    option = directive & 8191;
+    int flags;
+    char allowSpecial = (directive & 0x2000) != 0;
+    option = directive & 0x1fff;
 
     if (CPrep_ScanMacroExpandedChar() != 0 && CPrepTokenizer_ScanToken() == -3) {
         if (memcmp(data_00587fa0->name, "on", 3) == 0) {
@@ -3560,27 +3480,22 @@ void parse_pragma_option(int directive)
                 return;
             }
             macrocheck = 1;
-            if (option == 187)
-                alignment = 16;
-            else if (option == 188)
-                alignment = 32;
-            else if (option == 189)
-                alignment = 64;
-            else if (option == 190)
-                alignment = 96;
+            if (option == offsetof(struct CompilerLinkerOptions, cfm_internal))
+                flags = 16;
+            else if (option == offsetof(struct CompilerLinkerOptions, cfm_import))
+                flags = 32;
+            else if (option == offsetof(struct CompilerLinkerOptions, cfm_export))
+                flags = 64;
+            else if (option == offsetof(struct CompilerLinkerOptions, cfm_lib_export))
+                flags = 96;
             else
-                CError_FATAL(3833);
-            apply_pragma_object_flags(alignment);
+                CError_FATAL(ASSERT_LINE(3833, 3677));
+            apply_pragma_object_flags(flags);
             return;
         }
     }
-    if (copts.warn_illpragma != 0) {
-        savedFlag = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = savedFlag;
-    }
+    if (copts.warn_illpragma != 0)
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
 }
 
 void fn_0043be10(void)
@@ -3670,42 +3585,32 @@ void parse_inline_limit(void)
 
 void read_pragma_token(void)
 {
+    short length;
+    short ch;
     char buffer[256];
     HashNameNode *token;
-    short ch;
-    short length;
-    unsigned char saved;
 
     if (CPrep_ScanMacroExpandedChar() != 0) {
-        length = 0;
-        do {
+        for (length = 0; length < 255; length++) {
             data_00588523 = 0;
             ch = CPrepTokenizer_ScanChar();
-            if (data_00588523 != 0 || ch <= 32)
+            if (data_00588523 != 0)
                 break;
-            buffer[length++] = ch;
+            if (ch <= ' ')
+                break;
+            buffer[length] = ch;
             currentTextPosition = (UInt8 *)lookahead_position;
-        } while (length < 255);
-        buffer[length] = 0;
-        if (length == 0 || length >= 255) {
-            saved = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_Warning(ERR_ILLEGAL_PRAGMA);
-            data_005884fd = saved;
         }
+        buffer[length] = 0;
+        if (length == 0 || length >= 255)
+            CPrep_Warning(ERR_ILLEGAL_PRAGMA);
         token = GetHashNameNode(buffer);
         copts.fe4 = token;
         fn_0048b1e0(token);
         return;
     }
-    if (copts.warn_illpragma != 0) {
-        saved = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_Warning(ERR_ILLEGAL_PRAGMA);
-        data_005884fd = saved;
-    }
+    if (copts.warn_illpragma != 0)
+        CPrep_Warning(ERR_ILLEGAL_PRAGMA);
 }
 
 void parse_align_pragma(void)
@@ -3717,7 +3622,7 @@ void parse_align_pragma(void)
         CPrepTokenizer_ScanToken() == 0x3d && CPrep_ScanMacroExpandedChar() && CPrepTokenizer_ScanToken() == -3) {
         if (memcmp(data_00587fa0->name, "reset", 6) == 0) {
             for (option = saved_options; option; option = option->next) {
-                if (option->flag && option->code == 0xad) {
+                if (option->flag && option->code == offsetof(struct CompilerLinkerOptions, structalignment)) {
                     copts.structalignment = option->value;
                     option->flag = 0;
                     goto done;
@@ -3725,15 +3630,15 @@ void parse_align_pragma(void)
             }
             copts.structalignment = data_0057fcea->structalignment;
         } else if (memcmp(data_00587fa0->name, "native", 7) == 0) {
-            CPrep_SaveAndSetOption(0xad, 2);
+            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 2);
         } else if (memcmp(data_00587fa0->name, "mac68k", 7) == 0) {
-            CPrep_SaveAndSetOption(0xad, 0);
+            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 0);
         } else if (memcmp(data_00587fa0->name, "mac68k4byte", 12) == 0) {
-            CPrep_SaveAndSetOption(0xad, 1);
+            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 1);
         } else if (memcmp(data_00587fa0->name, "power", 6) == 0) {
-            CPrep_SaveAndSetOption(0xad, 2);
+            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 2);
         } else if (memcmp(data_00587fa0->name, "packed", 7) == 0) {
-            CPrep_SaveAndSetOption(0xad, 8);
+            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 8);
         } else {
             goto invalid;
         }
@@ -3815,7 +3720,7 @@ void parse_optimization_level_pragma(void)
         if (n == -1) {
             SInt32 v = intconst_lo;
             if (v >= 0 && v <= 4) {
-                CPrep_SaveAndSetOption(0xc1, v);
+                CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, deleteDeadInstructions), v);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
@@ -3862,7 +3767,7 @@ void parse_unroll_pragma(void)
         if (token == -1) {
             SInt32 value = intconst_lo;
             if (value >= 0 && value <= 0x7f) {
-                CPrep_SaveAndSetOption(0xd0, value);
+                CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, unrollOption), value);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
@@ -3909,7 +3814,7 @@ void parse_prep_setting(void)
         if (token == -1) {
             SInt32 value = intconst_lo;
             if (value >= 0 && value <= 0x7f) {
-                CPrep_SaveAndSetOption(0xd1, value);
+                CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, fd1), value);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
@@ -3955,16 +3860,16 @@ void parse_structalignment(void)
                         if (data_0057fce0 != 0) {
                             data_0057fce0--;
                             saved_structalignments[data_0057fce0].obj = NULL;
-                            didPush = 1;
                             saved_structalignments[data_0057fce0].align = copts.structalignment;
+                            didPush = 1;
                         } else {
                             CPrep_0043afc0_error(0xba);
                         }
                     } else if (memcmp(data_00587fa0->name, "pop", 4) == 0) {
                         if (data_0057fce0 < 0x80) {
                             copts.structalignment = saved_structalignments[data_0057fce0].align;
-                            didPop = 1;
                             data_0057fce0++;
+                            didPop = 1;
                         } else {
                             CPrep_0043afc0_error(0xba);
                         }
@@ -4044,7 +3949,6 @@ static void CPrep_0043afc0_error(SInt32 code)
     data_005884fd = saved;
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void CPrep_CommentKindLiterals(const char **literals)
 {
     literals[0] = "compiler";
@@ -4544,7 +4448,7 @@ void parse_line_directive(void)
 #if VERSION < VERSION_GC_2_7
         CTool_CtoPstr(filename);
         COS_FileSetFSSpec(data_0057f94a[current_file_index], filename);
-        if (copts.filesyminfo != 0 && cprep_cu[0xe0] == 0) {
+        if (copts.filesyminfo != 0 && ((CPrepCU *)cprep_cu)->precompiling == 0) {
             newFile = fn_00441850(&data_0057f94a[current_file_index]->textfile, NULL);
             if (oldFile != newFile) {
                 oldFile = !current_file_index ? NULL : oldFile;
@@ -5038,8 +4942,6 @@ void parse_ifndef(void)
     }
 }
 
-/* Error reporting sequence emitted at each fatal site. */
-
 static void CPrep_AddLine(SInt16 kind)
 {
     if (if_depth >= 0x40) {
@@ -5084,11 +4986,7 @@ void parse_elif_directive(void)
                 skip_inactive_if_blocks();
                 return;
             default:
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(5787);
-#else
-                CError_FATAL(5696);
-#endif
+                CError_FATAL(ASSERT_LINE(5696, 5787));
         }
     }
 }
@@ -5131,11 +5029,7 @@ void parse_else_directive(void)
             data_0057f6c8[if_depth - 1].state = 4;
             return;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(5825);
-#else
-            CError_FATAL(5734);
-#endif
+            CError_FATAL(ASSERT_LINE(5734, 5825));
             return;
     }
 }
@@ -5306,21 +5200,13 @@ static void CPrep_Error(SInt16 code)
 void CPrep_ParseDirective(void)
 {
     SInt16 ch;
-    Boolean save;
 
     data_0057fd0c = (char *)currentTextPosition - data_00587fb0;
     ch = CPrepTokenizer_ScanChar();
     currentTextPosition = (UInt8 *)lookahead_position;
     switch (ch) {
         case 0:
-            ch = 0x66;
-            save = data_005884fd;
-            data_005884fd = 0;
-            if (macro_expansion_depth > 0 || currentTextPosition < textend)
-                ch = 0x69;
-            data_0057f9dc = 1;
-            CError_ReportError(ch);
-            data_005884fd = save;
+            CPrep_Error(0x66);
         case 13:
             return;
     }
@@ -5346,11 +5232,7 @@ void CPrep_ParseDirective(void)
         return;
     }
     if (!strcmp("error", data_00587fa0->name)) {
-        save = data_005884fd;
-        data_005884fd = 0;
-        data_0057f9dc = 1;
-        CError_ReportError(ERR_PREPROCESSOR_ERROR_DIRECTIVE);
-        data_005884fd = save;
+        CPrep_Error(ERR_PREPROCESSOR_ERROR_DIRECTIVE);
         CError_ResetErrorSkip();
         CPrepTokenizer_SkipToEndOfLine();
         macrocheck = 1;
@@ -5363,11 +5245,7 @@ void CPrep_ParseDirective(void)
     }
     if (copts.ANSIstrict == 0) {
         if (!strcmp("warning", data_00587fa0->name)) {
-            save = data_005884fd;
-            data_005884fd = 0;
-            data_0057f9dc = 1;
-            CError_Warning(ERR_PREPROCESSOR_WARNING_DIRECTIVE);
-            data_005884fd = save;
+            CPrep_Warning(ERR_PREPROCESSOR_WARNING_DIRECTIVE);
             CPrepTokenizer_SkipToEndOfLine();
             macrocheck = 1;
             return;
@@ -5415,11 +5293,7 @@ void CPrep_ParseDirective(void)
             return;
         }
     }
-    save = data_005884fd;
-    data_005884fd = 0;
-    data_0057f9dc = 1;
-    CError_ReportError(ERR_UNDEFINED_PREPROCESSOR_DIRECTIVE);
-    data_005884fd = save;
+    CPrep_Error(ERR_UNDEFINED_PREPROCESSOR_DIRECTIVE);
     CPrepTokenizer_SkipToEndOfLine();
     macrocheck = 1;
     return;
@@ -5471,8 +5345,8 @@ CPrepFileInfo *CPrep_GetPFile(void)
 VarInfo *CPrep_AllocateVarInfo(void)
 {
     VarInfo *info;
-    info = (VarInfo *)lalloc(sizeof(VarInfo));
-    memclrw(info, sizeof(VarInfo));
+    info = (VarInfo *)lalloc(VAR_INFO_SIZE);
+    memclrw(info, VAR_INFO_SIZE);
 #if VERSION < VERSION_GC_2_7
     info->usage = 0;
 #endif

@@ -52,11 +52,11 @@ struct VBasePath {
     Boolean isAmbiguous;
 };
 extern void build_rtti_offset_table(TypeClass *rootClass, TypeClass *cls, Object *key, unsigned char *offsetTable,
-                                    int objectOffset, int vtableOffset);
+                                    SInt32 objectOffset, SInt32 vtableOffset);
 extern ENode *CRTTI_ParseConstCast(void);
 extern ENode *CRTTI_ReinterpretCast(void);
 extern ENode *CRTTI_ParseExplicitTypecast(void);
-extern ENode *explicit_typecast(register ENode *expr, register Type *type, UInt32 flags, char mode);
+extern ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode);
 extern Boolean types_equal(Type *t1, Type *t2);
 extern void check_constness_casted_away(Type *p, int b, Type *q, int d);
 extern ENode *CRTTI_ParseTypeid(void);

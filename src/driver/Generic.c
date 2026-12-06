@@ -9,6 +9,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
+#endif
+
 static OSSpec data_0057f018;
 static DirectorySearch directory_search;
 static char matching_entry_directory[0x103];
@@ -315,11 +321,7 @@ int __stdcall OS_FindProgram(char *name, void *param2)
 
     strncpy(buf, name, 0x104);
     buf[0x103] = 0;
-#if VERSION >= VERSION_GC_2_7
-    if ((UInt32)strlen(buf) < 4 || ustrcmp(buf + strlen(buf) - 4, ".exe") != 0)
-#else
-    if ((UInt32)strlen(buf) < 4 || ClientGlue_CompareLowercaseStrings(buf + strlen(buf) - 4, ".exe") != 0)
-#endif
+    if ((UInt32)strlen(buf) < 4 || COMPARE_LOWERCASE(buf + strlen(buf) - 4, ".exe") != 0)
         CLProj_AppendString(buf, ".exe", 0x104);
 
     if (strchr(buf, '\\') == 0) {

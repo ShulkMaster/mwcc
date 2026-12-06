@@ -22,6 +22,12 @@
 #include "driver/Utils.h"
 #include <string.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
+#endif
+
 char option_parameter_text[4096];
 static char *data_0054da38 = &option_parameter_text[0];
 static char *parm_help_buffer = &option_parameter_text[1024];
@@ -110,7 +116,6 @@ unsigned int fn_0042910d(void)
 {
     return 0U;
 }
-
 
 int fn_00429110(NUM_T *record, char *cursor)
 {
@@ -422,17 +427,9 @@ unsigned int fn_004297bf(void)
 int parse_on_off(ONOFF_T *opt, char *arg, int flags)
 {
     unsigned char on = (flags & 8) == 0;
-#if VERSION >= VERSION_GC_2_7
-    if (!ustrcmp(arg, "on"))
-#else
-    if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
-#endif
+    if (!COMPARE_LOWERCASE(arg, "on"))
         *opt->var = on;
-#if VERSION >= VERSION_GC_2_7
-    else if (!ustrcmp(arg, "off"))
-#else
-    else if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
-#endif
+    else if (!COMPARE_LOWERCASE(arg, "off"))
         *opt->var = !on;
     else {
         Parameter_ForwardVarArgs(12, arg);
@@ -469,17 +466,9 @@ unsigned int fn_00429896(void)
 int set_on_off(OFFON_T *opt, char *arg, int flags)
 {
     unsigned char on = (flags & 8) == 0;
-#if VERSION >= VERSION_GC_2_7
-    if (!ustrcmp(arg, "off"))
-#else
-    if (!ClientGlue_CompareLowercaseStrings(arg, "off"))
-#endif
+    if (!COMPARE_LOWERCASE(arg, "off"))
         *opt->var = on;
-#if VERSION >= VERSION_GC_2_7
-    else if (!ustrcmp(arg, "on"))
-#else
-    else if (!ClientGlue_CompareLowercaseStrings(arg, "on"))
-#endif
+    else if (!COMPARE_LOWERCASE(arg, "on"))
         *opt->var = !on;
     else {
         Parameter_ForwardVarArgs(12, arg);

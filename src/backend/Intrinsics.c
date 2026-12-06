@@ -28,16 +28,9 @@ SInt16 gUsedVirtualRegistersVR;
 #define false 0
 #define true 1
 
-typedef void (*GenNodeProc)(ENode *node, SInt32 a, SInt32 b, Operand *op);
-
-typedef void (*PCodeFn)(void *, int, int, void *);
-
-/* Each intrinsic's function object, by its number (the function's u.intconst.hi). */
 static Object *intrinsics[313];
-/* The intrinsic whose call is being generated. */
 static Object *current_intrinsic = NULL;
 
-/* The AltiVec intrinsics' overloads: for each argument type combination, the result type and the instruction. */
 static TypePointer stvectorunsignedchar_ptr = {TYPEPOINTER, 4, TYPE(&stvectorunsignedchar)};
 
 static TypePointer stvectorsignedchar_ptr = {TYPEPOINTER, 4, TYPE(&stvectorsignedchar)};
@@ -2611,7 +2604,7 @@ unsigned int Intrinsics_IsMonadicObjrefTypeFuncFlag200Set(ENode *expression)
         }
     }
     if (isKind3 != 0) {
-        if ((((TypeFunc *)operand->data.objref->type)->flags & FUNC_INTRINSIC) != 0) {
+        if ((TYPE_FUNC(operand->data.objref->type)->flags & FUNC_INTRINSIC) != 0) {
             result = 1;
         }
     }
@@ -2925,12 +2918,12 @@ Type *check_binary_intrinsic_args(UInt16 op, ENodeList *args, HashNameNode *opna
         expectedLeftType = entry->leftType;
         expectedRightType = entry->rightType;
         if (expectedLeftType->type == TYPEPOINTER && leftType->type == TYPEPOINTER) {
-            expectedLeftType = ((TypePointer *)expectedLeftType)->target;
-            leftType = ((TypePointer *)leftType)->target;
+            expectedLeftType = TYPE_POINTER(expectedLeftType)->target;
+            leftType = TYPE_POINTER(leftType)->target;
         }
         if (expectedRightType->type == TYPEPOINTER && rightType->type == TYPEPOINTER) {
-            expectedRightType = ((TypePointer *)expectedRightType)->target;
-            rightType = ((TypePointer *)rightType)->target;
+            expectedRightType = TYPE_POINTER(expectedRightType)->target;
+            rightType = TYPE_POINTER(rightType)->target;
         }
         if (is_same_type_or_signedint_compatible(expectedLeftType, leftType) &&
             is_same_type_or_signedint_compatible(expectedRightType, rightType))
@@ -3013,8 +3006,8 @@ UInt16 find_unary_intrinsic_code(UInt16 id, ENode *unused, ENode *expression)
         expressionType = expression->rtype;
         candidateType = entry->type;
         if (candidateType->type == TYPEPOINTER && expressionType->type == TYPEPOINTER) {
-            candidateType = ((TypePointer *)candidateType)->target;
-            expressionType = ((TypePointer *)expressionType)->target;
+            candidateType = TYPE_POINTER(candidateType)->target;
+            expressionType = TYPE_POINTER(expressionType)->target;
         }
         if (is_same_type_or_signedint_compatible(candidateType, expressionType))
             break;
@@ -3036,12 +3029,12 @@ UInt16 find_binary_intrinsic_code(UInt16 id, ENode *unused, ENode *left, ENode *
         expectedLeft = record->leftType;
         expectedRight = record->rightType;
         if (expectedLeft->type == TYPEPOINTER && leftType->type == TYPEPOINTER) {
-            expectedLeft = ((TypePointer *)expectedLeft)->target;
-            leftType = ((TypePointer *)leftType)->target;
+            expectedLeft = TYPE_POINTER(expectedLeft)->target;
+            leftType = TYPE_POINTER(leftType)->target;
         }
         if (expectedRight->type == TYPEPOINTER && rightType->type == TYPEPOINTER) {
-            expectedRight = ((TypePointer *)expectedRight)->target;
-            rightType = ((TypePointer *)rightType)->target;
+            expectedRight = TYPE_POINTER(expectedRight)->target;
+            rightType = TYPE_POINTER(rightType)->target;
         }
         if (is_same_type_or_signedint_compatible(expectedLeft, leftType) &&
             is_same_type_or_signedint_compatible(expectedRight, rightType))
@@ -3123,8 +3116,6 @@ void emit_three_vr_instruction(ENode *firstExpression, ENode *secondExpression, 
     result->reg = resultReg;
 }
 
-/* Operand/register descriptor filled by the per-enode emit routines. */
-
 void emit_two_gpr_immediate_instruction(ENode *destination, ENode *source, ENode *immediate, SInt16 op)
 {
     Operand destinationOperand;
@@ -3198,8 +3189,8 @@ void generate_unary_vector_intrinsic(UInt16 token, ENode *unused, ENode *node, S
         Type *variantType = variant->type;
 
         if (variantType->type == TYPEPOINTER && argumentType->type == TYPEPOINTER) {
-            variantType = ((TypePointer *)variantType)->target;
-            argumentType = ((TypePointer *)argumentType)->target;
+            variantType = TYPE_POINTER(variantType)->target;
+            argumentType = TYPE_POINTER(argumentType)->target;
         }
         if (is_same_type_or_signedint_compatible(variantType, argumentType)) {
             break;
@@ -3251,8 +3242,8 @@ void fn_00486db0(UInt16 token, ENode *unused, ENode *node, SInt16 requestedReg, 
         Type *variantType = variant->type;
 
         if (variantType->type == TYPEPOINTER && resultType->type == TYPEPOINTER) {
-            variantType = ((TypePointer *)variantType)->target;
-            resultType = ((TypePointer *)resultType)->target;
+            variantType = TYPE_POINTER(variantType)->target;
+            resultType = TYPE_POINTER(resultType)->target;
         }
         if (is_same_type_or_signedint_compatible(variantType, resultType)) {
             break;

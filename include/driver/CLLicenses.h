@@ -26,7 +26,6 @@ struct MWInfo {
     struct License *license;
     char *vendor;
 };
-/* The FLEXlm client library's (LMGR326B.dll, through its import library). */
 extern int lp_checkout(struct MWInfo *info, int version, int request, int options, int flag, char *path, int *handle);
 extern void lp_checkin(int handle);
 extern char *lp_errstring(int handle);

@@ -33,12 +33,17 @@
 #include "version.h"
 #include <string.h>
 
+#if VERSION >= VERSION_GC_1_2_5
+#define REGISTER_HI_FLAG_SET(flags) ((flags) & 4)
+#else
+#define REGISTER_HI_FLAG_SET(flags) ((flags) == 4)
+#endif
+
 unsigned int data_00587128;
 SInt32 asm_instruction_count;
 char inlineAsmMode;
 UInt8 inlineAsmPPCEnabled;
 
-/* Copies an asm statement and the instruction its expr slot holds. */
 typedef enum RegClass { RC_GPR = 0, RC_FPR = 1, RC_SPR = 2, RC_CRFIELD = 3, RC_CRFIELDBIT = 8, RC_VR = 9 } RegClass;
 
 static int InlineAsm_Register(EncodedOperand *operand);
@@ -2223,7 +2228,6 @@ struct ParsedAsmInstruction *parse_asm_instruction_operands(struct AsmOperandPat
     return instruction;
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void InlineAsmPPC_StrippedLiterals(const char **literals)
 {
     literals[0] = "bso";
@@ -2332,8 +2336,6 @@ void InlineAsmPPC_Initialize(void)
 
 void InlineAsmPPC_Init(char mode)
 {
-    void InlineAsmPPC_Initialize(void);
-
     inlineAsmMode = mode;
     if (copts.catssupport != '\0' && copts.forcecatssupport == '\0') {
         ObjGen_PPC_EABI_AddSectionAttribute(cscope_currentfunc, 1);
@@ -2740,9 +2742,6 @@ void InlineAsmPPC_ParseInstruction(void)
     asm_instruction_count++;
 }
 
-/* The PCode instruction for a parsed inline-assembler instruction: its operands converted (registers bound to the
-   variables they name, labels created on first use), a load/store-multiple given its register list, and a call
-   given its clobbers and the exception actions in force. */
 PCodeInstruction *create_pcode_asm_instruction(ParsedAsmInstruction *ia, SInt32 argcount, UInt8 flag)
 {
     PCodeInstruction *instr;
@@ -2807,11 +2806,7 @@ PCodeInstruction *create_pcode_asm_instruction(ParsedAsmInstruction *ia, SInt32 
                     out->kind = operand->modifier.reg.register_class;
                     if (operand->target.object) {
                         registerFlags = operand->modifier.reg.flags;
-#if VERSION >= VERSION_GC_1_2_5
-                        if (registerFlags & 4) {
-#else
-                        if (registerFlags == 4) {
-#endif
+                        if (REGISTER_HI_FLAG_SET(registerFlags)) {
                             out->data.reg.reg = InlineAsm_RegisterHi(operand);
                             operand->modifier.reg.flags &= ~4;
                         } else
@@ -3188,7 +3183,7 @@ void fn_00462d70(Statement *stmt, AsmOut *out)
                                 out->operands[out->numoperands].size = 8;
                                 break;
                             case TYPESTRUCT:
-                                switch (((TypeStruct *)operand->target.object->type)->stype) {
+                                switch (TYPE_STRUCT(operand->target.object->type)->stype) {
                                     case STRUCT_VECTOR_UCHAR:
                                     case STRUCT_VECTOR_SCHAR:
                                     case STRUCT_VECTOR_BCHAR:
@@ -3227,7 +3222,7 @@ void fn_00462d70(Statement *stmt, AsmOut *out)
                                 out->operands[out->numoperands].size = 8;
                                 break;
                             case TYPESTRUCT:
-                                switch (((TypeStruct *)operand->target.object->type)->stype) {
+                                switch (TYPE_STRUCT(operand->target.object->type)->stype) {
                                     case STRUCT_VECTOR_UCHAR:
                                     case STRUCT_VECTOR_SCHAR:
                                     case STRUCT_VECTOR_BCHAR:

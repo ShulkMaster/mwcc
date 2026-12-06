@@ -114,12 +114,6 @@ UInt8 gVectorArrayConversion;
 
 static struct TemporaryObjectEntry *temporary_objects;
 
-typedef void (*XGenProc)(ENode *, UInt16, UInt16, Operand *);
-
-typedef void (*CGGenFunc)(ENode *enode, SInt32 a, SInt32 b, Operand *dest);
-
-typedef void (*RegAssignFunc)(Object *, SInt32);
-
 static inline void IrOptimizer_CheckVectorByteConstant(const CInt64 *value, TypeStruct *vectorType)
 {
     if (copts.extended_errorcheck) {
@@ -233,7 +227,7 @@ static inline Boolean is_tail(Statement *node)
 static int IsVolatile(Object *obj)
 {
     if (obj->type->type == TYPEPOINTER)
-        return ((TypePointer *)obj->type)->qual & Q_VOLATILE;
+        return TYPE_POINTER(obj->type)->qual & Q_VOLATILE;
     return obj->qual & Q_VOLATILE;
 }
 
@@ -332,7 +326,7 @@ void CodeGen_AllocateArgumentSlots(Object *function, Boolean isVariadic, Boolean
     while (arg != NULL) {
         obj = arg->object;
         type = obj->type;
-        if (type->type != TYPESTRUCT || (structKind = ((TypeStruct *)type)->stype) < 4 || structKind > 14) {
+        if (type->type != TYPESTRUCT || (structKind = TYPE_STRUCT(type)->stype) < 4 || structKind > 14) {
             useStack = 1;
             if (((type->type == TYPEINT || type->type == TYPEENUM) && type->size == 8) ||
                 (copts.operandsDebug && type->type == TYPEFLOAT && type->size != 4 &&
@@ -1202,7 +1196,7 @@ void generate_return(ENode *enode, Boolean flag)
                 if (returnRegister != 1)
                     PCodeUtilities_EmitInstruction(PC_FMR, 1, returnRegister);
             }
-        } else if (type->type == TYPESTRUCT && (structKind = ((TypeStruct *)type)->stype) >= 4 && structKind <= 14) {
+        } else if (type->type == TYPESTRUCT && (structKind = TYPE_STRUCT(type)->stype) >= 4 && structKind <= 14) {
             data_00560648[enode->type](enode, 2, 0, &result);
             if (result.kind != OpndType_VR)
                 Operands_ForceVR(&result, type, 2);
@@ -1342,7 +1336,7 @@ void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean co
         cc_eabi_ppc_ReportCompilingFunction(functionObject->name->name);
     }
     gStackFrameSize = 0;
-    argument = ((TypeFunc *)functionObject->type)->args;
+    argument = TYPE_FUNC(functionObject->type)->args;
     while (argument != NULL && argument != &elipsis)
         argument = argument->next;
     hasSentinelArgument = (Boolean)(argument == &elipsis);
@@ -1502,7 +1496,6 @@ void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean co
                 PCodeUtilities_EmitAddress(3, stack_base_reg, statement->expr->data.objref, 0);
                 PCodeUtilities_EmitObjectInstructionWithPayload(data_005875a0, 1, 8, 0, 0);
             }
-                /* fall through */
             case ST_ENDCATCH: {
                 Object *object = statement->expr->data.objref;
                 PCodeInstruction *instruction;

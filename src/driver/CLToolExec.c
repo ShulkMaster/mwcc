@@ -138,7 +138,6 @@ unsigned int CLToolExec_SetTemporaryOutputMask(void)
     return 1;
 }
 
-/* Entry in the tool execution list; only the path and flag words are known. */
 unsigned int CLToolExec_DeleteTemporaryOutputs(void)
 {
     SInt32 index;

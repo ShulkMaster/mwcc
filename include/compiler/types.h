@@ -52,18 +52,32 @@ enum {
     FUNC_CONVERSION = 0x40,
     FUNC_AUTO_GENERATED = 0x100,
     FUNC_INTRINSIC = 0x200,
+#if VERSION >= VERSION_GC_2_7
+    FUNC_INLINE_PENDING = 0x200000,
+#else
+    FUNC_INLINE_PENDING = 0x800000,
+#endif
 #if VERSION >= VERSION_GC_1_3
     FUNC_AUTO_INLINE = 0x800,
     FUNC_IS_CTOR = 0x1000,
     FUNC_IS_DTOR = 0x2000,
     FUNC_CONST = 0x8000,
-    FUNC_VOLATILE = 0x10000
+    FUNC_VOLATILE = 0x10000,
+    FUNC_IS_TEMPL = 0x100000,
+    FUNC_IS_TEMPL_INSTANCE = 0x800000
 #else
+    FUNC_IS_TEMPL = 0x400,
     FUNC_AUTO_INLINE = 0x1000,
     FUNC_IS_CTOR = 0x2000,
-    FUNC_IS_DTOR = 0x4000
+    FUNC_IS_DTOR = 0x4000,
+    FUNC_IS_TEMPL_INSTANCE = 0x8000000
 #endif
 };
+#if VERSION >= VERSION_GC_2_7
+#define FUNC_CALL_CONV_MASK 0xF0000001
+#else
+#define FUNC_CALL_CONV_MASK 0x17000001
+#endif
 #define IS_TYPEFUNC_METHOD(ty) ((ty)->flags & FUNC_METHOD)
 #define IS_TYPE_POINTER(ty) ((ty)->type == TYPEPOINTER || (ty)->type == TYPEARRAY)
 #define IS_TYPE_POINTER_ONLY(ty) ((ty)->type == TYPEPOINTER)
@@ -187,8 +201,6 @@ struct BClassList {
     Type *type;
 };
 #pragma options align = reset
-/* A class's virtual function table: its object, the class that owns it, the offset of the table pointer in the
- * class and the table's size (CABI lays it out). */
 #pragma options align = mac68k
 struct VTable {
     Object *object;
@@ -197,7 +209,6 @@ struct VTable {
     int size;
 };
 #pragma options align = reset
-/* TypeClass flags: a TemplClass, a TemplClassInst */
 #define CLASS_IS_TEMPL 0x100
 #define CLASS_IS_TEMPL_INST 0x800
 

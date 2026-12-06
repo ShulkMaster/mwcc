@@ -146,7 +146,6 @@ void CompilerTools_DispatchMessageBufferByMode(int mode)
     }
 }
 
-/* The linker stripped the function that used this literal; it stays in the unit's .data. */
 static const char *CompilerTools_MemoryErrorMessage(void)
 {
     return "Internal Memory Error";

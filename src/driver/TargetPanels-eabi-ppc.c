@@ -156,7 +156,6 @@ void TargetPanels_eabi_ppc_LoadCompilerOptions(void)
                     SetProcessor(20);
                     break;
             }
-            /* Fall through for older option formats. */
         case 5:
             switch (options.processor) {
                 case 0:
@@ -215,7 +214,6 @@ void TargetPanels_eabi_ppc_LoadCompilerOptions(void)
                     SetProcessor(20);
                     break;
             }
-            /* Fall through for older option formats. */
         case 4:
             switch (options.processor) {
                 case 0:
@@ -271,7 +269,6 @@ void TargetPanels_eabi_ppc_LoadCompilerOptions(void)
                     SetProcessor(16);
                     break;
             }
-            /* Fall through for older option formats. */
         case 3:
             switch (options.processor) {
                 case 0:
@@ -321,7 +318,6 @@ void TargetPanels_eabi_ppc_LoadCompilerOptions(void)
                     SetProcessor(20);
                     break;
             }
-            /* Fall through for older option formats. */
         case 1:
         case 2:
             switch (options.processor) {

@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* Statement kinds (Statement.type): labels are defined by kind 2 and jumped to by kind 3, expressions are kind 4,
-   conditional jumps 6 and 7, returns 8 and inline assembly 16. */
 enum {
     ST_NOP = 1,
     ST_LABEL,
@@ -41,11 +39,11 @@ struct Statement {
     struct CLabel *label;
     struct ExceptionAction *dobjstack;
     SInt32 sourceoffset;
+#if VERSION >= VERSION_GC_2_7
+    struct HashNameNode *sourcefilepath;
+#endif
 };
 #pragma options align = reset
-/* A function queued for code generation after the translation unit has been parsed (list head DAT_005876e8,
- * emitted by CInline_GeneratePendingFunctionBody and written to precompiled headers by the CPrec list writer). Consecutive entries
- * with the same `cls` are generated together as one __init__ body when that class has flag 0x800. */
 struct PendingFunction {
     struct PendingFunction *next;
     Object *func;
@@ -60,7 +58,6 @@ struct CLabel {
     struct PCodeLabel *pclabel;
 };
 #pragma options align = reset
-/* Temporary-object cleanup list built by sub_47bca0. */
 struct CleanNode {
     struct CleanNode *next;
     Object *object;
@@ -78,7 +75,6 @@ struct CtorChain {
     } u;
 };
 #pragma options align = reset
-/* Inherited statement parsing context, copied for nested loops and switches. */
 struct StatementContext {
     Type *thetype;
     UInt32 qual;
@@ -127,10 +123,12 @@ extern void fn_0047b9a0(Statement *statement, Statement *expression);
 extern Statement *insert_conditional_goto_cleanup(Statement *statement);
 extern void CFunc_DestructorCleanup(Statement *first);
 extern void CFunc_GenerateDummyFunction(Object *functionObject);
+extern void CFunc_GenerateDummyCtorFunc(Object *func, Object *obj);
 extern void InitExpr_Register(ENode *expr, Object *cls);
 extern ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list);
 extern void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr);
 extern UInt32 sourceoffset;
+extern struct HashNameNode *sourcefilepath;
 extern struct Statement *curstmt;
 extern struct CLabel *Labels;
 extern struct ExceptionAction *cexcept_dobjstack;

@@ -3,13 +3,12 @@
 
 #include "compiler/common.h"
 #include "compiler/tokens.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* How the inliner is placing the values of the function being inlined (evalMode), and whether its temporaries
-   are global (alloc_state). */
 typedef enum AllocState { AS_NONE = 0, AS_GLOBAL = 1 } AllocState;
 typedef enum EvalMode { EM_NONE = 0, EM_REG = 2, EM_ARG = 3, EM_LOCAL = 4 } EvalMode;
 #pragma pack(push, 1)
@@ -26,9 +25,15 @@ struct CInlineInfo {
     struct CInlineVar *localinfo;
     UInt16 nstmts;
     struct IStmtRec *stmtinfo;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 field_0x12[0x74];
+#endif
     FileOffsetInfo fileinfo;
     UInt32 f1c;
     UInt32 tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+    struct HashNameNode *sourcefilepath;
+#endif
     UInt32 tokenline;
     UInt8 kind;
 };
@@ -52,7 +57,6 @@ struct ChainRec {
 };
 #pragma options align = reset
 #pragma options align = mac68k
-/* ExcBase is opaque: CInline.h only retains EMemberInfo::base; no code uses its members. */
 struct ExcBase;
 #pragma options align = reset
 #pragma options align = mac68k
@@ -68,6 +72,9 @@ struct IStmtRec {
     UInt8 flags;
     UInt16 value;
     UInt32 sourceoffset;
+#if VERSION >= VERSION_GC_2_7
+    struct HashNameNode *sourcefilepath;
+#endif
     struct ExceptionAction *exceptionActions;
     union {
         struct ParsedAsmInstruction *assembly;
@@ -82,7 +89,6 @@ struct IStmtRec {
 };
 #pragma options align = reset
 #pragma options align = mac68k
-/* InlNode is opaque: CInline.h retains only IStmtRec::list; no code uses its members. */
 struct InlNode;
 #pragma options align = reset
 #pragma pack(push, 1)
@@ -126,7 +132,6 @@ struct MemoNode {
     SInt32 val;
 };
 #pragma options align = reset
-extern Boolean anyerrors;
 extern Boolean anyerrors;
 extern ObjectList *locals;
 extern Boolean CInline_DispatchNextDeferredNode(void);
@@ -184,7 +189,11 @@ extern UInt32 function_token_line;
 extern struct CPrecNode *pendingInlineWork;
 extern void fn_00514220(void);
 extern UInt32 function_tokenoffset;
+#if VERSION >= VERSION_GC_2_7
+extern struct HashNameNode *function_sourcefilepath;
+#endif
 extern SInt32 data_00587184;
+extern void CInline_SerializeStatement(Statement *stmt);
 
 #ifdef __cplusplus
 }

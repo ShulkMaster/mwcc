@@ -21,9 +21,6 @@
 struct ENodeList *eadd_terms;
 ENodeList *eadd_terms_tail;
 
-/* Links in the expression work list. */
-
-/* The compound assignment of each binary operator; 0 for none. */
 static UInt8 nodetype_map[68] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F, 0x00, 0x20, 0x21, 0x00, 0x00, 0x22, 0x23,
     0x24, 0x25, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x26, 0x27, 0x28, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -31,7 +28,6 @@ static UInt8 nodetype_map[68] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-/* The opposite of each operator (add and subtract, less and greater, and so on); 0x4B for none. */
 static UInt8 data_00552d8c[68] = {
     0x01, 0x00, 0x03, 0x02, 0x4B, 0x05, 0x06, 0x07, 0x4B, 0x0B, 0x4B, 0x09, 0x4B, 0x0E, 0x0D, 0x10, 0x0F,
     0x12, 0x11, 0x14, 0x13, 0x16, 0x15, 0x18, 0x17, 0x1B, 0x4B, 0x19, 0x1D, 0x1C, 0x4B, 0x20, 0x1F, 0x4B,
@@ -39,7 +35,6 @@ static UInt8 data_00552d8c[68] = {
     0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B,
 };
 
-/* The operator of each comparison or logical operator's negation; 0x4B for none. */
 static UInt8 data_00552dd0[68] = {
     0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x07, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B, 0x4B,
     0x4B, 0x4B, 0x16, 0x15, 0x14, 0x13, 0x18, 0x17, 0x4B, 0x4B, 0x4B, 0x1D, 0x1C, 0x4B, 0x4B, 0x4B, 0x4B,
@@ -84,21 +79,6 @@ static void fix30(IROLinear *a0)
         a0->u.monadic = x;
         IroUtil_ClearZeroOperands(y);
     }
-}
-
-static inline UInt16 isTrueConstant(IROLinear *node)
-{
-    return fn_0044cad0(node);
-}
-
-static inline UInt16 isFalseConstant(IROLinear *node)
-{
-    return IroUtil_IsZeroConstant(node);
-}
-
-static inline void recordSimplification(IROLinear *node)
-{
-    IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
 }
 
 static void ReplaceExprWithLeftChild(IROLinear *expr)
@@ -915,7 +895,6 @@ void simplify_diadic_matching_child(IROLinear *node)
                 case ELESSEQU:
                 case EGREATEREQU:
                     reverseOp = TRUE;
-                    /* fallthrough */
                 case EADDV:
                 case EADD:
                 case EEQU:
@@ -937,7 +916,6 @@ void simplify_diadic_matching_child(IROLinear *node)
                             break;
                         }
                     }
-                    /* fallthrough */
                 case ESUBV:
                 case ESUB:
                 case EADDASS:
@@ -1418,26 +1396,26 @@ void fn_004507d0(IROLinear *node)
             case ENOTEQU:
                 switch (node->nodetype) {
                     case EEQU:
-                        if (isTrueConstant(right)) {
+                        if (fn_0044cad0(right)) {
                             fix26(node);
-                            recordSimplification(node);
+                            IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
                             simplifiedLeft = 1;
-                        } else if (isFalseConstant(right)) {
+                        } else if (IroUtil_IsZeroConstant(right)) {
                             left->nodetype = data_00552dd0[left->nodetype];
                             fix26(node);
-                            recordSimplification(node);
+                            IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
                             simplifiedLeft = 1;
                         }
                         break;
                     case ENOTEQU:
-                        if (isTrueConstant(right)) {
+                        if (fn_0044cad0(right)) {
                             left->nodetype = data_00552dd0[left->nodetype];
                             fix26(node);
-                            recordSimplification(node);
+                            IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
                             simplifiedLeft = 1;
-                        } else if (isFalseConstant(right)) {
+                        } else if (IroUtil_IsZeroConstant(right)) {
                             fix26(node);
-                            recordSimplification(node);
+                            IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
                             simplifiedLeft = 1;
                         }
                         break;
@@ -1447,16 +1425,16 @@ void fn_004507d0(IROLinear *node)
             case ELOR:
                 switch (node->nodetype) {
                     case EEQU:
-                        if (isTrueConstant(right)) {
+                        if (fn_0044cad0(right)) {
                             fix26(node);
-                            recordSimplification(node);
+                            IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
                             simplifiedLeft = 1;
                         }
                         break;
                     case ENOTEQU:
-                        if (isFalseConstant(right)) {
+                        if (IroUtil_IsZeroConstant(right)) {
                             fix26(node);
-                            recordSimplification(node);
+                            IroDump_Print("ReplaceExprWithLeftChild: expr= %d\n", node->index);
                             simplifiedLeft = 1;
                         }
                         break;
@@ -1474,18 +1452,18 @@ void fn_004507d0(IROLinear *node)
                 case ENOTEQU:
                     switch (node->nodetype) {
                         case EEQU:
-                            if (isTrueConstant(left)) {
+                            if (fn_0044cad0(left)) {
                                 fix30(node);
-                            } else if (isFalseConstant(left)) {
+                            } else if (IroUtil_IsZeroConstant(left)) {
                                 right->nodetype = data_00552dd0[right->nodetype];
                                 fix30(node);
                             }
                             break;
                         case ENOTEQU:
-                            if (isTrueConstant(left)) {
+                            if (fn_0044cad0(left)) {
                                 right->nodetype = data_00552dd0[right->nodetype];
                                 fix30(node);
-                            } else if (isFalseConstant(left)) {
+                            } else if (IroUtil_IsZeroConstant(left)) {
                                 fix30(node);
                             }
                             break;
@@ -1495,12 +1473,12 @@ void fn_004507d0(IROLinear *node)
                 case ELOR:
                     switch (node->nodetype) {
                         case EEQU:
-                            if (isTrueConstant(left)) {
+                            if (fn_0044cad0(left)) {
                                 fix30(node);
                             }
                             break;
                         case ENOTEQU:
-                            if (isFalseConstant(left)) {
+                            if (IroUtil_IsZeroConstant(left)) {
                                 fix30(node);
                             }
                             break;
@@ -1683,14 +1661,13 @@ void IroTransform_SimplifyLinear(void)
     IroVars_CheckTimedLongjmp();
 }
 
-/* the opcode reversal table just before it */
 void collect_eadd_terms(ENode *n)
 {
     if (n->type == EADD) {
         collect_eadd_terms(n->data.diadic.left);
         collect_eadd_terms(n->data.diadic.right);
     } else {
-        ENodeList *s = (ENodeList *)oalloc(8);
+        ENodeList *s = oalloc(8);
         ENodeList *tail;
         s->node = n;
         s->next = NULL;

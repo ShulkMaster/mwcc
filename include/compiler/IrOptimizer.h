@@ -7,12 +7,10 @@
 extern "C" {
 #endif
 
-/* Head and tail of the generated statement list. */
 struct IrNodeList {
     Statement *last;
     Statement *first;
 };
-/* A temporary made for an expression (temporary_list lists them): the expression's key and the temporary. */
 struct List12 {
     ENode *nullCheckExpression;
     Object *temporary;
@@ -70,6 +68,7 @@ extern UInt8 data_00588526;
 extern struct IROLinear *last_linear;
 extern Boolean IrOptimizer_ConvertToVectorConstant(ENode *e, union MWVector128 *dst, TypeStruct *tstruct);
 extern IROLinear *IrOptimizer_NewLinear(unsigned char kind);
+extern ENode *fn_0042ea50(ENode *expr);
 
 #ifdef __cplusplus
 }

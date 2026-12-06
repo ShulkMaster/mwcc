@@ -785,7 +785,6 @@ char *CInt64_ScanBinString(CInt64 *value, char *digits, Boolean *overflow)
     return digits;
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void CInt64_ScanAsmNumberLiterals(const char **literals)
 {
     literals[0] = "01";

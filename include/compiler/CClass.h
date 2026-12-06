@@ -100,15 +100,21 @@ extern BClassList *CClass_GetBasePath(TypeClass *type, TypeClass *target, SInt16
 extern BClassList *find_target_base_path(TypeClass *cls, TypeClass *target, SInt32 offset, SInt16 level);
 extern SInt16 CClass_GetBasePathLevel(void);
 extern void fn_004eb810(void);
-extern void CClass_CheckBaseAccess(BClassList *bases,
 #if VERSION >= VERSION_GC_2_7
-                                   Object *object,
+extern void CClass_CheckBaseAccess(BClassList *bases, Object *object, char access);
+#define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, object, access)
+#else
+extern void CClass_CheckBaseAccess(BClassList *bases, char access);
+#define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, access)
 #endif
-                                   char access);
 extern Object *create_root_class_layout(TypeClass *type);
 extern void build_class_layout(TypeClass *type);
 extern Object *CClass_CheckPures(TypeClass *type);
 extern UInt8 CClass_FindBasePath(TypeClass *sourceClass, TypeClass *targetClass, char option1, char option2);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean CClass_IsBaseClass(TypeClass *sourceClass, TypeClass *targetClass, short *founddepth,
+                                  Boolean pathcheckflag, Boolean ambigerrorflag);
+#endif
 extern void CClass_CheckEnumAccess(BClassList *bases, ObjBase *object);
 extern void CClass_CheckObjectAccess(BClassList *bases, Object *reference);
 extern ENode *CClass_CreateThisSelfExpr(void);
@@ -123,6 +129,7 @@ extern BClassList *CClass_AppendPath(BClassList *list, BClassList *tail);
 extern BClassList *CClass_GetPathCopy(BClassList *list, Boolean global);
 extern void fn_004ebae0(TypeClass *type);
 extern Boolean CClass_ReferenceArgument(TypeClass *cls);
+extern Boolean CClass_IsPODClass(TypeClass *tclass);
 extern Boolean CClass_IsDestructor(Object *obj);
 extern Boolean CClass_IsConstructor(Object *obj);
 extern Object *CClass_Destructor(TypeClass *cls);

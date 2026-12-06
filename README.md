@@ -89,7 +89,8 @@ After rebuilding the changed sources for the same version, run:
 python tools/check_regressions.py check local/before-GC_2_7.json GC_2_7
 ```
 
-Repeat for 1.2.5, 1.2.5n, 1.3 and 2.7 before landing changes. The gate rejects lost matching instructions, opcodes or
+Repeat for 1.0, 1.3 and 2.7 before landing changes; the build checks the relinked versions (1.1, 1.1p1, 1.2.5,
+1.2.5n) against the original's SHA-1. The gate rejects lost matching instructions, opcodes or
 arguments, new inserted rows, lost mappings, and changed exact code bytes. It checks the original's row addresses
 instead of aggregate percentages, and verifies external call destinations even when objdiff normalizes their
 labels, so gains elsewhere cannot hide a regression. Missing or stale comparison

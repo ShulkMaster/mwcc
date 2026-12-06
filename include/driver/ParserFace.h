@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* A command-line tool's parser: the tool it parses for, its preference panels, its option lists and its checks
- * before, between and after the passes over the command line. */
 struct ParserTool {
     UInt32 tool;
     UInt32 lang;
@@ -34,7 +32,6 @@ struct EnvInfo {
     char parserEnvironmentFlag;
     char f7;
 };
-/* A preference panel's name and its default data. */
 struct PrefDataPanel {
     char *name;
     unsigned char *data;

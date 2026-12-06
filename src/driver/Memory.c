@@ -34,7 +34,6 @@ StorageHandle *Memory_CreateStorageHandle(OSHandle *input)
     return record;
 }
 
-#if VERSION >= VERSION_GC_2_7
 void Memory_ExtractMemBuffer(void *input, OSHandle *result)
 {
     OSHandle *buffer;
@@ -43,26 +42,6 @@ void Memory_ExtractMemBuffer(void *input, OSHandle *result)
     *result = *buffer;
     free(input);
 }
-#else
-void Memory_ExtractMemBuffer(void *input, OSHandle *result)
-{
-    OSHandle *buffer;
-    char *data;
-    OSHandle *destination;
-    StorageHandle *handle;
-    StorageHandle *argument;
-    handle = input;
-    destination = result;
-    argument = handle;
-    buffer = Memory_GetSizeAddress(argument);
-    data = buffer->addr;
-    buffer = (OSHandle *)buffer->size;
-    destination->addr = data;
-    destination->size = (UInt32)buffer;
-    argument = handle;
-    free(argument);
-}
-#endif
 
 unsigned short Memory_GetError(void)
 {
@@ -120,7 +99,6 @@ void __stdcall fn_00413a40(struct StorageHandle *handle)
     fn_00413a00(handle);
 }
 
-#if VERSION >= VERSION_GC_2_7
 void __stdcall fn_00413a50(StorageHandle *handle)
 {
     if (handle) {
@@ -130,18 +108,6 @@ void __stdcall fn_00413a50(StorageHandle *handle)
         memory_error = -109;
     }
 }
-#else
-void __stdcall fn_00413a50(void *entry)
-{
-    StorageHandle *record = entry;
-    if (record) {
-        memory_error = 0;
-        OS_UnlockHandle(&record->buffer);
-    } else {
-        memory_error = -109;
-    }
-}
-#endif
 
 SInt32 __stdcall Memory_GetHandleSize(struct StorageHandle *handle)
 {

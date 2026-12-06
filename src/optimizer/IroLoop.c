@@ -23,6 +23,12 @@
 #include "version.h"
 #include <string.h>
 
+#if VERSION >= VERSION_GC_1_2_5
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
+
 struct IROElmList *iro_elm_list_head;
 struct LoopCandidate *loop_candidates;
 int linear_index_counter;
@@ -52,14 +58,6 @@ static char lbl_00580680[32];
     (((id) >> 5) < IRO_LoopScratchVector_005880dc->size &&                                                             \
      (IRO_LoopScratchVector_005880dc->bits[(id) >> 5] & (1 << (id))) != 0)
 #define SMARKED(v, id) (((id) >> 5) < (v)->size && ((v)->bits[(id) >> 5] & (1 << (id))) != 0)
-
-/* LoopNode */
-/* InLoop */
-/* IRO_NodeTable */
-/* FirstInd */
-/* IRO_FirstNode */
-/* IRO_NumLinear */
-/* IRO_NumNodes */
 
 typedef enum NodeKind { NK0 } NodeKind;
 
@@ -181,7 +179,6 @@ int is_value_preserving_integral_conversion(IROLinear *op)
     return 0;
 }
 
-/* Whether NODE is an address of an induction variable VARIABLE (in EXPRESSION) times FACTOR. */
 int match_induction_expression(IROLinear *node, IROLinear **factor, IROLinear **expression, VarRecord **variable)
 {
     NodeKind nodeKind;
@@ -482,7 +479,6 @@ void forward_expr_if_check_object(IROLinear *entry, int checkObject)
     return;
 }
 
-/* (IroUtil_VisitLinearTree visitors) */
 void fn_00461dc0(IROLinear *type, unsigned int enabled)
 {
     if (enabled != 0U) {
@@ -492,8 +488,6 @@ void fn_00461dc0(IROLinear *type, unsigned int enabled)
     }
 }
 
-/* Strength-reduces ROOT, an address of CONTEXT's induction variable times a factor: a temporary set to its value
-   before the loop (from INITIAL, STEP and MODE) and stepped with the variable. */
 IROExpr *fn_00461860(IROExpr *root, IROLinear *initial, IROLinear *step, IROLoopInd *context, SInt32 mode)
 {
     Object *temporary;
@@ -666,7 +660,7 @@ IRONode *insert_loop_preheader(IRONode *loopHead, IRONode *predecessor)
     SwitchInfo *switchInfo;
     SwitchCase *switchCase;
 
-    preheader = (IRONode *)oalloc(sizeof(IRONode));
+    preheader = oalloc(sizeof(IRONode));
     memset(preheader, 0, sizeof(IRONode));
     preheader->index = iro_node_count++;
     label = IrOptimizer_NewLinear(IROLinearLabel);
@@ -675,7 +669,6 @@ IRONode *insert_loop_preheader(IRONode *loopHead, IRONode *predecessor)
     label->u.label = IroUtil_NewLabel();
     label->flags |= 1;
     preheaderLabel = label->u.label;
-    /* The flow graph uses the label's basic-block arm. */
     preheaderLabel->stmt = (Statement *)preheader;
     preheader->first = label;
     preheader->last = label;
@@ -695,7 +688,7 @@ IRONode *insert_loop_preheader(IRONode *loopHead, IRONode *predecessor)
         last_linear = label->next;
     }
     preheader->last = label->next;
-    iroNodesByIndex = (IRONode **)oalloc(iro_node_count * sizeof(*iroNodesByIndex));
+    iroNodesByIndex = oalloc(iro_node_count * sizeof(*iroNodesByIndex));
     for (block = iro_flowgraph_head; block != NULL; block = block->nextnode) {
         iroNodesByIndex[block->index] = block;
     }
@@ -802,7 +795,7 @@ void split_last_linear_into_new_node(void)
         iroNodeTail->nextnode = node;
         label->stmt = (Statement *)node;
 
-        iroNodesByIndex = (IRONode **)oalloc(iro_node_count * sizeof(*iroNodesByIndex));
+        iroNodesByIndex = oalloc(iro_node_count * sizeof(*iroNodesByIndex));
         for (scan = iro_flowgraph_head; scan != NULL; scan = scan->nextnode)
             iroNodesByIndex[scan->index] = scan;
 
@@ -868,7 +861,6 @@ void IRO_FindLoops(void)
             node = expr_list;
             prev = NULL;
             while (node != NULL) {
-                /* candidates whose expression was removed */
                 if (node->linear->type == IROLinearNop) {
                     if (prev != NULL)
                         prev->next = node->next;
@@ -944,7 +936,6 @@ void mark_nonintersecting_linears(void)
     }
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void IroLoop_StrippedLiterals0(const char **literals)
 {
     literals[0] = "Subable Expression is %d\n";
@@ -1135,7 +1126,6 @@ void find_induction_variables(void)
     }
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void IroLoop_StrippedLiterals1(const char **literals)
 {
     literals[0] = "IRO_LoopVectorizer:Found loop with header %d\n";
@@ -1345,8 +1335,6 @@ void find_induction_init(struct IROLoop *state, struct IRONode *list)
         state->init = NULL;
 }
 
-/* Analyses the loop whose test ends LOOP. */
-
 IROLoop *fn_0045faa0(IRONode *loop)
 {
     IROLinear *condition;
@@ -1368,7 +1356,7 @@ IROLoop *fn_0045faa0(IRONode *loop)
     hasControlFlow = 0;
     gotoCount = 0;
     loop_header = loop;
-    info = (IROLoop *)oalloc(sizeof(*info));
+    info = oalloc(sizeof(*info));
     info->fnode = loop;
     condition = loop_header->last->u.diadic.right;
     info->cond = condition;
@@ -1703,7 +1691,6 @@ void IRO_LoopUnroller(void)
     return;
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void IroLoop_StrippedLiterals2(const char **literals)
 {
     literals[0] = "\nVector StatementNum = %d Int Num= %d Partition = %d";
@@ -1755,10 +1742,10 @@ unsigned int IRO_FindLoops_Unroll(void)
             }
             if (foundLoop) {
                 if (loop_candidates == NULL) {
-                    loop = (LoopCandidate *)oalloc(0x12);
+                    loop = oalloc(0x12);
                     loop->next = NULL;
                 } else {
-                    loop = (LoopCandidate *)oalloc(0x12);
+                    loop = oalloc(0x12);
                     loop->next = loop_candidates;
                 }
                 loop_candidates = loop;
@@ -2513,7 +2500,7 @@ void unroll_loop(int factor, struct IRONode *header)
                     node5->nextnode = node6;
                     node6->nextnode = nextnode;
 
-                    newnode = (IRONode *)oalloc(sizeof(*newnode));
+                    newnode = oalloc(sizeof(*newnode));
                     memset(newnode, 0, sizeof(*newnode));
                     newnode->index = iro_node_count++;
                     newnode->first = list.head;
@@ -2523,7 +2510,7 @@ void unroll_loop(int factor, struct IRONode *header)
                     newnode->nextnode = loop_header->nextnode;
                     loop_header->nextnode = newnode;
 
-                    labelnode = (IRONode *)oalloc(sizeof(*labelnode));
+                    labelnode = oalloc(sizeof(*labelnode));
                     memset(labelnode, 0, sizeof(*labelnode));
                     labelnode->index = iro_node_count++;
                     lab = IrOptimizer_NewLinear(IROLinearLabel);
@@ -2692,7 +2679,7 @@ void unroll_loop(int factor, struct IRONode *header)
                     node4->nextnode = node5;
                     node5->nextnode = nextnode;
 
-                    labelnode = (IRONode *)oalloc(sizeof(*labelnode));
+                    labelnode = oalloc(sizeof(*labelnode));
                     memset(labelnode, 0, sizeof(*labelnode));
                     labelnode->index = iro_node_count++;
                     lab = IrOptimizer_NewLinear(IROLinearLabel);
@@ -2737,7 +2724,7 @@ void unroll_loop(int factor, struct IRONode *header)
     }
 
     if (result) {
-        iroNodesByIndex = (IRONode **)oalloc(iro_node_count * sizeof(*iroNodesByIndex));
+        iroNodesByIndex = oalloc(iro_node_count * sizeof(*iroNodesByIndex));
         for (node6 = iro_flowgraph_head; node6; node6 = node6->nextnode)
             iroNodesByIndex[node6->index] = node6;
         IroFlowgraph_RebuildSuccPred();
@@ -2745,7 +2732,6 @@ void unroll_loop(int factor, struct IRONode *header)
     }
 }
 
-/* Whether the loop can be unrolled (the reasons it cannot go to the dump). */
 int is_loop_unrollable(IROLoop *loop)
 {
     IROLinear *operand;
@@ -2841,7 +2827,6 @@ int is_loop_unrollable(IROLoop *loop)
     return 1;
 }
 
-/* The loop's iteration count, when its bounds differ by a constant. */
 int compute_loop_count(IROLoop *loop, CInt64 *count)
 {
     IROLinear *start;
@@ -2940,7 +2925,6 @@ int compute_loop_count(IROLoop *loop, CInt64 *count)
     return 0;
 }
 
-/* Whether two address sums differ only by a constant (returned in DIFFERENCE). */
 int compute_positive_addr_record_difference(IROAddrRecord *first, IROAddrRecord *second, int context,
                                             CInt64 *difference)
 {
@@ -3070,13 +3054,8 @@ struct IROLinear *create_loop_iteration_count(struct IROList *context, struct IR
         type = statement->cond->u.diadic.left->rtype;
     }
 
-#if VERSION >= VERSION_GC_1_2_5
-    CError_ASSERT(10087, statement->induction != 0);
-    CError_ASSERT(10092, statement->induction->addConst != 0);
-#else
-    CError_ASSERT(10070, statement->induction != 0);
-    CError_ASSERT(10075, statement->induction->addConst != 0);
-#endif
+    CError_ASSERT(ASSERT_LINE(10070, 10087), statement->induction != 0);
+    CError_ASSERT(ASSERT_LINE(10075, 10092), statement->induction->addConst != 0);
 
     stepNode = IrOptimizer_NewLinear(IROLinearOperand);
     linear_index_counter++;
@@ -3221,7 +3200,6 @@ static IROLinear *NewCondLinear(UInt8 type, IROList *list)
     return nd;
 }
 
-/* Appends to LIST a temporary = the test's left operand + 1, and returns the temporary's reference. */
 IROLinear *create_cond_left_add_assignment(IROList *list, IROLoop *holder)
 {
     IROLinear *operation;
@@ -3273,7 +3251,6 @@ IROLinear *create_cond_left_add_assignment(IROList *list, IROLoop *holder)
     return assignment->u.diadic.left;
 }
 
-/* Appends to CONTEXT a temporary = the test's bound - MULTIPLIER * step, and returns the temporary's reference. */
 IROLinear *create_bound_offset_temporary(IROLinear *object, int multiplier, IROList *context, IROLoop *info)
 {
     SInt32 value;
@@ -3327,8 +3304,6 @@ IROLinear *create_bound_offset_temporary(IROLinear *object, int multiplier, IROL
     return result->u.diadic.left;
 }
 
-/* Appends to CHAIN a temporary = (the induction variable / VALUE + 1) * VALUE, and returns the temporary's
-   reference. */
 IROLinear *create_loop_ind_temporary(IROLoopInd *loop, long value, IROList *chain)
 {
     IROLinear *expression;
@@ -3442,7 +3417,6 @@ static void visit(IROLinear *p, IROList *b)
     IroUtil_CopyLinearToList(p->u.diadic.left, b);
 }
 
-/* Appends to LIST a temporary = OBJECT * step + the induction variable, and returns the temporary's reference. */
 IROLinear *create_induction_difference_temporary(IROLinear *object, SInt32 unused, IROList *list, IROLoop *loop)
 {
     IROLinear *difference;
@@ -3480,7 +3454,6 @@ IROLinear *create_induction_difference_temporary(IROLinear *object, SInt32 unuse
     assignment->u.diadic.left->flags &= ~4u;
     assignment->u.diadic.left->u.monadic->flags &= ~4u;
 
-    /* the updated variable: an increment's operand or an assignment's target */
     if (loop->induction->nd->type == IROLinearOp1Arg)
         IroUtil_CopyLinearToList(loop->induction->nd->u.monadic, list);
     else
@@ -3514,8 +3487,6 @@ IROLinear *create_induction_difference_temporary(IROLinear *object, SInt32 unuse
     return result->u.diadic.left;
 }
 
-/* Appends to INSTRUCTIONS a temporary = OBJECT * step - COUNT * step + the induction variable's update operand,
-   and returns the temporary's reference. */
 IROLinear *create_induction_offset_temporary(IROLinear *object, SInt32 count, IROList *instructions, IROLoop *loop)
 {
     IROLinear *difference;
@@ -3580,7 +3551,6 @@ IROLinear *create_induction_offset_temporary(IROLinear *object, SInt32 count, IR
     IroUtil_AppendLinear(difference, instructions);
     difference->flags |= IROLF_Reffed;
 
-    /* the updated variable: an increment's operand or an assignment's target */
     if (loop->induction->nd->type == IROLinearOp1Arg) {
         IroUtil_CopyLinearToList(loop->induction->nd->u.monadic, instructions);
     } else {
@@ -3614,7 +3584,6 @@ IROLinear *create_induction_offset_temporary(IROLinear *object, SInt32 count, IR
     return assignment->u.diadic.left;
 }
 
-/* Appends to LIST a branch to DESTINATION taken unless SOURCE < VALUE. */
 void create_source_constant_branch(IROList *list, IROLinear *source, SInt32 value, struct CLabel *destination)
 {
     IROLinear *constant;
@@ -3659,7 +3628,6 @@ void create_source_constant_branch(IROList *list, IROLinear *source, SInt32 valu
     IroUtil_AppendLinear(assignment, list);
 }
 
-/* Rewrites the uses of the loop's induction variable between FIRST and LAST as the variable plus ADDCONST. */
 void add_const_to_induction_var_references(IROLinear *first, IROLinear *last, SInt32 addConst, IROLoop *loop)
 {
     IROLinear *scan;
@@ -3756,7 +3724,6 @@ void add_const_to_induction_var_references(IROLinear *first, IROLinear *last, SI
     }
 }
 
-/* Appends to ARG the update of the loop's induction variable by COUNT steps. */
 void append_scaled_induction_update(IROLoop *owner, SInt32 count, IROList *arg)
 {
     SInt32 value;
@@ -3861,8 +3828,6 @@ void flatten_linear_to_elm_list(IROLinear *n)
     }
 }
 
-/* Copies the add tree TREE to CONTEXT with its terms reordered: the address-flagged ones (0x100) first, then
-   the other non-constant ones, then the constants. */
 IROLinear *reorder_sequence_by_flags_and_type50(IROLinear *tree, IROList *context)
 {
     IROLinear *node;

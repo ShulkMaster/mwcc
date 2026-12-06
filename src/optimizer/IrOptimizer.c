@@ -57,7 +57,6 @@ SInt32 data_00588244;
 UInt8 data_00588518;
 UInt8 data_00588526;
 
-/* The weight of a use at each loop depth. */
 static UInt16 ir_size_table[4] = {1, 4, 16, 64};
 static char lbl_0054ea30[12] = {0};
 
@@ -234,7 +233,7 @@ static inline void AddLocalUsage(Object *object, int weightIndex)
 
 static inline IROLinear *new_linear(int type)
 {
-    IROLinear *node = (IROLinear *)oalloc(sizeof(IROLinear));
+    IROLinear *node = oalloc(sizeof(IROLinear));
     memset(node, 0, sizeof(IROLinear));
     node->stmt = current_statement;
     node->nodetype = EPOSTINC;
@@ -277,7 +276,7 @@ static inline void mark_address(IROLinear *operand)
 
 static inline Statement *NewStmt(UInt8 type)
 {
-    Statement *s = (Statement *)lalloc(0x1a);
+    Statement *s = lalloc(0x1a);
     memset(s, 0, 0x1a);
     s->type = type;
     return s;
@@ -454,7 +453,7 @@ void extract_right_operand_to_statement(ENode *node, int force)
         } else {
             CError_FATAL(574);
         }
-        stmt = (Statement *)lalloc(sizeof(Statement));
+        stmt = lalloc(sizeof(Statement));
         memset(stmt, 0, sizeof(Statement));
         stmt->type = ST_EXPRESSION;
         stmt->expr = new_enode(EASS);
@@ -472,7 +471,7 @@ void extract_right_operand_to_statement(ENode *node, int force)
         node->data.monadic = create_objectrefnode(obj);
         CError_ASSERT(604, node->rtype->type != TYPEVOID);
     } else {
-        stmt = (Statement *)lalloc(sizeof(Statement));
+        stmt = lalloc(sizeof(Statement));
         memset(stmt, 0, sizeof(Statement));
         stmt->type = ST_EXPRESSION;
         stmt->expr = node->data.diadic.right;
@@ -490,7 +489,7 @@ void extract_right_operand_to_statement(ENode *node, int force)
 
 static void *new_enode(UInt8 type)
 {
-    ENode *n = (ENode *)lalloc(0x1a);
+    ENode *n = lalloc(0x1a);
     memset(n, 0, 0x1a);
     n->type = type;
     return n;
@@ -516,7 +515,7 @@ void create_zero_initialized_temp_object(ENode *expr, Object **out)
     zero->data.intval = cint64_zero;
     zero->rtype = expr->rtype;
 
-    statement = (Statement *)lalloc(sizeof(*statement));
+    statement = lalloc(sizeof(*statement));
     memset(statement, 0, sizeof(*statement));
     statement->type = ST_EXPRESSION;
     statement->expr = IRO_NewNode(EASS);
@@ -554,7 +553,7 @@ void insert_intconst_assignment(ENode *expr, Object **out)
     one->data.intval = cint64_one;
     one->rtype = expr->rtype;
 
-    statement = (Statement *)lalloc(sizeof(Statement));
+    statement = lalloc(sizeof(Statement));
     memset(statement, 0, sizeof(Statement));
     statement->type = ST_EXPRESSION;
     statement->expr = IRO_NewNode(EASS);
@@ -574,7 +573,7 @@ void insert_intconst_assignment(ENode *expr, Object **out)
 
 static void *IRO_NewNode(UInt8 type)
 {
-    ENode *n = (ENode *)lalloc(0x1a);
+    ENode *n = lalloc(0x1a);
     memset(n, 0, 0x1a);
     n->type = type;
     return n;
@@ -593,7 +592,7 @@ void create_temp_object_assignment(ENode *expression, Object **tempObject)
         *tempObject = create_temp_object(expression->data.monadic->rtype);
 
     object = *tempObject;
-    entry = (List12 *)lalloc(sizeof(List12));
+    entry = lalloc(sizeof(List12));
     entry->nullCheckExpression = (ENode *)expression->data.funccall.functype;
     entry->temporary = object;
     entry->next = NULL;
@@ -611,7 +610,7 @@ void create_temp_object_assignment(ENode *expression, Object **tempObject)
     else
         reference->rtype = expression->data.monadic->rtype;
 
-    statement = (Statement *)lalloc(sizeof(Statement));
+    statement = lalloc(sizeof(Statement));
     memset(statement, 0, sizeof(Statement));
     statement->type = ST_EXPRESSION;
     statement->expr = NewENode(EASS);
@@ -727,7 +726,7 @@ void insert_indirect_statement_with_label(ENode *node, Object **object, struct C
     Statement *statement;
     ENode *indirect;
 
-    indirect = (ENode *)lalloc(sizeof(ENode));
+    indirect = lalloc(sizeof(ENode));
     memset(indirect, 0, sizeof(ENode));
     indirect->type = EINDIRECT;
     indirect->data.monadic = create_objectrefnode(*object);
@@ -738,7 +737,7 @@ void insert_indirect_statement_with_label(ENode *node, Object **object, struct C
 
     *label = IroUtil_NewLabel();
 
-    statement = (Statement *)lalloc(sizeof(Statement));
+    statement = lalloc(sizeof(Statement));
     memset(statement, 0, sizeof(Statement));
     statement->type = ST_IFNGOTO;
     statement->expr = indirect;
@@ -758,7 +757,7 @@ void fn_00430a60(ENode *p, Object **objp)
     Statement *b;
     ENode *a;
 
-    a = (ENode *)lalloc(sizeof(ENode));
+    a = lalloc(sizeof(ENode));
     memset(a, 0, sizeof(ENode));
     a->type = EINDIRECT;
     a->data.diadic.left = create_objectrefnode(*objp);
@@ -767,11 +766,11 @@ void fn_00430a60(ENode *p, Object **objp)
     else
         a->rtype = p->data.diadic.left->rtype;
 
-    b = (Statement *)lalloc(sizeof(Statement));
+    b = lalloc(sizeof(Statement));
     memset(b, 0, sizeof(Statement));
     b->type = ST_EXPRESSION;
 
-    c = (ENode *)lalloc(sizeof(ENode));
+    c = lalloc(sizeof(ENode));
     memset(c, 0, sizeof(ENode));
     c->type = EASS;
     b->expr = c;
@@ -912,7 +911,7 @@ void fn_004305e0(ENode *e, Object **pp, CLabel **lab)
 
 static Statement *NewIRStat(UInt8 type)
 {
-    Statement *n = (Statement *)lalloc(0x1a);
+    Statement *n = lalloc(0x1a);
     memset(n, 0, 0x1a);
     n->type = type;
     return n;
@@ -920,7 +919,7 @@ static Statement *NewIRStat(UInt8 type)
 
 static ENode *NewENode(UInt8 type)
 {
-    ENode *n = (ENode *)lalloc(0x1a);
+    ENode *n = lalloc(0x1a);
     memset(n, 0, 0x1a);
     n->type = type;
     return n;
@@ -1121,14 +1120,14 @@ void lower_expression_to_statements(ENode *node, int valueNeeded, int force)
                 argumentCount++;
             }
             if (argumentCount != 0) {
-                arguments = (ENode **)oalloc(argumentCount * sizeof(*arguments));
+                arguments = oalloc(argumentCount * sizeof(*arguments));
                 argument = node->data.funccall.args;
                 filledCount = 0;
                 while (argument != NULL) {
                     arguments[filledCount++] = argument->node;
                     argument = argument->next;
                 }
-                argumentOrder = (SInt16 *)oalloc(filledCount * sizeof(*argumentOrder));
+                argumentOrder = oalloc(filledCount * sizeof(*argumentOrder));
                 for (index = 0; index < filledCount; index++)
                     argumentOrder[index] = filledCount - index - 1;
                 for (orderIndex = 0; orderIndex < filledCount; orderIndex++)
@@ -1290,11 +1289,11 @@ struct IROLinear *linearize_expression(ENode *expression)
                 argumentCount++;
             arguments = NULL;
             if (argumentCount != 0) {
-                arguments = (IROLinear **)oalloc(argumentCount * sizeof(IROLinear *));
+                arguments = oalloc(argumentCount * sizeof(IROLinear *));
                 cursor = expression->data.funccall.args;
                 for (argumentCount = 0; cursor != NULL; cursor = cursor->next)
                     arguments[argumentCount++] = (IROLinear *)cursor->node;
-                argumentOrder = (SInt16 *)oalloc(argumentCount * sizeof(SInt16));
+                argumentOrder = oalloc(argumentCount * sizeof(SInt16));
                 for (argumentIndex = 0; argumentIndex < argumentCount; argumentIndex++)
                     argumentOrder[argumentIndex] = argumentCount - argumentIndex - 1;
                 for (argumentIndex = 0; argumentIndex < argumentCount; argumentIndex++) {
@@ -1599,7 +1598,7 @@ void build_linear_from_statements(Statement *node)
 ENode *IrOptimizer_NewENode(UInt8 type)
 {
     ENode *node;
-    node = (ENode *)lalloc(sizeof(ENode));
+    node = lalloc(sizeof(ENode));
     memset(node, 0, sizeof(ENode));
     node->type = (UInt8)type;
     return node;
@@ -1679,7 +1678,7 @@ ENode *fn_0042eb40(IROLinear *e)
                 i = n;
                 if (n >= 0) {
                     do {
-                        l = (ENodeList *)lalloc(sizeof(ENodeList));
+                        l = lalloc(sizeof(ENodeList));
                         l->node = fn_0042eb40(e->u.funccall.args[i]);
                         l->next = p->data.funccall.args;
                         p->data.funccall.args = l;
@@ -1774,7 +1773,6 @@ Statement *convert_linear_to_statements(void)
                     case IROLinearSwitch:
                         node = NewIrNode(5, item);
                         node->expr = fn_0042eb40(item->u.swtch.cond);
-                        /* a switch statement's label slot holds its SwitchInfo */
                         node->label = (CLabel *)item->u.swtch.info;
                         break;
                     case IROLinearBeginCatch:
@@ -1854,7 +1852,7 @@ static void MarkUsedInputs(IROLinear *insn)
 
 static IROLinear *NewInsn(UInt8 type)
 {
-    IROLinear *p = (IROLinear *)oalloc(sizeof(IROLinear));
+    IROLinear *p = oalloc(sizeof(IROLinear));
     memset(p, 0, sizeof(IROLinear));
     p->stmt = current_statement;
     p->nodetype = EPOSTINC;
@@ -1871,7 +1869,7 @@ static IROLinear *NewInsn(UInt8 type)
 static ENode *NewNode(UInt8 type)
 {
     ENode *p;
-    p = (ENode *)lalloc(sizeof(ENode));
+    p = lalloc(sizeof(ENode));
     memset(p, 0, sizeof(ENode));
     p->type = type;
     return p;
@@ -1881,7 +1879,7 @@ static Statement *NewIrNode(UInt8 type, IROLinear *src)
 {
     Statement *n;
 
-    n = (Statement *)lalloc(sizeof(Statement));
+    n = lalloc(sizeof(Statement));
     memset(n, 0, sizeof(Statement));
     n->type = type;
     n->value = 1;
@@ -2137,7 +2135,6 @@ Boolean fn_0042d2c0(IROLinear *e)
     }
 }
 
-/* The linker stripped the function that used this literal; it stays in the unit's .data. */
 static void IrOptimizer_StrippedLiterals(const char **literals)
 {
     literals[0] = "BitVector.h";

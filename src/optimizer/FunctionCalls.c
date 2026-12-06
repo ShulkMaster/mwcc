@@ -37,7 +37,7 @@ static inline void emitobj12(Object *obj, Operand *o, unsigned int a, unsigned i
 
 static ArgumentContext *NewParm(ENode *e)
 {
-    ArgumentContext *p = (ArgumentContext *)lalloc(0x2e);
+    ArgumentContext *p = lalloc(0x2e);
     p->next = NULL;
     p->node = e;
     p->stack_offset = -1;

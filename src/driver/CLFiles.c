@@ -5,10 +5,16 @@
 #include "driver/CLPrefs.h"
 #include "driver/MemUtils.h"
 #include "driver/Memory.h"
-/* Link used by the file cleanup list. */
 #include <string.h>
-
 #include <stdlib.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define FREE_RECORD(ptr) xfree(ptr)
+#define ASSERT_LINE(old, current) (current)
+#else
+#define FREE_RECORD(ptr) free(ptr)
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 struct DropinFileRecord *CLFiles_AllocDropinFileRecord(void)
 {
@@ -42,22 +48,14 @@ void free_allocation_record(void *ptr)
             Memory_FreeHandle(allocation->secondaryReferenceHandle);
             allocation->secondaryReferenceHandle = NULL;
         }
-#if VERSION >= VERSION_GC_2_7
-        xfree(allocation);
-#else
-        free(ptr);
-#endif
+        FREE_RECORD(allocation);
     }
 }
 
 unsigned char CLFiles_AssertNonNullIndexedListLink(struct IndexedListLink *value)
 {
     if (value == NULL)
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 47U);
-#else
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 41U);
-#endif
+        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", ASSERT_LINE(41, 47));
     return 1;
 }
 
@@ -67,11 +65,7 @@ unsigned char CLFiles_FreeAllocationRecords(struct IndexedListLink *list)
     struct IndexedListLink *entry;
 
     if (list == NULL) {
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 56);
-#else
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 0x32);
-#endif
+        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", ASSERT_LINE(50, 56));
     }
     entry = list->next;
     while (entry != NULL) {
@@ -91,18 +85,10 @@ char CLFiles_InsertIndexedListLink(IndexedListLink *list, IndexedListLink *node,
 {
     IndexedListLink *p;
     if (list == NULL) {
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 80);
-#else
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 74);
-#endif
+        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", ASSERT_LINE(74, 80));
     }
     if (node == NULL) {
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("file != NULL", "CLFiles.c", 81);
-#else
-        CLIO_ReportAssertionFailure("file != NULL", "CLFiles.c", 75);
-#endif
+        CLIO_ReportAssertionFailure("file != NULL", "CLFiles.c", ASSERT_LINE(75, 81));
     }
     if (pos < 0) {
         pos = 0;
@@ -123,17 +109,9 @@ DropinFileRecord *CLFiles_FindFileByIndex(IndexedListLink *head, int index)
 {
     IndexedListLink *entry;
     if (!head)
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 104U);
-#else
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 98U);
-#endif
+        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", ASSERT_LINE(98, 104));
     if (index < 0)
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("filenum >= 0", "CLFiles.c", 105U);
-#else
-        CLIO_ReportAssertionFailure("filenum >= 0", "CLFiles.c", 99U);
-#endif
+        CLIO_ReportAssertionFailure("filenum >= 0", "CLFiles.c", ASSERT_LINE(99, 105));
     entry = head->next;
     while (entry && entry->index != index)
         entry = entry->next;
@@ -153,11 +131,7 @@ struct DropinFileRecord *CLFiles_FindDropinFileRecord(struct IndexedListLink *fi
 SInt32 CLFiles_GetIndex(IndexedListLink *entry)
 {
     if (!entry)
-#if VERSION >= VERSION_GC_2_7
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 127U);
-#else
-        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", 121U);
-#endif
+        CLIO_ReportAssertionFailure("this != NULL", "CLFiles.c", ASSERT_LINE(121, 127));
     return entry->index;
 }
 
@@ -176,11 +150,7 @@ void CLFiles_FreeChainNodes(struct ChainRecord **nodes)
         next = (*nodes)->next;
         record = (*nodes)->object;
         Memory_FreeHandle(record);
-#if VERSION >= VERSION_GC_2_7
-        xfree(*nodes);
-#else
-        free(*nodes);
-#endif
+        FREE_RECORD(*nodes);
         nodes = &next;
     }
     *nodes = NULL;
@@ -197,11 +167,7 @@ struct ChainRecord *CLFiles_CreateChainRecord(const char *source, StorageHandle 
     record->name[sizeof(record->name) - 1] = 0;
     record->object = (StorageHandle *)Memory_NewHandle(0U);
     if (record->object == NULL || fn_00413b50(argument, record->object) != 0) {
-#if VERSION >= VERSION_GC_2_7
-        xfree(record);
-#else
-        free(record);
-#endif
+        FREE_RECORD(record);
         return NULL;
     }
     buffer = record->object;

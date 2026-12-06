@@ -10,20 +10,36 @@
 #include <stdlib.h>
 
 #if VERSION >= VERSION_GC_1_3
-void *__stdcall xmalloc(const char *what, int size)
+#define MEMUTILS_CALL __stdcall
+#define MEMUTILS_SIZE int
+#else
+#define MEMUTILS_CALL
+#define MEMUTILS_SIZE unsigned int
+#endif
+
+void *MEMUTILS_CALL xmalloc(const char *what, MEMUTILS_SIZE size)
 {
+#if VERSION < VERSION_GC_1_3
+    char message[80];
+#endif
     void *memory;
 
     memory = malloc(size ? size : 1);
     if (!memory) {
+#if VERSION >= VERSION_GC_1_3
         fprintf(stderr, "*** Out of memory when allocating %d bytes%s%s", size, what ? " for " : "", what ? what : "");
         exit(-23);
+#else
+        sprintf(message, "Out of memory when allocating %d bytes%s%s", size, what ? " for " : "", what ? what : "");
+        CLErrors_FatalError(message);
+        longjmp(driver_jmp_buf, 1);
+#endif
         return NULL;
     }
     return memory;
 }
 
-void *__stdcall xcalloc(const char *what, int size)
+void *MEMUTILS_CALL xcalloc(const char *what, MEMUTILS_SIZE size)
 {
     void *memory;
 
@@ -32,69 +48,34 @@ void *__stdcall xcalloc(const char *what, int size)
     return memory;
 }
 
-void *__stdcall xrealloc(const char *what, void *old, int size)
+void *MEMUTILS_CALL xrealloc(const char *what, void *old, MEMUTILS_SIZE size)
 {
+#if VERSION < VERSION_GC_1_3
+    char message[80];
+#endif
     void *memory;
 
     memory = realloc(old, size ? size : 1);
     if (!memory) {
+#if VERSION >= VERSION_GC_1_3
         fprintf(stderr, "*** Out of memory when resizing buffer to %d bytes%s%s", size, what ? " for " : "",
                 what ? what : "");
         exit(-23);
-        return NULL;
-    }
-    return memory;
-}
-
-char *__stdcall xstrdup(const char *s)
-{
-    return strcpy(xmalloc(NULL, strlen(s) + 1), s);
-}
 #else
-void *xmalloc(const char *text, unsigned int size)
-{
-    char message[80];
-    char *memory;
-
-    memory = malloc(size ? size : 1);
-    if (memory == NULL) {
-        sprintf(message, "Out of memory when allocating %d bytes%s%s", size, text ? " for " : "", text ? text : "");
+        sprintf(message, "Out of memory when resizing buffer to %d bytes%s%s", size, what ? " for " : "",
+                what ? what : "");
         CLErrors_FatalError(message);
         longjmp(driver_jmp_buf, 1);
+#endif
         return NULL;
     }
     return memory;
 }
 
-void *xcalloc(const char *pool, unsigned int size)
-{
-    unsigned char *memory;
-    memory = xmalloc(pool, size);
-    memset(memory, 0, size);
-    return memory;
-}
-
-void *xrealloc(const char *detail, void *block, unsigned int size)
-{
-    char message[80];
-    char *resizedBlock;
-
-    resizedBlock = (char *)realloc(block, size ? size : 1U);
-    if (!resizedBlock) {
-        sprintf(message, "Out of memory when resizing buffer to %d bytes%s%s", size, detail ? " for " : "",
-                detail ? detail : "");
-        CLErrors_FatalError(message);
-        longjmp(driver_jmp_buf, 1U);
-        return NULL;
-    }
-    return resizedBlock;
-}
-
-char *xstrdup(const char *s)
+char *MEMUTILS_CALL xstrdup(const char *s)
 {
     return strcpy(xmalloc(NULL, strlen(s) + 1), s);
 }
-#endif
 
 int __stdcall MemUtils_CallPluginEntry(Plugin *entry)
 {

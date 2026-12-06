@@ -5,7 +5,6 @@
 extern "C" {
 #endif
 
-/* Every record of the program, for use through pointers; each is defined in its owner's header. */
 struct AddPropagationEntry;
 struct AggregateRecord;
 struct AsmOperand;
@@ -667,10 +666,6 @@ struct TemplParamID {
     Boolean type;
 };
 #pragma options align = reset
-/* Object and type qualifiers (Object, DeclInfo and the types' qual). Q_IMPLICIT_WEAK marks what every unit may define
- * (thunks, an inline function's local statics, a static const member initialized in its class): the backend gives it a
- * weak symbol, as it does Q_WEAK. Q_TENTATIVE marks a C tentative definition. Q_ALIGNED_ values are a field, under
- * Q_ALIGNED_MASK. */
 enum {
     Q_CONST = 1,
     Q_VOLATILE = 2,
@@ -713,7 +708,6 @@ enum {
     Q_ALIGNED_8192 = 0x1E000000,
     Q_ALIGNED_MASK = 0x1E000000
 };
-/* An interrupt function: CodeGen sets it under the interrupt options, and StackFrameEABI then adds its interrupt record. */
 #define Q_INTERRUPT 0x80000000
 #pragma options align = mac68k
 struct HashNameNode {

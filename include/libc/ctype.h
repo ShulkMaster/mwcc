@@ -3,7 +3,6 @@
 
 #include "version.h"
 
-/* The MSL ctype functions the compiler links (lib/msl/MSL_Common/Include/cctype). */
 #if VERSION >= VERSION_GC_2_7
 extern unsigned char __lower_map[];
 inline int tolower(int c)

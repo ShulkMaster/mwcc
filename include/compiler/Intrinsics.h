@@ -101,10 +101,7 @@ union IntrinsicTableEntry {
     struct IntrinsicTripleEntry *triple;
     struct OpEntry *op;
 };
-extern TypeIntegral stsignedint;
 extern unsigned int Intrinsics_IsMonadicObjrefTypeFuncFlag200Set(ENode *expression);
-extern TypeIntegral stdouble;
-extern TypeIntegral stfloat;
 
 #ifdef __cplusplus
 }

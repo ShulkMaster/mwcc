@@ -76,10 +76,10 @@ typedef enum ENodeType {
     ELABEL,
     ESETCONST,
     ENEWEXCEPTION,
-#if VERSION >= VERSION_GC_1_3
-    EUNKNOWN66,
-#endif
     ENEWEXCEPTIONARRAY,
+#if VERSION >= VERSION_GC_1_3
+    EINITTRYCATCH,
+#endif
     EOBJLIST,
     EMEMBER,
     ETEMPLDEP,
@@ -95,7 +95,6 @@ enum {
     ENODE_FLAG_QUALS = Q_CONST | Q_VOLATILE,
     ENODE_FLAG_80 = 0x80
 };
-/* data.templdep.subtype of a template-dependent expression */
 typedef enum TemplDepSubType {
     TDE_PARAM,
     TDE_SIZEOF,
@@ -142,7 +141,7 @@ union ENodeUnion {
     struct {
         ENode *expression;
         struct Operand *cachedValue;
-    } objaccess; /* get_objaccess_cached_value tests EDEFINE before reading this variant */
+    } objaccess;
     struct {
         ENode *label;
         ENode *expression;
@@ -183,6 +182,12 @@ union ENodeUnion {
         Object *pointertemp;
         Object *deletefunc;
     } newexception;
+    struct {
+        ENode *initexpr;
+        ENode *tryexpr;
+        ENode *catchexpr;
+        ENode *result;
+    } itc;
     struct {
         ENode *allocationAssignment;
         ENode *initialization;

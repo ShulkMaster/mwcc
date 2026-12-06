@@ -32,7 +32,7 @@ extern unsigned char match_template_arguments(TemplPartialSpec *arguments, Templ
 extern TemplArg *match_specialization_arguments(TemplPartialSpec *arguments, TemplArg *actual, char instantiate);
 extern void CTemplateClass_ParseClassDeclaration(TemplateScopeState *scope, TemplParam *parameters, short access,
                                                  SInt32 *state);
-extern unsigned char CTemplateClass_CompleteClassLayout(struct TemplClass *state, ClassLayout *values);
+extern void CTemplateClass_CompleteClassLayout(struct TemplClass *state, ClassLayout *values);
 extern struct TemplClass *CTemplateClass_CreateClassTemplateDeclaration(TypeClass *owner, HashNameNode *arg1,
                                                                         short arg2);
 extern char CTemplateClass_SelectSpecialization(TemplArg *context, struct TemplClass **classType, TemplArg **result);

@@ -104,9 +104,8 @@ static inline Object *CABI_FlagArg(void)
 
 static inline Boolean CABI_IsOperatorNew(Object *obj)
 {
-    return obj->otype == OT_OBJECT && obj->type->type == TYPEFUNC && ((TypeFunc *)obj->type)->args &&
-           ((TypeFunc *)obj->type)->args->type == (Type *)&stunsignedlong &&
-           ((TypeFunc *)obj->type)->args->next == NULL;
+    return obj->otype == OT_OBJECT && obj->type->type == TYPEFUNC && TYPE_FUNC(obj->type)->args &&
+           TYPE_FUNC(obj->type)->args->type == (Type *)&stunsignedlong && TYPE_FUNC(obj->type)->args->next == NULL;
 }
 
 static inline Object *CABI_GetNewObject(TypeClass *tclass)
@@ -171,12 +170,6 @@ static inline char CABI_0050df20_inline1(TypeClass *a1)
     return v4;
 }
 
-/* Entries and insertion state used while laying out a class vtable. */
-static inline char use_vtable_size_without_vbases(void)
-{
-    return copts.vbase_abi_v2;
-}
-
 static inline char inherit_vtable_member(TypeClass *classType)
 {
     VTable *baseVtable;
@@ -199,11 +192,6 @@ static inline SInt32 CABI_BaseSize(TypeClass *base, Boolean omitVirtualBases)
             size = base->vbases->offset;
     }
     return size;
-}
-
-static inline char base_layout_mode(void)
-{
-    return copts.vbase_abi_v2;
 }
 
 Type *CABI_GetSizeTType(void)
@@ -271,8 +259,8 @@ void layout_nonvirtual_bases(void *abiContext, TypeClass *derivedClass)
             base = baseEntry->base;
             if (!(base->flags & 0x1000)) {
                 baseEntry->offset = CMach_MemberAlignValue(TYPE(base), offset) + offset;
-                if (base_layout_mode()) {
-                    SInt32 baseSize = CABI_BaseSize(base, base_layout_mode());
+                if (copts.vbase_abi_v2) {
+                    SInt32 baseSize = CABI_BaseSize(base, copts.vbase_abi_v2);
                     offset = baseEntry->offset + baseSize;
                 } else {
                     offset = baseEntry->offset + base->size;
@@ -512,7 +500,7 @@ void layout_vtable(ClassLayout *layout, TypeClass *classType)
     for (base = classType->bases; base != NULL; base = base->next) {
         if (base->base->vtable != NULL && base->is_virtual == 0) {
             base->voffset = size;
-            if (use_vtable_size_without_vbases() != 0) {
+            if (copts.vbase_abi_v2 != 0) {
                 size += get_vtable_size_without_vbases(base->base);
             } else {
                 size += base->base->vtable->size;
@@ -532,7 +520,7 @@ void layout_vtable(ClassLayout *layout, TypeClass *classType)
             methodType = (TypeMemberFunc *)method->type;
             overridden = CABI_FindZeroVirtualBaseMember(classType, method);
             if (overridden != NULL) {
-                methodType->vtbl_index = ((TypeMemberFunc *)overridden->type)->vtbl_index;
+                methodType->vtbl_index = TYPE_METHOD(overridden->type)->vtbl_index;
             } else {
                 methodType->vtbl_index = size;
                 size += 4;
@@ -542,7 +530,7 @@ void layout_vtable(ClassLayout *layout, TypeClass *classType)
     for (virtualBase = classType->vbases; virtualBase != NULL; virtualBase = virtualBase->next) {
         if (virtualBase->base->vtable != NULL) {
             virtualBase->voffset = size;
-            if (use_vtable_size_without_vbases() != 0) {
+            if (copts.vbase_abi_v2 != 0) {
                 size += get_vtable_size_without_vbases(virtualBase->base);
             } else {
                 size += virtualBase->base->vtable->size;
@@ -684,7 +672,7 @@ void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function)
     CFunc_FuncGenSetup(&body, function);
     savedState = copts.filesyminfo;
     copts.filesyminfo = 0;
-    CFunc_SetupNewFuncArgs(function, ((TypeMemberFunc *)function->type)->args);
+    CFunc_SetupNewFuncArgs(function, TYPE_METHOD(function->type)->args);
     if ((theclass->flags & CLASS_HAS_VBASES) != 0) {
         arguments->next->object->name = unnamed_name;
     }
@@ -698,7 +686,7 @@ void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function)
     statement.expr->rtype = (Type *)&void_ptr;
     statement.expr->data.funccall.funcref = CExpr_MakeObjRefNode(defaults->default_func, 0);
     statement.expr->data.funccall.functype = (TypeFunc *)defaults->default_func->type;
-    formalArgs = ((TypeMemberFunc *)defaults->default_func->type)->args;
+    formalArgs = TYPE_METHOD(defaults->default_func->type)->args;
     statement.expr->data.funccall.args = (ENodeList *)lalloc(sizeof(ENodeList));
     callArgs = statement.expr->data.funccall.args;
     callArgs->node = ((ENode * (*)(Object *)) create_objectnode)(arguments->object);
@@ -1179,7 +1167,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                 switch ((SInt8)(type = member->type)->type) {
                     case TYPEARRAY:
                         do {
-                            type = ((TypePointer *)type)->target;
+                            type = TYPE_POINTER(type)->target;
                         } while (type->type == TYPEARRAY);
                         if (type->type == TYPECLASS &&
                             (function = (destructor = CClass_Destructor((TypeClass *)type)))) {
@@ -1197,7 +1185,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                 switch ((SInt8)(type = member->type)->type) {
                     case TYPEARRAY:
                         do {
-                            type = ((TypePointer *)type)->target;
+                            type = TYPE_POINTER(type)->target;
                         } while (type->type == TYPEARRAY);
                         if (type->type == TYPECLASS && CClass_Constructor((TypeClass *)type)) {
                             if ((function = (constructor = CClass_DefaultConstructor((TypeClass *)type)))) {
@@ -1224,7 +1212,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                         if (CClass_Constructor((TypeClass *)type)) {
                             if ((function = (constructor = CClass_DefaultConstructor((TypeClass *)type)))) {
                                 args = NULL;
-                                if (((TypeClass *)type)->flags & CLASS_HAS_VBASES)
+                                if (TYPE_CLASS(type)->flags & CLASS_HAS_VBASES)
                                     args = intconstnode((Type *)&stsignedshort, 1);
                                 current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                                 current->expr =
@@ -1537,7 +1525,7 @@ void CABI_GenClassFunction(TypeClass *tclass, Object *function)
 
     savedFileSymInfo = copts.filesyminfo;
     copts.filesyminfo = 0;
-    CFunc_SetupNewFuncArgs(function, ((TypeFunc *)function->type)->args);
+    CFunc_SetupNewFuncArgs(function, TYPE_FUNC(function->type)->args);
     ctor_chain = NULL;
 
     if (tclass->flags & CLASS_HAS_VBASES) {
@@ -1810,7 +1798,7 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
         conditional->label = exitLabel;
         current = CFunc_InsertAfterStatement(ST_EXPRESSION, conditional);
         deleteFunction = CParser_FindDeallocationObject((Type *)tclass, 0, 0);
-        if ((deleteArgs = ((TypeFunc *)deleteFunction->type)->args) != NULL && deleteArgs->next != NULL) {
+        if ((deleteArgs = TYPE_FUNC(deleteFunction->type)->args) != NULL && deleteArgs->next != NULL) {
             CError_ASSERT(922, arguments != 0 && arguments->object->type->type == TYPEPOINTER);
             node = create_objectnode(arguments->object);
             node->rtype = (Type *)&void_ptr;

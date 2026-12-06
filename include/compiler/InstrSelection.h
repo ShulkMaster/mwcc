@@ -9,9 +9,6 @@
 extern "C" {
 #endif
 
-/* What an Operand holds (Operand.kind), as Operands.c and InstrSelection.c treat each: a general, floating-point or vector
- * register, an address register plus a displacement or an index register, a register pair, an immediate, a
- * condition-register field, a symbol, memory at one of those. Numbers: kind is a byte. */
 #define OpndType_GPR 0
 #define OpndType_GPR_ImmOffset 1
 #define OpndType_GPR_Indexed 2
@@ -52,7 +49,6 @@ struct DeferredDispatch {
 struct DispatchResult {
     unsigned char bytes[22];
 };
-/* Magic-number parameters for unsigned division by a constant. */
 struct DivisionParameters {
     int multiplier;
     int addIndicator;
@@ -158,7 +154,6 @@ extern void get_dispatch_result(struct DeferredDispatch *dispatch, unsigned int 
 extern void InstrSelection_EmitSwitchTables(Object *function);
 extern struct ObjectList *switch_tables;
 struct PCodeLabel;
-extern TypeIntegral stunsignedlonglong;
 
 #ifdef __cplusplus
 }

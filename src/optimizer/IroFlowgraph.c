@@ -48,7 +48,7 @@ void fn_0044a640(IROLinear *value)
     IRONode *node;
     IRONode *tail;
 
-    node = (IRONode *)oalloc(sizeof(*node));
+    node = oalloc(sizeof(*node));
     node->index = iro_node_count;
     node->numsucc = 0U;
     node->succ = NULL;
@@ -186,7 +186,6 @@ void IroFlowgraph_RebuildSuccPred(void)
                             statement = statement->u.diadic.right;
                             continue;
                         }
-                        /* fall through */
                     default:
                         if (node->nextnode != NULL) {
                             node->succ = oalloc(sizeof(*node->succ));
@@ -332,7 +331,7 @@ void IRO_BuildflowGraph(IROLinear *source)
         iroNodeTail->last = linear;
         linear = linear->next;
     }
-    iroNodesByIndex = (IRONode **)oalloc(iro_node_count * sizeof(*iroNodesByIndex));
+    iroNodesByIndex = oalloc(iro_node_count * sizeof(*iroNodesByIndex));
     block = iro_flowgraph_head;
     for (i = 0; block != NULL; block = block->nextnode) {
         iroNodesByIndex[i] = block;

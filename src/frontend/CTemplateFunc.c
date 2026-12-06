@@ -41,11 +41,6 @@ static inline char CTemplateFunc_MatchesSpecialization(Object *candidate, Type *
     return 0;
 }
 
-static inline TypeTemplDep *CTemplateFunc_TemplateType(Type *type)
-{
-    return (TypeTemplDep *)type;
-}
-
 static inline struct TemplFuncInstance *InstantiateAccessibleTemplate(Object *func, DeduceInfo *frame, Object *flags)
 {
     SInt32 i = 0;
@@ -143,8 +138,8 @@ struct TemplFuncInstance *find_or_create_template_specialization(Object *func, T
         object->name = CMangler_TemplateInstanceName(info->name, instance->args);
         object->type = CTemplTool_DeduceTypeCopy(&local, func->type, &object->qual);
         if (object->type->type == TYPEFUNC) {
-            ((TypeFunc *)object->type)->flags &= ~FUNC_DEFINED;
-            ((TypeFunc *)object->type)->flags |= 0x800;
+            TYPE_FUNC(object->type)->flags &= ~FUNC_DEFINED;
+            TYPE_FUNC(object->type)->flags |= 0x800;
         }
         object->sclass = func->sclass;
         instance->object = object;
@@ -194,9 +189,6 @@ struct TemplFuncInstance *instantiate_accessible_template_for_type(Object *func,
         result = InstantiateAccessibleTemplate(func, &matchState, flags);
     return result;
 }
-
-/* State records passed to the template deduction helpers. */
-/* Views of the metadata used during template substitution. */
 
 unsigned char match_candidate_to_template_args(Object *candidate, Object *templ)
 {
@@ -254,8 +246,8 @@ unsigned char match_candidate_to_template_args(Object *candidate, Object *templ)
         expression = makemonadicnode(objectExpr, EINDIRECT);
         expression->rtype = candidateArg->type;
         expression->flags = candidateArg->qual & ENODE_FLAG_QUALS;
-        if (expression->rtype->type == TYPEPOINTER && (((TypePointer *)expression->rtype)->qual & Q_REFERENCE) != 0)
-            expression->rtype = ((TypePointer *)expression->rtype)->target;
+        if (expression->rtype->type == TYPEPOINTER && (TYPE_POINTER(expression->rtype)->qual & Q_REFERENCE) != 0)
+            expression->rtype = TYPE_POINTER(expression->rtype)->target;
         if (arguments != NULL) {
             tail->next = (ENodeList *)lalloc(sizeof(ENodeList));
             tail = tail->next;
@@ -287,8 +279,8 @@ unsigned char match_candidate_to_template_args(Object *candidate, Object *templ)
         memclrw(&substitution, sizeof(substitution));
         substitution.params = templateInfo->params;
         substitution.args = bindingList;
-        deducedArg = CTemplTool_DeduceArgCopy(&substitution, ((TypeMemberFunc *)templ->type)->args);
-        if (((TypeFunc *)templ->type)->flags & FUNC_METHOD) {
+        deducedArg = CTemplTool_DeduceArgCopy(&substitution, TYPE_METHOD(templ->type)->args);
+        if (TYPE_FUNC(templ->type)->flags & FUNC_METHOD) {
             TypeMemberFunc *memberType = (TypeMemberFunc *)templ->type;
             if (!memberType->is_static)
                 deducedArg = deducedArg->next;
@@ -305,11 +297,11 @@ unsigned char match_candidate_to_template_args(Object *candidate, Object *templ)
                 break;
             CError_ASSERT(380, deducedArg != 0);
             candidateType = matchArg->type;
-            if (candidateType->type == TYPEPOINTER && (((TypePointer *)candidateType)->qual & Q_REFERENCE) != 0)
-                candidateType = ((TypePointer *)candidateType)->target;
+            if (candidateType->type == TYPEPOINTER && (TYPE_POINTER(candidateType)->qual & Q_REFERENCE) != 0)
+                candidateType = TYPE_POINTER(candidateType)->target;
             matchType = deducedArg->type;
-            if (matchType->type == TYPEPOINTER && (((TypePointer *)matchType)->qual & Q_REFERENCE) != 0)
-                matchType = ((TypePointer *)matchType)->target;
+            if (matchType->type == TYPEPOINTER && (TYPE_POINTER(matchType)->qual & Q_REFERENCE) != 0)
+                matchType = TYPE_POINTER(matchType)->target;
             if (!iscpp_typeequal(candidateType, matchType))
                 return 0;
             if (matchArg->qual != deducedArg->qual && candidateType->type == TYPEPOINTER)
@@ -510,9 +502,9 @@ Boolean CTemplateFunc_MatchType(Type *pattern, UInt32 patternQual, Type *argumen
     for (;;) {
         switch ((char)pattern->type) {
             case TYPETEMPLATE:
-                switch (CTemplateFunc_TemplateType(pattern)->dtype) {
+                switch (TYPE_TEMPLATE(pattern)->dtype) {
                     case 0: {
-                        SInt16 index = CTemplateFunc_TemplateType(pattern)->u.pid.index;
+                        SInt16 index = TYPE_TEMPLATE(pattern)->u.pid.index;
                         if (state[index].is_deduced) {
                             if (iscpp_typeequal(argument, state[index].data.typeparam.type) == 0)
                                 return 0;
@@ -538,15 +530,14 @@ Boolean CTemplateFunc_MatchType(Type *pattern, UInt32 patternQual, Type *argumen
                     case 2:
                         if (argument->type == TYPECLASS) {
                             TypeClass *argumentClass = (TypeClass *)argument;
-                            return match_class_args_or_bases(CTemplateFunc_TemplateType(pattern)->u.templ.templ,
-                                                             CTemplateFunc_TemplateType(pattern)->u.templ.args,
-                                                             argumentClass, state, flag);
+                            return match_class_args_or_bases(TYPE_TEMPLATE(pattern)->u.templ.templ,
+                                                             TYPE_TEMPLATE(pattern)->u.templ.args, argumentClass, state,
+                                                             flag);
                         }
                         if (argument->type == TYPETEMPLATE) {
-                            TemplArg *argumentData = CTemplateFunc_TemplateType(argument)->u.templ.args;
-                            TemplArg *patternData = CTemplateFunc_TemplateType(pattern)->u.templ.args;
-                            return CTemplateFunc_TemplateType(argument)->u.templ.templ !=
-                                           CTemplateFunc_TemplateType(pattern)->u.templ.templ
+                            TemplArg *argumentData = TYPE_TEMPLATE(argument)->u.templ.args;
+                            TemplArg *patternData = TYPE_TEMPLATE(pattern)->u.templ.args;
+                            return TYPE_TEMPLATE(argument)->u.templ.templ != TYPE_TEMPLATE(pattern)->u.templ.templ
                                        ? (Boolean)0
                                        : match_state_elem_arguments(patternData, argumentData, state, flag);
                         }
@@ -570,30 +561,29 @@ Boolean CTemplateFunc_MatchType(Type *pattern, UInt32 patternQual, Type *argumen
             case TYPEMEMBERPOINTER:
                 if (pattern->type != argument->type)
                     return 0;
-                if (!CTemplateFunc_MatchType(((TypeMemberPointer *)pattern)->ty1, patternQual,
-                                             ((TypeMemberPointer *)argument)->ty1, argumentQual, state, flag))
+                if (!CTemplateFunc_MatchType(TYPE_MEMBER_POINTER(pattern)->ty1, patternQual,
+                                             TYPE_MEMBER_POINTER(argument)->ty1, argumentQual, state, flag))
                     return 0;
-                pattern = ((TypeMemberPointer *)pattern)->ty2;
-                argument = ((TypeMemberPointer *)argument)->ty2;
+                pattern = TYPE_MEMBER_POINTER(pattern)->ty2;
+                argument = TYPE_MEMBER_POINTER(argument)->ty2;
                 break;
             case TYPEARRAY:
                 if (argument->type != TYPEARRAY)
                     return 0;
-                pattern = ((TypePointer *)pattern)->target;
-                argument = ((TypePointer *)argument)->target;
+                pattern = TYPE_POINTER(pattern)->target;
+                argument = TYPE_POINTER(argument)->target;
                 break;
             case TYPEPOINTER:
-                if (argument->type != TYPEPOINTER || ((TypePointer *)pattern)->qual != ((TypePointer *)argument)->qual)
+                if (argument->type != TYPEPOINTER || TYPE_POINTER(pattern)->qual != TYPE_POINTER(argument)->qual)
                     return 0;
-                pattern = ((TypePointer *)pattern)->target;
-                argument = ((TypePointer *)argument)->target;
+                pattern = TYPE_POINTER(pattern)->target;
+                argument = TYPE_POINTER(argument)->target;
                 break;
             case TYPEFUNC:
                 if (pattern->type != argument->type)
                     return 0;
-                if (!CTemplateFunc_MatchType(((TypeFunc *)pattern)->functype, ((TypeFunc *)pattern)->qual,
-                                             ((TypeFunc *)argument)->functype, ((TypeFunc *)argument)->qual, state,
-                                             flag))
+                if (!CTemplateFunc_MatchType(TYPE_FUNC(pattern)->functype, TYPE_FUNC(pattern)->qual,
+                                             TYPE_FUNC(argument)->functype, TYPE_FUNC(argument)->qual, state, flag))
                     return 0;
                 {
                     TypeFunc *patternFunc = (TypeFunc *)pattern;
@@ -616,24 +606,24 @@ Boolean fn_00514970(Type *ty)
     for (;;) {
         switch ((SInt8)ty->type) {
             case TYPETEMPLATE:
-                switch (((TypeTemplDep *)ty)->dtype) {
+                switch (TYPE_TEMPLATE(ty)->dtype) {
                     case 0:
                         if ((SInt32)((TypeTemplDep *)ty)->u.pid.index >= data_005824ca ||
-                            ((TypeTemplDep *)ty)->u.pid.nindex != template_argument_depth)
+                            TYPE_TEMPLATE(ty)->u.pid.nindex != template_argument_depth)
                             data_005824ce = 0;
                         return 1;
                     case 1:
-                        fn_00514970(((TypeTemplDep *)ty)->u.array.type);
+                        fn_00514970(TYPE_TEMPLATE(ty)->u.array.type);
                         return 1;
                     case 2:
                         data_005824ce = 0;
                         return 1;
                     case 3:
-                        fn_00514970(((TypeTemplDep *)ty)->u.array.type);
+                        fn_00514970(TYPE_TEMPLATE(ty)->u.array.type);
                         data_005824ce = 0;
                         return 1;
                     case 4:
-                        fn_00514970(((TypeTemplDep *)ty)->u.array.type);
+                        fn_00514970(TYPE_TEMPLATE(ty)->u.array.type);
                         data_005824ce = 0;
                         return 1;
                     case 5:
@@ -649,21 +639,21 @@ Boolean fn_00514970(Type *ty)
                 return 0;
             case TYPEMEMBERPOINTER:
                 r = 0;
-                if (fn_00514970(((TypeMemberPointer *)ty)->ty1))
+                if (fn_00514970(TYPE_MEMBER_POINTER(ty)->ty1))
                     r = 1;
-                if (fn_00514970(((TypeMemberPointer *)ty)->ty2))
+                if (fn_00514970(TYPE_MEMBER_POINTER(ty)->ty2))
                     r = 1;
                 return r;
             case TYPEPOINTER:
             case TYPEARRAY:
-                ty = ((TypePointer *)ty)->target;
+                ty = TYPE_POINTER(ty)->target;
                 continue;
             case TYPEFUNC:
                 r = 0;
-                for (a = ((TypeFunc *)ty)->args; a != NULL && a != &elipsis; a = a->next)
+                for (a = TYPE_FUNC(ty)->args; a != NULL && a != &elipsis; a = a->next)
                     if (fn_00514970(a->type))
                         r = 1;
-                if (fn_00514970(((TypeFunc *)ty)->functype))
+                if (fn_00514970(TYPE_FUNC(ty)->functype))
                     r = 1;
                 return r;
             default:
@@ -714,8 +704,8 @@ Boolean match_template_function_args(Object *obj, DeduceInfo *state, FuncArg *ar
                 argQual = arg->qual & (Q_CONST | Q_VOLATILE);
                 exprType = exprs->node->rtype;
                 exprQual = exprs->node->flags & ENODE_FLAG_QUALS;
-                if (resolvedType->type == TYPEPOINTER && (((TypePointer *)resolvedType)->qual & Q_REFERENCE)) {
-                    resolvedType = ((TypePointer *)resolvedType)->target;
+                if (resolvedType->type == TYPEPOINTER && (TYPE_POINTER(resolvedType)->qual & Q_REFERENCE)) {
+                    resolvedType = TYPE_POINTER(resolvedType)->target;
                     targetQual = CParser_GetCVTypeQualifiers(resolvedType, argQual);
                     qual = CParser_GetCVTypeQualifiers(exprType, exprQual);
                     if ((!(targetQual & Q_CONST) && (qual & Q_CONST)) ||
@@ -727,12 +717,12 @@ Boolean match_template_function_args(Object *obj, DeduceInfo *state, FuncArg *ar
                 targetType = CParser_RemoveTopMostQualifiers(resolvedType, &argQual);
                 resolvedType = CParser_RemoveTopMostQualifiers(exprType, &exprQual);
                 if (exprs->node->type == EOBJREF && exprs->node->data.objref->type->type == TYPEFUNC &&
-                    (((TypeFunc *)exprs->node->data.objref->type)->flags & 1024))
+                    (TYPE_FUNC(exprs->node->data.objref->type)->flags & 1024))
                     return 0;
                 if (exprs->node->type == EOBJLIST) {
                     for (candidate = exprs->node->data.overloadCandidates; candidate; candidate = candidate->next) {
                         if (candidate->object->otype == OT_OBJECT && candidate->object->type->type == TYPEFUNC &&
-                            (((TypeFunc *)candidate->object->type)->flags & 1024))
+                            (TYPE_FUNC(candidate->object->type)->flags & 1024))
                             break;
                     }
                     if (candidate)
@@ -848,7 +838,7 @@ Object *CTemplateFunc_FindSpecializationObject(DeclInfo *search, ObjectList *can
     if (search->requireTemplateClassMember != 0 || search->has_expltargs != 0) {
         for (; candidates != NULL; candidates = candidates->next) {
             if (candidates->object->otype == OT_OBJECT && candidates->object->type->type == TYPEFUNC &&
-                (((TypeFunc *)candidates->object->type)->flags & 1024) != 0) {
+                (TYPE_FUNC(candidates->object->type)->flags & 1024) != 0) {
                 context = search->expltargs;
                 value = search->thetype;
                 candidate = (Object *)(int)candidates->object;

@@ -30,7 +30,6 @@ static struct {
 static PFrontEndC frontEndPrefs;
 static char data_0057f486;
 
-#if VERSION >= VERSION_GC_2_7
 signed char initialize_compiler_plugin_cu(CWPluginPrivateContext *context)
 {
     TgtRec readBuffer;
@@ -73,68 +72,13 @@ signed char initialize_compiler_plugin_cu(CWPluginPrivateContext *context)
         return 0;
     compiler_plugin_cu.platformCode1 = readBuffer.head.platformCodes[1];
     compiler_plugin_cu.platformCode0 = readBuffer.head.platformCodes[0];
+#if VERSION >= VERSION_GC_2_7
     compiler_plugin_cu.targetName = compiler_plugin_target_name;
     if (CWPluginsPrivate_GetTargetName(context, compiler_plugin_cu.targetName, 128))
         return 0;
-    return 1;
-}
-#else
-signed char initialize_compiler_plugin_cu(unsigned int input)
-{
-    TgtRec readBuffer;
-    CWPluginPrivateContext *context;
-
-    memset(&compiler_plugin_cu, 0, sizeof(compiler_plugin_cu));
-    compiler_plugin_cu.context = (CWPluginPrivateContext *)input;
-
-    context = (CWPluginPrivateContext *)input;
-    if (CWPluginsPrivate_GetRequest(context, &compiler_plugin_cu.pluginRequest))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CWPluginsPrivate_GetAPIVersion(context, &compiler_plugin_cu.apiVersion))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CWPluginsPrivate_GetSourceFile(context, &compiler_plugin_cu.projectFile))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CWPluginsPrivate_GetNumFiles(context, &compiler_plugin_cu.projectFileCount))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CPrep_GetFileIndex(context, (unsigned int *)&compiler_plugin_cu.mainFileNumber))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CPrep_GetContextPayload(context, &compiler_plugin_cu.mainFile))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CPrep_GetResultValues(context, &compiler_plugin_cu.mainFileOffset, &compiler_plugin_cu.mainFileLength))
-        return 0;
-    if (CPrep_GetEnabled((CWPluginPrivateContext *)input, &compiler_plugin_cu.precompiling))
-        return 0;
-    if (CPrep_GetActive((CWPluginPrivateContext *)input, &compiler_plugin_cu.active))
-        return 0;
-    if (CPrep_GetOperation((CWPluginPrivateContext *)input, &compiler_plugin_cu.preprocessOnly))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CPrep_GetSetting(context, &compiler_plugin_cu.filesyminfo))
-        return 0;
-    if (CPrep_GetReserved15d((CWPluginPrivateContext *)input, &compiler_plugin_cu.useMappedPrecompiledHeaders))
-        return 0;
-    context = (CWPluginPrivateContext *)input;
-    if (CPrep_GetDependencyState(context, &compiler_plugin_cu.browseOptions))
-        return 0;
-
-    compiler_plugin_cu.compiling = !compiler_plugin_cu.preprocessOnly;
-    if (CPrep_GetDependencyOption((CWPluginPrivateContext *)input, &compiler_plugin_cu.mainFileAttributes))
-        return 0;
-
-    context = (CWPluginPrivateContext *)input;
-    if (CPrep_GetTargetSettings(context, &readBuffer))
-        return 0;
-    compiler_plugin_cu.platformCode1 = readBuffer.head.platformCodes[1];
-    compiler_plugin_cu.platformCode0 = readBuffer.head.platformCodes[0];
-    return 1;
-}
 #endif
+    return 1;
+}
 
 void initialize_copts(CPrepCU *source)
 {
@@ -155,13 +99,8 @@ void initialize_copts(CPrepCU *source)
 
     copts.littleendian = 0;
     copts.cplusplus = 1;
-#if VERSION >= VERSION_GC_2_7
     copts.objective_c = frontEndPrefs.objective_c;
     extension[0] = 0;
-#else
-    extension[0] = 0;
-    copts.objective_c = frontEndPrefs.objective_c;
-#endif
 
     for (dotPosition = source->mainFile.name[0]; source->mainFile.name[dotPosition] != '.'; dotPosition--)
         ;
@@ -258,7 +197,6 @@ int __stdcall dispatch_compiler_plugin_request(CWPluginPrivateContext *input)
     int status;
     UInt8 prepResult;
     long secondValue;
-    int value;
     long classification;
     struct ValuePairState output;
     status = 0;
@@ -283,11 +221,7 @@ int __stdcall dispatch_compiler_plugin_request(CWPluginPrivateContext *input)
             data_00588258 = 0;
             break;
         case 0:
-#if VERSION >= VERSION_GC_2_7
             initialize_compiler_plugin_cu(input);
-#else
-            initialize_compiler_plugin_cu((unsigned int)input);
-#endif
             if (data_00588258 == 0) {
 #if VERSION >= VERSION_GC_2_7
                 data_005ef387 = 0;
@@ -320,14 +254,8 @@ int __stdcall dispatch_compiler_plugin_request(CWPluginPrivateContext *input)
                     if (compiler_plugin_cu.preprocessOnly != 0) {
                         if (compiler_plugin_cu.objectData != 0) {
                             memset(&output, 0, 10);
-#if VERSION >= VERSION_GC_2_7
                             output.secondValue = compiler_plugin_cu.objectData;
                             compiler_plugin_cu.objectData = 0;
-#else
-                            value = compiler_plugin_cu.objectData;
-                            compiler_plugin_cu.objectData = 0;
-                            output.secondValue = value;
-#endif
                             result = CWPluginsPrivate_CallValuePairCallback(compiler_plugin_cu.context, &output);
                         }
                     } else {

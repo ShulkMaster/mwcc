@@ -14,6 +14,12 @@
 #include "compiler/CObjC.h"
 #include "compiler/CompilerTools.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
+
 static TypeFunc data_005741b0 = {TYPEFUNC, 0, NULL, NULL, TYPE(&stsignedshort), 0, 0};
 static TypeFunc data_005741cc = {TYPEFUNC, 0, NULL, NULL, TYPE(&stunsignedlong), 0, 0};
 static TypeFunc data_005741e8 = {TYPEFUNC, 0, NULL, NULL, TYPE(&void_ptr), 0, 0};
@@ -80,11 +86,7 @@ ENode *expand_compound_assignment(ENode *expr)
     memclrw(&state, sizeof(state));
     state.type = left->rtype;
     if (left->type != EINDIRECT) {
-#if VERSION >= VERSION_GC_2_7
-        CError_FATAL(527);
-#else
-        CError_FATAL(518);
-#endif
+        CError_FATAL(ASSERT_LINE(518, 527));
     }
     target = left->data.diadic.left;
 #if VERSION < VERSION_GC_2_7

@@ -13,9 +13,6 @@
 extern "C" {
 #endif
 
-/* The target the command line builds (CLTarg_CreateTarget makes it; default_target is the current one): its counts, file
-   lists, access paths, overlays and the plugins that link it. Members are placed as every reader of default_target
-   reads them; the unnamed stretches are not read anywhere. */
 struct CLTarget {
     SInt32 total00;
     UInt32 count04;

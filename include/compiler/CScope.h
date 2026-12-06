@@ -8,8 +8,6 @@
 extern "C" {
 #endif
 
-/* The current scope, saved while another is entered (CScope_SetFunctionScope, CScope_SetClassDefScope, CScope_SetClassScope, CScope_SetNameSpaceScope) and put
-   back by CScope_RestoreScope. */
 #pragma options align = mac68k
 struct CScopeSave {
     struct NameSpace *current;
@@ -70,16 +68,22 @@ extern NameSpaceObjectList *CScope_FindObjectList(NameResult *result, HashNameNo
 extern Boolean CScope_ParseElaborateName(NameResult *s);
 #if VERSION >= VERSION_GC_2_7
 extern Boolean CScope_ParseQualifiedNameSpace(NameResult *result, Boolean flag1, Boolean flag2);
+#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1, flag2)
 #else
 extern Boolean CScope_ParseQualifiedNameSpace(NameResult *result, SInt32 flag);
+#define PARSE_QUALIFIED_NAMESPACE(result, flag1, flag2) CScope_ParseQualifiedNameSpace(result, flag1)
 #endif
 extern Boolean CScope_ParseDeclName(NameResult *lookup);
 extern Boolean CScope_ParseExprName(NameResult *scope);
 extern Boolean parse_name_in_namespace(NameResult *scope, NameSpace *ns);
 #if VERSION >= VERSION_GC_2_7
 extern Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean flag1, Boolean flag2);
+#define PARSE_QUALIFIED_TEMPLDEP_TYPE(context, qualifier, flag1, flag2)                                                \
+    parse_qualified_templdep_type(context, qualifier, flag1, flag2)
 #else
 extern Boolean parse_qualified_templdep_type(NameResult *context, Type *qualifier, Boolean allowToken328);
+#define PARSE_QUALIFIED_TEMPLDEP_TYPE(context, qualifier, flag1, flag2)                                                \
+    parse_qualified_templdep_type(context, qualifier, flag1)
 #endif
 extern Type *CScope_GetTagType(NameSpace *nspace, HashNameNode *name);
 extern Type *CScope_GetType(NameSpace *nspace, HashNameNode *name, UInt32 *qual);

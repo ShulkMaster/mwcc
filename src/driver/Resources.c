@@ -30,11 +30,7 @@ unsigned char fn_00406610(void)
     return data_00541170;
 }
 
-#if VERSION >= VERSION_GC_1_3
 static inline UInt32 SwapRecord32(UInt32 v)
-#else
-static UInt32 SwapRecord32(UInt32 v)
-#endif
 {
     return ((v & 0xff000000) >> 24) | ((v & 0xff0000) >> 8) | ((v & 0xff00) << 8) | ((v & 0xff) << 24);
 }
@@ -473,9 +469,6 @@ int count_entries(ResType *list)
     return count;
 }
 
-
-
-
 void write_resource_file(short refnum)
 {
     const SInt32 resourceHeaderSize = sizeof(ResHead);
@@ -863,7 +856,6 @@ IdentifierListNode *Resources_FindIdentifierById(int id)
     return NULL;
 }
 
-/* Linked list entry indexed by a 32-bit key. */
 Boolean Resources_FindIdentifier(OSSpec *key, SInt32 *value)
 {
     IdentifierListNode *entry;
@@ -886,13 +878,8 @@ int Resources_SetFileTimes(int fileHandle, UInt32 modificationTime, UInt32 creat
 
     if (Resources_FindIdentifierById(fileHandle) == NULL) {
         length = sizeof(times);
-#if VERSION >= VERSION_GC_1_3
         times[0] = SwapRecord32(creationTime);
         times[1] = SwapRecord32(modificationTime);
-#else
-        times[0] = SWAP32(creationTime);
-        times[1] = SWAP32(modificationTime);
-#endif
         error = OS_Seek(fileHandle, 1, 0x52);
         if (error == 0) {
             error = OS_Write(fileHandle, times, &length);
@@ -927,13 +914,8 @@ SInt32 fn_004083b0(int handle, UInt32 *secondValue, UInt32 *firstValue)
             result = OS_Read(handle, values, &byteCount);
             if (result == 0 && byteCount == 8) {
                 result = 0;
-#if VERSION >= VERSION_GC_1_3
                 values[0] = SwapRecord32(values[0]);
                 values[1] = SwapRecord32(values[1]);
-#else
-                values[0] = SWAP32(values[0]);
-                values[1] = SWAP32(values[1]);
-#endif
                 *firstValue = values[0];
                 *secondValue = values[1];
             }

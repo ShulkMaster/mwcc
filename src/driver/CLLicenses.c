@@ -9,7 +9,6 @@
 char *license_path;
 
 static struct License *data_0057ef08;
-/* An opaque license value paired with its signed identifier. */
 static UInt32 license_slots[32][2];
 static int license_slot_count;
 static int license_id_counter;

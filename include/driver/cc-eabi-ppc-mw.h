@@ -18,15 +18,13 @@ struct PluginVersion {
     UInt8 bugfix;
     UInt8 build;
 };
-/* The build number of the release's plugins. */
-#if VERSION == VERSION_GC_1_0
-#define PLUGIN_BUILD 0x90
-#elif VERSION < VERSION_GC_1_2_5
+#if VERSION >= VERSION_GC_1_2_5
+#define PLUGIN_BUILD 0xA3
+#elif VERSION >= VERSION_GC_1_1
 #define PLUGIN_BUILD 0x9F
 #else
-#define PLUGIN_BUILD 0xA3
+#define PLUGIN_BUILD 0x90
 #endif
-/* A file type a plugin recognizes by the bytes at its start. */
 struct FileSignature {
     UInt32 type;
     char *bytes;

@@ -3,6 +3,7 @@
 
 #include "version.h"
 #include "compiler/common.h"
+#include "compiler/CMachine.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,7 +32,6 @@ struct ObjectList {
 };
 #pragma options align = reset
 #pragma options align = mac68k
-/* Common prefix: otype selects the concrete object payload. */
 struct ObjBase {
     UInt8 otype;
     UInt8 access;
@@ -47,7 +47,6 @@ struct ObjEnumConst {
     CInt64 val;
 };
 #pragma options align = reset
-/* OT_NAMESPACE object: an object that names a namespace (CPrec, CScope and four other views agree). */
 #pragma options align = mac68k
 struct ObjNameSpace {
     UInt8 otype;
@@ -75,7 +74,6 @@ struct ObjMemberVar {
     UInt32 qual;
     UInt32 offset;
 };
-/* An ObjMemberVar with has_path set: one reached through base classes */
 struct ObjMemberVarPath {
     UInt8 otype;
     UInt8 access;
@@ -89,7 +87,6 @@ struct ObjMemberVarPath {
     BClassList *path;
 };
 #pragma options align = reset
-/* An inline function's cross-references to one object: numxrefs (offset, varoffset) pairs. */
 #pragma options align = mac68k
 struct InlineXRef {
     struct InlineXRef *next;
@@ -150,7 +147,7 @@ struct Object {
 #endif
             HashNameNode *linkname;
 #if VERSION >= VERSION_GC_2_7
-            UInt16 field_0x3a;
+            struct ExplicitRegisterBinding registerBinding;
 #endif
         } data;
         struct {
@@ -160,7 +157,7 @@ struct Object {
 #if VERSION >= VERSION_GC_1_3
             TemplFuncInstance *inst;
             UInt8 field_0x3a[8];
-            UInt8 field_0x42;
+            UInt8 interruptFlags;
             UInt8 field_0x43;
 #endif
         } func;
@@ -183,7 +180,6 @@ struct Object {
         ENode *expr;
     } u;
 };
-/* An object instantiated from a class template's member (Q_IS_TEMPLATED): the member it came from */
 struct ObjectTemplated {
     Object object;
     Object *parent;

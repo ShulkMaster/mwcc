@@ -119,17 +119,6 @@ static Boolean CInit_IsZero(UInt8 *p, SInt32 n)
     return TRUE;
 }
 
-#if VERSION >= VERSION_GC_2_7
-static inline void CInit_AddStaticObject(Object *object, Type *type, UInt32 qualifiers)
-{
-    object->name = CParser_GetUniqueName();
-    object->type = type;
-    object->qual = qualifiers;
-    object->sclass = TK_STATIC;
-    CScope_AddGlobalObject(object);
-}
-#endif
-
 static Boolean CInit_IsDtorTemp(ENode *e)
 {
     return e->type == ETEMP && e->data.temp.needs_dtor;
@@ -235,8 +224,6 @@ static inline void initializer_set_parenthesized(CInit *initializer, UInt8 paren
     initializer->parenthesized = parenthesized;
 }
 #endif
-
-
 
 void CInit_Init(void)
 {
@@ -455,7 +442,6 @@ UInt8 advance_initializer_state(CInit *initializer)
                 initializer->state = 1;
                 return initializer->state;
             }
-            /* fall through */
         case ')':
 #if VERSION >= VERSION_GC_2_7
             if (initializer_uses_constructor_syntax(initializer) != 0 &&
@@ -513,7 +499,6 @@ Boolean fn_004d3b20(Type *type)
                 type = TYPE_POINTER(type)->target;
             if (type->type != TYPECLASS)
                 return 1;
-            /* fall through */
         case TYPECLASS:
             flag = CClass_Constructor((TypeClass *)type) || CClass_Destructor((TypeClass *)type);
             return !flag;
@@ -555,11 +540,10 @@ void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr)
     }
 }
 
-
 Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
 #if VERSION >= VERSION_GC_1_3
-                                   ,
-                                   Boolean allowLocal
+                             ,
+                             Boolean allowLocal
 #endif
 
 )
@@ -617,17 +601,17 @@ Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
             case EADD:
                 if (!CInit_RelocInitCheck(node->data.diadic.left, &lbase, &lval
 #if VERSION >= VERSION_GC_1_3
-                                                ,
-                                                allowLocal
+                                          ,
+                                          allowLocal
 #endif
-                                                ))
+                                          ))
                     return 0;
                 if (!CInit_RelocInitCheck(node->data.diadic.right, &rbase, &rval
 #if VERSION >= VERSION_GC_1_3
-                                                ,
-                                                allowLocal
+                                          ,
+                                          allowLocal
 #endif
-                                                ))
+                                          ))
                     return 0;
                 if (lbase != NULL && rbase != NULL)
                     return 0;
@@ -637,17 +621,17 @@ Boolean CInit_RelocInitCheck(ENode *node, Object **pobj, CInt64 *pval
             case ESUB:
                 if (!CInit_RelocInitCheck(node->data.diadic.left, &lbase, &lval
 #if VERSION >= VERSION_GC_1_3
-                                                ,
-                                                allowLocal
+                                          ,
+                                          allowLocal
 #endif
-                                                ))
+                                          ))
                     return 0;
                 if (!CInit_RelocInitCheck(node->data.diadic.right, &rbase, &rval
 #if VERSION >= VERSION_GC_1_3
-                                                ,
-                                                allowLocal
+                                          ,
+                                          allowLocal
 #endif
-                                                ))
+                                          ))
                     return 0;
                 if (rbase != NULL)
                     return 0;
@@ -670,10 +654,10 @@ void initialize_pointer_or_intconst(InitializerData *ctx, ENode *node, Type *ns,
     if (node->rtype->type == TYPEPOINTER || node->type == EINTCONST) {
         if (CInit_RelocInitCheck(node, &flag, &val
 #if VERSION >= VERSION_GC_1_3
-                                       ,
-                                       0
+                                 ,
+                                 0
 #endif
-                                       )) {
+                                 )) {
             if (flag) {
                 p = lalloc(sizeof(*p));
                 p->next = ctx->owner->relocations;
@@ -915,9 +899,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
     Boolean braced;
     int i;
     int count;
-#if VERSION < VERSION_GC_2_7
     SInt32 kind;
-#endif
 
     count = 0;
 #if VERSION >= VERSION_GC_2_7
@@ -971,7 +953,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
         }
         count++;
 #if VERSION >= VERSION_GC_2_7
-        if (TYPE_STRUCT(type)->stype >= 4 && TYPE_STRUCT(type)->stype <= 14 && ci->expr != NULL)
+        if ((kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 14 && ci->expr != NULL)
             CError_ASSERT(1218, ci->expr->type != EVECTOR128CONST);
 #endif
 #if VERSION >= VERSION_GC_2_7
@@ -988,7 +970,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
                 switch (advance_initializer_state(ci)) {
                     case 3:
 #if VERSION >= VERSION_GC_2_7
-                        if (TYPE_STRUCT(type)->stype >= 4 && TYPE_STRUCT(type)->stype <= 14)
+                        if ((kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 14)
                             CMach_InitVectorMem(type, *(MWVector128 *)(ctx->buffer + base),
                                                 (MWVector128 *)(ctx->buffer + base), 0);
 #endif
@@ -1008,14 +990,9 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
             case 3:
                 if (braced)
                     tk = CPrepTokenizer_GetNextToken();
-#if VERSION >= VERSION_GC_2_7
-                if (TYPE_STRUCT(type)->stype >= 4 && TYPE_STRUCT(type)->stype <= 14) {
-                    switch (TYPE_STRUCT(type)->stype) {
-#else
                 kind = TYPE_STRUCT(type)->stype;
                 if (kind >= 4 && kind <= 0xe) {
                     switch (kind) {
-#endif
                         case 4:
                         case 5:
                         case 6: {
@@ -1081,7 +1058,6 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
         }
     } while (1);
 }
-
 
 static inline void CInit_InitTypeBitfield(InitializerData *data, ENode *expr, TypeBitfield *bitfield, UInt32 qualifiers)
 {
@@ -1355,11 +1331,10 @@ int initialize_typed_data(InitializerData *data, CInit *init, Type *type, UInt32
     }
 }
 
-/* Chained initialization data, with allocation state in the head block. */
-
 void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
 {
     SInt32 size;
+    SInt32 structKind;
     TypePointer *array;
     InitializerData *block;
     unsigned char *buffer;
@@ -1383,18 +1358,26 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
     state.state = 0;
     state.usesConstructorSyntax = 0;
     if (type->type == TYPESTRUCT_004d2700) {
-        SInt32 structKind = ((TypeStruct *)type)->stype;
-        if (structKind >= 4 && structKind <= 14)
+        structKind = ((TypeStruct *)type)->stype;
+        if (structKind >= 4 && structKind <= 14) {
+#if VERSION >= VERSION_GC_2_7
+            state.usesConstructorSyntax = 1;
+#endif
             data->unknown9 = 1;
+        }
     }
     if (type->type == TYPEARRAY_004d2700) {
         array = (TypePointer *)type;
         if (array->target->type == TYPESTRUCT_004d2700) {
-            SInt32 structKind = ((TypeStruct *)array->target)->stype;
+            structKind = TYPE_STRUCT(array->target)->stype;
             if (structKind >= 4 && structKind <= 14)
                 data->unknown9 = 1;
         }
     }
+#if VERSION >= VERSION_GC_2_7
+    state.type = NULL;
+    state.parenthesisDepth = 0;
+#endif
     advance_initializer_state(&state);
     initialize_typed_data(data, &state, type, qual, 1);
     size = type->size + data->size_adjustment;
@@ -1403,7 +1386,11 @@ void fn_004d2700(InitializerData *data, Type *type, UInt32 qual, Boolean flag)
             buffer = lalloc(size);
             block = data;
             while (block != NULL) {
+#if VERSION >= VERSION_GC_2_7
+                CError_ASSERT(1647, block->offset + block->size <= size);
+#else
                 CError_ASSERT(1577, block->offset + block->size <= size);
+#endif
                 memcpy(buffer + block->offset, block->buffer, block->size);
                 block = block->next;
             }
@@ -1635,10 +1622,10 @@ void init_int_or_relocation(Type *type, ENode *expression)
 
     if (CInit_RelocInitCheck(expression, &object, &value
 #if VERSION >= VERSION_GC_1_3
-                                   ,
-                                   0
+                             ,
+                             0
 #endif
-                                   )) {
+                             )) {
         if (object != NULL) {
             relocation = lalloc(sizeof(OLinkList));
             relocation->next = cinit_state->list;
@@ -1738,8 +1725,6 @@ void fn_004d1d90(Type *type, ENode *node)
     }
 }
 
-/* An array initializer: a string literal for a char or wide-char array, or a braced list of element initializers;
-   an array of unknown size takes its size from the initializer. */
 void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
 {
     SInt32 start;
@@ -2602,8 +2587,8 @@ Statement *CInit_ConstructClassArray(Statement *stmt, TypeClass *tclass, Object 
         dtorExpr = nullnode();
 
     stmt->expr = CExpr_FuncCallSix(class_array_initializer, firstArg, create_objectrefnode(ctor), dtorExpr,
-                                              intconstnode((Type *)&stunsignedlong, tclass->size),
-                                              intconstnode((Type *)&stunsignedlong, count), NULL);
+                                   intconstnode((Type *)&stunsignedlong, tclass->size),
+                                   intconstnode((Type *)&stunsignedlong, count), NULL);
     return stmt;
 }
 #endif
@@ -2711,7 +2696,6 @@ Boolean initialize_from_assignment(Object *obj, Boolean flag)
     ENode *create_scopebegin_node(Type *, Boolean);
 
     Type *type;
-    SInt32 bufferSize;
     Object *temporary;
     ENode *initializer;
 
@@ -2749,14 +2733,7 @@ Boolean initialize_from_assignment(Object *obj, Boolean flag)
             cinit_state->insert_expr_cb(makediadicnode(create_objectnode2(obj), initializer, EASS));
         } else {
             cinit_state->expr_cb = emit_indirect_assignment;
-            cinit_state->bufferSize = bufferSize = obj->type->size;
-            if (bufferSize == 0)
-                bufferSize = 0x200;
-            else if (bufferSize & 1)
-                bufferSize++;
-            cinit_state->buffer = lalloc(bufferSize);
-            cinit_state->bufferUsed = bufferSize;
-            memclrw(cinit_state->buffer, bufferSize);
+            InitBuffer(obj->type->size);
             init_int_or_relocation(obj->type, initializer);
 #if VERSION >= VERSION_GC_2_7
             CError_ASSERT(3216, obj->type->size == cinit_state->bufferSize);
@@ -2778,10 +2755,6 @@ Boolean initialize_from_assignment(Object *obj, Boolean flag)
     return FALSE;
 }
 
-/* The initialization of OBJ (or of a temporary when OBJ is NULL) of TYPE from its parsed initializer: a vector whose
-   elements are one small value is that constant; otherwise an anonymous static object holds the constant part, the object
-   is copied from it and the parts computed at run time are assigned after. */
-
 ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
 {
     InitializerData initializer;
@@ -2800,10 +2773,14 @@ ENode *CInit_AutoObject(Object *object, Type *type, UInt32 qualifiers)
     fn_004d2700(&initializer, type, qualifiers, copts.cplusplus || copts.gcc_extensions || copts.c9x || object == NULL);
     if (object == NULL && cscope_currentfunc == NULL) {
         object = CParser_NewCompilerDefDataObject();
-        CInit_AddStaticObject(object, type, qualifiers);
+        object->name = CParser_GetUniqueName();
+        object->type = type;
+        object->qual = qualifiers;
+        object->sclass = TK_STATIC;
+        CScope_AddGlobalObject(object);
     }
-    if (type->type == TYPESTRUCT && TYPE_STRUCT(type)->stype >= 4 && TYPE_STRUCT(type)->stype <= 14 &&
-        initializer.entries == NULL) {
+    if (type->type == TYPESTRUCT && (structureKind = TYPE_STRUCT(type)->stype) >= STRUCT_VECTOR_UCHAR &&
+        structureKind <= STRUCT_VECTOR_PIXEL && initializer.entries == NULL) {
         if (object)
             reference = create_objectrefnode(object);
         else

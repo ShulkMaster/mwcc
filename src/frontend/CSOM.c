@@ -37,24 +37,6 @@ struct S2;
 
 struct S3;
 
-static inline ENode *CSOM_004e38b0_inline1(Type *v4)
-{
-    ObjectList *v5;
-    Object *t1;
-    v5 = locals;
-    while ((int)v5 != 0) {
-        if (v5->object->name == csom_blank_name) {
-            return create_objectnode(v5->object);
-        }
-        v5 = v5->next;
-    }
-    t1 = CParser_NewLocalDataObject(NULL, 1);
-    t1->name = csom_blank_name;
-    t1->type = CDecl_NewPointerType(v4);
-    CFunc_SetupLocalVarInfo(t1);
-    return create_objectnode(t1);
-}
-
 static char *CSOM_CopyName(char *dst, const char *src)
 {
     char c;
@@ -171,9 +153,6 @@ static void *MakeWords(SOMClassBuildState *rec)
     }
     return FlushData();
 }
-
-/* The object is a nibble bit-vector builder over a linked list of records
- * that carry a one-byte kind at +0xc; the record count lives at +0x2a. */
 
 static inline void CSOM_SetNibble(UInt8 *bits, int i, int value)
 {
@@ -647,8 +626,8 @@ struct SOMVTable *find_or_add_base(SOMClassBuildState *list, TypeClass *unused, 
         count = 1;
         p = list->bases;
         while (p->next != NULL) {
-            p = p->next;
             count++;
+            p = p->next;
         }
         p->next = (struct SOMVTable *)lalloc(sizeof(struct SOMVTable));
         memclrw(p->next, sizeof(struct SOMVTable));
@@ -816,25 +795,31 @@ void build_class_vtables_and_members(SOMClassBuildState *layout, TypeClass *cls)
     }
 }
 
+static Object *CSOM_MakeObject(char *name1, char *name2, SInt32 size)
+{
+    Object *object = CParser_NewCompilerDefDataObject();
+    object->name = CParser_NameConcat(name1, name2);
+    object->type = CDecl_NewStructType(size, 4);
+    CScope_AddObject(object->nspace, object->name, (ObjBase *)object);
+    return object;
+}
+
 void create_ancestor_object(SOMClassBuildState *info, TypeClass *cls)
 {
     SOMVTable *base;
+    Object *obj;
     OLinkList *head;
     SInt32 count;
-    Object *obj;
+    char *buf;
 
     if (info->bases != NULL) {
-        char *clsname = cls->classname->name;
-        obj = CParser_NewCompilerDefDataObject();
-        obj->name = CParser_NameConcat(clsname, "ClassAncestors");
-        obj->type = CDecl_NewStructType(4, 4);
-        CScope_AddObject(obj->nspace, obj->name, (ObjBase *)obj);
+        obj = CSOM_MakeObject(cls->classname->name, "ClassAncestors", 4);
         obj->sclass = TK_STATIC;
 
         head = NULL;
         count = 0;
         for (base = info->bases; base != NULL; base = base->next) {
-            OLinkList *n = (OLinkList *)lalloc(0x10);
+            OLinkList *n = (OLinkList *)lalloc(sizeof(OLinkList));
             n->next = head;
             head = n;
             n->obj = base->base->sominfo->classDataObject;
@@ -842,35 +827,27 @@ void create_ancestor_object(SOMClassBuildState *info, TypeClass *cls)
             n->addend = 0;
             count += 4;
         }
-        {
-            char *buf;
-            memclrw(buf = (char *)lalloc(count), count);
-            obj->type->size = count;
-            CInit_DeclareData(obj, buf, head, obj->type->size);
-        }
+
+        memclrw(buf = (char *)lalloc(count), count);
+        obj->type->size = count;
+        CInit_DeclareData(obj, buf, head, obj->type->size);
         info->ancestorObject = obj;
     }
 }
 
 void create_override_methods_object(SOMClassBuildState *cls, TypeClass *func)
 {
-    Object *obj;
-    SInt32 size;
-    char *s;
     SOMSlot *e;
     SOMVTable *b;
+    Object *obj;
     OLinkList *list;
+    SInt32 size;
     SInt32 offset;
-    OLinkList *op;
-    ENode *array;
+    char *buf;
 
     if (cls->overrideMethodCount) {
         size = cls->overrideMethodCount * 4;
-        s = func->classname->name;
-        obj = CParser_NewCompilerDefDataObject();
-        obj->name = CParser_NameConcat(s, "OverrideProcs");
-        obj->type = CDecl_NewStructType(size, 4);
-        CScope_AddObject(obj->nspace, obj->name, (ObjBase *)obj);
+        obj = CSOM_MakeObject(func->classname->name, "OverrideProcs", size);
         obj->sclass = TK_STATIC;
 
         list = NULL;
@@ -878,7 +855,7 @@ void create_override_methods_object(SOMClassBuildState *cls, TypeClass *func)
         for (b = cls->bases; b != NULL; b = b->next) {
             if (b->slots != NULL) {
                 for (e = b->slots; e != NULL; e = e->next) {
-                    op = (OLinkList *)lalloc(0x10);
+                    OLinkList *op = (OLinkList *)lalloc(sizeof(OLinkList));
                     op->next = list;
                     list = op;
                     op->obj = e->overrideMethod;
@@ -888,8 +865,9 @@ void create_override_methods_object(SOMClassBuildState *cls, TypeClass *func)
                 }
             }
         }
-        memclrw(array = lalloc(size), size);
-        CInit_DeclareData(obj, array, list, obj->type->size);
+
+        memclrw(buf = (char *)lalloc(size), size);
+        CInit_DeclareData(obj, buf, list, obj->type->size);
         cls->overrideMethodsObject = obj;
     }
 }
@@ -1223,15 +1201,14 @@ void make_class_descriptor(SOMClassBuildState *record, TypeClass *classType)
 
 void initialize_class_data_object(SOMClassBuildState *methods, TypeClass *tclass)
 {
+    void *buf;
     OLinkList *list;
-    SInt32 offset;
     OLinkList *init;
+    SInt32 offset;
     SOMEntry *m;
-    ENode *buf;
 
     list = NULL;
-    offset = 0x18;
-    for (m = (SOMEntry *)methods->members; m; m = m->next) {
+    for (offset = 0x18, m = (SOMEntry *)methods->members; m; m = m->next) {
         if (m->kind == 1) {
             init = (OLinkList *)(lalloc(sizeof(OLinkList)));
             init->next = list;
@@ -1247,12 +1224,13 @@ void initialize_class_data_object(SOMClassBuildState *methods, TypeClass *tclass
 
     init = (OLinkList *)(lalloc(sizeof(OLinkList)));
     init->next = list;
+    list = init;
     init->obj = methods->object;
     init->offset = 4;
     init->addend = 0;
 
     tclass->sominfo->classDataObject->type->size = offset;
-    CInit_DeclareData(tclass->sominfo->classDataObject, buf, init, tclass->sominfo->classDataObject->type->size);
+    CInit_DeclareData(tclass->sominfo->classDataObject, buf, list, tclass->sominfo->classDataObject->type->size);
 }
 
 void CSOM_BuildClass(TypeClass *func)
@@ -1704,10 +1682,10 @@ void CSOM_GenerateSomselfAssignment(TypeClass *tclass, Statement *stmt)
             expr->rtype = CDecl_NewPointerType(TYPE(&data_005646b8));
             expr = makemonadicnode(expr, EINDIRECT);
             memclrw(&obj, sizeof(Object));
-            obj.otype = 5;
+            obj.otype = OT_OBJECT;
+            obj.type = TYPE(&data_005646b8);
             obj.name = unnamed_name;
             obj.datatype = DFUNC;
-            obj.type = TYPE(&data_005646b8);
             call = funccallexpr(&obj, somself, NULL, NULL, NULL);
             CError_ASSERT(1761, call->type == EFUNCCALL);
             call->data.funccall.funcref = expr;
@@ -1935,7 +1913,7 @@ ENode *CSOM_CreateMemberAccessExpr(BClassList *classList, ObjMemberVar *request,
             currentClass = cscope_currentclass;
             if (currentClass == (base = TYPE_CLASS(classList->type)) && expr->type == EOBJREF &&
                 expr->data.objref->name == this_arg_name) {
-                result = (ENode *)CSOM_004e38b0_inline1((Type *)currentClass);
+                result = CSOM_GetOrCreateLocalObjectNode(currentClass);
                 break;
             }
         }
@@ -1952,11 +1930,11 @@ ENode *CSOM_CreateMemberAccessExpr(BClassList *classList, ObjMemberVar *request,
         node = makediadicnode(operand, intconstnode((Type *)&stsignedlong, 8), EADD);
         node->rtype = CDecl_NewPointerType(TYPE(&data_005646b8));
         value = makemonadicnode(node, EINDIRECT);
-        memclrw(&functionObject, 54);
+        memclrw(&functionObject, sizeof(Object));
         functionObject.otype = OT_OBJECT;
+        functionObject.type = TYPE(&data_005646b8);
         functionObject.name = unnamed_name;
         functionObject.datatype = DFUNC;
-        functionObject.type = TYPE(&data_005646b8);
         call = funccallexpr(&functionObject, expr, NULL, NULL, NULL);
         CError_ASSERT(1761, call->type == EFUNCCALL);
         call->data.monadic = value;

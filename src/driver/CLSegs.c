@@ -8,8 +8,10 @@
 
 #if VERSION >= VERSION_GC_2_7
 #define CLSEGS_LINE_SHIFT 2
+#define FREE_SEGMENT(ptr) xfree(ptr)
 #else
 #define CLSEGS_LINE_SHIFT 0
+#define FREE_SEGMENT(ptr) free(ptr)
 #endif
 
 struct PayloadWithValue *CLSegs_CreatePayloadWithValue(const char *source, UInt16 value)
@@ -25,11 +27,7 @@ struct PayloadWithValue *CLSegs_CreatePayloadWithValue(const char *source, UInt1
 void free_if_not_null(void *ptr)
 {
     if (ptr != NULL) {
-#if VERSION >= VERSION_GC_2_7
-        xfree(ptr);
-#else
-        free(ptr);
-#endif
+        FREE_SEGMENT(ptr);
     }
 }
 
@@ -67,11 +65,7 @@ unsigned char CLSegs_FreeValues(Segments *array)
             free_if_not_null(entries[index]);
             index++;
         }
-#if VERSION >= VERSION_GC_2_7
-        xfree(array->values);
-#else
-        free(array->values);
-#endif
+        FREE_SEGMENT(array->values);
     }
     array->values = NULL;
     return 1;

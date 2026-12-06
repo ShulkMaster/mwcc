@@ -80,7 +80,7 @@ extern ENode *CExpr_MakeFunctionCall(ENode *expr, ENodeList *args);
 extern ENode *convert_memberfunc_to_setconst_or_objref(ENode *expr);
 extern ENode *CExpr_GenericPtmfCall(Object *obj, Type *functype, ENodeList *args);
 extern Boolean has_class_objref(ENode *node);
-extern void make_funccall_with_dexprs(ENode *funcref, ENodeList *args, TypeFunc *ftype, FuncArg *arglist);
+extern ENode *make_funccall_with_dexprs(ENode *funcref, ENodeList *args, TypeFunc *ftype, FuncArg *arglist);
 extern void CExpr_FuncArgMatch(NameSpaceObjectList *source, void *context, ENodeList *objects, ArgMatch *state,
                                ENode *mode, char exclude);
 extern Boolean CExpr_GetFuncMatchArgs(Object *obj, ENodeList *arguments, ENode *instance, MemberCallArguments *result);
@@ -93,17 +93,26 @@ extern ENode *CExpr2_ConvertScalarOperand(ENode *result, Boolean integerOnly, Bo
 #if VERSION >= VERSION_GC_1_3
 extern ENode *CExpr_ConvertToIntegral(ENode *expr);
 extern ENode *CExpr_ConvertToCondition(ENode *expr);
+#define CONVERT_SCALAR_OPERAND(expr) CExpr_ConvertToCondition(expr)
+#else
+#define CONVERT_SCALAR_OPERAND(expr) CExpr2_ConvertScalarOperand(expr, 0, 0)
 #endif
 extern Object *CExpr_ConversionIteratorNext(ConversionIterator *ctx);
 extern void build_convertible_bases_tree(ConIterator *self);
 extern SInt32 check_standard_conversion(ENode *node, Type *ty, Boolean convert, Boolean checkAccess);
 extern ENode *CExpr_ConvertToBool(ENode *node, Boolean flag);
 extern SInt32 match_overloaded_function_pointer(NameSpaceObjectList *list, void *arg2, Type *type, UInt8 flag);
-extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node,
 #if VERSION >= VERSION_GC_2_7
-                                       Object *object,
-#endif
+extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node, Object *object,
                                        UInt8 access, Boolean checkAccess);
+#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
+    CExpr_GetClassAccessNode(scope, path, node, object, access, check)
+#else
+extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node, UInt8 access,
+                                       Boolean checkAccess);
+#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
+    CExpr_GetClassAccessNode(scope, path, node, access, check)
+#endif
 extern ENode *CExpr_ClassPointerCast(BClassList *path, ENode *node, Boolean checkNull);
 extern SInt32 check_member_pointer_conversion(Type *type, ENode *expr, Boolean convert);
 extern SInt16 compare_short_arrays_lexicographically(SInt16 *left, SInt16 *right, Boolean compareFifth);
@@ -132,7 +141,6 @@ extern ENode *makediadicnode(ENode *left, ENode *right, UInt8 ty);
 extern ENode *CExpr_BinaryFloatExpression(ENode *node);
 extern ENode *CExpr_UnaryFloatExpression(ENode *ene);
 extern ENode *CExpr_NewENode(UInt8 kind);
-extern ENode *intconstnode(Type *valueType, SInt32 value);
 extern ENode *nullnode(void);
 extern ENode *CExpr_NewETEMPNode(Type *value, unsigned int withAuxiliary);
 extern unsigned char has_indirect_class_objref(ENode *expr, TypeClass *arg2);
@@ -163,10 +171,10 @@ extern FuncArg elipsis;
 extern struct ENode *converted_expr;
 extern UInt8 data_0058850e;
 extern UInt8 data_0058852b;
-extern TypeIntegral stsignedlong;
 extern struct ENode *scandelete(char mode);
 #if VERSION >= VERSION_GC_2_7
-extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode, char exclude);
+extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode,
+                        char exclude);
 extern Boolean fn_0054d5b0(short token, ENode *left, ENode *right, BinaryOperatorResult *out);
 #endif
 struct Type;

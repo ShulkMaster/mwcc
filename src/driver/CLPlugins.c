@@ -15,6 +15,13 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "version.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_IGNORE_CASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_IGNORE_CASE(left, right) CLIO_CompareStringsIgnoreCase(left, right)
+#endif
 
 typedef short(__stdcall *code_short)(void *);
 
@@ -230,16 +237,8 @@ char file_map_matches(FileMap *reference, int value, char *name, char flag)
     if (!(((reference->ext[0] != '\0' || flag != '\0') && (name[0] != '\0' || flag != '\0')) ||
           reference->type != value) ||
         (((reference->type == 0 && flag == '\0') || (value == 0 && flag == '\0')) &&
-#if VERSION >= VERSION_GC_2_7
-         ustrcmp(reference->ext, name) == 0) ||
-#else
-         CLIO_CompareStringsIgnoreCase(reference->ext, name) == 0) ||
-#endif
-#if VERSION >= VERSION_GC_2_7
-        (ustrcmp(reference->ext, name) == 0 && reference->type == value))
-#else
-        (CLIO_CompareStringsIgnoreCase(reference->ext, name) == 0 && reference->type == value))
-#endif
+         COMPARE_IGNORE_CASE(reference->ext, name) == 0) ||
+        (COMPARE_IGNORE_CASE(reference->ext, name) == 0 && reference->type == value))
         return 1;
     else
         return 0;
@@ -325,9 +324,6 @@ char *format_plugin_version(Plugin *plugin, char *buffer)
     return "(unknown)";
 }
 
-/* Callback table with five preceding entries. */
-/* Plugin value and callback table. */
-
 UInt8 CLPlugins_WriteObjectFile(Plugin *plugin, CWFileSpec *context, CWFileSpec *input, unsigned int objectFlags,
                                 int option, int objectHandle)
 {
@@ -389,7 +385,6 @@ UInt8 CLPlugins_FindFileMapValue(Plugin *plugin, int mode, char *name, unsigned 
 }
 Boolean validate_plugin(Plugin *plug, const char **errmsg)
 {
-    /* the size of each version of DropInFlags */
     static SInt32 dropin_flags_size[3] = {0, 16, 18};
     PluginDesc *flags;
     unsigned int size;
@@ -940,11 +935,7 @@ int CLPlugins_GetUniquePluginNames(Plugin *nameList, SInt32 *nameCount, char ***
             existingIndex = 0;
             if (0 < count) {
                 do {
-#if VERSION >= VERSION_GC_2_7
-                    if (ustrcmp(array[existingIndex], resolvedList->panels[nameIndex]) == 0)
-#else
-                    if (CLIO_CompareStringsIgnoreCase(array[existingIndex], resolvedList->panels[nameIndex]) == 0)
-#endif
+                    if (COMPARE_IGNORE_CASE(array[existingIndex], resolvedList->panels[nameIndex]) == 0)
                         break;
                     existingIndex++;
                 } while (existingIndex < count);

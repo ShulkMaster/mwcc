@@ -127,8 +127,6 @@ struct ObjectOffsetEntry {
     ObjMemberVar *object;
     long offset;
 };
-/* An object whose initialisation is deferred (CException_AddPendingBuffer; the list at pending_buffers): a copy of its
-   initial bytes and the relocations to apply to them. Saved into precompiled headers by serialize_pending_buffers. */
 struct PendingBuffer {
     struct PendingBuffer *next;
     struct Object *owner;

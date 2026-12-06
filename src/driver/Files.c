@@ -11,7 +11,6 @@
 #include <string.h>
 
 #include <stdio.h>
-/* Data of the original file that none of its linked code uses. */
 static char lbl_0054B8F8[] = "%*.*s";
 
 int get_file_query_info_and_identifiers(OSSpec *path, FileQueryInfo *info, FileIdentifierInfo *identifiers)

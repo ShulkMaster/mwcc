@@ -102,7 +102,6 @@ void __stdcall CLIO_GetResourceCString(char *output, int resourceID, int stringI
     CLIO_ConvertPascalToCString(output);
 }
 
-/* The linker stripped the function that used this literal; it stays in the unit's .data. */
 static void TextUtils_FormatNumber(char *buffer, SInt32 value)
 {
     sprintf(buffer, "%d", value);

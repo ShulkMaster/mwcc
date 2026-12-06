@@ -4,9 +4,7 @@
 #include "driver/Arguments.h"
 #include "driver/AssertionFailure.h"
 #include "driver/ClientGlue.h"
-#if VERSION >= VERSION_GC_2_7
 #include "driver/MemUtils.h"
-#endif
 #include "driver/Help.h"
 #include "driver/Parameter.h"
 #include "driver/ParserErrors.h"
@@ -17,6 +15,13 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "version.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define DUPLICATE_STRING(text) xstrdup(text)
+#else
+#define DUPLICATE_STRING(text) ClientGlue_DuplicateString(text)
+#endif
 
 char option_name[1024];
 int data_00587594;
@@ -50,11 +55,7 @@ void push_option_arg(Option *opt, char *arg)
         if (Utils_MatchStringSegments(opt->names, arg, opt->avail & 4, 2))
             flags |= 0x80;
     }
-#if VERSION >= VERSION_GC_2_7
-    Option_Push(flags, opt, xstrdup(arg));
-#else
-    Option_Push(flags, opt, ClientGlue_DuplicateString(arg));
-#endif
+    Option_Push(flags, opt, DUPLICATE_STRING(arg));
 }
 
 void fn_0041c1ae(char *destination)
@@ -309,7 +310,6 @@ unsigned int fn_0041c913(Option *option)
     return result;
 }
 
-/* The token kinds that end an option at each nesting level. */
 static Triple option_kind_triples[5] = {{0, 0, 0}, {1, 5, 3}, {5, 0, 0}, {4, 0, 0}, {0, 0, 0}};
 
 Boolean token_matches_kind(int kind, TokenText *tok)
@@ -359,7 +359,6 @@ Boolean fn_0041ca5d(int n, TokenText *x)
     return 0;
 }
 
-/* Option descriptor and its associated option group. */
 int parse_option(Option *option, int flags)
 {
     SInt32 sameFlag;

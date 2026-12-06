@@ -31,11 +31,7 @@ extern unsigned short __stdcall Memory_AppendStorageHandle(const void *data, Sto
 extern unsigned short __stdcall fn_00413b50(StorageHandle *source, StorageHandle *destination);
 extern void __stdcall fn_00413a00(struct StorageHandle *data);
 extern void __stdcall Memory_FreeHandle(StorageHandle *record);
-#if VERSION >= VERSION_GC_2_7
 extern void __stdcall fn_00413a50(StorageHandle *handle);
-#else
-extern void __stdcall fn_00413a50(void *entry);
-#endif
 extern SInt32 __stdcall Memory_GetHandleSize(struct StorageHandle *handle);
 extern void __stdcall Memory_ResizeStorageHandle(StorageHandle *handle, unsigned int size);
 

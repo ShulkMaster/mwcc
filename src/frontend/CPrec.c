@@ -31,8 +31,6 @@ SInt32 data_00587f6c;
 int objc_string_constant_count;
 struct Type *sel_type;
 
-/* Calls deferred until the precompiled data has been loaded. */
-
 typedef enum { PRECFLAG_OFF = 0, PRECFLAG_ON = 1 } PrecFlag;
 
 #pragma options align = mac68k
@@ -65,23 +63,6 @@ static SInt32 data_00581c2a;
             }                                                                                                          \
         }                                                                                                              \
     } while (0)
-#define written_entry_buckets ((CPrecWrittenEntry **)written_entry_buckets)
-#ifndef DEF_fn_004dbf80
-#endif
-#ifndef DEF_fn_004de740
-#endif
-#ifndef DEF_fn_004de900
-#endif
-#ifndef DEF_fn_004de9e0
-#endif
-#ifndef DEF_fn_004dee40
-#endif
-#ifndef DEF_fn_004deff0
-#endif
-#ifndef DEF_fn_004df0c0
-#endif
-#ifndef DEF_fn_004df290
-#endif
 enum { CPrecSerializedEntryBytes = 10 };
 
 static CPrecWrittenEntry *CPrec_Find(SInt32 id);
@@ -142,7 +123,7 @@ static inline SInt32 CPrec_AlignedPosition(void)
     return prec_position;
 }
 
-static inline SInt32 CPrec_Hash_4d7df0(SInt32 value)
+static inline SInt32 CPrec_Hash(SInt32 value)
 {
     CPrecBytes b;
     b.value = value;
@@ -153,7 +134,7 @@ static inline void CPrec_Register(SInt32 v, SInt32 w)
 {
     CPrecWrittenEntry **bucket;
     CPrecWrittenEntry *node;
-    bucket = &written_entry_buckets[CPrec_Hash_4d7df0(v)];
+    bucket = &written_entry_buckets[CPrec_Hash(v)];
     node = lalloc(0xc);
     node->object = (void *)v;
     node->image_position = (void *)w;
@@ -214,7 +195,7 @@ static inline SInt32 CPrec_WriteList(PendingFunction *node)
     return wpos;
 }
 
-static inline void *PrecItemAlign(void)
+static inline void *CPrec_AppendAlign(void)
 {
     if (data_00581c28) {
         while (prec_position & 3) {
@@ -225,31 +206,11 @@ static inline void *PrecItemAlign(void)
     return (void *)prec_position;
 }
 
-static inline void PrecItemData(void *data, SInt32 len)
+static inline void CPrec_AppendData(void *data, SInt32 len)
 {
     if (data_00581c28)
         AppendGListData(&precompiled_buffer, data, len);
     prec_position += len;
-}
-
-static inline int add_serialized_pointer_entry(SInt32 offset, const void *imagePosition)
-{
-    return add_serialized_bucket_entry(offset, (SInt32)imagePosition);
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline SInt32 CPrec_Hash(SInt32 value)
-{
-    CPrecBytes b;
-    b.value = value;
-    return (b.bytes[0] + value + b.bytes[1] + b.bytes[2] + b.bytes[3]) & 0x3fff;
 }
 
 static inline CPrecWrittenEntry *CPrec_FindAddrPatch(void *key)
@@ -274,32 +235,19 @@ static inline void CPrec_NewAddrPatch(void *key, void *value)
     *bucket = n;
 }
 
-static inline void *CPrec_AppendAlign(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-/* CPrec_NamePatch body */
 static inline void CPrec_NamePatch(void *dst, HashNameNode *name)
 {
     name->id = 1;
     patch_object_reference((SInt32)dst, name);
 }
 
-static inline unsigned hash_inner(void *p)
+static inline void set_name_id_and_forward(void *dst, HashNameNode *name)
+{
+    name->id = 1;
+    (void)patch_object_reference((SInt32)(dst), (void *)(name));
+}
+
+static inline unsigned hash(void *p)
 {
     union {
         void *p;
@@ -309,11 +257,6 @@ static inline unsigned hash_inner(void *p)
     return ((unsigned)p + u.b[0] + u.b[1] + u.b[2] + u.b[3]) & 0x3fff;
 }
 
-static inline unsigned hash(void *p)
-{
-    return hash_inner(p);
-}
-
 static inline CPrecWrittenEntry *find(void *p)
 {
     CPrecWrittenEntry *n;
@@ -321,16 +264,6 @@ static inline CPrecWrittenEntry *find(void *p)
         if (n->object == p)
             return n;
     return NULL;
-}
-
-static inline SInt32 alignbuf(void)
-{
-    if (data_00581c28)
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    return prec_position;
 }
 
 static inline void addpatch(void *p, UInt32 off)
@@ -345,18 +278,11 @@ static inline void addpatch(void *p, UInt32 off)
     *bucket = n;
 }
 
-static inline void append(void *p, int size)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, p, size);
-    prec_position += size;
-}
-
 static inline SInt16 flush(void)
 {
     SInt16 err;
     if (data_00581c28) {
-        alignbuf();
+        CPrec_AlignedPosition();
         flushed_size += precompiled_buffer.size;
         COS_LockHandle(precompiled_buffer.data);
         err = encode_zero_runs(*precompiled_buffer.data, precompiled_buffer.size);
@@ -378,31 +304,6 @@ static inline SInt16 checkflush(void)
             return data_00581c26 = err;
     }
     return 0;
-}
-
-/* writing the image */
-/* image offset */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_zero_bytes_to_alignment(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void append_prec_data(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
 }
 
 static inline ObjectOffsetEntry *fn_004da6c0_inline1(void *a0)
@@ -463,130 +364,11 @@ static inline void CPrec_Float(Object *obj, UInt32 off)
     add_serialized_bucket_entry((SInt32)(off + 0x26), (SInt32)(cur));
 }
 
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_zero_alignment_padding(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData_004da950(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_zero_padding_to_alignment(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void append_data_and_count_length(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline UInt32 hash_pointer_bytes(void *p)
-{
-    union {
-        void *p;
-        UInt8 b[4];
-    } u;
-    u.p = p;
-    return ((UInt32)p + u.b[0] + u.b[1] + u.b[2] + u.b[3]) & 0x3fff;
-}
-
-static inline CPrecWrittenEntry *find_written_entry_by_object(void *p)
-{
-    CPrecWrittenEntry *n;
-    for (n = written_entry_buckets[hash_pointer_bytes(p)]; n; n = n->next)
-        if (n->object == p)
-            return n;
-    return NULL;
-}
-
-static inline SInt32 align_buffer_to_four_bytes(void)
-{
-    if (data_00581c28)
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    return prec_position;
-}
-
-static inline void add(void *p, UInt32 value)
-{
-    CPrecWrittenEntry **bucket;
-    CPrecWrittenEntry *n;
-    bucket = &written_entry_buckets[hash_pointer_bytes(p)];
-    n = (CPrecWrittenEntry *)lalloc(sizeof(CPrecWrittenEntry));
-    n->object = p;
-    n->image_position = (void *)value;
-    n->next = *bucket;
-    *bucket = n;
-}
-
 static inline void append_enum_const(ObjEnumConst *p)
 {
     if (data_00581c28)
         AppendGListData(&precompiled_buffer, p, 22);
     prec_position += 22;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_glist_alignment_padding(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData_004db910(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
 }
 
 static inline ObjectOffsetEntry *CPrec_004dbc00_inline1(Type *a0, long *out)
@@ -618,15 +400,6 @@ static inline int CPrec_004dbc00_inline2(Type *p0, int p1)
     return v3;
 }
 
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* lalloc */
-/* memclrw */
-/* append byte */
-/* append data */
-/* CPrec_NamePatch body */
-
 static inline void CPrec_AppendDatum(TData *u, TStreamElement *bp)
 {
     SInt32 size;
@@ -640,254 +413,9 @@ static inline void CPrec_AppendDatum(TData *u, TStreamElement *bp)
     add_serialized_bucket_entry((SInt32)(&bp->data.tkstring.data), (SInt32)(p));
 }
 
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void insert_written_entry(void *key, void *value)
-{
-    CPrecWrittenEntry *n;
-    CPrecWrittenEntry **bucket;
-
-    bucket = &written_entry_buckets[CPrec_Hash((SInt32)key)];
-    n = (CPrecWrittenEntry *)lalloc(sizeof(CPrecWrittenEntry));
-    n->object = key;
-    n->image_position = value;
-    n->next = *bucket;
-    *bucket = n;
-}
-
-static inline void *pad_to_four_byte_alignment(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void forward_data_and_accumulate_length(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_zero_bytes_to_align_offset(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData_004dd4e0(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline void add_written_entry(void *key, void *value)
-{
-    CPrecWrittenEntry **bucket;
-    CPrecWrittenEntry *n;
-    bucket = &written_entry_buckets[CPrec_Hash((SInt32)key)];
-    n = lalloc(sizeof(CPrecWrittenEntry));
-    n->object = key;
-    n->image_position = value;
-    n->next = *bucket;
-    *bucket = n;
-}
-
-static inline void *align_prec_position(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData_004dd660(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline void mark_and_patch_name_reference(void *dst, HashNameNode *name)
-{
-    name->id = 1;
-    patch_object_reference((SInt32)(dst), (void *)(name));
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline CPrecWrittenEntry *find_object_in_written_entry_bucket(void *key)
-{
-    CPrecWrittenEntry *n;
-    for (n = written_entry_buckets[CPrec_Hash((SInt32)key)]; n != NULL; n = n->next)
-        if (n->object == key)
-            return n;
-    return NULL;
-}
-
-static inline void insert_written_entry_by_object(void *key, void *value)
-{
-    CPrecWrittenEntry **bucket;
-    CPrecWrittenEntry *n;
-
-    bucket = &written_entry_buckets[CPrec_Hash((SInt32)key)];
-    n = (CPrecWrittenEntry *)lalloc(sizeof(CPrecWrittenEntry));
-    n->object = key;
-    n->image_position = value;
-    n->next = *bucket;
-    *bucket = n;
-}
-
-static inline void *append_glist_alignment_bytes(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void append_data_and_update_length(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *align_to_four(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void forward_data_and_accumulate_len(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline int add_serialized_method(MethRec **field, MethRec *position)
-{
-    return add_serialized_bucket_entry((SInt32)field, (SInt32)position);
-}
-
-static inline int add_serialized_selector_link(SelectorMethod **field, SelectorMethod *position)
-{
-    return add_serialized_bucket_entry((SInt32)field, (SInt32)position);
-}
-
 static inline int add_serialized_pointer(const void *field, const void *position)
 {
     return add_serialized_bucket_entry((SInt32)field, (SInt32)position);
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *pad_position_to_alignment(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData_004de570(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_zero_bytes_to_align_position(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void accumulate_data_length_and_forward_data(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline CPrecWrittenEntry *CPrec_FindAddrPatch_004deb20(void *key)
-{
-    CPrecWrittenEntry *n;
-    for (n = written_entry_buckets[CPrec_Hash((SInt32)key)]; n != NULL; n = n->next)
-        if (n->object == key)
-            return n;
-    return NULL;
 }
 
 static inline void prepend_written_entry(void *key, int value)
@@ -900,82 +428,6 @@ static inline void prepend_written_entry(void *key, int value)
     n->image_position = (void *)value;
     n->next = *bucket;
     *bucket = n;
-}
-
-static inline void *append_four_byte_alignment_padding(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void append_precompiled_buffer_data(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline void set_name_id_and_forward(void *dst, HashNameNode *name)
-{
-    name->id = 1;
-    (void)patch_object_reference((SInt32)(dst), (void *)(name));
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void CPrec_AppendData_004dee40(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
-static inline void *append_align(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *align_and_return_offset(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
-}
-
-static inline void CPrec_AppendData_004df0c0(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
 }
 
 static inline SInt32 CPrec_GetTypePatch(Type *type)
@@ -1035,16 +487,6 @@ static inline void patch_serialized_field(const void *field, SInt32 index)
     add_serialized_bucket_entry((SInt32)field, index);
 }
 
-static inline SInt32 AppendAlign(void)
-{
-    if (data_00581c28)
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    return prec_position;
-}
-
 static inline void NewAddrPatch(TypePointer *ptr, SInt32 value)
 {
     union {
@@ -1063,39 +505,6 @@ static inline void NewAddrPatch(TypePointer *ptr, SInt32 value)
     *bucket = p;
 }
 
-static inline void AppendData(void *ptr, int size)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, ptr, size);
-    prec_position += size;
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline SInt32 append_prec_alignment_padding(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return prec_position;
-}
-
-static inline void CPrec_AppendData_004df620(void *data, SInt32 len)
-{
-    if (data_00581c28)
-        AppendGListData(&precompiled_buffer, data, len);
-    prec_position += len;
-}
-
 static inline void CPrec_AddRecord(const void *key, UInt32 pos)
 {
     CPrecWrittenEntry *r;
@@ -1109,17 +518,6 @@ static inline void CPrec_AddRecord(const void *key, UInt32 pos)
     r->image_position = (void *)pos;
     r->next = *slot;
     *slot = r;
-}
-
-static inline UInt32 CPrec_AppendAlign_004df7a0(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return prec_position;
 }
 
 static inline void CPrec_AppendLong(UInt32 v)
@@ -1171,25 +569,6 @@ static inline void CPrec_AppendObj(HashNameNode *key)
         CPrec_AppendOffset(key);
         key->id = 1;
     }
-}
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
-static inline void *append_prec_alignment(void)
-{
-    if (data_00581c28) {
-        while (prec_position & 3) {
-            AppendGListByte(&precompiled_buffer, 0);
-            prec_position++;
-        }
-    }
-    return (void *)prec_position;
 }
 
 void CException_ResetPrecompiledState(UInt8 c)
@@ -1285,7 +664,6 @@ CPrecWrittenEntry *fn_004e0680(void *key)
 }
 #pragma auto_inline reset
 
-/* Entry in the hashed value table. */
 #pragma auto_inline off
 void add_written_type_entry(Type *key, int imagePosition)
 {
@@ -1710,7 +1088,7 @@ void append_hash_names(void)
             while (name && name->id == 0)
                 name = name->next;
             if (name) {
-                prec_header->hashNameOffsets[i] = (SInt32)(p = append_prec_alignment());
+                prec_header->hashNameOffsets[i] = (SInt32)(p = CPrec_AppendAlign());
                 while (1) {
                     CPrec_NewAddrPatch(name, p);
                     CPrec_AppendWord32(0);
@@ -1722,7 +1100,7 @@ void append_hash_names(void)
                         name = name->next;
                     if (!name)
                         break;
-                    add_serialized_bucket_entry((SInt32)(&p->next), (SInt32)(next = append_prec_alignment()));
+                    add_serialized_bucket_entry((SInt32)(&p->next), (SInt32)(next = CPrec_AppendAlign()));
                     p = next;
                 }
             }
@@ -1731,7 +1109,7 @@ void append_hash_names(void)
         i = 0;
         do {
             if ((name = data_00587f88[i])) {
-                p = append_prec_alignment();
+                p = CPrec_AppendAlign();
                 while (1) {
                     CPrec_NewAddrPatch(name, p);
                     CPrec_AppendWord32(0);
@@ -1741,7 +1119,7 @@ void append_hash_names(void)
                     name = name->next;
                     if (!name)
                         break;
-                    add_serialized_bucket_entry((SInt32)(&p->next), (SInt32)(next = append_prec_alignment()));
+                    add_serialized_bucket_entry((SInt32)(&p->next), (SInt32)(next = CPrec_AppendAlign()));
                     p = next;
                 }
             }
@@ -1777,7 +1155,7 @@ void serialize_macros(void)
     do {
         if ((p = macro_buckets[i]) == NULL)
             continue;
-        pos = CPrec_AppendAlign_004df7a0();
+        pos = CPrec_AlignedPosition();
         start = pos;
         if (data_00581c28)
             prec_header->macroOffsets[i] = pos;
@@ -1797,7 +1175,7 @@ void serialize_macros(void)
             p = p->next;
             if (p == NULL)
                 break;
-            CPrec_AppendAlign_004df7a0();
+            CPrec_AlignedPosition();
             pos = prec_position;
             add_serialized_bucket_entry(start, pos);
             start = pos;
@@ -1815,13 +1193,13 @@ SInt32 write_bclass_list(BClassList *classes)
     if ((entry = CPrec_FindAddrPatch(classes)))
         return (SInt32)entry->image_position;
 
-    CPrec_NewAddrPatch(classes, (BClassList *)(firstPosition = currentPosition = append_prec_alignment_padding()));
+    CPrec_NewAddrPatch(classes, (BClassList *)(firstPosition = currentPosition = CPrec_AlignedPosition()));
     while (1) {
-        CPrec_AppendData_004df620(classes, sizeof(BClassList));
+        CPrec_AppendData(classes, sizeof(BClassList));
         add_serialized_bucket_entry(currentPosition + 4, write_type(classes->type));
         if (!classes->next)
             break;
-        nextPosition = append_prec_alignment_padding();
+        nextPosition = CPrec_AlignedPosition();
         add_serialized_bucket_entry(currentPosition, nextPosition);
         currentPosition = nextPosition;
         classes = classes->next;
@@ -1896,8 +1274,8 @@ SInt32 write_pointer_type(TypePointer *ptr)
     CPrecWrittenEntry *entry;
 
     if (ptr->qual & Q_IS_OBJC_ID) {
-        NewAddrPatch(ptr, pos = AppendAlign());
-        AppendData(ptr, 20);
+        NewAddrPatch(ptr, pos = CPrec_AlignedPosition());
+        CPrec_AppendData(ptr, 20);
         if (ptr->protocols[0])
             add_serialized_bucket_entry(pos + 14, (SInt32)write_object_list(ptr->protocols[0]));
     } else {
@@ -1918,16 +1296,16 @@ SInt32 write_pointer_type(TypePointer *ptr)
                     }
                 } while (1);
             }
-            NewAddrPatch(ptr, pos = AppendAlign());
+            NewAddrPatch(ptr, pos = CPrec_AlignedPosition());
             entry = (CPrecWrittenEntry *)lalloc(sizeof(*entry));
             entry->object = ptr;
             entry->image_position = (char *)pos;
             entry->next = (CPrecWrittenEntry *)data_00581c02[hash];
             data_00581c02[hash] = (CPrecWrittenEntry *)entry;
         } else {
-            NewAddrPatch(ptr, pos = AppendAlign());
+            NewAddrPatch(ptr, pos = CPrec_AlignedPosition());
         }
-        AppendData(ptr, 14);
+        CPrec_AppendData(ptr, 14);
     }
     add_serialized_bucket_entry(pos + 6, write_type(ptr->target));
     return pos;
@@ -1937,8 +1315,8 @@ TypeEnum *append_type_enum(TypeEnum *tenum)
 {
     TypeEnum *offset;
 
-    CPrec_NewAddrPatch(tenum, offset = align_and_return_offset());
-    CPrec_AppendData_004df0c0(tenum, sizeof(*tenum));
+    CPrec_NewAddrPatch(tenum, offset = CPrec_AppendAlign());
+    CPrec_AppendData(tenum, sizeof(*tenum));
     if (tenum->nspace)
         patch_serialized_field(&offset->nspace, get_namespace_patch(tenum->nspace));
     if (tenum->enumlist)
@@ -1948,9 +1326,6 @@ TypeEnum *append_type_enum(TypeEnum *tenum)
         CPrec_NamePatch(&offset->enumname, tenum->enumname);
     return offset;
 }
-
-/* CPrec_GetTypePatch */
-/* CPrec_NewPointerPatch */
 
 #pragma auto_inline off
 TypeBitfield *serialize_type_bitfield(TypeBitfield *bitfield)
@@ -1973,19 +1348,19 @@ TypeStruct *append_type_struct(TypeStruct *tstruct)
     StructMember *current;
     StructMember *next;
 
-    CPrec_NewAddrPatch(tstruct, p = append_align());
-    CPrec_AppendData_004dee40(tstruct, 0x12);
+    CPrec_NewAddrPatch(tstruct, p = CPrec_AppendAlign());
+    CPrec_AppendData(tstruct, 0x12);
     if (tstruct->name)
         CPrec_NamePatch(&p->name, tstruct->name);
     if ((member = tstruct->members)) {
-        add_serialized_bucket_entry((SInt32)(&p->members), (SInt32)(current = append_align()));
+        add_serialized_bucket_entry((SInt32)(&p->members), (SInt32)(current = CPrec_AppendAlign()));
         while (1) {
-            CPrec_AppendData_004dee40(member, sizeof(StructMember));
+            CPrec_AppendData(member, sizeof(StructMember));
             add_serialized_bucket_entry((SInt32)(&current->type), write_type(member->type));
             CPrec_NamePatch(&current->name, member->name);
             if (!member->next)
                 break;
-            add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(next = append_align()));
+            add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(next = CPrec_AppendAlign()));
             current = next;
             member = member->next;
         }
@@ -2042,14 +1417,14 @@ FuncArg *write_func_args(FuncArg *arg, Boolean naming)
     UInt32 first;
     FuncArg *next;
 
-    if ((entry = CPrec_FindAddrPatch_004deb20(arg)))
+    if ((entry = CPrec_FindAddrPatch(arg)))
         return entry->image_position;
 
-    first = (UInt32)(current = append_four_byte_alignment_padding());
+    first = (UInt32)(current = CPrec_AppendAlign());
     while (1) {
         if (!naming)
             arg->name = NULL;
-        append_precompiled_buffer_data(arg, sizeof(*arg));
+        CPrec_AppendData(arg, sizeof(*arg));
         if (naming && arg->name)
             set_name_id_and_forward(&current->name, arg->name);
         if (arg->dexpr)
@@ -2060,11 +1435,11 @@ FuncArg *write_func_args(FuncArg *arg, Boolean naming)
             CError_FATAL(1142);
         if (!arg->next)
             break;
-        if ((entry = CPrec_FindAddrPatch_004deb20(arg->next))) {
+        if ((entry = CPrec_FindAddrPatch(arg->next))) {
             add_serialized_bucket_entry((SInt32)&current->next, (SInt32)entry->image_position);
             break;
         }
-        position = nextPosition = (SInt32)(next = append_four_byte_alignment_padding());
+        position = nextPosition = (SInt32)(next = CPrec_AppendAlign());
         add_serialized_bucket_entry((SInt32)&current->next, nextPosition);
         current = next;
         arg = arg->next;
@@ -2078,9 +1453,8 @@ TypeFunc *copy_type_func(TypeFunc *tfunc)
 {
     TypeFunc *copy;
 
-    CPrec_NewAddrPatch(tfunc, copy = append_zero_bytes_to_align_position());
-    accumulate_data_length_and_forward_data(tfunc,
-                                            (tfunc->flags & FUNC_METHOD) ? sizeof(TypeMemberFunc) : sizeof(TypeFunc));
+    CPrec_NewAddrPatch(tfunc, copy = CPrec_AppendAlign());
+    CPrec_AppendData(tfunc, (tfunc->flags & FUNC_METHOD) ? sizeof(TypeMemberFunc) : sizeof(TypeFunc));
     add_serialized_bucket_entry((SInt32)&copy->functype, write_type(tfunc->functype));
     if (tfunc->args)
         add_serialized_bucket_entry((SInt32)&copy->args,
@@ -2106,10 +1480,6 @@ TypeMemberPointer *append_member_pointer_type(TypeMemberPointer *tmemp)
     return p;
 }
 #pragma auto_inline reset
-
-/* hash-table / emitter base */
-/* tracing enabled? */
-/* running byte counter */
 
 int write_templdep(TypeTemplDep *node)
 {
@@ -2188,9 +1558,9 @@ ClassList *write_class_list(ClassList *x)
 
     if ((e = CPrec_FindAddrPatch(x)))
         return e->image_position;
-    CPrec_NewAddrPatch(x, first = current = pad_position_to_alignment());
+    CPrec_NewAddrPatch(x, first = current = CPrec_AppendAlign());
     while (1) {
-        CPrec_AppendData_004de570(x, 0x12);
+        CPrec_AppendData(x, 0x12);
         add_serialized_bucket_entry((SInt32)(&current->base), write_type((Type *)x->base));
         if (!x->next)
             break;
@@ -2198,7 +1568,7 @@ ClassList *write_class_list(ClassList *x)
             add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(e->image_position));
             break;
         }
-        add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(next = pad_position_to_alignment()));
+        add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(next = CPrec_AppendAlign()));
         current = next;
         x = x->next;
     }
@@ -2241,8 +1611,6 @@ unsigned int write_vclasslist(VClassList *record)
     }
     return startOffset;
 }
-
-/* Serialized entries occupy ten bytes, independent of host padding. */
 
 unsigned int serialize_entry_list(ClassFriend *record)
 {
@@ -2470,9 +1838,9 @@ SelectorMethod *write_selector_methods(SelectorMethod *method)
 
     if ((entry = CPrec_FindAddrPatch(method)))
         return entry->image_position;
-    CPrec_NewAddrPatch(method, first = current = align_to_four());
+    CPrec_NewAddrPatch(method, first = current = CPrec_AppendAlign());
     while (1) {
-        forward_data_and_accumulate_len(method, sizeof(*method));
+        CPrec_AppendData(method, sizeof(*method));
         if (method->method)
             add_serialized_pointer(&current->method, write_methrec(method->method));
         if (!method->next)
@@ -2481,7 +1849,7 @@ SelectorMethod *write_selector_methods(SelectorMethod *method)
             add_serialized_pointer(&current->next, entry->image_position);
             break;
         }
-        imagePosition = next = align_to_four();
+        imagePosition = next = CPrec_AppendAlign();
         add_serialized_pointer(&current->next, serializedNext = next);
         method = method->next;
         current = next;
@@ -2499,11 +1867,11 @@ HashEntry *write_hash_entry(HashEntry *x)
     HashEntry *value;
     HashEntry *tmp;
 
-    if ((e = find_object_in_written_entry_bucket(x)))
+    if ((e = CPrec_FindAddrPatch(x)))
         return e->image_position;
-    insert_written_entry_by_object(x, first = current = append_glist_alignment_bytes());
+    CPrec_NewAddrPatch(x, first = current = CPrec_AppendAlign());
     while (1) {
-        append_data_and_update_length(x, 0x10);
+        CPrec_AppendData(x, 0x10);
         if (x->obj)
             add_serialized_bucket_entry((SInt32)(&current->obj), (SInt32)(write_object(x->obj)));
         CPrec_NamePatch(&current->name, x->name);
@@ -2511,15 +1879,15 @@ HashEntry *write_hash_entry(HashEntry *x)
             add_serialized_bucket_entry((SInt32)(&current->methods), (SInt32)(write_selector_methods(x->methods)));
         if (!x->next)
             break;
-        if ((e = find_object_in_written_entry_bucket(x->next))) {
+        if ((e = CPrec_FindAddrPatch(x->next))) {
             add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(e->image_position));
             break;
         }
-        value = tmp = next = append_glist_alignment_bytes();
+        value = tmp = next = CPrec_AppendAlign();
         add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(tmp));
         current = next;
         x = x->next;
-        insert_written_entry_by_object(x, value);
+        CPrec_NewAddrPatch(x, value);
     }
     return first;
 }
@@ -2583,10 +1951,10 @@ struct CRec *write_crec(struct CRec *record)
 
     if ((entry = CPrec_FindAddrPatch(record)))
         return entry->image_position;
-    add_written_entry(record, first = current = align_prec_position());
+    CPrec_NewAddrPatch(record, first = current = CPrec_AppendAlign());
     while (1) {
-        CPrec_AppendData_004dd660(record, sizeof(CRec));
-        mark_and_patch_name_reference(&current->name, record->name);
+        CPrec_AppendData(record, sizeof(CRec));
+        CPrec_NamePatch(&current->name, record->name);
         if (record->bases)
             add_serialized_bucket_entry((SInt32)&current->bases, (SInt32)write_object_list(record->bases));
         if (record->methods)
@@ -2599,12 +1967,12 @@ struct CRec *write_crec(struct CRec *record)
             add_serialized_bucket_entry((SInt32)&current->next, (SInt32)entry->image_position);
             break;
         }
-        next = align_prec_position();
+        next = CPrec_AppendAlign();
         saved.value = position = (SInt32)next;
         add_serialized_bucket_entry((SInt32)&current->next, position);
         record = record->next;
         current = next;
-        add_written_entry(record, (CRec *)saved.value);
+        CPrec_NewAddrPatch(record, (CRec *)saved.value);
         saved.value = 0;
     }
     return first;
@@ -2619,13 +1987,13 @@ ObjectList *write_object_list(ObjectList *x)
 
     if ((e = CPrec_FindAddrPatch(x)))
         return e->image_position;
-    CPrec_NewAddrPatch(x, first = current = append_zero_bytes_to_align_offset());
+    CPrec_NewAddrPatch(x, first = current = CPrec_AppendAlign());
     while (1) {
-        CPrec_AppendData_004dd4e0(x, sizeof(ObjectList));
+        CPrec_AppendData(x, sizeof(ObjectList));
         add_serialized_bucket_entry((SInt32)(&current->object), (SInt32)(write_crec((CRec *)x->object)));
         if (!x->next)
             break;
-        add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(next = append_zero_bytes_to_align_offset()));
+        add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(next = CPrec_AppendAlign()));
         current = next;
         x = x->next;
     }
@@ -2643,10 +2011,10 @@ CRec *write_crec_list(CRec *record)
 
     if ((entry = CPrec_FindAddrPatch(record)))
         return (CRec *)entry->image_position;
-    insert_written_entry(record, first = current = pad_to_four_byte_alignment());
+    CPrec_NewAddrPatch(record, first = current = CPrec_AppendAlign());
 
     while (1) {
-        forward_data_and_accumulate_length(record, 0x10);
+        CPrec_AppendData(record, 0x10);
         CPrec_NamePatch(&current->name, record->name);
         if (record->bases) {
             ObjectList *reference = write_object_list(record->bases);
@@ -2660,11 +2028,11 @@ CRec *write_crec_list(CRec *record)
             add_serialized_bucket_entry((SInt32)&current->next, (SInt32)(CRec *)entry->image_position);
             break;
         }
-        value = tmp = next = pad_to_four_byte_alignment();
+        value = tmp = next = CPrec_AppendAlign();
         add_serialized_bucket_entry((SInt32)&current->next, (SInt32)tmp);
         current = next;
         record = record->next;
-        insert_written_entry(record, value);
+        CPrec_NewAddrPatch(record, value);
     }
     return first;
 }
@@ -3098,14 +2466,6 @@ SInt32 serialize_template_class_declarations(TemplateAction *list)
     return result;
 }
 
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
 TemplateFunction *write_template_function(TemplateFunction *function)
 {
     CPrecWrittenEntry *entry;
@@ -3443,9 +2803,9 @@ SInt32 serialize_cpsi_list(ExceptionAction *item)
     Object **objects;
     int i;
 
-    first = (SInt32)(current = append_glist_alignment_padding());
+    first = (SInt32)(current = CPrec_AppendAlign());
     while (1) {
-        CPrec_AppendData_004db910(item, 0x1e);
+        CPrec_AppendData(item, 0x1e);
         switch (item->kind) {
             case EAT_DESTROYLOCAL:
                 add_serialized_bucket_entry((SInt32)&current->data.local.dtor, write_object(item->data.local.dtor));
@@ -3496,9 +2856,8 @@ SInt32 serialize_cpsi_list(ExceptionAction *item)
             case EAT_SPECIFICATION:
                 if (item->data.specification.ids) {
                     add_serialized_bucket_entry((SInt32)&current->data.specification.ids,
-                                                (SInt32)(objects = append_glist_alignment_padding()));
-                    CPrec_AppendData_004db910(item->data.specification.ids,
-                                              item->data.specification.count * sizeof(Object *));
+                                                (SInt32)(objects = CPrec_AppendAlign()));
+                    CPrec_AppendData(item->data.specification.ids, item->data.specification.count * sizeof(Object *));
                     for (i = 0; i < item->data.specification.count; i++)
                         add_serialized_bucket_entry((SInt32)&objects[(UInt32)i],
                                                     write_object(item->data.specification.ids[i]));
@@ -3512,7 +2871,7 @@ SInt32 serialize_cpsi_list(ExceptionAction *item)
         }
         if (!item->next)
             break;
-        add_serialized_bucket_entry((SInt32)&current->next, (SInt32)(next = append_glist_alignment_padding()));
+        add_serialized_bucket_entry((SInt32)&current->next, (SInt32)(next = CPrec_AppendAlign()));
         current = next;
         item = item->next;
     }
@@ -3906,9 +3265,9 @@ SInt32 write_enum_const(ObjEnumConst *enumConst)
     CPrecWrittenEntry *entry;
     SInt32 result, pos, next, value;
 
-    if ((entry = find_written_entry_by_object(enumConst)) != NULL)
+    if ((entry = find(enumConst)) != NULL)
         return (SInt32)entry->image_position;
-    add(enumConst, result = pos = align_buffer_to_four_bytes());
+    addpatch(enumConst, result = pos = CPrec_AlignedPosition());
     for (;;) {
         append_enum_const(enumConst);
         if (data_00581c28) {
@@ -3922,16 +3281,16 @@ SInt32 write_enum_const(ObjEnumConst *enumConst)
         add_serialized_bucket_entry(pos + 10, write_type(enumConst->type));
         if (!enumConst->next)
             break;
-        if ((entry = find_written_entry_by_object(enumConst->next)) != NULL) {
+        if ((entry = find(enumConst->next)) != NULL) {
             add_serialized_bucket_entry(pos + 2, (SInt32)entry->image_position);
             break;
         }
-        next = align_buffer_to_four_bytes();
+        next = CPrec_AlignedPosition();
         value = next;
         add_serialized_bucket_entry(pos + 2, next);
         enumConst = enumConst->next;
         pos = next;
-        add(enumConst, value);
+        addpatch(enumConst, value);
     }
     return result;
 }
@@ -3944,8 +3303,8 @@ ObjType *write_objtype(ObjType *x)
 
     if ((e = CPrec_FindAddrPatch(x)))
         return e->image_position;
-    CPrec_NewAddrPatch(x, p = append_zero_padding_to_alignment());
-    append_data_and_count_length(x, 10);
+    CPrec_NewAddrPatch(x, p = CPrec_AppendAlign());
+    CPrec_AppendData(x, 10);
     add_serialized_bucket_entry((SInt32)(&p->type), write_type(x->type));
     return p;
 }
@@ -3959,8 +3318,8 @@ ObjType *append_objtype_image(ObjType *x)
 
     if ((e = CPrec_FindAddrPatch(x)))
         return e->image_position;
-    CPrec_NewAddrPatch(x, p = append_zero_alignment_padding());
-    CPrec_AppendData_004da950(x, 6);
+    CPrec_NewAddrPatch(x, p = CPrec_AppendAlign());
+    CPrec_AppendData(x, 6);
     add_serialized_bucket_entry((SInt32)(&p->type), write_type(x->type));
     return p;
 }
@@ -4216,9 +3575,9 @@ SInt32 write_namespace_object_list(NameSpaceObjectList *x)
 
     if ((e = CPrec_FindAddrPatch(x)))
         return (SInt32)e->image_position;
-    CPrec_NewAddrPatch(x, first = current = append_zero_bytes_to_alignment());
+    CPrec_NewAddrPatch(x, first = current = CPrec_AppendAlign());
     while (1) {
-        append_prec_data(x, 8);
+        CPrec_AppendData(x, 8);
         add_serialized_bucket_entry((SInt32)(&current->object), dispatch_obj_by_otype(x->object));
         if (!x->next)
             break;
@@ -4226,7 +3585,7 @@ SInt32 write_namespace_object_list(NameSpaceObjectList *x)
             add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(e->image_position));
             break;
         }
-        value = next = append_zero_bytes_to_alignment();
+        value = next = CPrec_AppendAlign();
         add_serialized_bucket_entry((SInt32)(&current->next), (SInt32)(tmp = next));
         x = x->next;
         current = next;
@@ -4243,10 +3602,10 @@ SInt32 write_namespace_name(NameSpaceName *namespaceName, Boolean allowFlush)
 
     if ((entry = find(namespaceName)) != NULL)
         return (SInt32)entry->image_position;
-    firstPosition = currentPosition = alignbuf();
+    firstPosition = currentPosition = CPrec_AlignedPosition();
     addpatch(namespaceName, patchPosition = currentPosition);
     for (;;) {
-        append(namespaceName, sizeof(NameSpaceName));
+        CPrec_AppendData(namespaceName, sizeof(NameSpaceName));
         name = namespaceName->name;
         name->id = 1;
         patch_object_reference(currentPosition + 4, name);
@@ -4259,7 +3618,7 @@ SInt32 write_namespace_name(NameSpaceName *namespaceName, Boolean allowFlush)
             add_serialized_bucket_entry(currentPosition, (SInt32)entry->image_position);
             break;
         }
-        patchPosition = nextPosition = alignbuf();
+        patchPosition = nextPosition = CPrec_AlignedPosition();
         add_serialized_bucket_entry(currentPosition, patchPosition = nextPosition);
         namespaceName = namespaceName->next;
         currentPosition = nextPosition;
@@ -4409,35 +3768,35 @@ PendingBuffer *serialize_pending_buffers(PendingBuffer *item)
     SInt32 size;
     char *buffer;
 
-    first = current = PrecItemAlign();
+    first = current = CPrec_AppendAlign();
     while (1) {
         PendingBuffer *next;
-        PrecItemData(item, sizeof(PendingBuffer));
+        CPrec_AppendData(item, sizeof(PendingBuffer));
         add_serialized_bucket_entry((SInt32)&current->owner, write_object(item->owner));
         if (item->buffer) {
             char *data = item->buffer;
             size = item->owner->type->size;
-            buffer = PrecItemAlign();
-            PrecItemData(data, size);
-            add_serialized_pointer_entry((SInt32)&current->buffer, buffer);
+            buffer = CPrec_AppendAlign();
+            CPrec_AppendData(data, size);
+            add_serialized_pointer(&current->buffer, buffer);
         }
         if ((relocation = item->value)) {
-            firstRelocation = currentRelocation = PrecItemAlign();
+            firstRelocation = currentRelocation = CPrec_AppendAlign();
             while (1) {
                 OLinkList *nextRelocation;
-                PrecItemData(relocation, sizeof(OLinkList));
+                CPrec_AppendData(relocation, sizeof(OLinkList));
                 add_serialized_bucket_entry((SInt32)&currentRelocation->obj, write_object(relocation->obj));
                 if (!relocation->next)
                     break;
-                add_serialized_pointer_entry((SInt32)&currentRelocation->next, nextRelocation = PrecItemAlign());
+                add_serialized_pointer(&currentRelocation->next, nextRelocation = CPrec_AppendAlign());
                 currentRelocation = nextRelocation;
                 relocation = relocation->next;
             }
-            add_serialized_pointer_entry((SInt32)&current->value, firstRelocation);
+            add_serialized_pointer(&current->value, firstRelocation);
         }
         if (!item->next)
             break;
-        add_serialized_bucket_entry((SInt32)&current->next, (SInt32)(next = PrecItemAlign()));
+        add_serialized_bucket_entry((SInt32)&current->next, (SInt32)(next = CPrec_AppendAlign()));
         current = next;
         item = item->next;
     }
@@ -4699,14 +4058,6 @@ static void insert_written_entry_by_key(void *key, void *value)
     *bucket = n;
 }
 
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
-
 static SInt32 hash_value(SInt32 value)
 {
     CPrecBytes b;
@@ -4744,14 +4095,6 @@ static void prepend_written_entry_to_hash_bucket(TypeBitfield *key, TypeBitfield
     n->next = *bucket;
     *bucket = n;
 }
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
 
 static SInt32 hash_value_bytes(SInt32 value)
 {
@@ -4818,7 +4161,6 @@ static int CPrec_004dbc00_part1(int p)
     return u.b[0] + p + u.b[1] + u.b[2] + u.b[3] & 16383;
 }
 
-/* Append raw bytes to the stream. */
 static void PrecompAppend(ENodeList *data, SInt32 size)
 {
     if (data_00581c28)
@@ -4826,7 +4168,6 @@ static void PrecompAppend(ENodeList *data, SInt32 size)
     prec_position += size;
 }
 
-/* Align the stream to a 4-byte boundary and return the new position. */
 static SInt32 PrecompBegin(void)
 {
     if (data_00581c28) {
@@ -4906,14 +4247,6 @@ static int fn_004da6c0_part1(int p)
     u.w = p;
     return u.b[0] + p + u.b[1] + u.b[2] + u.b[3] & 16383;
 }
-
-/* writing the image */
-/* image offset */
-/* image buffer handle */
-/* address patch table */
-/* lalloc */
-/* append byte */
-/* append data */
 
 static ObjNameSpace *CPrec_GetObjNameSpacePatch(ObjNameSpace *obj)
 {
@@ -5038,7 +4371,6 @@ static void put(UInt8 c)
     prec_position++;
 }
 
-/* Returns an error code. */
 SInt16 serialize_precompiled_data(Boolean writePositions)
 {
     SInt32 blockPosition;

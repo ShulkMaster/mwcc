@@ -41,7 +41,6 @@ struct COptCSE {
     SInt16 uses;
 };
 #pragma options align = reset
-/* Links a common-subexpression occurrence to its candidate group. */
 struct OptimizerOccurrence {
     struct OptimizerOccurrence *next;
     struct COptCSE *group;

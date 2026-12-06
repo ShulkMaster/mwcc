@@ -21,8 +21,6 @@ struct ClassLayout {
     UInt16 firstVirtualSlot;
     Boolean has_vtable;
 };
-/* A declaration's storage class (DeclInfo.storage): the keyword's token. An enumeration: CFunc compares the storage with these
- * enumerators, which compiles differently from a comparison with the numbers. */
 enum { STORAGE_AUTO = TK_AUTO, STORAGE_REGISTER = TK_REGISTER, STORAGE_STATIC = TK_STATIC, STORAGE_EXTERN = TK_EXTERN };
 
 #pragma options align = mac68k
@@ -100,8 +98,11 @@ struct BigDeclInfo {
     Boolean valid;
 };
 #pragma pack(pop)
-extern TypeIntegral stunsignedint;
+#if VERSION >= VERSION_GC_1_3
+extern void CDecl_ParseClassDeclSpec(UInt8 *declspec);
+#else
 extern UInt8 CDecl_ParseClassDeclSpec(void);
+#endif
 extern TypeClass *CDecl_DefineClass(struct NameSpace *nspace, struct HashNameNode *name, struct TypeClass *type,
                                     short mode, char flag4, char flag5);
 extern void CDecl_CompleteClass(ClassLayout *ctx, TypeClass *cls);
@@ -144,8 +145,6 @@ extern void CDecl_ScanStructDeclarator(BigDeclInfo *p);
 extern struct HashNameNode *unnamed_name;
 extern struct NameSpace *cscope_current;
 extern struct FileOffsetInfo member_foi;
-extern TypeIntegral stunsignedshort;
-extern TypeIntegral stunsignedchar;
 extern void CDecl_ParseClass(DeclInfo *ctx, SInt16 kind, Boolean advanceToken, UInt8 extraFlags);
 extern void CheckDefaultArgs(FuncArg *args);
 extern void MergeDefaultArgs(FuncArg *args, FuncArg *otherArgs);
@@ -167,7 +166,14 @@ extern Boolean check_function_return_type(Type *type);
 extern Boolean CDecl_CheckArrayIntegr(Type *type);
 extern void CDecl_PrependFuncArg(TypeFunc *type, TypeIntegral *argtype);
 extern void CDecl_MakePTMFuncType(TypeFunc *func);
+#if VERSION >= VERSION_GC_1_3
+extern void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType);
+#define ADD_THIS_POINTER_ARGUMENT(owner, classType, parseModifiers) CDecl_AddThisPointerArgument(owner, classType)
+#else
 extern void CDecl_AddThisPointerArgument(TypeFunc *owner, TypeClass *classType, char parseModifiers);
+#define ADD_THIS_POINTER_ARGUMENT(owner, classType, parseModifiers)                                                  \
+    CDecl_AddThisPointerArgument(owner, classType, parseModifiers)
+#endif
 extern void makethetypepointer(Type **type, unsigned int flags);
 extern Boolean check_object_creation_type(Type *type);
 extern unsigned char CDecl_CheckObjectType(Type *type);
@@ -189,9 +195,6 @@ extern void CDecl_SetFuncFlags(TypeFunc *function, UInt32 flags);
 #endif
 extern ENode *CDecl_ParseSelectorExpression(void);
 extern ENode *CDecl_ParseProtocolExpression(void);
-extern TypeIntegral stsignedlonglong;
-extern TypeIntegral stsignedshort;
-extern TypeIntegral stsignedchar;
 extern struct HashNameNode *constructor_name;
 
 #ifdef __cplusplus

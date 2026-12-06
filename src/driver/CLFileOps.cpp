@@ -25,7 +25,6 @@ extern "C" {
 
 #include <string.h>
 
-
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -261,7 +260,6 @@ unsigned int __stdcall set_lookup_paths_name_and_value(unsigned int context, uns
 }
 }
 
-/* The parser's callbacks. */
 static void *data_0054bf4c[9] = {
     (void *)add_access_path,
     (void *)add_or_copy_pref_panel_storage,
@@ -890,7 +888,6 @@ int CLFileOps_CompileProject(void)
     return CLFileOps_Err0();
 }
 
-/* Data of the original file that none of its linked code uses. */
 static double lbl_0054C0A8 = 0.001;
 
 int CLFileOps_LinkProject(void)

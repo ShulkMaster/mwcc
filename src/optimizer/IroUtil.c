@@ -58,7 +58,6 @@ int IroUtil_IsTypeOneNodeTypeFiftyOne(IROLinear *record)
 }
 #pragma auto_inline reset
 
-/* an assignment: a one- or two-operand op whose operator assigns */
 int fn_0044d460(IROLinear *node)
 {
     if (((node->type == IROLinearOp1Arg) || (node->type == IROLinearOp2Arg)) && (data_00551d6c[node->nodetype] != 0)) {
@@ -139,7 +138,6 @@ int IroUtil_LinearConstantTreesSame(IROLinear *a, IROLinear *b)
     return 0;
 }
 
-/* A new label, on the function's label list. */
 CLabel *IroUtil_NewLabel(void)
 {
     CLabel *lift_call_0;
@@ -284,9 +282,6 @@ short IroUtil_IsZeroConstant(IROLinear *node)
     }
     return result;
 }
-
-#ifndef TRUE
-#endif
 
 short fn_0044cad0(IROLinear *p)
 {
@@ -526,7 +521,6 @@ void IroUtil_InsertLinearRangeAfter(IROLinear *first, IROLinear *replacement, IR
 {
     IRONode *entry;
 
-    /* (nothing goes after a goto, if, ifnot or switch) */
     switch (object->type) {
         case IROLinearGoto:
         case IROLinearIf:
@@ -699,8 +693,7 @@ IROLinear *IroUtil_CopyLinearToList(IROLinear *node, IROList *list)
             break;
         case IROLinearFunccall:
             newnode->u.funccall.callee = IroUtil_CopyLinearToList(newnode->u.funccall.callee, list);
-            newnode->u.funccall.args =
-                (IROLinear **)oalloc(newnode->u.funccall.argCount * sizeof(*newnode->u.funccall.args));
+            newnode->u.funccall.args = oalloc(newnode->u.funccall.argCount * sizeof(*newnode->u.funccall.args));
             for (i = 0; i < newnode->u.funccall.argCount; i++)
                 newnode->u.funccall.args[i] = IroUtil_CopyLinearToList(node->u.funccall.args[i], list);
             break;

@@ -17,6 +17,14 @@
 #include "compiler/LoopDetection.h"
 #include "compiler/PCode.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define IS_COPY_INSTRUCTION(instruction) is_copy_instruction(instruction)
+#else
+#define IS_COPY_INSTRUCTION(instruction)                                                                               \
+    (((instruction)->opcode == PC_MR || (instruction)->opcode == PC_FMR || (instruction)->opcode == PC_VMR) &&         \
+     0x20 <= (instruction)->operandData.operands[0].value.reg)
+#endif
+
 struct CopyPropagationBitSets *copyPropagationBitSets;
 UInt32 *block_copy_counts;
 SInt32 copyCount;
@@ -35,7 +43,6 @@ static inline SInt32 CanPropagateCopy(SInt32 copyIndex, CodeMotionListNode *useN
     return 1;
 }
 
-/* Whether END comes at or after INSTR in its block. */
 static int follows(PCodeInstruction *instr, PCodeInstruction *end)
 {
     while (instr) {
@@ -46,30 +53,19 @@ static int follows(PCodeInstruction *instr, PCodeInstruction *end)
     return 0;
 }
 
-static inline UInt32 *genptr(struct CopyPropagationBitSets *bv)
-{
-    return bv->gen;
-}
-
 void CopyPropagation_CountBlockCopies(void)
 {
     PCodeInstruction *instruction;
     PCodeBlock *block;
     int count;
-    block_copy_counts = (UInt32 *)oalloc(gPCodeBlockCount * sizeof(*block_copy_counts));
-    blockCopyStartIndices = (SInt32 *)oalloc(gPCodeBlockCount * sizeof(*blockCopyStartIndices));
+    block_copy_counts = oalloc(gPCodeBlockCount * sizeof(*block_copy_counts));
+    blockCopyStartIndices = oalloc(gPCodeBlockCount * sizeof(*blockCopyStartIndices));
     copyCount = 0;
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         blockCopyStartIndices[block->index] = copyCount;
         count = 0;
         for (instruction = block->instructions; instruction != NULL; instruction = instruction->next) {
-#if VERSION >= VERSION_GC_2_7
-            if (is_copy_instruction(instruction)) {
-#else
-            if (((instruction->opcode == PC_MR) || (instruction->opcode == PC_FMR) ||
-                 (instruction->opcode == PC_VMR)) &&
-                (0x20 <= instruction->operandData.operands[0].value.reg)) {
-#endif
+            if (IS_COPY_INSTRUCTION(instruction)) {
                 ++copyCount;
                 ++count;
             }
@@ -91,7 +87,7 @@ void CopyPropagation_BuildCodeMotionRecords(void)
     SInt32 definitionIndex;
 
     code_motion_records = oalloc(copyCount * sizeof(CodeMotionRec));
-    bits = (UInt32 *)oalloc(((data_00587e38 + 31) >> 5) * sizeof(UInt32));
+    bits = oalloc(((data_00587e38 + 31) >> 5) * sizeof(UInt32));
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         if (block_copy_counts[block->index] == 0)
             continue;
@@ -115,7 +111,7 @@ void CopyPropagation_BuildCodeMotionRecords(void)
                         link = register_use_entry_heads[reg];
                     for (; link != NULL; link = link->next) {
                         if ((1 << (link->entry_index & 31)) & bits[link->entry_index >> 5]) {
-                            CodeMotionListNode *listNode = (CodeMotionListNode *)oalloc(sizeof(CodeMotionListNode));
+                            CodeMotionListNode *listNode = oalloc(sizeof(CodeMotionListNode));
                             listNode->index = link->entry_index;
                             listNode->next = record->list;
                             record->list = listNode;
@@ -267,7 +263,6 @@ void CopyPropagation_ComputeInOutSets(void)
     } while (changed);
 }
 
-/* Whether the copy DEF still holds at the use USE: no instruction between them redefines the copy's source register. */
 int can_propagate_copy_to_use(int def, int use)
 {
     PCodeInstruction *copy;

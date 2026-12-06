@@ -124,7 +124,6 @@ struct DWInfo {
     struct DwarfNode *typeNode;
 };
 #pragma options align = reset
-/* A list of the functions' DWARF states (data_00587ea8, dwarf_state_list_tail). */
 struct DwarfStateList {
     struct DwarfStateList *next;
     struct DwarfFunctionState *state;
@@ -146,7 +145,6 @@ struct PendingObject {
     struct PendingObject *next;
 };
 #pragma pack(pop)
-/* Linked DWARF type modifiers: pointer, reference, const or volatile. */
 struct QualNode {
     struct QualNode *next;
     UInt8 type;

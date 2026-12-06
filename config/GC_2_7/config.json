@@ -53,7 +53,9 @@
     "src/runtime/NMWException.cpp",
     "src/runtime/NewHand.cpp",
     "src/runtime/globdest.c",
-    "src/runtime/maincrt.c"
+    "src/runtime/maincrt.c",
+    "src/frontend/CObjC.c",
+    "src/frontend/CRTTI.c"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",

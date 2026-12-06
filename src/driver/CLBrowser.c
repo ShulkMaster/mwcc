@@ -12,8 +12,14 @@
 #include "driver/MemUtils.h"
 #include <string.h>
 
-/* A browser table entry associates a value with a name. */
 #include <stdlib.h>
+#include "version.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_IGNORE_CASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_IGNORE_CASE(left, right) CLIO_CompareStringsIgnoreCase(left, right)
+#endif
 
 jmp_buf driver_jmp_buf;
 
@@ -115,11 +121,7 @@ int CLBrowser_LookupValue(void *table, char *name, short *value)
     index = 0;
     if (0 < count) {
         do {
-#if VERSION >= VERSION_GC_2_7
-            comparison = ustrcmp(name, entry->name);
-#else
-            comparison = CLIO_CompareStringsIgnoreCase(name, entry->name);
-#endif
+            comparison = COMPARE_IGNORE_CASE(name, entry->name);
             if (comparison == 0) {
                 found = 1;
                 break;

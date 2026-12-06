@@ -17,6 +17,12 @@
 #include <stdlib.h>
 #include "driver/CLDropinCallbacks_V10.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define ACCESS_PATH_TYPE path_type
+#else
+#define ACCESS_PATH_TYPE option
+#endif
+
 int data_00587e14;
 int data_00587e18;
 Boolean data_00587e20;
@@ -143,13 +149,7 @@ int ParserHelpers_ParsePathList(char *path, char separator, char alternateSepara
     }
     if ((separator == ':' || alternateSeparator == ':') && Utils_IsAlpha(*path) != 0 && path[1] == ':' &&
         OS_MakePathSpec(NULL, path, &resolved) == 0) {
-        result = ToolHelpers_cc_AddAccessPath(&resolved,
-#if VERSION >= VERSION_GC_2_7
-                                              path_type,
-#else
-                                              option,
-#endif
-                                              flags, plus ^ toggle);
+        result = ToolHelpers_cc_AddAccessPath(&resolved, ACCESS_PATH_TYPE, flags, plus ^ toggle);
     } else {
         if (strchr(path, separator) == NULL) {
             separator = alternateSeparator;
@@ -170,13 +170,7 @@ int ParserHelpers_ParsePathList(char *path, char separator, char alternateSepara
                 report_environment_variable_message(Targets_ReportFormattedMessage, mode == 1 ? name : NULL, 45,
                                                     component);
             } else {
-                ToolHelpers_cc_AddAccessPath(&resolved,
-#if VERSION >= VERSION_GC_2_7
-                                             path_type,
-#else
-                                             option,
-#endif
-                                             flags, plus ^ toggle);
+                ToolHelpers_cc_AddAccessPath(&resolved, ACCESS_PATH_TYPE, flags, plus ^ toggle);
             }
             if (*path != 0) {
                 ++path;

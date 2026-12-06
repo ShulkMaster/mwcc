@@ -21,7 +21,6 @@
 short low_word_offset;
 short high_word_offset;
 
-/* Target doubles, high word first; ObjGen_PPC_EABI rewrites them in host order. */
 Float float_one = {{0x3ff00000, 0}};
 static Float lbl_0055e9e0 = {{0x3f800000, 0}};
 Float data_0055e9e8 = {{0x43300000, 0x80000000}};
@@ -89,9 +88,6 @@ static __inline SInt32 Operands_GetOpcode(Type *type, SInt32 base, SInt32 line)
     }
     return op;
 }
-
-/* Operand record of the PPC code generator: byte kind, word register,
- * word low half of the constant, qual flags, 32-bit value, spare. */
 
 static void Operands_SetKind(Operand *op, UInt8 kind)
 {
@@ -174,13 +170,13 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
         Operands_Normalize(right);
 
     switch (left->kind * 11 + right->kind) {
-        case 0: /* (0,0) */
+        case 0:
             dest->kind = OpndType_GPR_Indexed;
             dest->reg = left->reg;
             dest->secondary_reg = right->reg;
             break;
 
-        case 12: /* (1,1) */
+        case 12:
             if (left->displacement + right->displacement == (SInt16)(left->displacement + right->displacement) &&
                 (left->object == NULL || right->object == NULL)) {
                 right->displacement += left->displacement;
@@ -191,13 +187,11 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
                 PCodeUtilities_EmitAddress(addressReg, left->reg, left->object, left->displacement);
                 left->reg = addressReg;
             }
-            /* fall through */
-        case 1: /* (0,1) */
+        case 1:
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 11: /* (1,0) */
+        case 11:
             if (left->reg == stack_base_reg) {
                 dest->kind = OpndType_GPR_Indexed;
                 dest->reg = Operands_NewReg(hint, right->reg);
@@ -222,24 +216,22 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
             }
             break;
 
-        case 2: /* (0,2) */
+        case 2:
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 22: /* (2,0) */
+        case 22:
             dest->kind = OpndType_GPR_Indexed;
             dest->reg = left->reg;
             dest->secondary_reg = Operands_NewReg(hint, left->reg);
             PCodeUtilities_EmitInstruction(PC_ADD, dest->secondary_reg, left->secondary_reg, right->reg);
             break;
 
-        case 13: /* (1,2) */
+        case 13:
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 23: /* (2,1) */
+        case 23:
             if (right->object != NULL) {
                 dest->kind = OpndType_GPR_Indexed;
                 dest->reg = Operands_NewReg(hint, right->reg);
@@ -256,7 +248,7 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
             }
             break;
 
-        case 24: /* (2,2) */
+        case 24:
             dest->kind = OpndType_GPR_Indexed;
             dest->reg = left->reg;
             dest->secondary_reg = Operands_NewReg(hint, left->secondary_reg);
@@ -264,12 +256,11 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
             PCodeUtilities_EmitInstruction(PC_ADD, dest->secondary_reg, dest->secondary_reg, left->secondary_reg);
             break;
 
-        case 15: /* (1,4) */
+        case 15:
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 45: /* (4,1) */
+        case 45:
             if (right->object == NULL) {
                 dest->kind = OpndType_GPR_ImmOffset;
                 dest->reg = right->reg;
@@ -307,13 +298,11 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 4: /* (0,4) */
+        case 4:
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 44: /* (4,0) */
+        case 44:
             if ((SInt16)left->immediate != 0)
                 resultKind = OpndType_GPR_ImmOffset;
             else
@@ -330,12 +319,11 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
             }
             break;
 
-        case 26: /* (2,4) */
+        case 26:
             swap = left;
             left = right;
             right = swap;
-            /* fall through */
-        case 46: /* (4,2) */
+        case 46:
             dest->kind = OpndType_GPR_Indexed;
             dest->reg = right->reg;
             dest->secondary_reg = Operands_NewReg(hint, right->reg);
@@ -351,7 +339,7 @@ void Operands_Add(Operand *left, Operand *right, SInt16 hint, Operand *dest)
             }
             break;
 
-        case 48: /* (4,4) */
+        case 48:
             dest->kind = OpndType_Immediate;
             dest->immediate = left->immediate + right->immediate;
             break;

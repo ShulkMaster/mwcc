@@ -15,7 +15,6 @@ union InlineOperand {
     struct CLabel *label;
     UInt8 byte;
 };
-/* ExceptionAction kinds, as DumpIR names them. */
 enum {
     EAT_DESTROYLOCAL = 1,
     EAT_DESTROYLOCALCOND = 2,
@@ -185,29 +184,24 @@ extern void emit_flagged_class_offsets(TypeClass *type);
 extern void fn_004e2940(TypeClass *exceptionData);
 extern Boolean CExcept_ActionCompare(ExceptionAction *a, ExceptionAction *b);
 extern void update_statement_dobjstacks(Statement *node);
-extern void lower_newexception(ENode *node, Boolean useExpression);
+extern ENode *lower_newexception(ENode *node, Boolean useExpression);
 extern void CExcept_CompareSpecifications(ExceptSpecList *a, ExceptSpecList *b);
 extern void CExcept_CheckStackRefs(ExceptionAction *node);
 extern void CExcept_RegisterMemberArray(Statement *stmt, Object *object, SInt32 offset, Object *dtor, SInt32 count,
                                         SInt32 size);
 extern void CExcept_ExceptionTansform(Statement *stmt);
 extern Statement *CExcept_ActionCleanup(ExceptionAction *input, Statement *statement);
-extern unsigned char fn_004e0ab0(
 #if VERSION >= VERSION_GC_2_7
-    Object *func,
-#endif
-    Statement *node);
-#if VERSION >= VERSION_GC_2_7
-struct UniqueObj;
-extern struct UniqueObj *cexcept_uniqueobjs;
+extern unsigned char fn_004e0ab0(Object *func, Statement *node);
 extern Boolean CExcept_CanThrowException(Object *object, Boolean flag);
+#else
+extern unsigned char fn_004e0ab0(Statement *node);
 #endif
 extern void CExcept_Setup(void);
 extern struct Object *throw_func;
 extern struct ECacheNode *cached_objects;
 extern SInt8 cexcept_magic;
 extern UInt8 exception_cleanup_registered;
-extern TypeIntegral stchar;
 extern Type exception_temp_object_type;
 
 #ifdef __cplusplus

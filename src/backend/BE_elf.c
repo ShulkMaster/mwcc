@@ -48,7 +48,6 @@ static char file_name[256];
 static struct ObjGenSection **ordered_section_index;
 #pragma options align = reset
 
-/* zeros ElfPad copies: the buffer grows when a padding is longer */
 static void *data_0055e528 = data_00580df6;
 static int max_padding_size = 128;
 #define ELF_SECTION(p) ((ObjGenSection *)(void *)(p))
@@ -559,7 +558,6 @@ void BE_elf_SetDeclSection(char *name, DeclInfo *declaration)
     PPCError_ReportError(0x93, name);
 }
 
-/* Record returned by BE_symbol_CreateSymNode; unobserved regions remain opaque. */
 void BE_elf_InitSectionsAndFileSymbol(void)
 {
     BE_SymNode *record;
@@ -831,8 +829,6 @@ void write_codewarrior_version_record(void)
     AppendGListData(&data_005884da->buffer, &record, sizeof(record));
 }
 
-/* Writes the ELF object file: the header, the relocations' symbol indices, the section links, the section-name table,
-   each section's contents at its alignment and the section header table, in the target's byte order. */
 void fn_0049b920(void)
 {
     ObjGenSection *s;
@@ -841,6 +837,11 @@ void fn_0049b920(void)
     int i;
     SInt32 offset;
     SInt32 len;
+    SInt32 info;
+    char *name;
+    GList *list;
+    SInt32 index;
+    ObjGenSection *section;
 
     elfBigEndian = ElfBigEndian() != 0;
     if (data_0058849e) {
@@ -884,10 +885,8 @@ void fn_0049b920(void)
             rela = (Elf32Rela *)*r->section->buffer.data, rela += r->index;
             if (!r->symbol)
                 r->symbol = BE_symbol_GetSectionSym((ObjGenSection *)r->source);
-            {
-                SInt32 info = (r->symbol->order << 8) + (r->kind & 255);
-                rela->info = info;
-            }
+            info = (r->symbol->order << 8) + (r->kind & 255);
+            rela->info = info;
             ELF_Endian_ConvertThreeWords((unsigned int *)rela);
         }
     }
@@ -904,25 +903,15 @@ void fn_0049b920(void)
     offset++;
     for (i = 1, s = ordered_section_index[1]; s != NULL; s = ordered_section_index[++i]) {
         s->nameoff = offset;
-        {
-            char *name;
-            GList *list;
-
-            list = &shstrtab_section->buffer, name = s->name;
-            AppendGListData(list, name, len = strlen(name) + 1);
-        }
+        list = &shstrtab_section->buffer, name = s->name;
+        AppendGListData(list, name, len = strlen(name) + 1);
         offset += len;
     }
     write_sym_nodes();
-    {
-        SInt32 index;
-        ObjGenSection *section;
-
-        for (index = 1, section = ordered_section_index[1]; section; section = ordered_section_index[++index]) {
-            ElfPlaceSection(section);
-            if (section->type != 8)
-                ElfAppend(&section->buffer);
-        }
+    for (index = 1, section = ordered_section_index[1]; section; section = ordered_section_index[++index]) {
+        ElfPlaceSection(section);
+        if (section->type != 8)
+            ElfAppend(&section->buffer);
     }
     elf_header.shoff = ElfPad(8), ELF_Endian_SwapElf32Section((Elf32Section *)&section_list->nameoff);
     AppendGListData(&data_00583ae8.buffer, &section_list->nameoff, 40);
@@ -992,7 +981,6 @@ static void ElfSwapSection(ObjGenSection *section, int words)
         swap_tagged_records((void *)*section->buffer.data, section->buffer.size, CError_Internal, 1);
 }
 
-/* Pads the object file to ALIGNMENT and returns its new size. */
 static SInt32 ElfPad(SInt32 alignment)
 {
     SInt32 n;

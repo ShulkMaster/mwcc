@@ -51,6 +51,18 @@
 #include <stdlib.h>
 #include <setjmp.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#define CERROR_STR_MAX 393
+#define ASSEMBLER_ERROR_PENDING() (data_005884fd != 0 && data_0058850f == 0)
+#define WARNINGS_SUPPRESSED() (trychain || copts.supress_warnings)
+#else
+#define ASSERT_LINE(old, current) (old)
+#define CERROR_STR_MAX 372
+#define ASSEMBLER_ERROR_PENDING() (data_005884fd != 0)
+#define WARNINGS_SUPPRESSED() (trychain)
+#endif
+
 char data_005830c8[32];
 jmp_buf error_jmp_buf;
 char error_message_buffer[256];
@@ -73,7 +85,6 @@ static int data_005805ee;
 
 static void CError_BufferGrow(StrBuf *eb, UInt32 amount);
 
-/* The same buffer appended to without a null check, as some callers do for their own local buffers. */
 static void CErrBuf_Putc(StrBuf *b, int c)
 {
     if (b->avail == 0)
@@ -112,9 +123,9 @@ static inline void CError_GetErrorMessage(char *message, short errorCode)
 {
     char format[128];
 
-    if (errorCode < 100 || errorCode >= 372) {
+    if (errorCode < 100 || errorCode >= CERROR_STR_MAX) {
         CompilerGetCString(5, format);
-        sprintf(error_message_buffer, format, "CError.c", 138);
+        sprintf(error_message_buffer, format, "CError.c", ASSERT_LINE(138, 142));
         report_diagnostic(10001, error_message_buffer, 1, 0);
         longjmp(error_jmp_buf, 1);
         data_0058715c++;
@@ -126,9 +137,9 @@ static inline int CError_GetResourceIndex(SInt16 errorNumber)
 {
     char internalErrorFormat[128];
 
-    if (errorNumber < 100 || errorNumber >= 372) {
+    if (errorNumber < 100 || errorNumber >= CERROR_STR_MAX) {
         CompilerGetCString(5, internalErrorFormat);
-        sprintf(error_message_buffer, internalErrorFormat, "CError.c", 138);
+        sprintf(error_message_buffer, internalErrorFormat, "CError.c", ASSERT_LINE(138, 142));
         report_diagnostic(10001, error_message_buffer, 1, 0);
         longjmp(error_jmp_buf, 1);
         data_0058715c++;
@@ -212,6 +223,16 @@ void CError_BufferAppendString(StrBuf *eb, const char *str)
     }
 }
 
+static void CError_BufferTerminate(StrBuf *eb)
+{
+#if VERSION >= VERSION_GC_2_7
+    if (eb->avail == 0)
+        CError_BufferGrow(eb, 1);
+#endif
+    *eb->cursor = 0;
+    eb->avail = 0;
+}
+
 void append_qualifiers(StrBuf *buf, UInt32 qual)
 {
     if (qual & Q_PASCAL)
@@ -247,10 +268,26 @@ void append_targ_expr(StrBuf *buf, ENode *node)
 
 void append_ctstate_argument(StrBuf *context, TemplArg *record)
 {
+#if VERSION >= VERSION_GC_2_7
+    switch (record->pid.type) {
+        case 0:
+            append_type(context, record->data.typeparam.type, record->data.typeparam.qual);
+            break;
+        case 1:
+            append_targ_expr(context, record->data.paramdecl.expr);
+            break;
+        case TPT_TEMPLATE:
+            append_type(context, record->data.typeparam.type, 0);
+            break;
+        default:
+            CError_FATAL(300);
+    }
+#else
     if (!record->pid.type)
         append_targ_expr(context, record->data.paramdecl.expr);
     else
         append_type(context, record->data.typeparam.type, record->data.typeparam.qual);
+#endif
 }
 
 void append_ctstate_list(StrBuf *buf, TemplArg *node)
@@ -275,7 +312,13 @@ void append_namespace_qualification(StrBuf *buf, NameSpace *ns)
             if (ns->theclass) {
                 CError_BufferAppendString(buf, ns->theclass->classname->name);
                 if (ns->theclass->flags & CLASS_IS_TEMPL_INST)
+#if VERSION >= VERSION_GC_2_7
+                    append_ctstate_list(buf, !((TemplClassInst *)ns->theclass)->oargs
+                                                 ? ((TemplClassInst *)ns->theclass)->inst_args
+                                                 : ((TemplClassInst *)ns->theclass)->oargs);
+#else
                     append_ctstate_list(buf, ((TemplClassInst *)ns->theclass)->inst_args);
+#endif
             } else
                 CError_BufferAppendString(buf, ns->name->name);
             CError_BufferAppendString(buf, "::");
@@ -347,7 +390,7 @@ void append_templdep(StrBuf *buf, TypeTemplDep *node)
             break;
         default:
             CompilerGetCString(5, msg);
-            sprintf(error_message_buffer, msg, "CError.c", 0x1b5);
+            sprintf(error_message_buffer, msg, "CError.c", ASSERT_LINE(437, 463));
             report_diagnostic(0x2711, error_message_buffer, 1, 0);
             longjmp(error_jmp_buf, 1);
             data_0058715c++;
@@ -472,7 +515,7 @@ void append_type(StrBuf *buf, Type *type, UInt32 qualifiers)
                     return;
                 default:
                     CompilerGetCString(5, integralError);
-                    sprintf(error_message_buffer, integralError, "CError.c", 0x22d);
+                    sprintf(error_message_buffer, integralError, "CError.c", ASSERT_LINE(557, 584));
                     report_diagnostic(0x2711, error_message_buffer, 1, 0);
                     longjmp(error_jmp_buf, 1);
                     data_0058715c = data_0058715c + 1;
@@ -496,7 +539,7 @@ void append_type(StrBuf *buf, Type *type, UInt32 qualifiers)
                     break;
                 default:
                     CompilerGetCString(5, structError);
-                    sprintf(error_message_buffer, structError, "CError.c", 0x24f);
+                    sprintf(error_message_buffer, structError, "CError.c", ASSERT_LINE(591, 618));
                     report_diagnostic(0x2711, error_message_buffer, 1, 0);
                     longjmp(error_jmp_buf, 1);
                     data_0058715c = data_0058715c + 1;
@@ -620,7 +663,7 @@ void append_type(StrBuf *buf, Type *type, UInt32 qualifiers)
             return;
         default:
             CompilerGetCString(5, typeError);
-            sprintf(error_message_buffer, typeError, "CError.c", 0x2d0);
+            sprintf(error_message_buffer, typeError, "CError.c", ASSERT_LINE(720, 752));
             report_diagnostic(0x2711, error_message_buffer, 1, 0);
             longjmp(error_jmp_buf, 1);
             data_0058715c = data_0058715c + 1;
@@ -634,13 +677,11 @@ char *CError_GetTypeString(Type *type, int qualifiers, char useAlternateAllocato
     char buffer[256];
     char *text;
 
-    ctx.cursor = buffer;
-    ctx.start = ctx.cursor;
+    ctx.start = ctx.cursor = buffer;
     ctx.avail = 0xff;
     ctx.size = ctx.avail;
     append_type(&ctx, type, qualifiers);
-    *ctx.cursor = '\0';
-    ctx.avail = 0;
+    CError_BufferTerminate(&ctx);
     if (useAlternateAllocator) {
         text = galloc(ctx.size + 1);
     } else {
@@ -680,12 +721,28 @@ void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *
     }
 }
 
+#if VERSION >= VERSION_GC_2_7
+void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TemplArg *templargs,
+                                         Type *type)
+#else
 void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *type)
+#endif
 {
     TypeMemberFunc *funcType;
+#if VERSION >= VERSION_GC_2_7
+    while (ns->is_templ && ns->parent)
+        ns = ns->parent;
+#endif
     append_namespace_qualification(buf, ns);
     append_function_name(buf, ns, name, type);
+#if VERSION >= VERSION_GC_2_7
+    append_ctstate_list(buf, templargs);
+#endif
     if (type) {
+#if VERSION >= VERSION_GC_2_7
+        if (!templargs && (TYPE_FUNC(type)->flags & FUNC_IS_TEMPL))
+            CError_BufferAppendString(buf, "<...>");
+#endif
         funcType = TYPE_METHOD(type);
         append_function_args(buf, funcType, 0);
     } else
@@ -694,6 +751,15 @@ void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNod
 
 void append_object_name(StrBuf *sb, Object *obj)
 {
+#if VERSION >= VERSION_GC_2_7
+    if (obj->type->type == TYPEFUNC) {
+        append_qualified_function_signature(sb, obj->nspace, obj->name,
+                                            obj->u.func.inst ? obj->u.func.inst->args : NULL, obj->type);
+    } else {
+        append_namespace_qualification(sb, obj->nspace);
+        CError_BufferAppendString(sb, obj->name->name);
+    }
+#else
     if (TYPEFUNC != obj->type->type) {
         char *s;
         unsigned long n;
@@ -717,6 +783,7 @@ void append_object_name(StrBuf *sb, Object *obj)
     } else {
         append_qualified_function_signature(sb, obj->nspace, obj->name, obj->type);
     }
+#endif
 }
 
 void append_func_type_info(StrBuf *buf, MethRec *func)
@@ -762,8 +829,7 @@ char *CError_GetQualifiedName(NameSpace *nameSpace, HashNameNode *name)
     memcpy(sb.cursor, name->name, len);
     sb.cursor += len;
     sb.avail -= len;
-    *sb.cursor = 0;
-    sb.avail = 0;
+    CError_BufferTerminate(&sb);
     newdata = (char *)lalloc(sb.size + 1);
     return strcpy(newdata, sb.start);
 }
@@ -777,9 +843,12 @@ char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name,
     s.start = s.cursor = buf;
     s.avail = 255;
     s.size = s.avail;
+#if VERSION >= VERSION_GC_2_7
+    append_qualified_function_signature(&s, nspace, name, NULL, x);
+#else
     append_qualified_function_signature(&s, nspace, name, x);
-    *s.cursor = 0;
-    s.avail = 0;
+#endif
+    CError_BufferTerminate(&s);
     p = (char *)lalloc(s.size + 1);
     return strcpy(p, s.start);
 }
@@ -793,8 +862,7 @@ long CError_GetObjectString(Object *object)
     buffer.avail = 255;
     buffer.size = buffer.avail;
     append_object_name(&buffer, object);
-    *buffer.cursor = 0;
-    buffer.avail = 0;
+    CError_BufferTerminate(&buffer);
     result = lalloc(buffer.size + 1);
     return (long)strcpy(result, buffer.start);
 }
@@ -808,7 +876,7 @@ char *CError_GetQualifiedHashName(NameSpace *nspace, HashNameNode *nameRef)
 
     if (nameRef == NULL) {
         CompilerGetCString(5, msgbuf);
-        sprintf(error_message_buffer, msgbuf, "CError.c", 0x39c);
+        sprintf(error_message_buffer, msgbuf, "CError.c", ASSERT_LINE(924, 973));
         report_diagnostic(0x2711, error_message_buffer, 1, 0);
         longjmp(error_jmp_buf, 1);
         data_0058715c++;
@@ -822,8 +890,7 @@ char *CError_GetQualifiedHashName(NameSpace *nspace, HashNameNode *nameRef)
         str.size = str.avail;
         append_namespace_qualification(&str, nspace);
         CErrBuf_Append(&str, name);
-        *str.cursor = 0;
-        str.avail = 0;
+        CError_BufferTerminate(&str);
         return (char *)strcpy((char *)lalloc(str.size + 1), str.start);
     }
     return name;
@@ -840,6 +907,11 @@ void report_diagnostic(int message, char *argument, char force, char mode)
     MessagePosition *position;
     char text[130];
     short value;
+
+#if VERSION >= VERSION_GC_2_7
+    if (CWDisplayLines(((struct CPrepCU *)cprep_cu)->context, line_count) != 0)
+        CError_Longjmp();
+#endif
 
     if (data_005884fd == 0 && force == 0 && data_005805ee == line_count) {
         if (data_005805ec++ >= 50) {
@@ -891,49 +963,35 @@ void report_diagnostic(int message, char *argument, char force, char mode)
 
 #pragma opt_lifetimes reset
 
-/* memcpy */
-/* lalloc */
-
 void append_instantiation_stack(StrBuf *buf)
 {
-    SInt32 j;
-    SInt32 count;
     struct TemplStack *stack[64];
+    struct TemplStack *scan;
+    int index;
+    int indent;
+    int count;
 
-    {
-        struct TemplStack *p = ctempl_curinstance;
-        count = 0;
-        while (p != NULL && count < 64) {
-            stack[count] = p;
-            count++;
-            p = p->next;
-        }
+    scan = ctempl_curinstance;
+    for (count = 0; scan != NULL && count < 64; count++) {
+        stack[count] = scan;
+        scan = scan->next;
     }
 
-    {
-        int i;
-        for (i = count - 1; i >= 0; i--) {
-            CError_BufferAppendChar(buf, '\n');
-            for (j = i; j < count; j++)
-                CError_BufferAppendChar(buf, ' ');
-            CError_BufferAppendString(buf, "(instantiating: '");
-            if (stack[i]->is_func)
-                append_object_name(buf, stack[i]->u.func);
-            else
-                append_type(buf, TYPE(stack[i]->u.theclass), 0);
-            CError_BufferAppendString(buf, "')");
-        }
+    for (index = count - 1; index >= 0; index--) {
+        CError_BufferAppendChar(buf, '\n');
+        for (indent = index; indent < count; indent++)
+            CError_BufferAppendChar(buf, ' ');
+        CError_BufferAppendString(buf, "(instantiating: '");
+        if (stack[index]->is_func)
+            append_object_name(buf, stack[index]->u.func);
+        else
+            append_type(buf, TYPE(stack[index]->u.theclass), 0);
+        CError_BufferAppendString(buf, "')");
     }
-#if VERSION >= VERSION_GC_2_7
-    if (!buf->avail)
-        CError_BufferGrow(buf, 1);
-#endif
-    *buf->cursor = 0;
-    buf->avail = 0;
+
+    CError_BufferTerminate(buf);
 }
 
-/* Formats an error message and reports it: %n a mangled name, %u a string, %o an object, %m a function, %t a type
-   with its qualifiers, %i a number, %f a file, %% a percent sign. */
 void CError_FormatAndReportDiagnostic(int errorCode, const char *format, char *args, int force, int mode)
 {
     StrBuf eb;
@@ -949,10 +1007,7 @@ void CError_FormatAndReportDiagnostic(int errorCode, const char *format, char *a
     CPrepFileInfo *pfile;
     const char *fmt;
 
-    eb.cursor = buffer;
-    eb.avail = 255;
-    eb.start = eb.cursor;
-    eb.size = eb.avail;
+    CError_BufferInit(&eb, buffer, sizeof(buffer));
     fmt = format;
     for (;;) {
         switch (c = *fmt) {
@@ -999,7 +1054,7 @@ void CError_FormatAndReportDiagnostic(int errorCode, const char *format, char *a
                         continue;
                     default:
                         CompilerGetCString(5, err);
-                        sprintf(error_message_buffer, err, "CError.c", 1110);
+                        sprintf(error_message_buffer, err, "CError.c", ASSERT_LINE(1110, 1174));
                         report_diagnostic(10001, error_message_buffer, 1, 0);
                         longjmp(error_jmp_buf, 1);
                         data_0058715c++;
@@ -1031,7 +1086,7 @@ NameSpaceList *CError_ReportError(int errorNumber, ...)
     diagnosticCode = errorNumber;
     COS_GetString(format, 10000, CError_GetResourceIndex(diagnosticCode));
     CError_FormatAndReportDiagnostic(diagnosticCode + 10000, format, args, 0, 0);
-    if (data_005884fd != 0)
+    if (ASSEMBLER_ERROR_PENDING())
         InlineAsm_LongJump();
 }
 
@@ -1039,9 +1094,9 @@ void CError_FatalError(short errorNumber)
 {
     char message[128];
 
-    if (+errorNumber < 100 || +errorNumber >= 372) {
+    if (+errorNumber < 100 || +errorNumber >= CERROR_STR_MAX) {
         CompilerGetCString(5, message);
-        sprintf(error_message_buffer, (char *)message, "CError.c", 138);
+        sprintf(error_message_buffer, (char *)message, "CError.c", ASSERT_LINE(138, 142));
         report_diagnostic(10001, error_message_buffer, 1, 0);
         longjmp(error_jmp_buf, 1);
         ++data_0058715c;
@@ -1071,7 +1126,6 @@ void CError_FunctionCallError(short errorCode, ObjectList *objects, ENodeList *a
 {
     StrBuf message;
     char messageBuffer[256];
-    char resourceBuffer[128];
     char *cursor;
     int diagnosticCode;
     ENodeList *argument;
@@ -1079,16 +1133,16 @@ void CError_FunctionCallError(short errorCode, ObjectList *objects, ENodeList *a
     if (trychain != NULL)
         longjmp(trychain->jmpbuf, 1);
 
-    if ((diagnosticCode = errorCode) < 100 || diagnosticCode >= 0x174) {
-        CompilerGetCString(5, resourceBuffer);
-        sprintf(error_message_buffer, resourceBuffer, "CError.c", 0x8a);
-        report_diagnostic(0x2711, error_message_buffer, 1, 0);
-        longjmp(error_jmp_buf, 1);
-        data_0058715c++;
-    }
+    if ((diagnosticCode = errorCode) < 100 || diagnosticCode >= CERROR_STR_MAX)
+        CError_FATAL(ASSERT_LINE(138, 142));
     COS_GetString(error_message_buffer, 10000, diagnosticCode - 99);
 
     CError_BufferInit(&message, messageBuffer, sizeof(messageBuffer));
+#if VERSION >= VERSION_GC_2_7
+    while (objects != NULL && objects->object->otype != OT_OBJECT)
+        objects = objects->next;
+    CError_ASSERT(1268, objects != NULL);
+#endif
     cursor = error_message_buffer;
     for (;; cursor++) {
         switch (*cursor) {
@@ -1167,10 +1221,18 @@ void CError_OverloadedFunctionError(Object *name, struct ObjectList *names)
 
 void CError_IllegalUseAbstractClass(TypeClass *type)
 {
+#if VERSION < VERSION_GC_2_7
     char buf[128];
+#endif
     Object *result;
 
     result = CClass_CheckPures(type);
+#if VERSION >= VERSION_GC_2_7
+    if (result == NULL)
+        CError_ReportError(ERR_ILLEGAL_USE_ABSTRACT_CLASS_TYPE, type, NULL);
+    else
+        CError_ReportError(ERR_ILLEGAL_USE_ABSTRACT_CLASS, result);
+#else
     if (result == NULL) {
         CompilerGetCString(5, buf);
         sprintf(error_message_buffer, buf, "CError.c", 0x518);
@@ -1179,6 +1241,7 @@ void CError_IllegalUseAbstractClass(TypeClass *type)
         data_0058715c++;
     }
     CError_ReportError(ERR_ILLEGAL_USE_ABSTRACT_CLASS, result);
+#endif
 }
 
 void CError_Warning(SInt32 diagnosticCode, ...)
@@ -1189,15 +1252,15 @@ void CError_Warning(SInt32 diagnosticCode, ...)
     SInt32 diagnosticID;
     SInt16 errorCode;
 
-    if (trychain)
+    if (WARNINGS_SUPPRESSED())
         return;
 
     va_start(args, diagnosticCode);
     diagnosticID = diagnosticCode;
 
-    if ((SInt16)diagnosticID < 100 || (SInt16)diagnosticID >= 372) {
+    if ((SInt16)diagnosticID < 100 || (SInt16)diagnosticID >= CERROR_STR_MAX) {
         CompilerGetCString(5, message);
-        sprintf(error_message_buffer, message, "CError.c", 138);
+        sprintf(error_message_buffer, message, "CError.c", ASSERT_LINE(138, 142));
         report_diagnostic(0x2711, error_message_buffer, 1, 0);
         longjmp(error_jmp_buf, 1);
         data_0058715c++;

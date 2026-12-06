@@ -24,9 +24,6 @@ union PCodeOperandValue {
     unsigned int unsigned_value;
 };
 #pragma pack(pop)
-/* What a PCode operand is (PCodeOperand.kind): a register of a class (the call clobber list builds r0, r3-r12 as kind 0,
- * f0-f13 as 1, v0-v19 as 9, cr0/1/6/7 as 3; addic. writes XER as 2 and cr0 as 3), an immediate (MTSPR lists it as a
- * number), a symbol (the listing prints its object), a label (the listing prints its block). Numbers: kind is a byte. */
 #define PCOp_GPR 0
 #define PCOp_FPR 1
 #define PCOp_SPR 2
@@ -44,7 +41,6 @@ struct PCodeOperand {
     struct Object *object;
     unsigned char unknown_0a[2];
 };
-/* Operand kind 7: label difference, as format_operand tests before reading it. */
 struct PCodeLabelDifference {
     UInt8 kind;
     UInt8 negate;
@@ -53,8 +49,6 @@ struct PCodeLabelDifference {
     struct PCodeLabel *addLabel;
 };
 #pragma pack(pop)
-/* The PCode opcodes, as the opcode table (gPCodeOpcodeDescriptors) names them; defined as numbers: a short compared with an
- * enumerator compiles differently from one compared with a literal. */
 #define PC_B 0
 #define PC_BL 1
 #define PC_BC 2
@@ -524,8 +518,6 @@ struct PCodeLabelDifference {
 #define PC_PENTRY 466
 #define PC_PEXIT 467
 
-/* A PCode instruction's flags (PCodeInstruction.flags), as the listing prints them (fIsConst, fIsVolatile, fSideEffects, ...); its
- * other bits are not named. */
 #define fIsPtrOp 0x40
 #define fSideEffects 0x400
 #define fLink 0x4000
@@ -536,8 +528,6 @@ struct PCodeLabelDifference {
 #define fCallerSPRelative 0x400000
 #define fIsLive 0x800000
 
-/* More of an instruction's flags, as the opcode table sets them per opcode: direct branches, loads, stores, record forms
- * (cr0), carry setters, register moves. */
 #define fIsBranch 0x4
 #define fIsRead 0x8
 #define fIsWrite 0x10

@@ -13,7 +13,6 @@ struct NameLookupLink *asmOperandPatternLookup[256];
 
 #pragma pool_strings on
 
-/* The mnemonics: name, opcode, operand kinds, processors and instruction bits. */
 static AsmOperandPattern asm_operand_patterns[] = {
     {"abs", PC_ABS, {1, 7, 0, 0, 0, 0}, 0x00000001, 0x7C0002D0},
     {"abs.", PC_ABS, {1, 8, 131, 0, 0, 0}, 0x00000001, 0x7C0002D1},

@@ -7,7 +7,6 @@
 extern "C" {
 #endif
 
-/* What a constructor's initializer list initializes (KIND): a base, a virtual base or a member (U), with EXPR. */
 enum { INIT_BASE, INIT_VBASE, INIT_MEMBER };
 struct BaseOffsetPath {
     struct BaseOffsetPath *next;
@@ -70,7 +69,6 @@ extern void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, T
                                                  Boolean has_try);
 extern MessageArgument *CABI_SplitNameIntoMessageArguments(HashNameNode *hname, char *flag);
 extern struct HashNameNode *vtable_name;
-extern TypeIntegral stunsignedlong;
 extern SInt16 CABI_ComputeAlignmentPadding(Type *data, SInt32 mask);
 extern Type *CABI_GetPtrDiffTType(void);
 extern Type *CABI_GetSizeTType(void);

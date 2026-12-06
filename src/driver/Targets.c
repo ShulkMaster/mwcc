@@ -9,6 +9,12 @@
 #include "driver/ParserFace.h"
 #include "driver/StringExtras.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define COMPARE_LOWERCASE(left, right) ustrcmp(left, right)
+#else
+#define COMPARE_LOWERCASE(left, right) ClientGlue_CompareLowercaseStrings(left, right)
+#endif
+
 int Targets_SetTool(ParserTool *tool)
 {
     pTool = tool;
@@ -43,11 +49,7 @@ Boolean Targets_MatchCommandLineOptions(int argc, char **argv)
 
     for (i = 0; i < argc; i++) {
         for (j = 0; j < pTool->numPrefPanels; j++) {
-#if VERSION >= VERSION_GC_2_7
-            if (ustrcmp(pTool->prefPanels[j], argv[i]) == 0)
-#else
-            if (ClientGlue_CompareLowercaseStrings(pTool->prefPanels[j], argv[i]) == 0)
-#endif
+            if (COMPARE_LOWERCASE(pTool->prefPanels[j], argv[i]) == 0)
                 break;
         }
         if (j >= pTool->numPrefPanels)

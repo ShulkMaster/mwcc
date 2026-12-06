@@ -6,14 +6,11 @@
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
 #include "compiler/types.h"
+#include "compiler/Alias.h"
 #include "compiler/BE_elf.h"
 #include "compiler/InterferenceGraph.h"
 #include "compiler/LoopDetection.h"
 #include "compiler/PCodeUtilities.h"
-
-#if VERSION >= VERSION_GC_2_7
-extern void initialize_aliases(void);
-#endif
 
 struct PCodeBlock **gPCodeBlockOrder;
 unsigned int data_00587ffc;
@@ -68,25 +65,23 @@ PCodeInstruction *PCode_CloneInstruction(PCodeInstruction *instr)
 {
     PCodeInstruction *clone;
     int i;
-    if ((((PCodeInstruction *)(instr))->flags & 0x200) && !(((PCodeInstruction *)(instr))->flags & fRecordBit))
-        clone = (PCodeInstruction *)lalloc((((PCodeInstruction *)(instr))->operand_count + 1) * sizeof(PCodeOperand) +
-                                           sizeof(PCodeInstruction));
+    if ((instr->flags & 0x200) && !(instr->flags & fRecordBit))
+        clone = lalloc((instr->operand_count + 1) * sizeof(PCodeOperand) + sizeof(PCodeInstruction));
     else
-        clone = (PCodeInstruction *)lalloc(((PCodeInstruction *)(instr))->operand_count * sizeof(PCodeOperand) +
-                                           sizeof(PCodeInstruction));
-    clone->opcode = ((PCodeInstruction *)(instr))->opcode;
-    clone->flags = ((PCodeInstruction *)(instr))->flags;
-    clone->operand_count = ((PCodeInstruction *)(instr))->operand_count;
-    for (i = 0; i < ((PCodeInstruction *)(instr))->operand_count; i++)
-        clone->operandData.operands[i] = ((PCodeInstruction *)(instr))->operandData.operands[i];
-    return (PCodeInstruction *)(clone);
+        clone = lalloc(instr->operand_count * sizeof(PCodeOperand) + sizeof(PCodeInstruction));
+    clone->opcode = instr->opcode;
+    clone->flags = instr->flags;
+    clone->operand_count = instr->operand_count;
+    for (i = 0; i < instr->operand_count; i++)
+        clone->operandData.operands[i] = instr->operandData.operands[i];
+    return clone;
 }
 
 PCodeLabel *PCode_NewLabel(void)
 {
     PCodeLabel *node;
 
-    node = (PCodeLabel *)lalloc(sizeof(*node));
+    node = lalloc(sizeof(*node));
 #if VERSION >= VERSION_GC_2_7
     memclrw(node, sizeof(*node));
 #else
@@ -103,7 +98,7 @@ PCodeBlock *PCode_CreateBlock(void)
 {
     PCodeBlock *block;
 
-    block = (PCodeBlock *)lalloc(sizeof(*block));
+    block = lalloc(sizeof(*block));
     block->next = NULL;
     block->prev = gCurrentBlock;
     block->labels = NULL;
@@ -131,7 +126,7 @@ void PCode_ResolveLabel(PCodeBlock *target, PCodeLabel *entry)
     PCodeBlockLink *current;
     PCodeLabel *previous;
     PCodeBlockLink *next;
-    current = entry->target.pendingLinks; /* unresolved label: pending successor links */
+    current = entry->target.pendingLinks;
     while (current) {
         next = current->payload.pendingLinks;
         current->payload.block = target;
@@ -144,19 +139,17 @@ void PCode_ResolveLabel(PCodeBlock *target, PCodeLabel *entry)
     target->labels = entry;
 }
 
-/* Links a saved name ID into the block's list. */
 void PCode_AddSuccessor(PCodeBlock *block, PCodeLabel *name)
 {
     PCodeBlockLink *entry;
-    entry = (PCodeBlockLink *)lalloc(sizeof(PCodeBlockLink));
+    entry = lalloc(sizeof(PCodeBlockLink));
     entry->payload = name->target;
     if (name->resolved == 0)
         name->target.pendingLinks = entry;
-    entry->next = (PCodeBlockLink *)block->successors;
-    block->successors = (PCodeBlockLink *)entry;
+    entry->next = block->successors;
+    block->successors = entry;
 }
 
-/* Builds every block's predecessor list from the successor lists. */
 void PCode_BuildPredecessors(void)
 {
     PCodeBlock *p;
@@ -169,7 +162,7 @@ void PCode_BuildPredecessors(void)
             q = p->successors;
             if (q != NULL) {
                 do {
-                    n = (PCodeBlockLink *)lalloc(8);
+                    n = lalloc(sizeof(PCodeBlockLink));
                     n->payload.block = p;
                     n->next = q->payload.block->predecessors;
                     q->payload.block->predecessors = n;
@@ -302,7 +295,7 @@ void SpillCode_BuildBlockOrder(void)
     for (current = gPCodeBlocks; current != NULL; current = current->next) {
         current->flags &= ~4;
     }
-    stack = (struct BlockOrderEntry *)oalloc(gPCodeBlockCount * sizeof(*stack));
+    stack = oalloc(gPCodeBlockCount * sizeof(*stack));
     gPCodeBlocks->flags |= 4;
     depth = 0;
     stack[0].block = gPCodeBlocks;

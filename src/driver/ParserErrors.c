@@ -51,11 +51,11 @@ void format_and_report_message(const char *text, va_list position)
     data_00587e1d = 1;
 }
 
-void report_operating_system_error(char *name, DWORD value, unsigned int *result)
+unsigned char report_operating_system_error(char *message, int errorCode, va_list arguments)
 {
-    vsprintf(formatted_message, name, (char *)result);
-    CWPluginsPrivate_CallCallback9(pluginPrivateContext, formatted_message,
-                                   "Operating system error:", (unsigned char *)OS_GetErrText(value), 0);
+    vsprintf(formatted_message, message, arguments);
+    return CWPluginsPrivate_CallCallback9(pluginPrivateContext, formatted_message,
+                                          "Operating system error:", (unsigned char *)OS_GetErrText(errorCode), 0);
 }
 
 #undef CERROR_FILE
@@ -115,7 +115,6 @@ void Targets_DispatchVariadicMessage(int messageId, ...)
 
 unsigned char Targets_ReportOperatingSystemError(int resourceId, short errorCode, ...)
 {
-    unsigned char report_operating_system_error(char *message, int errorCode, va_list arguments);
     char message[256];
     va_list arguments;
 

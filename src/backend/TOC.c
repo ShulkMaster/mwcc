@@ -45,7 +45,6 @@ UInt8 data_00588508;
 static CInt64 data_0055e598 = {0, 0};
 static struct TOCReferenceEntry *toc_references;
 
-/* The vector lvsl gives for each shift: constants equal to one need no load. */
 char vector128_patterns[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x01, 0x02, 0x03,
     0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
@@ -63,7 +62,6 @@ char vector128_patterns[256] = {
     0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E,
 };
 
-/* The vector lvsr gives for each shift. */
 MWVector128 alternate_vector_patterns[16] = {
     {{0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F}},
     {{0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E}},
@@ -90,14 +88,9 @@ static inline char TOC_RegisterClass(const EncodedOperand *operand)
     return operand->modifier.reg.register_class;
 }
 
-static inline void freeFirstOperand(ExceptionAction *node)
-{
-    add_initial_object(node->data.slots[0]);
-}
-
 static inline void freeOperandPair(ExceptionAction *node)
 {
-    freeFirstOperand(node);
+    add_initial_object(node->data.slots[0]);
     add_initial_object(node->data.slots[1]);
 }
 
@@ -485,9 +478,6 @@ void replace_vector_constant_with_objectref(ENode *node)
     node->data.monadic = expression;
 }
 
-/* Descriptor allocated for a TOC cache entry. */
-/* Pointer-valued view of the TOC cache list. */
-
 Object *get_or_create_label_object(CLabel *node)
 {
     struct TOCNameEntry *entry;
@@ -725,13 +715,11 @@ void rewrite_compound_assignment(ENode *expr, unsigned char opcode)
                 (leftType->type == TYPEINT || leftType->type == TYPEENUM || leftType->type == TYPEPOINTER ||
                  (leftType->type == TYPEMEMBERPOINTER && leftType->size == 4)))
                 break;
-            /* fallthrough */
         case EAND:
         case EXOR:
         case EOR:
             if (leftType == rightType)
                 break;
-            /* fallthrough */
         case EMUL:
         case EDIV:
         case EMODULO: {
@@ -771,13 +759,13 @@ void rewrite_compound_assignment(ENode *expr, unsigned char opcode)
             ENode *conversion;
             promotedLeft = leftType;
             if (leftType->type == TYPEENUM)
-                promotedLeft = ((TypeEnum *)leftType)->enumtype;
-            if (((TypeIntegral *)promotedLeft)->integral <= stsignedint.integral)
+                promotedLeft = TYPE_ENUM(leftType)->enumtype;
+            if (TYPE_INTEGRAL(promotedLeft)->integral <= stsignedint.integral)
                 promotedLeft = (Type *)&stsignedint;
             promotedRight = rightType;
             if (rightType->type == TYPEENUM)
-                promotedRight = ((TypeEnum *)rightType)->enumtype;
-            if (((TypeIntegral *)promotedRight)->integral <= stsignedint.integral)
+                promotedRight = TYPE_ENUM(rightType)->enumtype;
+            if (TYPE_INTEGRAL(promotedRight)->integral <= stsignedint.integral)
                 promotedRight = (Type *)&stsignedint;
             if (leftType != promotedLeft) {
                 conversion = (ENode *)lalloc(sizeof(ENode));
@@ -1195,7 +1183,6 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                     break;
                 }
             }
-            /* fallthrough */
         case EDIV:
             if (kind == EDIV && node->data.diadic.right->type == EFLOATCONST) {
                 ENode *right = node->data.diadic.right;
@@ -1205,7 +1192,6 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                         CMach_FloatReciprocal(node->data.diadic.right->data.floatval);
                 }
             }
-            /* fallthrough */
         case EMODULO:
         case ESHL:
         case ESHR:
@@ -1238,7 +1224,6 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                 node->type = EADD;
                 node->data.diadic.right->data.intval = CInt64_Neg(node->data.diadic.right->data.intval);
             }
-            /* fallthrough */
         case EMUL:
         case EADD:
         case EAND:
@@ -1329,7 +1314,6 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                 break;
             }
             node->type = EPREINC;
-            /* fallthrough */
         case EPREINC:
             if (copts.operandsDebug && node->rtype->type == TYPEFLOAT) {
                 node->hascall = 1;
@@ -1354,7 +1338,6 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                 break;
             }
             node->type = EPREDEC;
-            /* fallthrough */
         case EPREDEC:
             if (copts.operandsDebug && node->rtype->type == TYPEFLOAT) {
                 node->hascall = 1;
@@ -1369,7 +1352,6 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                     node->data.diadic.left = create_diadic_node_with_constant(node->data.diadic.left);
                 }
             }
-            /* fallthrough */
         case EMONMIN:
         case EBINNOT:
             left = node->data.diadic.left;

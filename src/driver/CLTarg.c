@@ -4,10 +4,16 @@
 #include "driver/AssertionFailure.h"
 #include "driver/CLIO.h"
 #include "driver/MemUtils.h"
-// "CLTarg.c"
 #include <string.h>
 
 #include <stdlib.h>
+#include "version.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define FREE_TARGET(ptr) xfree(ptr)
+#else
+#define FREE_TARGET(ptr) free(ptr)
+#endif
 typedef SInt32(__stdcall *DispatchOperation)(CWPluginPrivateContext *, void *, int, void *, void *);
 struct CLTarget *CLTarg_CreateTarget(char *targetName, int processor, int operatingSystem, int targetKind)
 {
@@ -46,11 +52,7 @@ void free_target(CLTarget *target)
     CLFiles_FreeAllocationRecords(&target->generatedFiles);
     CLFiles_FreeChainNodes(&target->fileLookup);
     CLDependencies_FreeDeps(&target->dependencyTable);
-#if VERSION >= VERSION_GC_2_7
-    xfree(target);
-#else
-    free(target);
-#endif
+    FREE_TARGET(target);
 }
 
 void CLTarg_FreeTargets(CLTarget *head)

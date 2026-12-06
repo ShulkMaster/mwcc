@@ -1,4 +1,5 @@
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/GlobalOptimizer.h"
 #include "compiler/objects.h"
 #include "compiler/scopes.h"
@@ -17,75 +18,56 @@
 #include "compiler/ValueNumbering.h"
 #include "compiler/VectorArraysToRegs.h"
 
+#define LIST_STAGE(function, stage)                                                                                    \
+    if (copts.debug_listing) {                                                                                         \
+        fn_004c4bd0(COptimizer_GetFunctionObject(function)->name, stage);                                              \
+    }
+
+#if VERSION >= VERSION_GC_2_7
+#define VALUE_NUMBERING(function, mode) ValueNumbering_PerformValueNumbering(function, mode)
+#define COPY_PROPAGATION(function, mode) COpt_CopyPropagation(function, mode)
+#define ADD_PROPAGATION(function) COpt_AddPropagation(function)
+#define LOAD_DELETION(function) COpt_LoadDeletion(function)
+#define LIST_STAGE_EARLY(function, stage) LIST_STAGE(function, stage)
+#define LIST_STAGE_LATE(function, stage)
+#define LIST_CHANGES_EARLY(function, changed, stage) COptimizer_DumpIfChanged(function, changed, stage)
+#define LIST_CHANGES_LATE(function, changed, stage)
+#define PEEPHOLE_FORWARD(function, stage) COptimizer_RunPeepholeForward(function, stage)
+#else
+#define VALUE_NUMBERING(function, mode) ValueNumbering_PerformValueNumbering(mode)
+#define COPY_PROPAGATION(function, mode) COpt_CopyPropagation(mode)
+#define ADD_PROPAGATION(function) COpt_AddPropagation()
+#define LOAD_DELETION(function) COpt_LoadDeletion()
+#define LIST_STAGE_EARLY(function, stage)
+#define LIST_STAGE_LATE(function, stage) LIST_STAGE(function, stage)
+#define LIST_CHANGES_EARLY(function, changed, stage)
+#define LIST_CHANGES_LATE(function, changed, stage) COptimizer_DumpIfChanged(function, changed, stage)
+#define PEEPHOLE_FORWARD(function, stage)
+#endif
+
 int gCodeMotionChanged;
 SInt32 gValueNumberingChanged;
 int gCopyPropagationChanged;
 struct Loop *data_0058763c;
 SInt32 gStrengthReductionChanged;
 
-static inline void COptimizer_DumpStage(Object *function, const char *stage)
-{
-    Object *obj = function;
-    fn_004c4bd0(COptimizer_GetFunctionObject(obj)->name, stage);
-}
-
 static inline void COptimizer_DumpIfChanged(Object *function, int changed, const char *stage)
 {
     if (changed && copts.debug_listing) {
-        COptimizer_DumpStage(function, stage);
+        fn_004c4bd0(COptimizer_GetFunctionObject(function)->name, stage);
     }
-}
-
-static inline void COptimizer_ValueNumbering(Object *function, int mode)
-{
-#if VERSION >= VERSION_GC_2_7
-    ValueNumbering_PerformValueNumbering(function, mode);
-#else
-    ValueNumbering_PerformValueNumbering(mode);
-#endif
-}
-
-static inline void COptimizer_CopyPropagation(Object *function, int mode)
-{
-#if VERSION >= VERSION_GC_2_7
-    COpt_CopyPropagation(function, mode);
-#else
-    COpt_CopyPropagation(mode);
-#endif
-}
-
-static inline void COptimizer_AddPropagation(Object *function)
-{
-#if VERSION >= VERSION_GC_2_7
-    COpt_AddPropagation(function);
-#else
-    COpt_AddPropagation();
-#endif
-}
-
-static inline void COptimizer_LoadDeletion(Object *function)
-{
-#if VERSION >= VERSION_GC_2_7
-    COpt_LoadDeletion(function);
-#else
-    COpt_LoadDeletion();
-#endif
 }
 
 static inline void COptimizer_RunCopyPropagation(Object *function, int mode)
 {
-    COptimizer_CopyPropagation(function, mode);
-#if VERSION < VERSION_GC_2_7
-    COptimizer_DumpIfChanged(function, gCopyPropagationChanged, "AFTER COPY PROPAGATION");
-#endif
+    COPY_PROPAGATION(function, mode);
+    LIST_CHANGES_LATE(function, gCopyPropagationChanged, "AFTER COPY PROPAGATION");
 }
 
 static inline void COptimizer_RunAddPropagation(Object *function)
 {
-    COptimizer_AddPropagation(function);
-#if VERSION < VERSION_GC_2_7
-    COptimizer_DumpIfChanged(function, gAddPropagationChanged, "AFTER ADD PROPAGATION");
-#endif
+    ADD_PROPAGATION(function);
+    LIST_CHANGES_LATE(function, gAddPropagationChanged, "AFTER ADD PROPAGATION");
 }
 
 #if VERSION >= VERSION_GC_2_7
@@ -96,19 +78,15 @@ static inline void COptimizer_RunPeepholeForward(Object *function, const char *s
             Peephole_MergeAdjacentBlocks(function, 0);
         }
         Peephole_VisitBlocksWithMultipleInstructions(function);
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, stage);
-        }
+        LIST_STAGE(function, stage);
     }
 }
 #endif
 
 void COptimizer_Level3(Object *function)
 {
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD");
-#endif
-    COptimizer_ValueNumbering(function, 0);
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD");
+    VALUE_NUMBERING(function, 0);
     COptimizer_DumpIfChanged(function, gValueNumberingChanged, "AFTER VALUE NUMBERING");
     COptimizer_RunCopyPropagation(function, 0);
 
@@ -120,90 +98,53 @@ void COptimizer_Level3(Object *function)
         COpt_SetLoopCodeMotionMode(1);
         LoopDetection_ComputeLoopPropertiesRecursive();
         CodeMotion_VisitLoops();
-#if VERSION >= VERSION_GC_2_7
-        COptimizer_DumpIfChanged(function, gCodeMotionChanged, "AFTER CODE MOTION");
-#endif
+        LIST_CHANGES_EARLY(function, gCodeMotionChanged, "AFTER CODE MOTION");
         COpt_SetLoopCodeMotionMode(0);
         LoopDetection_TraverseLoopsPostorder(data_0058763c);
-#if VERSION < VERSION_GC_2_7
-        COptimizer_DumpIfChanged(function, gCodeMotionChanged, "AFTER CODE MOTION");
-#endif
+        LIST_CHANGES_LATE(function, gCodeMotionChanged, "AFTER CODE MOTION");
 
         StrengthReduction_RunLoopPasses();
         if (gStrengthReductionChanged) {
-#if VERSION >= VERSION_GC_2_7
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER STRENGTH REDUCTION");
-            }
-            COptimizer_CopyPropagation(function, 1);
-#else
-            COptimizer_CopyPropagation(function, 1);
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER STRENGTH REDUCTION");
-            }
-#endif
+            LIST_STAGE_EARLY(function, "AFTER STRENGTH REDUCTION");
+            COPY_PROPAGATION(function, 1);
+            LIST_STAGE_LATE(function, "AFTER STRENGTH REDUCTION");
         }
 
         fn_005289b0();
         if (gLoopTransformChanged) {
-#if VERSION >= VERSION_GC_2_7
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER LOOP TRANSFORMATIONS");
-            }
-            COptimizer_CopyPropagation(function, 1);
-            COptimizer_AddPropagation(function);
-#else
-            COptimizer_CopyPropagation(function, 1);
-            COptimizer_AddPropagation(function);
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER LOOP TRANSFORMATIONS");
-            }
-#endif
+            LIST_STAGE_EARLY(function, "AFTER LOOP TRANSFORMATIONS");
+            COPY_PROPAGATION(function, 1);
+            ADD_PROPAGATION(function);
+            LIST_STAGE_LATE(function, "AFTER LOOP TRANSFORMATIONS");
         }
     }
 
     if (!gCopyPropagationChanged) {
-        COptimizer_CopyPropagation(function, 1);
+        COPY_PROPAGATION(function, 1);
         COptimizer_DumpIfChanged(function, gCopyPropagationChanged, "AFTER COPY PROPAGATION");
     }
 
     COpt_ConstantPropagation();
     if (gConstantPropagationChanged) {
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER CONSTANT PROPAGATION");
-        }
-        COptimizer_LoadDeletion(function);
-#if VERSION < VERSION_GC_2_7
-        COptimizer_DumpIfChanged(function, gLoadDeletionChanged, "AFTER LOAD DELETION");
-#endif
+        LIST_STAGE(function, "AFTER CONSTANT PROPAGATION");
+        LOAD_DELETION(function);
+        LIST_CHANGES_LATE(function, gLoadDeletionChanged, "AFTER LOAD DELETION");
         COptimizer_RunAddPropagation(function);
     }
 
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD 2");
-#endif
-    COptimizer_ValueNumbering(function, 1);
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD 2");
+    VALUE_NUMBERING(function, 1);
     if (gValueNumberingChanged) {
-#if VERSION >= VERSION_GC_2_7
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VALUE NUMBERING 2");
-        }
-        COptimizer_CopyPropagation(function, 1);
-#else
-        COptimizer_CopyPropagation(function, 1);
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VALUE NUMBERING 2");
-        }
-#endif
+        LIST_STAGE_EARLY(function, "AFTER VALUE NUMBERING 2");
+        COPY_PROPAGATION(function, 1);
+        LIST_STAGE_LATE(function, "AFTER VALUE NUMBERING 2");
     }
 }
 
 void COptimizer_Level4(Object *function)
 {
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD");
-#endif
-    COptimizer_ValueNumbering(function, 0);
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD");
+    VALUE_NUMBERING(function, 0);
     COptimizer_DumpIfChanged(function, gValueNumberingChanged, "AFTER VALUE NUMBERING");
     COptimizer_RunCopyPropagation(function, 0);
 
@@ -215,46 +156,27 @@ void COptimizer_Level4(Object *function)
         COpt_SetLoopCodeMotionMode(1);
         LoopDetection_ComputeLoopPropertiesRecursive();
         CodeMotion_VisitLoops();
-#if VERSION >= VERSION_GC_2_7
-        COptimizer_DumpIfChanged(function, gCodeMotionChanged, "AFTER CODE MOTION");
-#endif
+        LIST_CHANGES_EARLY(function, gCodeMotionChanged, "AFTER CODE MOTION");
         COpt_SetLoopCodeMotionMode(0);
         LoopDetection_TraverseLoopsPostorder(data_0058763c);
-#if VERSION < VERSION_GC_2_7
-        COptimizer_DumpIfChanged(function, gCodeMotionChanged, "AFTER CODE MOTION");
-#endif
+        LIST_CHANGES_LATE(function, gCodeMotionChanged, "AFTER CODE MOTION");
 
         StrengthReduction_RunLoopPasses();
         if (gStrengthReductionChanged) {
+            LIST_STAGE_EARLY(function, "AFTER STRENGTH REDUCTION");
+            COPY_PROPAGATION(function, 1);
 #if VERSION >= VERSION_GC_2_7
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER STRENGTH REDUCTION");
-            }
-            COptimizer_CopyPropagation(function, 1);
             gCopyPropagationChanged = 0;
-#else
-            COptimizer_CopyPropagation(function, 1);
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER STRENGTH REDUCTION");
-            }
 #endif
+            LIST_STAGE_LATE(function, "AFTER STRENGTH REDUCTION");
         }
 
         fn_005289b0();
         if (gLoopTransformChanged) {
-#if VERSION >= VERSION_GC_2_7
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER LOOP TRANSFORMATIONS");
-            }
-            COptimizer_CopyPropagation(function, 1);
-            COptimizer_AddPropagation(function);
-#else
-            COptimizer_CopyPropagation(function, 1);
-            COptimizer_AddPropagation(function);
-            if (copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER LOOP TRANSFORMATIONS");
-            }
-#endif
+            LIST_STAGE_EARLY(function, "AFTER LOOP TRANSFORMATIONS");
+            COPY_PROPAGATION(function, 1);
+            ADD_PROPAGATION(function);
+            LIST_STAGE_LATE(function, "AFTER LOOP TRANSFORMATIONS");
         }
     }
 
@@ -264,75 +186,42 @@ void COptimizer_Level4(Object *function)
 
     COpt_ConstantPropagation();
     if (gConstantPropagationChanged) {
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER CONSTANT PROPAGATION");
-        }
-        COptimizer_LoadDeletion(function);
-#if VERSION < VERSION_GC_2_7
-        COptimizer_DumpIfChanged(function, gLoadDeletionChanged, "AFTER LOAD DELETATION");
-#endif
+        LIST_STAGE(function, "AFTER CONSTANT PROPAGATION");
+        LOAD_DELETION(function);
+        LIST_CHANGES_LATE(function, gLoadDeletionChanged, "AFTER LOAD DELETATION");
 
         if (gConstantPropagationChanged) {
-            COptimizer_CopyPropagation(function, 1);
+            COPY_PROPAGATION(function, 1);
         }
         COptimizer_RunAddPropagation(function);
 
         if (gArrayToRegisterEnabled) {
             COpt_ArrayToRegister();
             if (gArrayToRegisterChanged && copts.debug_listing) {
-                COptimizer_DumpStage(function, "AFTER ARRAY => REGISTER TRANSFORM");
+                fn_004c4bd0(COptimizer_GetFunctionObject(function)->name, "AFTER ARRAY => REGISTER TRANSFORM");
                 COpt_ConstantPropagation();
-#if VERSION >= VERSION_GC_2_7
-                if (copts.debug_listing) {
-                    COptimizer_DumpStage(function, "AFTER CONSTANT PROPAGATION 2");
-                }
+                LIST_STAGE_EARLY(function, "AFTER CONSTANT PROPAGATION 2");
                 if (gConstantPropagationChanged) {
-                    COptimizer_CopyPropagation(function, 1);
+                    COPY_PROPAGATION(function, 1);
                 }
-#else
-                if (gConstantPropagationChanged) {
-                    COptimizer_CopyPropagation(function, 1);
-                }
-                if (copts.debug_listing) {
-                    COptimizer_DumpStage(function, "AFTER CONSTANT PROPAGATION 2");
-                }
-#endif
+                LIST_STAGE_LATE(function, "AFTER CONSTANT PROPAGATION 2");
             }
         }
     }
 
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD 2");
-#endif
-    COptimizer_ValueNumbering(function, 1);
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD 2");
+    VALUE_NUMBERING(function, 1);
     if (gValueNumberingChanged) {
-#if VERSION >= VERSION_GC_2_7
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VALUE NUMBERING 2");
-        }
-        COptimizer_CopyPropagation(function, 1);
-#else
-        COptimizer_CopyPropagation(function, 1);
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VALUE NUMBERING 2");
-        }
-#endif
+        LIST_STAGE_EARLY(function, "AFTER VALUE NUMBERING 2");
+        COPY_PROPAGATION(function, 1);
+        LIST_STAGE_LATE(function, "AFTER VALUE NUMBERING 2");
     }
 
     if (gVectorArrayConversion && fn_0052ce10()) {
-#if VERSION >= VERSION_GC_2_7
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VECTOR ARRAY CONVERSION");
-        }
-        COptimizer_CopyPropagation(function, 0);
-        COptimizer_CopyPropagation(function, 1);
-#else
-        COptimizer_CopyPropagation(function, 0);
-        COptimizer_CopyPropagation(function, 1);
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VECTOR ARRAY CONVERSION");
-        }
-#endif
+        LIST_STAGE_EARLY(function, "AFTER VECTOR ARRAY CONVERSION");
+        COPY_PROPAGATION(function, 0);
+        COPY_PROPAGATION(function, 1);
+        LIST_STAGE_LATE(function, "AFTER VECTOR ARRAY CONVERSION");
     }
 
     LoopDetection_DetectLoops();
@@ -345,19 +234,11 @@ void COptimizer_Level4(Object *function)
     CodeMotion_VisitLoops();
     COptimizer_DumpIfChanged(function, gCodeMotionChanged, "AFTER CODE MOTION 2");
 
-    COptimizer_ValueNumbering(function, 1);
+    VALUE_NUMBERING(function, 1);
     if (gValueNumberingChanged) {
-#if VERSION >= VERSION_GC_2_7
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VALUE NUMBERING 3");
-        }
-        COptimizer_CopyPropagation(function, 1);
-#else
-        COptimizer_CopyPropagation(function, 1);
-        if (copts.debug_listing) {
-            COptimizer_DumpStage(function, "AFTER VALUE NUMBERING 3");
-        }
-#endif
+        LIST_STAGE_EARLY(function, "AFTER VALUE NUMBERING 3");
+        COPY_PROPAGATION(function, 1);
+        LIST_STAGE_LATE(function, "AFTER VALUE NUMBERING 3");
     }
 }
 
@@ -365,12 +246,10 @@ void COptimizer_Optimize(Object *function)
 {
     char level;
 
-    if (copts.debug_listing) {
-        COptimizer_DumpStage(function, "BEFORE GLOBAL OPTIMIZATION");
-    }
+    LIST_STAGE(function, "BEFORE GLOBAL OPTIMIZATION");
 
     if ((level = copts.deleteDeadInstructions) == 2 || (gRunLevel2Pipeline && level > 2)) {
-        COptimizer_ValueNumbering(function, 1);
+        VALUE_NUMBERING(function, 1);
         COptimizer_DumpIfChanged(function, gValueNumberingChanged, "AFTER CSE");
         COptimizer_RunCopyPropagation(function, 1);
         COptimizer_RunAddPropagation(function);

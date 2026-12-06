@@ -34,7 +34,6 @@ struct MemberPointerInitializer {
     SInt32 tableSize;
 };
 #pragma pack(pop)
-extern TypeIntegral stbool;
 extern void CExpr_CheckUnusedExpression(ENode *node);
 extern ENode *conv_assignment_expression(void);
 extern ENode *assignment_expression(void);
@@ -43,6 +42,7 @@ extern ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, 
 extern ENode *parse_assignment_operator(ENode *expr, UInt8 op, SInt16 arg3);
 extern ENode *conditional_expression(void);
 extern ENode *CExpr_New_ECOND_Node(ENode *a, ENode *b, ENode *c);
+extern ENode *CExpr_GetDefaultArgument(ENode *funcexpr, FuncArg *arg);
 extern ENode *parse_binary_expression(ENode *left, unsigned char precedence, char conditional);
 extern ENode *CExpr_NewDyadicNode(ENode *left, UInt8 op, ENode *right);
 extern ENode *CExpr_New_ELOR_Node(ENode *left, ENode *right);
@@ -66,7 +66,16 @@ extern ENode *CExpr_New_ESHR_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_ESHL_Node(ENode *left, ENode *right);
 extern ENode *CExpr_New_EMODULO_Node(ENode *left, ENode *right, Boolean suppressWarning);
 extern ENode *cast_expression(void);
+#if VERSION >= VERSION_GC_2_7
+extern ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemberPointer *targetType,
+                                  Boolean checkAccess);
+#define POINTER_TO_MEMBER_CAST(value, sourceType, targetType, checkAccess)                                             \
+    PointerToMemberCast(value, sourceType, targetType, checkAccess)
+#else
 extern ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemberPointer *targetType);
+#define POINTER_TO_MEMBER_CAST(value, sourceType, targetType, checkAccess)                                             \
+    PointerToMemberCast(value, sourceType, targetType)
+#endif
 extern ENode *unary_expression(void);
 extern ENode *CExpr_New_EMONMIN_Node(ENode *ene);
 extern ENode *CExpr_New_ELOGNOT_Node(ENode *expr);
@@ -74,7 +83,6 @@ extern ENode *parse_postfix_expression(Boolean allowSpecial);
 extern ENode *scan_pseudo_destructor_call(ENode *node);
 extern ENode *parse_primary_expression(Boolean expressionMode);
 extern SInt32 fn_004f8a40(Type *type);
-/* a type seen through its integral code or enumeration payload, as encode_type_bits reads it */
 #pragma options align = mac68k
 typedef struct TypeKind {
     UInt8 type;
@@ -95,7 +103,7 @@ extern ENode *CExpr_MakeNameLookupResultExpr(NameResult *p);
 extern ENode *make_member_function_esetconst(NameResult *candidates);
 extern ENode *scan_explicit_conversion(Type *type, SInt32 qualifiers);
 extern ENode *CExpr_DoExplicitConversion(Type *classType, unsigned long qualifiers, ENodeList *arguments);
-extern ENode *argumentpromotion(ENode *expression, Type *type, unsigned short qualifiers, int mode);
+extern ENode *argumentpromotion(ENode *expression, Type *type, short qualifiers, int mode);
 #if VERSION >= VERSION_GC_2_7
 extern ENode *CExpr_AssignmentPromotion(ENode *expression, Type *type, UInt32 qualifiers, Boolean flag);
 extern Boolean CExpr_CanImplicitlyConvert(ENode *expr, Type *type, UInt32 qualifiers);
@@ -113,7 +121,13 @@ extern ENode *do_castnullcheck(ENode *node, ENode *label);
 extern ENode *CExpr_New_EBINNOT_Node(ENode *node);
 extern void make_static_method_setconst(ObjectList *objects);
 extern ENode *scan_member_function_pointer_call(ENode *expr);
+#if VERSION >= VERSION_GC_2_7
+extern Type *scan_type_or_expression_type(Boolean *isZero);
+#define SCAN_TYPE_OR_EXPRESSION_TYPE(isZero) scan_type_or_expression_type(isZero)
+#else
 extern Type *scan_type_or_expression_type(void);
+#define SCAN_TYPE_OR_EXPRESSION_TYPE(isZero) scan_type_or_expression_type()
+#endif
 extern ENodeList *CExpr_ScanExpressionList(char parenthesized);
 extern ENode *CExpr_PointerGeneration(ENode *node);
 extern ENode *pointer_generation(ENode *node);
@@ -126,7 +140,13 @@ extern SInt16 canadd(ENode *p, UInt32 n);
 extern SInt16 add_to_expression_constant(ENode *node, CInt64 v);
 extern ENode *CExpr_New_EDIV_Node(ENode *left, ENode *right, Boolean flag);
 extern ENode *CExpr_New_EMUL_Node(ENode *lhs, ENode *rhs);
+#if VERSION >= VERSION_GC_2_7
+extern void unify_arithmetic_rtypes(ENode **leftp, char *opname, ENode **rightp, Boolean flag);
+#define UNIFY_ARITHMETIC_RTYPES(leftp, opname, rightp, flag) unify_arithmetic_rtypes(leftp, opname, rightp, flag)
+#else
 extern void unify_arithmetic_rtypes(ENode **leftp, ENode **rightp, SInt32 unused);
+#define UNIFY_ARITHMETIC_RTYPES(leftp, opname, rightp, flag) unify_arithmetic_rtypes(leftp, rightp, flag)
+#endif
 extern void fn_004fb400(ENode *e);
 extern void optimizecomm(ENode *expression);
 extern unsigned char get_binary_operator_info(short token, unsigned char *operatorInfo);

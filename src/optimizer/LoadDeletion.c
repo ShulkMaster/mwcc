@@ -19,8 +19,6 @@ struct E *immediateLoadLiveness;
 SInt32 *load_liveness_record_start;
 int data_0058820c;
 
-/* Per-entry storage for the two load-deletion bit sets. */
-
 void LoadDeletion_InitializeLoadLivenessRecordCounts(void)
 {
     PCodeBlock *block;
@@ -45,7 +43,6 @@ void LoadDeletion_InitializeLoadLivenessRecordCounts(void)
     }
 }
 
-/* Instruction records inspected for counting. */
 void LoadDeletion_RecordImmediateLoadLiveness(void)
 {
     PCodeInstruction *instruction;
@@ -59,8 +56,8 @@ void LoadDeletion_RecordImmediateLoadLiveness(void)
     int registerIndex;
     int useIndex;
 
-    immediateLoadLiveness = (struct E *)oalloc(data_0058820c * sizeof(*immediateLoadLiveness));
-    liveBits = (UInt32 *)oalloc(((data_00587e38 + 31) >> 5) * sizeof(*liveBits));
+    immediateLoadLiveness = oalloc(data_0058820c * sizeof(*immediateLoadLiveness));
+    liveBits = oalloc(((data_00587e38 + 31) >> 5) * sizeof(*liveBits));
     block = gPCodeBlocks;
     while (block != NULL) {
         if (block_record_counts[block->index] != 0) {
@@ -210,6 +207,3 @@ void LoadDeletion_BuildLoadLivenessSets(void)
         }
     }
 }
-
-/* Class and allocation-entry list used by the allocation pass. */
-/* Pointer at the beginning of a ten-byte table entry. */
