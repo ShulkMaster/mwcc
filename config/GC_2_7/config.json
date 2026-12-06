@@ -56,7 +56,20 @@
     "src/runtime/maincrt.c",
     "src/frontend/CObjC.c",
     "src/frontend/CRTTI.c",
-    "src/backend/LiveVariables.c"
+    "src/backend/LiveVariables.c",
+    "src/driver/CLAccessPaths.c",
+    "src/driver/CLFiles.c",
+    "src/driver/CLSegs.c",
+    "src/driver/CLStaticMain.c",
+    "src/driver/CLTarg.c",
+    "src/driver/ParserErrors.c",
+    "src/driver/ToolHelpers.c",
+    "src/msl/critical_regions.win32.c",
+    "src/msl/signal.c",
+    "src/runtime/exchand.cpp",
+    "src/runtime/runinit.c",
+    "src/runtime/delarrop.cpp",
+    "src/runtime/delop.cpp"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",
