@@ -1,4 +1,5 @@
 #define CERROR_FILE "DWARF.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/DWARF.h"
 #include "compiler/enode.h"
@@ -61,7 +62,7 @@ static SInt32 data_005604ac = -1;
 
 #define DWARF_PRODUCER "MW EABI PPC C-Compiler"
 
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
 #define GET_TYPE_DWARF_REF(info, qual, declarationOnly, symbol) get_type_dwarf_ref(info, qual, declarationOnly, symbol)
 #else
 #define GET_TYPE_DWARF_REF(info, qual, declarationOnly, symbol) get_type_dwarf_ref(info, qual, declarationOnly)
@@ -253,7 +254,7 @@ void fn_004b0a80(TypeStruct *type)
     TypeBitfield reversedBitfield;
     hasMembers = 0;
     entryOffset = dwarf_info_buffer->size;
-    info = find_or_create_dwinfo((Type *)type);
+    info = find_or_create_dwinfo(TYPE(type));
     CError_ASSERT(LINE(289), info->typeNode != NULL);
     info->typeNode->u.fixups = ResolveFixups(info->typeNode->u.fixups, entryOffset);
     switch (type->stype) {
@@ -354,7 +355,7 @@ void emit_class_dwarf(TypeClass *cls)
     Object *entry;
     hasChildren = 0;
     recordPos = dwarf_info_buffer->size;
-    typeInfo = find_or_create_dwinfo((Type *)cls);
+    typeInfo = find_or_create_dwinfo(TYPE(cls));
     if (typeInfo->typeNode == NULL)
         CError_FATAL(LINE(408));
     typeInfo->typeNode->u.fixups = ResolveFixups(typeInfo->typeNode->u.fixups, recordPos);
@@ -386,7 +387,7 @@ void emit_class_dwarf(TypeClass *cls)
             length = emit_entry_header(0x1c);
             length += DW_Word(0x38);
             length += DW_String(base->base->classname->name);
-            typeInfo = find_or_create_dwinfo((Type *)base->base);
+            typeInfo = find_or_create_dwinfo(TYPE(base->base));
             GET_TYPE_DWARF_REF(typeInfo, 0, 1, NULL);
             length += emit_dwarf_ref(typeInfo);
             switch (base->access) {
@@ -794,7 +795,7 @@ DWInfo *find_or_create_dwinfo(Type *type)
     return newRecord;
 }
 
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
 DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 a, Boolean b, BE_SymNode *symbol)
 #else
 DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 a, Boolean b)
@@ -1087,7 +1088,7 @@ void DWARF_ReplaceTrailingLongWordLong(unsigned int firstValue, unsigned int sec
     *(int *)*dwarf_lines->data = savedCount + 10;
 }
 
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
 static BE_SymNode *fn_00548810(HashNameNode *name, SInt16 kind, UInt32 tag, SInt32 offset)
 {
     char tagName[64];
@@ -1118,7 +1119,7 @@ static BE_SymNode *fn_00548810(HashNameNode *name, SInt16 kind, UInt32 tag, SInt
 
 void emit_function_type(DwarfFixup **fixups, DWInfo *function)
 {
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
     BE_SymNode *symbol;
 #endif
     SInt32 offset;
@@ -1178,7 +1179,7 @@ void emit_function_type(DwarfFixup **fixups, DWInfo *function)
 
 void emit_member_pointer_type(DwarfFixup **references, DWInfo *type)
 {
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
     BE_SymNode *symbol;
 #endif
     TypeMemberPointer *entry;
@@ -1239,7 +1240,7 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
         ObjGenRelocation *reference;
         DWInfo *symbol;
         AppendGListWord(dwarf_info_buffer, 0x142);
-        symbol = find_or_create_dwinfo((Type *)TYPE_METHOD(func->type)->theclass);
+        symbol = find_or_create_dwinfo(TYPE(TYPE_METHOD(func->type)->theclass));
         class_reference = GET_TYPE_DWARF_REF(symbol, 0, 1, NULL);
         reference = BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, dwarf_section,
                                          class_reference.num, currentDwarfFunctionState->offset);
@@ -1375,7 +1376,7 @@ int DWARF_CreateBlockNode(Object *object, SInt32 codeSize, SInt32 codeOffset, Ob
     *(DwarfLocationOperand *)node->u.block.returnOperand = return_operand;
 
     if (copts.cplusplus && (TYPE_METHOD(object->type)->flags & FUNC_METHOD)) {
-        debugType = find_or_create_dwinfo((Type *)TYPE_METHOD(object->type)->theclass);
+        debugType = find_or_create_dwinfo(TYPE(TYPE_METHOD(object->type)->theclass));
         if (debugType->typeNode == NULL)
             create_type_node(debugType);
     }
@@ -2184,13 +2185,13 @@ void insert_type_nodes_recursive(DWInfo *a, DWInfo *b)
 
             if (TYPE_CLASS(t)->vbases != NULL)
                 for (vb = TYPE_CLASS(t)->vbases; vb != NULL; vb = vb->next) {
-                    e = find_or_create_dwinfo((Type *)vb->base);
+                    e = find_or_create_dwinfo(TYPE(vb->base));
                     if (e->marked == 0)
                         insert_type_nodes_recursive(b, e);
                 }
             if (TYPE_CLASS(t)->bases != NULL)
                 for (cb = TYPE_CLASS(t)->bases; cb != NULL; cb = cb->next) {
-                    e = find_or_create_dwinfo((Type *)cb->base);
+                    e = find_or_create_dwinfo(TYPE(cb->base));
                     if (e->marked == 0)
                         insert_type_nodes_recursive(b, e);
                 }
