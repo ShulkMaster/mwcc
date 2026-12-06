@@ -111,6 +111,10 @@ extern Object *create_root_class_layout(TypeClass *type);
 extern void build_class_layout(TypeClass *type);
 extern Object *CClass_CheckPures(TypeClass *type);
 extern UInt8 CClass_FindBasePath(TypeClass *sourceClass, TypeClass *targetClass, char option1, char option2);
+#if VERSION >= VERSION_GC_2_7
+extern Boolean CClass_IsBaseClass(TypeClass *sourceClass, TypeClass *targetClass, short *founddepth,
+                                  Boolean pathcheckflag, Boolean ambigerrorflag);
+#endif
 extern void CClass_CheckEnumAccess(BClassList *bases, ObjBase *object);
 extern void CClass_CheckObjectAccess(BClassList *bases, Object *reference);
 extern ENode *CClass_CreateThisSelfExpr(void);

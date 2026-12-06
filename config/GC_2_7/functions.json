@@ -8887,10 +8887,10 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "InlineAsm_LongJump",
+    "name": "CError_Longjmp",
     "address": "0x00463990",
     "size": 29,
-    "source": "src/backend/InlineAsm.c"
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "CError_LongJump",
@@ -8971,12 +8971,13 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_004651d0",
+    "name": "CError_GetObjectString",
     "address": "0x004651d0",
-    "size": 166
+    "size": 166,
+    "source": "src/frontend/CError.c"
   },
   {
-    "name": "CError_GetObjectString",
+    "name": "CError_BuildNameSpaceNameTypeString",
     "address": "0x00465280",
     "size": 185,
     "source": "src/frontend/CError.c"
@@ -8994,14 +8995,16 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00465740",
+    "name": "append_object_name",
     "address": "0x00465740",
-    "size": 170
+    "size": 170,
+    "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_004657f0",
+    "name": "append_qualified_function_signature",
     "address": "0x004657f0",
-    "size": 282
+    "size": 282,
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "append_function_name",
@@ -9040,13 +9043,13 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "append_ctstate_list",
+    "name": "append_namespace_qualification",
     "address": "0x00467850",
     "size": 408,
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "append_object_name",
+    "name": "append_ctstate_list",
     "address": "0x004679f0",
     "size": 302,
     "source": "src/frontend/CError.c"
@@ -9070,9 +9073,10 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00467ff0",
+    "name": "CError_BufferAppendString",
     "address": "0x00467ff0",
-    "size": 109
+    "size": 109,
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "CError_BufferGrow",
@@ -14838,7 +14842,7 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e77d0",
+    "name": "CParser_ParseTypeID",
     "address": "0x004e77d0",
     "size": 616
   },
@@ -14903,9 +14907,10 @@
     "size": 30
   },
   {
-    "name": "fn_004e7ff0",
+    "name": "CParser_GetBoolType",
     "address": "0x004e7ff0",
-    "size": 30
+    "size": 30,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "iscpp_typeequal",
@@ -18124,9 +18129,10 @@
     "source": "src/frontend/CSOM.c"
   },
   {
-    "name": "fn_00524e30",
+    "name": "build_base_method_vtbl_index_object",
     "address": "0x00524e30",
-    "size": 254
+    "size": 254,
+    "source": "src/frontend/CSOM.c"
   },
   {
     "name": "create_override_methods_object",
@@ -18614,9 +18620,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052cb20",
+    "name": "CClass_CheckPures",
     "address": "0x0052cb20",
-    "size": 12
+    "size": 12,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_MakeStaticActionClass",
@@ -18731,12 +18738,12 @@
     "size": 131
   },
   {
-    "name": "fn_0052ddb0",
+    "name": "CClass_VirtualBaseVTableOffset",
     "address": "0x0052ddb0",
     "size": 58
   },
   {
-    "name": "fn_0052ddf0",
+    "name": "CClass_VirtualBaseOffset",
     "address": "0x0052ddf0",
     "size": 58
   },
@@ -18775,7 +18782,7 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e300",
+    "name": "CClass_IsBaseClass",
     "address": "0x0052e300",
     "size": 127
   },
@@ -19044,7 +19051,7 @@
     "source": "src/backend/InlineAsm.c"
   },
   {
-    "name": "fn_00530a90",
+    "name": "InlineAsm_LongJump",
     "address": "0x00530a90",
     "size": 24
   },
@@ -19745,7 +19752,7 @@
     "size": 202
   },
   {
-    "name": "fn_0053cd90",
+    "name": "CExpr_ParseCommaExpression",
     "address": "0x0053cd90",
     "size": 190
   },
@@ -23114,10 +23121,9 @@
     "size": 6
   },
   {
-    "name": "CError_NewIRONode",
+    "name": "fn_0057de00",
     "address": "0x0057de00",
-    "size": 69,
-    "source": "src/frontend/CError.c"
+    "size": 69
   },
   {
     "name": "fn_0057de50",

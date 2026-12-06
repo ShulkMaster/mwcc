@@ -205,6 +205,7 @@ extern Boolean CParser_IsAnonymousUnion(Type **ptype, Boolean flag);
 extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
 #if VERSION >= VERSION_GC_2_7
+extern Type *CParser_ParseTypeID(UInt32 *qual, Boolean *flag);
 extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
 #define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
 #else

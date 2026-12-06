@@ -136,6 +136,7 @@ extern unsigned int __stdcall get_opcode_descriptor(CWPluginPrivateContext *inpu
 extern unsigned int __stdcall CWPluginsPrivate_ValidateAndCallCallback(CWPluginPrivateContext *context, int argument2,
                                                                        int argument3, unsigned int argument4,
                                                                        int argument5);
+extern int __stdcall CWDisplayLines(CWPluginPrivateContext *context, SInt32 lines);
 extern unsigned int __stdcall CWPluginsPrivate_InvokeMessageCallback(void *object, struct MessageContext *argument1,
                                                                      char *argument2, char *argument3, short argument4,
                                                                      unsigned int argument5);

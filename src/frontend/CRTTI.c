@@ -1,4 +1,4 @@
-#define CERROR_FILE "unknown.c"
+#define CERROR_FILE "CRTTI.c"
 #include "compiler/common.h"
 #include "compiler/CRTTI.h"
 #include "compiler/BitVectors.h"
@@ -18,8 +18,20 @@
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
 
-/* One entry in the RTTI offset table. */
 #include <string.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define IS_BASE_CLASS(a, b) CClass_IsBaseClass(a, b, NULL, 0, 1)
+#define NEITHER_IS_FUNC(a, b) ((a)->type != TYPEFUNC && (b)->type != TYPEFUNC)
+#define RTTI_OFFSET_ASSERT_LINE 404
+#define CAST_NEEDS_COMPLETE(to, from)                                                                                  \
+    ((to)->type != TYPEVOID && !((from)->type == TYPEPOINTER && TPTR_TARGET(from)->type == TYPEVOID))
+#else
+#define IS_BASE_CLASS(a, b) CClass_FindBasePath(a, b, 0, 1)
+#define NEITHER_IS_FUNC(a, b) 1
+#define RTTI_OFFSET_ASSERT_LINE 382
+#define CAST_NEEDS_COMPLETE(to, from) ((to)->type != TYPEVOID)
+#endif
 
 static struct RTTIVTableOffsetNode *rtti_vtable_offset_list;
 static struct RData *rtti_offset_table_head;
@@ -234,8 +246,11 @@ void *create_rtti_base_records(TypeClass *theclass)
     object = CParser_NewCompilerDefDataObject();
     object->name = CParser_GetUniqueName();
     object->type = CDecl_NewStructType(size, 4);
-    references = NULL;
+#if VERSION >= VERSION_GC_2_7
+    object->qual = Q_CONST;
+#endif
     object->sclass = TK_STATIC;
+    references = NULL;
     record = (RTTIBaseRecord *)buffer;
     if (publicCount != 0) {
         for (path = paths; path != NULL; path = path->next) {
@@ -284,56 +299,77 @@ void *create_rtti_base_records(TypeClass *theclass)
 
 Object *get_or_create_type_object(Type *type, SInt32 flags)
 {
-    HashNameNode *namehash;
     UInt8 buf[8];
     TypePointer typ;
-    Object *obj;
-    NameSpaceObjectList *found;
-    char *s;
+#if VERSION >= VERSION_GC_2_7
+    TypeMemberPointer memberTyp;
+#endif
     Object *str;
     Object *classObject;
-    DataReference *sub;
+    HashNameNode *namehash;
     DataReference *rec;
-    Object *result;
+    char *s;
+    int length;
+    Object *obj;
+    NameSpaceObjectList *found;
 
-    do {
-        if (type->type == TYPEPOINTER) {
-            if ((TYPE_POINTER(type)->qual & Q_CV) != 0) {
+#if VERSION >= VERSION_GC_2_7
+    switch ((SInt8)type->type) {
+        case TYPEPOINTER:
+            if (TYPE_POINTER(type)->qual & Q_CV) {
                 typ = *TYPE_POINTER(type);
                 typ.qual &= ~Q_CV;
                 type = (Type *)&typ;
             }
-        } else {
-            flags = 0;
-        }
-
-        if (type->type == TYPECLASS && TYPE_CLASS(type)->size == 0) {
-            CDecl_CompleteType(type);
-            if ((TYPE_CLASS(type)->flags & CLASS_COMPLETED) == 0)
-                CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, type, 0);
-        }
-
-        namehash = CMangler_RTTIObjectName(type, flags);
-
-        found = CScope_FindName(cscope_root, namehash);
-        if (found != NULL) {
-            if ((obj = (Object *)found->object)->otype == OT_OBJECT && obj->datatype == DDATA) {
-                result = obj;
-                break;
+            break;
+        case TYPEMEMBERPOINTER:
+            if (TYPE_MEMBER_POINTER(type)->qual & Q_CV) {
+                memberTyp = *TYPE_MEMBER_POINTER(type);
+                memberTyp.qual &= ~Q_CV;
+                type = (Type *)&memberTyp;
             }
+            break;
+        default:
+            flags = 0;
+    }
+#else
+    if (type->type == TYPEPOINTER) {
+        if (TYPE_POINTER(type)->qual & Q_CV) {
+            typ = *TYPE_POINTER(type);
+            typ.qual &= ~Q_CV;
+            type = (Type *)&typ;
         }
+    } else {
+        flags = 0;
+    }
+#endif
 
+    if (type->type == TYPECLASS && type->size == 0) {
+        CDecl_CompleteType(type);
+        if (!(TYPE_CLASS(type)->flags & CLASS_COMPLETED))
+            CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, type, 0);
+    }
+
+    namehash = CMangler_RTTIObjectName(type, flags);
+    found = CScope_FindName(cscope_root, namehash);
+
+    if (!found || (obj = OBJECT(found->object))->otype != OT_OBJECT || obj->datatype != DDATA) {
         s = CError_GetTypeString(type, flags, 0);
-        str = CInit_DeclareString(s, strlen(s) + 1, 0, 0);
+        length = strlen(s) + 1;
+        str = CInit_DeclareString(s, length, 0, 0);
 
         classObject = NULL;
         if (type->type == TYPECLASS)
             classObject = (Object *)create_rtti_base_records(TYPE_CLASS(type));
 
         memclrw(buf, sizeof(buf));
+
         obj = CParser_NewCompilerDefDataObject();
         obj->name = namehash;
-        obj->type = CDecl_NewStructType(8, 4);
+        obj->type = CDecl_NewStructType(sizeof(buf), 4);
+#if VERSION >= VERSION_GC_2_7
+        obj->qual = Q_CONST;
+#endif
         obj->sclass = TK_STATIC;
 
         rec = lalloc(sizeof(DataReference));
@@ -341,9 +377,9 @@ Object *get_or_create_type_object(Type *type, SInt32 flags)
         rec->target = str;
         rec->offset = 0;
         rec->value0c = 0;
-        if (classObject != NULL) {
-            sub = lalloc(sizeof(DataReference));
-            rec->next = sub;
+
+        if (classObject) {
+            rec->next = lalloc(sizeof(DataReference));
             rec->next->next = NULL;
             rec->next->target = classObject;
             rec->next->offset = 4;
@@ -352,19 +388,20 @@ Object *get_or_create_type_object(Type *type, SInt32 flags)
 
         CScope_AddGlobalObject(obj);
         CInit_DeclareData(obj, buf, rec, obj->type->size);
-        result = obj;
-    } while (0);
-    return result;
+    }
+
+    return obj;
 }
 
 void build_rtti_offset_table(TypeClass *rootClass, TypeClass *cls, Object *key, unsigned char *offsetTable,
-                             int objectOffset, int vtableOffset)
+                             SInt32 objectOffset, SInt32 vtableOffset)
 {
+    ClassList *base;
     RTTIVTableOffsetNode *node;
     RData *record;
-    ClassList *base;
-    int baseObjectOffset;
-    int baseVTableOffset;
+    SInt32 existingOffset;
+    SInt32 baseObjectOffset;
+    SInt32 baseVTableOffset;
 
     if (cls->vtable->owner == cls) {
         for (node = rtti_vtable_offset_list; node != NULL; node = node->next) {
@@ -372,25 +409,20 @@ void build_rtti_offset_table(TypeClass *rootClass, TypeClass *cls, Object *key, 
                 break;
         }
         if (node == NULL) {
-            RTTIOffsetEntry *entry;
-            node = (RTTIVTableOffsetNode *)lalloc(sizeof(*node));
+            node = (RTTIVTableOffsetNode *)lalloc(sizeof(RTTIVTableOffsetNode));
             node->next = rtti_vtable_offset_list;
             node->vtableOffset = vtableOffset;
             rtti_vtable_offset_list = node;
-            record = (RData *)lalloc(sizeof(*record));
+            record = (RData *)lalloc(sizeof(RData));
             record->next = rtti_offset_table_head;
             record->key = key;
             record->vtableOffset = vtableOffset;
             record->zero = 0;
             rtti_offset_table_head = record;
-            entry = (RTTIOffsetEntry *)(offsetTable + vtableOffset);
-            entry->offset = CTool_EndianConvertWord32(-objectOffset);
+            ((RTTIOffsetEntry *)(offsetTable + vtableOffset))->offset = CTool_EndianConvertWord32(-objectOffset);
         } else {
-            RTTIOffsetEntry *entry = (RTTIOffsetEntry *)(offsetTable + vtableOffset);
-            baseObjectOffset = entry->offset;
-            baseVTableOffset = CTool_EndianConvertWord32(-objectOffset);
-            if (baseObjectOffset != baseVTableOffset)
-                CError_Internal("CRTTI.c", 0x17e);
+            existingOffset = ((RTTIOffsetEntry *)(offsetTable + vtableOffset))->offset;
+            CError_ASSERT(RTTI_OFFSET_ASSERT_LINE, existingOffset == CTool_EndianConvertWord32(-objectOffset));
         }
     }
 
@@ -416,37 +448,40 @@ RData *CRTTI_BuildRTTIOffsetTable(TypeClass *classType, unsigned char *tableName
     return rtti_offset_table_head;
 }
 
-ENode *CRTTI_ParseTypeid(void)
+static Type *find_type_info_type(void)
 {
-    Type *classType;
-    Type *type;
-    UInt32 qualifiers;
     NameSpace *nspace;
     NameSpaceObjectList *objects;
-    ENode *expr;
-    HashNameNode *name;
-    DeclInfo typeInfo;
+    Type *type;
 
-    if (copts.RTTI == 0)
-        CError_Warning(ERR_RTTI_OPTION_DISABLED);
-
-    name = GetHashNameNode("std");
-    objects = CScope_FindName(cscope_root, name);
-    if (objects != NULL && objects->object->otype == OT_NAMESPACE)
+    if ((objects = CScope_FindName(cscope_root, GetHashNameNode("std"))) != NULL &&
+        objects->object->otype == OT_NAMESPACE)
         nspace = ((ObjNameSpace *)objects->object)->nspace;
     else
         nspace = cscope_root;
 
-    name = GetHashNameNode("type_info");
-    {
-        Type *foundType = CScope_GetLocalTagType(nspace, name);
-        if (foundType != NULL && foundType->type == TYPECLASS && foundType->size != 0)
-            classType = foundType;
-        else {
-            CError_ReportError(ERR_UNDEFINED_IDENTIFIER, "::std::type_info");
-            classType = (Type *)&stchar;
-        }
-    }
+    type = CScope_GetLocalTagType(nspace, GetHashNameNode("type_info"));
+    if (type != NULL && type->type == TYPECLASS && type->size != 0)
+        return type;
+
+    CError_ReportError(ERR_UNDEFINED_IDENTIFIER, "::std::type_info");
+    return (Type *)&stchar;
+}
+
+ENode *CRTTI_ParseTypeid(void)
+{
+    ENode *expr;
+    Type *type;
+    Type *classType;
+    UInt32 qualifiers;
+#if VERSION < VERSION_GC_2_7
+    DeclInfo typeInfo;
+#endif
+
+    if (copts.RTTI == 0)
+        CError_Warning(ERR_RTTI_OPTION_DISABLED);
+
+    classType = find_type_info_type();
 
     if ((SInt16)CPrepTokenizer_GetNextToken() != '(') {
         CError_ReportError(ERR_LPAREN_EXPECTED);
@@ -454,26 +489,40 @@ ENode *CRTTI_ParseTypeid(void)
     }
 
     tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_2_7
+    if ((type = CParser_ParseTypeID(&qualifiers, NULL)) != NULL) {
+#else
     if (isdeclaration(1, 1, 1, ')') != 0) {
         memclrw(&typeInfo, sizeof(typeInfo));
         CParser_GetDeclSpecs(&typeInfo, 0);
         scandeclarator(&typeInfo);
+#endif
         if (tk != ')')
             CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
         else
             tk = CPrepTokenizer_GetNextToken();
+#if VERSION < VERSION_GC_2_7
         type = typeInfo.thetype;
         qualifiers = typeInfo.qual;
+#endif
         if (type->type == TYPEPOINTER && (TYPE_POINTER(type)->qual & Q_REFERENCE) != 0)
             type = TYPE_POINTER(type)->target;
     } else {
+#if VERSION >= VERSION_GC_2_7
+        expr = CExpr_ParseCommaExpression();
+#else
         expr = s_expression();
+#endif
         if (tk != ')')
             CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
         else
             tk = CPrepTokenizer_GetNextToken();
         type = expr->rtype;
         qualifiers = expr->flags & ENODE_FLAG_QUALS;
+#if VERSION >= VERSION_GC_2_7
+        if (type->type == TYPEPOINTER && (TYPE_POINTER(type)->qual & Q_REFERENCE) != 0)
+            type = TYPE_POINTER(type)->target;
+#endif
         if (type->type == TYPECLASS && TYPE_CLASS(type)->vtable != NULL) {
             ENode *result =
                 funccallexpr(typeid_func, getnodeaddress(expr, 0),
@@ -494,54 +543,46 @@ ENode *CRTTI_ParseTypeid(void)
     }
 }
 
+static void check_constness_qualifiers(UInt32 sourceQualifiers, UInt32 targetQualifiers)
+{
+    if (((sourceQualifiers & Q_CONST) && !(targetQualifiers & Q_CONST)) ||
+        ((sourceQualifiers & Q_VOLATILE) && !(targetQualifiers & Q_VOLATILE)))
+        CError_ReportError(ERR_CONSTNESS_CASTED_AWAY);
+}
+
 void check_constness_casted_away(Type *sourceType, int sourceQualifiers, Type *targetType, int targetQualifiers)
 {
     UInt8 skipOuterQualifiers = 1;
 
     if (targetType->type == TYPEPOINTER && (TYPE_POINTER(targetType)->qual & Q_REFERENCE)) {
-        skipOuterQualifiers = 0;
         targetType = TPTR_TARGET(targetType);
+        skipOuterQualifiers = 0;
     }
     for (;;) {
         if (sourceType->type != targetType->type)
             break;
         switch ((SInt8)sourceType->type) {
             case TYPEPOINTER:
-                if (!skipOuterQualifiers) {
-                    UInt32 sourcePointerQualifiers = TYPE_POINTER(sourceType)->qual;
-                    UInt32 targetPointerQualifiers = TYPE_POINTER(targetType)->qual;
-                    if (((sourcePointerQualifiers & Q_CONST) && !(targetPointerQualifiers & Q_CONST)) ||
-                        ((sourcePointerQualifiers & Q_VOLATILE) && !(targetPointerQualifiers & Q_VOLATILE)))
-                        CError_ReportError(ERR_CONSTNESS_CASTED_AWAY);
-                }
+                if (!skipOuterQualifiers)
+                    check_constness_qualifiers(TYPE_POINTER(sourceType)->qual, TYPE_POINTER(targetType)->qual);
                 sourceType = TPTR_TARGET(sourceType);
                 targetType = TPTR_TARGET(targetType);
                 skipOuterQualifiers = 0;
                 continue;
             case TYPEMEMBERPOINTER:
-                if (!skipOuterQualifiers) {
-                    UInt32 sourceMemberQualifiers = TYPE_MEMBER_POINTER(sourceType)->qual;
-                    UInt32 targetMemberQualifiers = TYPE_MEMBER_POINTER(targetType)->qual;
-                    if (((sourceMemberQualifiers & Q_CONST) && !(targetMemberQualifiers & Q_CONST)) ||
-                        ((sourceMemberQualifiers & Q_VOLATILE) && !(targetMemberQualifiers & Q_VOLATILE)))
-                        CError_ReportError(ERR_CONSTNESS_CASTED_AWAY);
-                }
+                if (!skipOuterQualifiers)
+                    check_constness_qualifiers(TYPE_MEMBER_POINTER(sourceType)->qual,
+                                               TYPE_MEMBER_POINTER(targetType)->qual);
                 sourceType = TYPE_MEMBER_POINTER(sourceType)->ty1;
                 targetType = TYPE_MEMBER_POINTER(targetType)->ty1;
                 skipOuterQualifiers = 0;
                 continue;
-            default:
-                break;
         }
         break;
     }
-    if (!skipOuterQualifiers) {
-        UInt32 targetCVQualifiers = CParser_GetCVTypeQualifiers(targetType, targetQualifiers);
-        UInt32 sourceCVQualifiers = CParser_GetCVTypeQualifiers(sourceType, sourceQualifiers);
-        if (((sourceCVQualifiers & Q_CONST) && !(targetCVQualifiers & Q_CONST)) ||
-            ((sourceCVQualifiers & Q_VOLATILE) && !(targetCVQualifiers & Q_VOLATILE)))
-            CError_ReportError(ERR_CONSTNESS_CASTED_AWAY);
-    }
+    if (!skipOuterQualifiers && NEITHER_IS_FUNC(sourceType, targetType))
+        check_constness_qualifiers(CParser_GetCVTypeQualifiers(sourceType, sourceQualifiers),
+                                   CParser_GetCVTypeQualifiers(targetType, targetQualifiers));
 }
 
 ENode *parse_cast_type_and_expression(DeclInfo *typeSpec)
@@ -611,43 +652,45 @@ Boolean types_equal(Type *left, Type *right)
     }
 }
 
-ENode *explicit_typecast(register ENode *expr, register Type *type, UInt32 flags, char mode)
+ENode *explicit_typecast(ENode *expr, Type *type, UInt32 flags, char mode)
 {
-    Boolean err, set, wrap;
+    Boolean set;
+    Boolean wrap;
+    Boolean err;
 
     if (expr->type == EOBJLIST)
+#if VERSION >= VERSION_GC_2_7
+        return CExpr_AssignmentPromotion(expr, type, flags & 3, 1);
+#else
         return oldassignmentpromotion(expr, type, flags & 3, 1);
+#endif
 
     set = wrap = err = 0;
 
     switch ((SInt8)type->type) {
+#if VERSION >= VERSION_GC_2_7
+        case TYPEINT:
+        case TYPEENUM:
+            if (mode == 2 && expr->rtype->type == TYPEPOINTER && type != (Type *)&stbool)
+                err = 1;
+            break;
+#endif
         case TYPEPOINTER:
             if (TYPE_POINTER(type)->qual & Q_REFERENCE) {
-                if (IsSameType(TPTR_TARGET(type), expr->rtype))
-                    break;
-                if (mode != 2)
-                    break;
-                if (TPTR_TARGET(type)->type == TYPECLASS && expr->rtype->type == TYPECLASS) {
-                    if (CClass_FindBasePath((TypeClass *)TPTR_TARGET(type), (TypeClass *)expr->rtype, 0, 1))
-                        break;
-                    if (CClass_FindBasePath((TypeClass *)expr->rtype, (TypeClass *)TPTR_TARGET(type), 0, 1))
-                        break;
-                }
+                if (!IsSameType(TPTR_TARGET(type), expr->rtype) && mode == 2 &&
+                    !(TPTR_TARGET(type)->type == TYPECLASS && expr->rtype->type == TYPECLASS &&
+                      (IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(type)), TYPE_CLASS(expr->rtype)) ||
+                       IS_BASE_CLASS(TYPE_CLASS(expr->rtype), TYPE_CLASS(TPTR_TARGET(type))))))
+                    err = 1;
             } else if (expr->rtype->type == TYPEPOINTER) {
                 if (mode == 3 || IsSameType(type, expr->rtype) || TPTR_TARGET(type)->type == TYPEVOID ||
                     TPTR_TARGET(expr->rtype)->type == TYPEVOID) {
                     set = wrap = 1;
-                    break;
-                }
-                if (mode != 2)
-                    break;
-                if (TPTR_TARGET(type)->type == TYPECLASS && TPTR_TARGET(expr->rtype)->type == TYPECLASS) {
-                    if (CClass_FindBasePath((TypeClass *)TPTR_TARGET(type), (TypeClass *)TPTR_TARGET(expr->rtype), 0,
-                                            1))
-                        break;
-                    if (CClass_FindBasePath((TypeClass *)TPTR_TARGET(expr->rtype), (TypeClass *)TPTR_TARGET(type), 0,
-                                            1))
-                        break;
+                } else if (mode == 2 &&
+                           !(TPTR_TARGET(type)->type == TYPECLASS && TPTR_TARGET(expr->rtype)->type == TYPECLASS &&
+                             (IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(type)), TYPE_CLASS(TPTR_TARGET(expr->rtype))) ||
+                              IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(expr->rtype)), TYPE_CLASS(TPTR_TARGET(type)))))) {
+                    err = 1;
                 }
             } else {
                 if (expr->rtype->type == TYPEENUM)
@@ -660,10 +703,13 @@ ENode *explicit_typecast(register ENode *expr, register Type *type, UInt32 flags
                     if (mode != 2)
                         break;
                 }
-                if (expr->rtype->type == TYPECLASS && mode == 2)
-                    break;
+                if (expr->rtype->type == TYPECLASS) {
+                    if (mode == 2)
+                        break;
+                }
+                err = 1;
             }
-            err = 1;
+            break;
     }
     if (err) {
         CError_ReportError(ERR_ILLEGAL_EXPLICIT_CONVERSION_FROM, expr->rtype, expr->flags & 3, type, flags);
@@ -676,6 +722,10 @@ ENode *explicit_typecast(register ENode *expr, register Type *type, UInt32 flags
         expr->flags = flags & 3;
         return expr;
     }
+#if VERSION >= VERSION_GC_2_7
+    if (!copts.old_argmatch)
+        return CExpr_Convert(expr, type, flags, 1, 1);
+#endif
     return do_typecast(expr, type, flags);
 }
 
@@ -721,8 +771,8 @@ ENode *CRTTI_ParseDynamicCast(void)
             return expr;
         }
         sourceClass = (TypeClass *)expr->rtype;
-        if (targetClass != NULL && (sourceClass == TYPE_CLASS(targetClass) ||
-                                    CClass_FindBasePath(sourceClass, TYPE_CLASS(targetClass), 0, 1) != 0))
+        if (targetClass != NULL &&
+            (sourceClass == TYPE_CLASS(targetClass) || IS_BASE_CLASS(sourceClass, TYPE_CLASS(targetClass)) != 0))
             return do_typecast(expr, parsed.thetype, parsed.qual);
         expr = getnodeaddress(expr, 1);
     } else {
@@ -731,8 +781,8 @@ ENode *CRTTI_ParseDynamicCast(void)
             return expr;
         }
         sourceClass = (TypeClass *)((TypePointer *)expr->rtype)->target;
-        if (targetClass != NULL && (sourceClass == TYPE_CLASS(targetClass) ||
-                                    CClass_FindBasePath(sourceClass, TYPE_CLASS(targetClass), 0, 1) != 0))
+        if (targetClass != NULL &&
+            (sourceClass == TYPE_CLASS(targetClass) || IS_BASE_CLASS(sourceClass, TYPE_CLASS(targetClass)) != 0))
             return do_typecast(expr, parsed.thetype, parsed.qual);
     }
     if ((sourceClass->flags & CLASS_COMPLETED) == 0) {
@@ -771,39 +821,50 @@ ENode *CRTTI_ParseDynamicCast(void)
     return result;
 }
 
+static void complete_cast_type(Type *type)
+{
+    if (type->type == TYPEPOINTER)
+        type = TPTR_TARGET(type);
+    if (type->type == TYPECLASS && type->size == 0) {
+        CDecl_CompleteType(type);
+        if (!(TYPE_CLASS(type)->flags & CLASS_COMPLETED))
+            CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, type, 0);
+    }
+}
+
 ENode *CRTTI_ParseExplicitTypecast(void)
 {
-    struct ENode *expr;
-    Type *conversionType;
+    ENode *expr;
     DeclInfo conversion;
+
     expr = parse_cast_type_and_expression(&conversion);
-    if (expr == NULL) {
+    if (expr == NULL)
         return nullnode();
-    }
+
     check_constness_casted_away(expr->rtype, expr->flags, conversion.thetype, conversion.qual);
-    if (conversion.thetype->type != TYPEVOID) {
-        conversionType = conversion.thetype;
-        if (conversion.thetype->type == TYPEPOINTER) {
-            conversionType = ((TypePointer *)conversionType)->target;
+
+#if VERSION >= VERSION_GC_2_7
+    if (conversion.thetype->type == TYPEPOINTER && (TYPE_POINTER(conversion.thetype)->qual & Q_REFERENCE)) {
+        if (expr->rtype->type == TYPECLASS && CExpr_CanImplicitlyConvert(expr, conversion.thetype, conversion.qual)) {
+            expr = CExpr_Convert(expr, conversion.thetype, conversion.qual, 0, 1);
+            CError_ASSERT(959, expr->rtype->type == TYPEPOINTER);
+            expr = makemonadicnode(expr, EINDIRECT);
+            expr->rtype = TPTR_TARGET(conversion.thetype);
+            expr->flags = conversion.qual & ENODE_FLAG_QUALS;
+            return expr;
         }
-        if ((conversionType->type == TYPECLASS) && (conversionType->size == 0)) {
-            CDecl_CompleteType(conversionType);
-            if ((((TypeClass *)conversionType)->flags & CLASS_COMPLETED) == 0) {
-                CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, conversionType, 0);
-            }
-        }
-        conversionType = expr->rtype;
-        if (conversionType->type == TYPEPOINTER) {
-            conversionType = ((TypePointer *)conversionType)->target;
-        }
-        if ((conversionType->type == TYPECLASS) && (conversionType->size == 0)) {
-            CDecl_CompleteType(conversionType);
-            if ((((TypeClass *)conversionType)->flags & CLASS_COMPLETED) == 0) {
-                CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, conversionType, 0);
-            }
-        }
+    } else {
+        if (CExpr_CanImplicitlyConvert(expr, conversion.thetype, conversion.qual))
+            return CExpr_Convert(expr, conversion.thetype, conversion.qual, 1, 1);
     }
-    return explicit_typecast(expr, conversion.thetype, conversion.qual, '\x02');
+#endif
+
+    if (CAST_NEEDS_COMPLETE(conversion.thetype, expr->rtype)) {
+        complete_cast_type(conversion.thetype);
+        complete_cast_type(expr->rtype);
+    }
+
+    return explicit_typecast(expr, conversion.thetype, conversion.qual, 2);
 }
 
 ENode *CRTTI_ReinterpretCast(void)
@@ -918,7 +979,14 @@ ENode *CRTTI_ParseConstCast(void)
             CError_ReportError(ERR_ILLEGAL_TYPE_CAST);
         result = do_typecast(result, conv.thetype, conv.qual);
     } else {
+#if VERSION >= VERSION_GC_2_7
+        if (!iscpp_typeequal(conv.thetype, result->rtype))
+            CError_ReportError(ERR_ILLEGAL_TYPE_CAST);
+        else
+            result = do_typecast(result, conv.thetype, conv.qual);
+#else
         CError_ReportError(ERR_ILLEGAL_TYPE_CAST);
+#endif
     }
     return result;
 }

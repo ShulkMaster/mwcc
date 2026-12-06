@@ -365,7 +365,12 @@ extern void append_instantiation_stack(StrBuf *buf);
 extern void append_templdep(StrBuf *buf, TypeTemplDep *node);
 extern void append_object_name(StrBuf *sb, Object *obj);
 extern void append_ctstate_argument(StrBuf *context, TemplArg *record);
+#if VERSION >= VERSION_GC_2_7
+extern void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TemplArg *templargs,
+                                                Type *type);
+#else
 extern void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *type);
+#endif
 extern int data_0058715c;
 extern char data_005830c8[];
 extern jmp_buf error_jmp_buf;
