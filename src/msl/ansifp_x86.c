@@ -1,15 +1,8 @@
 #include "msl/ansifp_x86.h"
-/*
- * MSL x86 decimal conversion: __scalenum, __dec2num and __num2dec from ansifp_x86.obj
- * (lib/msl/MSL_X86). The library ships this object without its source; this is a
- * reconstruction, byte-identical to the object apart from relocations. The library
- * was built by an older compiler than the rest of MSL: CodeWarrior Pro 4 with
- * `/O1` (optimize for size), which keeps every local an asm block names in memory.
- */
 
-/* MSL ansi_fp.h, x86 (SIGDIGLEN 32) */
+#define __HI(x) (*(1 + (long *)&(x)))
+#define __LO(x) (*(unsigned long *)&(x))
 
-/* 10^0 .. 10^31, x87 extended precision */
 static unsigned char lbl_00540f38[32][10] = {
     {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0xFF, 0x3F},
     {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x02, 0x40},
@@ -45,7 +38,6 @@ static unsigned char lbl_00540f38[32][10] = {
     {0x96, 0x22, 0x81, 0x45, 0x40, 0x7C, 0x6F, 0xFC, 0x65, 0x40},
 };
 
-/* 10^32, 10^64, 10^128, ..., x87 extended precision */
 static unsigned char lbl_00541078[11][10] = {
     {0x9E, 0xB5, 0x70, 0x2B, 0xA8, 0xAD, 0xC5, 0x9D, 0x69, 0x40},
     {0xD5, 0xA6, 0xCF, 0xFF, 0x49, 0x1F, 0x78, 0xC2, 0xD3, 0x40},
@@ -63,10 +55,7 @@ static unsigned char lbl_00541078[11][10] = {
 static long lbl_005410e8 = 0x37f;
 static long double *small_pow = (long double *)lbl_00540f38;
 static long double *big_pow = (long double *)lbl_00541078;
-/* set: __scalenum divides by the power of ten */
 static long scale_divide;
-
-/* st(0) *= 10^eax; a negative exponent flips scale_divide */
 
 static __declspec(naked) void __scalenum(void)
 {
@@ -118,7 +107,6 @@ double __dec2num(const decimal *d)
     unsigned char *p = bcd;
     unsigned char b;
 
-    /* the packed BCD operand of fbld: 18 digits, least significant pair first */
     for (i = 0; i < 9; i++) {
         b = d->sig.text[2 * i] << 4;
         bcd[9 - (i + 1)] = b | (d->sig.text[2 * i + 1] & 0xf);
@@ -140,81 +128,98 @@ double __dec2num(const decimal *d)
     return x;
 }
 
-#define __HI(x) (*(1 + (long *)&(x)))
-#define __LO(x) (*(unsigned long *)&(x))
 static inline int __fpclassifyd(double x)
 {
- switch (__HI(x) & 0x7ff00000) {
- case 0x7ff00000:
- if ((__HI(x) & 0x000fffff) || __LO(x)) return 1;
- return 2;
- case 0:
- if ((__HI(x) & 0x000fffff) || __LO(x)) return 5;
- return 3;
- default: return 4;
- }
+    switch (__HI(x) & 0x7ff00000) {
+        case 0x7ff00000:
+            if ((__HI(x) & 0x000fffff) || __LO(x))
+                return 1;
+            return 2;
+        case 0:
+            if ((__HI(x) & 0x000fffff) || __LO(x))
+                return 5;
+            return 3;
+        default:
+            return 4;
+    }
 }
-static inline int __signbitd(double x) { return __HI(x) & 0x80000000; }
+
+static inline int __signbitd(double x)
+{
+    return __HI(x) & 0x80000000;
+}
+
 void __num2dec(const decform *f, double x, decimal *d)
 {
- short cw = 0x37f;
- float bias = 17.0f;
- short savecw;
- double big = 1.0e17;
- double ten = 10.0;
- unsigned char *text = d->sig.text;
- d->sgn = (char)(__signbitd(x) >> 31);
- switch (__fpclassifyd(x)) {
- case 1: d->sig.text[0] = 'N'; d->sig.length = 1; return;
- case 2: d->sig.text[0] = 'I'; d->sig.length = 1; return;
- case 3: d->sig.text[0] = '0'; d->sig.length = 1; return;
- case 4:
- case 5:
- scale_divide = 1;
- asm {
- fnstcw savecw
- fldcw cw
- fld qword ptr x
- fabs
- fld st(0)
- fxtract
- fxch st(1)
- fstp st(1)
- fldlg2
- fmulp st(1), st
- fsub bias
- mov eax, d
- fistp dword ptr [eax + 2]
- mov eax, dword ptr [eax + 2]
- call __scalenum
- fld big
- fcomp st(1)
- fnstsw ax
- sahf
- jbe skip
- fmul ten
- mov eax, d
- dec dword ptr [eax + 2]
-skip:
- sub esp, 14
- mov eax, text
- fbstp tbyte ptr [esp + 4]
- mov ecx, 9
-next:
- dec ecx
- mov dl, byte ptr [esp + ecx + 4]
- mov dh, dl
- shr dl, 4
- and dx, 0x0f0f
- or dx, 0x3030
- mov word ptr [eax], dx
- add eax, 2
- jecxz done
- jmp next
-done:
- add esp, 14
- fldcw savecw
- }
- default: d->sig.length = 18;
- }
+    short cw = 0x37f;
+    float bias = 17.0f;
+    short savecw;
+    double big = 1.0e17;
+    double ten = 10.0;
+    unsigned char *text = d->sig.text;
+    d->sgn = (char)(__signbitd(x) >> 31);
+    switch (__fpclassifyd(x)) {
+        case 1:
+            d->sig.text[0] = 'N';
+            d->sig.length = 1;
+            return;
+        case 2:
+            d->sig.text[0] = 'I';
+            d->sig.length = 1;
+            return;
+        case 3:
+            d->sig.text[0] = '0';
+            d->sig.length = 1;
+            return;
+        case 4:
+        case 5:
+            scale_divide = 1;
+            asm
+            {
+                fnstcw  savecw
+                fldcw   cw
+                fld     qword ptr x
+                fabs
+                fld     st(0)
+                fxtract
+                fxch    st(1)
+                fstp    st(1)
+                fldlg2
+                fmulp   st(1), st
+                fsub    bias
+                mov     eax, d
+                fistp   dword ptr [eax + 2]
+                mov     eax, dword ptr [eax + 2]
+                call    __scalenum
+                fld     big
+                fcomp   st(1)
+                fnstsw  ax
+                sahf
+                jbe     skip
+                fmul    ten
+                mov     eax, d
+                dec     dword ptr [eax + 2]
+            skip:
+                sub     esp, 14
+                mov     eax, text
+                fbstp   tbyte ptr [esp + 4]
+                mov     ecx, 9
+            next:
+                dec     ecx
+                mov     dl, byte ptr [esp + ecx + 4]
+                mov     dh, dl
+                shr     dl, 4
+                and     dx, 0x0f0f
+                or      dx, 0x3030
+                mov     word ptr [eax], dx
+                add     eax, 2
+                jecxz   done
+                jmp     next
+            done:
+                add     esp, 14
+                fldcw   savecw
+            }
+        default:
+            d->sig.length = 18;
+    }
 }

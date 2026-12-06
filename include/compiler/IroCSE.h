@@ -37,8 +37,6 @@ extern UInt8 data_00551d6c[];
 extern void IroCSE_RewriteStatementExpressions(Statement *stmt);
 extern void rewrite_nested_bitwise_expressions(ENode *en);
 extern void traverse_expr_postorder(ENode *expr);
-extern ENode *walk_expr_postorder(ENode *expr);
-extern void fold_nested_diadic_intval(ENode *node);
 extern ENode *data_005881ec;
 extern int fn_0044fad0(ENode *expression);
 extern CInt64 data_005834f8;
@@ -67,13 +65,10 @@ extern void fn_0044f6a0(IROLinear *e, SInt32 flag);
 #if VERSION >= VERSION_GC_1_3
 extern Boolean data_00587630;
 extern Boolean data_00587e58;
+extern Boolean data_005880a4;
 #else
 extern unsigned int data_00587630;
 extern int data_00587e58;
-#endif
-#if VERSION >= VERSION_GC_1_3
-extern Boolean data_005880a4;
-#else
 extern SInt32 data_005880a4;
 #endif
 extern struct BitVector *data_00552b88;
@@ -86,7 +81,6 @@ extern unsigned int data_005870f8;
 extern struct IROExpr *expr_tail;
 extern struct IROExpr *expr_list;
 extern BitVector *killed_exprs;
-extern ENode *canonicalize_diadic_expression(ENode *expression);
 
 #ifdef __cplusplus
 }

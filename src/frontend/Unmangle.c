@@ -11,26 +11,28 @@
 #include "compiler/InlineAsmRegisters.h"
 #include "compiler/Registers.h"
 #include "compiler/StackFrameEABI.h"
-/* Type extension carrying the byte-sized kind at offset 0x0e. */
+#include "version.h"
 
 #include <string.h>
 
-static char unmangle_symbol_prefix = 0;
-#define false 0
-#define true 1
+#if VERSION >= VERSION_GC_2_7
+#define RETURN_TYPE_FOLLOWS(p) (*(p) == '_')
+#else
+#define RETURN_TYPE_FOLLOWS(p) 0
+#endif
 
-static inline char *CopyTemplate(int *jb, MOutBuf *ob, char *q, unsigned int n)
+static char unmangle_symbol_prefix = 0;
+
+static char *CopyTemplate(int *jb, MOutBuf *ob, char *q, unsigned int n)
 {
     char c;
     char *r;
-    MOutBuf *buf;
 
     while (n-- != 0) {
         if ((c = *q++) == 0)
             longjmp(jb, 1);
         if (c == '<') {
-            buf = ob;
-            r = unmangle_template_arguments(jb, buf, q);
+            r = unmangle_template_arguments(jb, ob, q);
             n -= r - q;
             if (n == 0)
                 return r;
@@ -43,85 +45,28 @@ static inline char *CopyTemplate(int *jb, MOutBuf *ob, char *q, unsigned int n)
     return q;
 }
 
-static void AppendText(MOutBuf *buf, const char *str, unsigned int len)
-{
-    if (buf != NULL) {
-        unsigned int n = len;
-        if (n > buf->left)
-            n = buf->left;
-        memcpy(buf->ptr, str, n);
-        buf->ptr += n;
-        buf->left -= n;
-    }
-}
-
-static void put_2(MOutBuf *s, const char *str)
-{
-    unsigned int n;
-    if (!s)
-        return;
-    n = 2;
-    if (s->left < n)
-        n = s->left;
-    memcpy(s->ptr, str, n);
-    s->ptr += n;
-    s->left -= n;
-}
-
-static void put_c(MOutBuf *s, char c)
-{
-    if (s && s->left) {
-        *s->ptr++ = c;
-        s->left--;
-    }
-}
-
-static inline void put(MOutBuf *b, char *s, unsigned int n)
+static void put(MOutBuf *b, char *s, unsigned int n)
 {
     unsigned int c;
     if (b == NULL)
         return;
-    if ((unsigned int)b->left < (c = n))
-        c = (unsigned int)b->left;
+    if (b->left < (c = n))
+        c = b->left;
     memcpy(b->ptr, s, c);
     b->ptr += c;
     b->left -= c;
 }
 
-static inline char *scan(int *a0, MOutBuf *a1, char *arg, int n, MOutBuf *inner)
-{
-    char *p;
-    char c;
-    char *r;
-    p = arg;
-    while (n-- != 0) {
-        if ((c = *p++) == 0)
-            longjmp(a0, 1);
-        if (c == 60) {
-            r = unmangle_template_arguments(a0, inner, p);
-            if ((n = n - ((int)r - (int)p)) == 0)
-                return r;
-            longjmp(a0, 1);
-        } else if (a1 != NULL && a1->left != 0) {
-            *a1->ptr++ = c;
-            a1->left -= 1;
-        }
-    }
-    return p;
-}
-
 static inline char *scan_component(int *context, MOutBuf *output, char *cursor, int length, MOutBuf *inner)
 {
-    char *p;
     char c;
     char *r;
-    p = cursor;
     while (length-- != 0) {
-        if ((c = *p++) == 0)
+        if ((c = *cursor++) == 0)
             longjmp(context, 1);
-        if (c == 60) {
-            r = unmangle_template_arguments(context, inner, p);
-            if ((length = length - ((int)r - (int)p)) == 0)
+        if (c == '<') {
+            r = unmangle_template_arguments(context, inner, cursor);
+            if ((length -= r - cursor) == 0)
                 return r;
             longjmp(context, 1);
         } else if (output != NULL && output->left != 0) {
@@ -129,7 +74,27 @@ static inline char *scan_component(int *context, MOutBuf *output, char *cursor, 
             output->left -= 1;
         }
     }
-    return p;
+    return cursor;
+}
+
+static void put_string(MOutBuf *buf, const char *str)
+{
+    unsigned int n;
+
+    if (buf != NULL) {
+        n = strlen(str);
+        if (buf->left < n)
+            n = buf->left;
+        memcpy(buf->ptr, str, n);
+        buf->ptr += n;
+        buf->left -= n;
+    }
+}
+
+static void put_terminator(MOutBuf *buf)
+{
+    *buf->ptr = 0;
+    buf->left = 0;
 }
 
 static void PutChar(MOutBuf *buf, char c)
@@ -201,14 +166,7 @@ char *unmangle_template_arguments(int *ctx, MOutBuf *buf, char *p)
             break;
         if (*p++ != ',')
             longjmp(ctx, 1);
-        if (buf != NULL) {
-            unsigned int n = 2;
-            if (buf->left < n)
-                n = buf->left;
-            memcpy(buf->ptr, ", ", n);
-            buf->ptr += n;
-            buf->left -= n;
-        }
+        put(buf, ", ", 2);
     }
     PutChar(buf, '>');
     return p + 1;
@@ -218,7 +176,6 @@ char *fn_004e8800(int *a, MOutBuf *out, char *p)
 {
     char *str;
     char flag = 0;
-    unsigned n;
 
     switch (*p++) {
         case 'a':
@@ -440,14 +397,7 @@ char *fn_004e8800(int *a, MOutBuf *out, char *p)
                     str = "operator ||";
                     break;
                 case 'p':
-                    if (out != NULL) {
-                        n = 9;
-                        if (out->left < 9)
-                            n = out->left;
-                        memcpy(out->ptr, "operator ", n);
-                        out->ptr += n;
-                        out->left -= n;
-                    }
+                    put(out, "operator ", 9);
                     p = unmangle_type(a, out, p);
                     flag = 1;
                     break;
@@ -496,14 +446,7 @@ char *fn_004e8800(int *a, MOutBuf *out, char *p)
     }
     if (!flag) {
         if (*p != '\0') {
-            if (out != NULL) {
-                n = strlen(str);
-                if (out->left < n)
-                    n = out->left;
-                memcpy(out->ptr, str, n);
-                out->ptr += n;
-                out->left -= n;
-            }
+            put_string(out, str);
             if (*p == '<')
                 p = unmangle_template_arguments(a, out, p + 1);
             if (*p++ != '_' || *p++ != '_')
@@ -513,15 +456,13 @@ char *fn_004e8800(int *a, MOutBuf *out, char *p)
         if (*p++ != '_' || *p++ != '_')
             return NULL;
     }
-    *out->ptr = 0;
-    out->left = 0;
+    put_terminator(out);
     return p;
 }
 
 char *unmangle_qualified_name(int *context, MOutBuf *output, char *cursor, char append, char alternate)
 {
     int length;
-    char *next;
     int lastLength;
     int component;
     int componentCount;
@@ -551,8 +492,7 @@ char *unmangle_qualified_name(int *context, MOutBuf *output, char *cursor, char 
         }
         lastComponent = cursor;
         lastLength = length;
-        next = scan_component(context, output, cursor, length, output);
-        cursor = next;
+        cursor = scan_component(context, output, cursor, length, output);
         component++;
     }
     if (append != 0 && output != NULL) {
@@ -566,15 +506,12 @@ char *unmangle_qualified_name(int *context, MOutBuf *output, char *cursor, char 
     return cursor;
 }
 
-/* Output cursor and remaining buffer capacity. */
 char *write_qualifiers(MOutBuf *output, char *qualifiers)
 {
     char *keyword;
-    char *space;
     Boolean first;
-    unsigned int length;
 
-    first = true;
+    first = TRUE;
     do {
         switch (*qualifiers) {
             case 'U':
@@ -592,24 +529,12 @@ char *write_qualifiers(MOutBuf *output, char *qualifiers)
             default:
                 return qualifiers;
         }
-        if (((!first) && (output != NULL)) && (output->left != 0)) {
-            space = output->ptr;
-            output->ptr++;
-            *space = ' ';
-            output->left--;
-        }
-        if (output != NULL) {
-            length = strlen(keyword);
-            if (output->left < length) {
-                length = output->left;
-            }
-            memcpy((unsigned int *)output->ptr, (unsigned int *)keyword, length);
-            output->ptr += length;
-            output->left -= length;
-        }
-        first = false;
+        if (!first)
+            PutChar(output, ' ');
+        put_string(output, keyword);
+        first = FALSE;
         qualifiers = qualifiers + 1;
-    } while (true);
+    } while (TRUE);
 }
 
 char *unmangle_indirect_declarator(int *context, MOutBuf *output, char *name)
@@ -619,8 +544,6 @@ char *unmangle_indirect_declarator(int *context, MOutBuf *output, char *name)
     char *pointerEnd;
     unsigned int copyLength;
     char *memberEnd;
-    char *pointerSlot;
-    char *referenceSlot;
     prefix = name;
     name = write_qualifiers(NULL, name);
     if (prefix == name)
@@ -630,12 +553,7 @@ char *unmangle_indirect_declarator(int *context, MOutBuf *output, char *name)
         case 'P':
             pointerEnd = unmangle_indirect_declarator(context, output, name + 1);
             if (output != NULL) {
-                if (output != NULL && output->left != 0) {
-                    pointerSlot = output->ptr;
-                    output->ptr += 1;
-                    *pointerSlot = '*';
-                    output->left -= 1;
-                }
+                PutChar(output, '*');
                 if (prefix != NULL)
                     write_qualifiers(output, prefix);
             }
@@ -644,12 +562,7 @@ char *unmangle_indirect_declarator(int *context, MOutBuf *output, char *name)
         case 'R':
             referenceEnd = unmangle_indirect_declarator(context, output, name + 1);
             if (output != NULL) {
-                if (output != NULL && output->left != 0) {
-                    referenceSlot = output->ptr;
-                    output->ptr += 1;
-                    *referenceSlot = '&';
-                    output->left -= 1;
-                }
+                PutChar(output, '&');
                 if (prefix != NULL)
                     write_qualifiers(output, prefix);
             }
@@ -709,11 +622,11 @@ char *unmangle_array(int *context, MOutBuf *stream, char *name, char *format)
     name = unmangle_type(context, stream, name);
     if (stream != NULL) {
         if (format != NULL) {
-            put_2(stream, " (");
+            put(stream, " (", 2);
             unmangle_indirect_declarator(context, stream, format);
-            put_c(stream, ')');
+            PutChar(stream, ')');
         }
-        put_c(stream, '[');
+        PutChar(stream, '[');
         for (;;) {
             switch (*dimensions) {
                 case '0':
@@ -726,12 +639,12 @@ char *unmangle_array(int *context, MOutBuf *stream, char *name, char *format)
                 case '7':
                 case '8':
                 case '9':
-                    put_c(stream, *dimensions++);
+                    PutChar(stream, *dimensions++);
                     continue;
                 case '_':
                     if (dimensions[1] != 'A')
                         break;
-                    put_2(stream, "][");
+                    put(stream, "][", 2);
                     dimensions += 2;
                     continue;
                 default:
@@ -740,7 +653,7 @@ char *unmangle_array(int *context, MOutBuf *stream, char *name, char *format)
             }
             break;
         }
-        put_c(stream, ']');
+        PutChar(stream, ']');
     }
     return name;
 }
@@ -748,7 +661,6 @@ char *unmangle_array(int *context, MOutBuf *stream, char *name, char *format)
 char *unmangle_function_type(int *context, MOutBuf *output, char *cursor, char *suffix)
 {
     char *arguments;
-    unsigned int count;
 
     cursor = cursor + 1;
     arguments = cursor;
@@ -757,58 +669,29 @@ char *unmangle_function_type(int *context, MOutBuf *output, char *cursor, char *
     cursor = unmangle_type(context, output, cursor + 1);
     if (output != NULL) {
         if (suffix != NULL) {
-            if (output != NULL) {
-                count = 2;
-                if (output->left < count)
-                    count = output->left;
-                memcpy(output->ptr, " (", count);
-                output->ptr += count;
-                output->left -= count;
-            }
-            {
-                MOutBuf *formatOutput = output;
-                char *name = suffix;
-                unmangle_indirect_declarator(context, formatOutput, name);
-            }
-            if (output != NULL && output->left != 0) {
-                *output->ptr++ = ')';
-                output->left--;
-            }
+            put(output, " (", 2);
+            unmangle_indirect_declarator(context, output, suffix);
+            PutChar(output, ')');
         }
-        if (output != NULL && output->left != 0) {
-            *output->ptr++ = '(';
-            output->left--;
-        }
+        PutChar(output, '(');
         if (*arguments != '_') {
             do {
                 arguments = unmangle_type(context, output, arguments);
                 if (*arguments == '_')
                     break;
-                if (output != NULL) {
-                    count = 2;
-                    if (output->left < count)
-                        count = output->left;
-                    memcpy(output->ptr, ", ", count);
-                    output->ptr += count;
-                    output->left -= count;
-                }
+                put(output, ", ", 2);
             } while (1);
         }
-        if (output != NULL && output->left != 0) {
-            *output->ptr++ = ')';
-            output->left--;
-        }
+        PutChar(output, ')');
     }
     return cursor;
 }
 
-/* Cursor and remaining capacity for the output buffer. */
 char *unmangle_indirect_type(int *context, MOutBuf *output, char *input, char *suffix, char marker)
 {
     char *argument = input;
     char *kind;
     char *result;
-    unsigned int count;
 
     kind = unmangle_indirect_declarator(context, NULL, input);
     switch (*kind) {
@@ -825,29 +708,16 @@ char *unmangle_indirect_type(int *context, MOutBuf *output, char *input, char *s
                 input = unmangle_qualified_name(context, NULL, input + 1, 0, 0);
                 result = unmangle_type(context, output, input);
                 if (output != NULL) {
-                    if (output != NULL && output->left != 0) {
-                        *output->ptr++ = ' ';
-                        output->left--;
-                    }
+                    PutChar(output, ' ');
                     unmangle_qualified_name(context, output, argument + 1, 0, 0);
-                    if (output != NULL) {
-                        count = 3;
-                        if (output->left < count)
-                            count = output->left;
-                        memcpy(output->ptr, "::*", count);
-                        output->ptr += count;
-                        output->left -= count;
-                    }
+                    put(output, "::*", 3);
                     if (suffix != NULL)
                         write_qualifiers(output, suffix);
                 }
             } else {
                 result = unmangle_type(context, output, input + 1);
                 if (output != NULL) {
-                    if (output != NULL && output->left != 0) {
-                        *output->ptr++ = marker;
-                        output->left--;
-                    }
+                    PutChar(output, marker);
                     if (suffix != NULL)
                         write_qualifiers(output, suffix);
                 }
@@ -865,41 +735,41 @@ char *unmangle_vector_type(int *unused, MOutBuf *buf, char *s, void *loc)
             switch (s[2]) {
                 case 'c':
                     p++;
-                    AppendText(buf, "vector unsigned char", 20);
+                    put(buf, "vector unsigned char", 20);
                     break;
                 case 's':
                     p++;
-                    AppendText(buf, "vector unsigned short", 21);
+                    put(buf, "vector unsigned short", 21);
                     break;
                 case 'i':
                     p++;
-                    AppendText(buf, "vector unsigned int", 19);
+                    put(buf, "vector unsigned int", 19);
                     break;
             }
             break;
         case 'c':
-            AppendText(buf, "vector signed char", 18);
+            put(buf, "vector signed char", 18);
             break;
         case 'C':
-            AppendText(buf, "vector bool char", 16);
+            put(buf, "vector bool char", 16);
             break;
         case 's':
-            AppendText(buf, "vector signed short", 19);
+            put(buf, "vector signed short", 19);
             break;
         case 'S':
-            AppendText(buf, "vector bool short", 17);
+            put(buf, "vector bool short", 17);
             break;
         case 'i':
-            AppendText(buf, "vector signed int", 17);
+            put(buf, "vector signed int", 17);
             break;
         case 'I':
-            AppendText(buf, "vector bool int ", 16);
+            put(buf, "vector bool int ", 16);
             break;
         case 'f':
-            AppendText(buf, "vector float", 12);
+            put(buf, "vector float", 12);
             break;
         case 'p':
-            AppendText(buf, "vector pixel", 12);
+            put(buf, "vector pixel", 12);
             break;
         default:
             p = s;
@@ -912,7 +782,6 @@ char *unmangle_vector_type(int *unused, MOutBuf *buf, char *s, void *loc)
 char *unmangle_type(int *context, MOutBuf *output, char *type)
 {
     char *qualifiers = type;
-    unsigned int length;
     const char *name;
     type = write_qualifiers(NULL, type);
     if (qualifiers == type)
@@ -957,20 +826,15 @@ char *unmangle_type(int *context, MOutBuf *output, char *type)
         case 'X':
             return unmangle_vector_type(context, output, type, qualifiers);
         case 'P':
-            unmangle_indirect_type(context, output, type, qualifiers, '*');
-            return;
+            return unmangle_indirect_type(context, output, type, qualifiers, '*');
         case 'R':
-            unmangle_indirect_type(context, output, type, qualifiers, '&');
-            return;
+            return unmangle_indirect_type(context, output, type, qualifiers, '&');
         case 'M':
-            unmangle_indirect_type(context, output, type, qualifiers, 'M');
-            return;
+            return unmangle_indirect_type(context, output, type, qualifiers, 'M');
         case 'A':
-            unmangle_array(context, output, type, NULL);
-            return;
+            return unmangle_array(context, output, type, NULL);
         case 'F':
-            unmangle_function_type(context, output, type, NULL);
-            return;
+            return unmangle_function_type(context, output, type, NULL);
         case '0':
         case '1':
         case '2':
@@ -984,10 +848,7 @@ char *unmangle_type(int *context, MOutBuf *output, char *type)
         case 'Q':
             if (qualifiers) {
                 write_qualifiers(output, qualifiers);
-                if (output != NULL && output->left != 0) {
-                    *output->ptr++ = ' ';
-                    output->left--;
-                }
+                PutChar(output, ' ');
             }
             return unmangle_qualified_name(context, output, type, 0, 0);
         default:
@@ -996,19 +857,9 @@ char *unmangle_type(int *context, MOutBuf *output, char *type)
     }
     if (qualifiers) {
         write_qualifiers(output, qualifiers);
-        if (output != NULL && output->left != 0) {
-            *output->ptr++ = ' ';
-            output->left--;
-        }
+        PutChar(output, ' ');
     }
-    if (output) {
-        length = strlen(name);
-        if (output->left < length)
-            length = output->left;
-        memcpy(output->ptr, name, length);
-        output->ptr += length;
-        output->left -= length;
-    }
+    put_string(output, name);
     return type + 1;
 }
 
@@ -1031,10 +882,7 @@ void unmangle_function_parameters(int *context, MOutBuf *output, char *encoding)
         longjmp(context, 1);
     }
 
-    if (output != NULL && output->left != 0) {
-        *output->ptr++ = '(';
-        output->left--;
-    }
+    PutChar(output, '(');
 
     if (!(*encoding == 'v' && encoding[1] == '\0')) {
         for (;;) {
@@ -1042,15 +890,7 @@ void unmangle_function_parameters(int *context, MOutBuf *output, char *encoding)
                 if (encoding[1] != '\0') {
                     longjmp(context, 1);
                 }
-                if (output != NULL) {
-                    unsigned int length = 3;
-                    if (output->left < length) {
-                        length = output->left;
-                    }
-                    memcpy(output->ptr, "...", length);
-                    output->ptr += length;
-                    output->left -= length;
-                }
+                put(output, "...", 3);
                 break;
             }
 #if VERSION >= VERSION_GC_2_7
@@ -1065,41 +905,17 @@ void unmangle_function_parameters(int *context, MOutBuf *output, char *encoding)
             if (*encoding == '\0') {
                 break;
             }
-#if VERSION >= VERSION_GC_2_7
-            if (*encoding != '_' && output != NULL && output->left != 0) {
-#else
-            if (output != NULL && output->left != 0) {
-#endif
-                *output->ptr++ = ',';
-                output->left--;
-            }
+            if (!RETURN_TYPE_FOLLOWS(encoding))
+                PutChar(output, ',');
         }
     }
 
-    if (output != NULL && output->left != 0) {
-        *output->ptr++ = ')';
-        output->left--;
-    }
-    if (isConst && output != NULL) {
-        unsigned int length = 6;
-        if (output->left < length) {
-            length = output->left;
-        }
-        memcpy(output->ptr, " const", length);
-        output->ptr += length;
-        output->left -= length;
-    }
-    if (isVolatile && output != NULL) {
-        unsigned int length = 9;
-        if (output->left < length) {
-            length = output->left;
-        }
-        memcpy(output->ptr, " volatile", length);
-        output->ptr += length;
-        output->left -= length;
-    }
-    *output->ptr = '\0';
-    output->left = 0;
+    PutChar(output, ')');
+    if (isConst)
+        put(output, " const", 6);
+    if (isVolatile)
+        put(output, " volatile", 9);
+    put_terminator(output);
 }
 
 void Unmangle_UnmangleName(char *name, char *out, UInt32 size)
@@ -1114,19 +930,13 @@ void Unmangle_UnmangleName(char *name, char *out, UInt32 size)
             ob.ptr = out;
             ob.left = size - 1;
             unmangle_qualified_name(jb, &ob, name, 0, 0);
-            *ob.ptr = 0;
-            ob.left = 0;
+            put_terminator(&ob);
             return;
         }
     }
-#if VERSION >= VERSION_GC_2_7
     p = name;
     templ = 0;
     for (;; p++) {
-#else
-    templ = 0;
-    for (p = name;; p++) {
-#endif
         switch (*p) {
             case 0:
                 break;
@@ -1141,8 +951,7 @@ void Unmangle_UnmangleName(char *name, char *out, UInt32 size)
         ob.ptr = out;
         ob.left = size - 1;
         (void)CopyTemplate(jb, &ob, name, p - name);
-        *ob.ptr = 0;
-        ob.left = 0;
+        put_terminator(&ob);
         return;
     }
     strncpy(out, name, size);
@@ -1216,8 +1025,7 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
                     --identifierBuffer.left;
                 }
             }
-            *identifierBuffer.ptr = 0;
-            identifierBuffer.left = 0;
+            put_terminator(&identifierBuffer);
             if (!hasSuffix) {
                 length = strlen(identifier);
                 if (outputBuffer.left < length)
@@ -1225,8 +1033,7 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
                 memcpy(outputBuffer.ptr, identifier, length);
                 outputBuffer.ptr += length;
                 outputBuffer.left -= length;
-                *outputBuffer.ptr = 0;
-                outputBuffer.left = 0;
+                put_terminator(&outputBuffer);
                 return;
             }
         }
@@ -1270,8 +1077,7 @@ void Unmangle_UnmangleSymbolName(char *name, char *output, int outputSize)
                     outputBuffer.ptr += memberLength;
                     outputBuffer.left -= memberLength;
                     if (*memberSuffix == 0) {
-                        *outputBuffer.ptr = 0;
-                        outputBuffer.left = 0;
+                        put_terminator(&outputBuffer);
                         return;
                     }
                 }
@@ -1338,7 +1144,7 @@ void assign_object_register(Object *func, SInt16 register_number)
                 regs->is_fpr = 1;
                 regs->reg = register_number;
                 CTemplateNew_InsertRegisterBinding(func->name->name, 1, register_number, func);
-            } else if (type->type == TYPESTRUCT && (kind = ((TypeStruct *)type)->stype) >= 4 && kind <= 0xe) {
+            } else if (type->type == TYPESTRUCT && (kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 0xe) {
                 regs->is_vector = 1;
                 regs->is_fpr = 0;
                 regs->reg = register_number;
@@ -1379,7 +1185,7 @@ void assign_object_register(Object *func, SInt16 register_number)
             Registers_AllocateFPR(func);
             physical_register = Registers_GetInfo(func) ? (Registers_GetInfo(func))->reg : 0;
             CTemplateNew_InsertRegisterBinding(func->name->name, 1, physical_register, func);
-        } else if (typecode == TYPESTRUCT && (kind = ((TypeStruct *)type)->stype) >= 4 && kind <= 0xe) {
+        } else if (typecode == TYPESTRUCT && (kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 0xe) {
             if (gAvailableSavedVRs == 0) {
                 CError_ReportError(ERR_COULD_NOT_ASSIGNED_REGISTER, func->name->name);
             }
