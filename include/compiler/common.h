@@ -593,7 +593,6 @@ typedef struct VarRecord VarRecord;
 typedef struct VectorArrayEntry VectorArrayEntry;
 typedef struct VectorArrayUse VectorArrayUse;
 typedef struct VirtualFunctionEntry VirtualFunctionEntry;
-typedef struct VtOffEntry VtOffEntry;
 typedef struct WeirdOperand WeirdOperand;
 typedef struct _CONSOLE_SCREEN_BUFFER_INFO _CONSOLE_SCREEN_BUFFER_INFO;
 typedef struct _COORD COORD;
