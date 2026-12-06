@@ -195,7 +195,7 @@ extern UInt32 function_token_line;
 extern struct CPrecNode *pendingInlineWork;
 extern void fn_00514220(void);
 extern UInt32 function_tokenoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern struct HashNameNode *function_sourcefilepath;
 #endif
 extern SInt32 data_00587184;

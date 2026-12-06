@@ -158,10 +158,10 @@ static inline ENode *promote_assignment_operand(ENode *target, ENode *operand, B
     if (*bitfieldPromotion && target->type == EINDIRECT && target->data.monadic->type == EBITFIELD &&
         operand->type != EINTCONST) {
         *bitfieldPromotion = 0;
-        operand = oldassignmentpromotion(operand, target->rtype, target->flags, 1);
+        operand = ASSIGNMENT_PROMOTION(operand, target->rtype, target->flags, 1);
         *bitfieldPromotion = 1;
     } else {
-        operand = oldassignmentpromotion(operand, target->rtype, target->flags, 1);
+        operand = ASSIGNMENT_PROMOTION(operand, target->rtype, target->flags, 1);
     }
     return operand;
 }
@@ -2175,6 +2175,22 @@ ENode *scan_pseudo_destructor_call(ENode *node)
     return node;
 }
 
+static ENode *CExpr_SimpleExplicitConversion(void)
+{
+    DeclInfo declaration;
+
+    memclrw(&declaration, sizeof(declaration));
+#if VERSION >= VERSION_GC_1_3
+    if (copts.cpp_extensions == 0 && tk != TK_UU_TYPEOF_UU && tk != TK_TYPENAME &&
+        CPrepTokenizer_GetNextTokenAndRestorePosition() != '(')
+#else
+    if (copts.cpp_extensions == 0 && CPrepTokenizer_GetNextTokenAndRestorePosition() != '(')
+#endif
+        CError_ReportError(ERR_LPAREN_EXPECTED);
+    CParser_GetDeclSpecs(&declaration, 0);
+    return scan_explicit_conversion(declaration.thetype, declaration.qual);
+}
+
 ENode *parse_postfix_expression(Boolean allowSpecial)
 {
     ENode *expr;
@@ -2184,11 +2200,9 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
         ENode *node;
         ENodeList *list;
     } operand;
-    SInt8 typeKind;
     ENode *result;
     BinaryOperatorResult overload;
     NameResult info;
-    DeclInfo declaration;
     StructMember *member;
     TypeClass *classType;
 
@@ -2213,11 +2227,14 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
             case 0x11a:
             case TK_BOOL:
             case TK_WCHAR_T:
-                memclrw(&declaration, sizeof(declaration));
-                if (copts.cpp_extensions == 0 && CPrepTokenizer_GetNextTokenAndRestorePosition() != '(')
-                    CError_ReportError(ERR_LPAREN_EXPECTED);
-                CParser_GetDeclSpecs(&declaration, 0);
-                return scan_explicit_conversion(declaration.thetype, declaration.qual);
+#if VERSION >= VERSION_GC_1_3
+            case TK_UU_TYPEOF_UU:
+            case TK_TYPENAME:
+                expr = CExpr_SimpleExplicitConversion();
+                break;
+#else
+                return CExpr_SimpleExplicitConversion();
+#endif
             default:
                 expr = parse_primary_expression(allowSpecial);
                 break;
@@ -2263,12 +2280,10 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                         CError_FATAL(ASSERT_LINE(2554, 2754, 2756));
                 }
                 do {
-                    typeKind = expr->rtype->type;
-                    if (typeKind >= TYPEPOINTER)
+                    if (IS_POINTER_OR_ARRAY(expr->rtype))
                         result = add_pointer_offset(expr, left);
                     else {
-                        typeKind = left->rtype->type;
-                        if (typeKind >= TYPEPOINTER)
+                        if (IS_POINTER_OR_ARRAY(left->rtype))
                             result = add_pointer_offset(left, expr);
                         else {
                             CError_ReportError(ERR_POINTER_ARRAY_REQUIRED);
@@ -2328,8 +2343,7 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                         expr = CExpr_GeneratePointerAndRewriteConst(overloaded);
                     }
                 }
-                typeKind = expr->rtype->type;
-                if (typeKind < TYPEPOINTER) {
+                if (!IS_POINTER_OR_ARRAY(expr->rtype)) {
                     CError_ReportErrorAndUpdateToken(ERR_POINTER_ARRAY_REQUIRED);
                     return expr;
                 }
@@ -2364,8 +2378,13 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                     if (!(TYPE_CLASS(expr->rtype)->flags & CLASS_COMPLETED))
                         CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, expr->rtype, 0);
                     tk = CPrepTokenizer_GetNextToken();
-                    if (tk == TK_TEMPLATE)
+                    if (tk == TK_TEMPLATE) {
                         tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+                        if (tk != TK_IDENTIFIER)
+                            CError_ReportError(ERR_IDENTIFIER_EXPECTED);
+#endif
+                    }
                     classType = (TypeClass *)expr->rtype;
                     if (CScope_ParseMemberName(classType, &info, 0)) {
                         if (info.is_destructor != 0) {
@@ -2413,8 +2432,7 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                         CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS_MEMBER, data_00587fa0->name);
                     return expr;
                 }
-                typeKind = expr->data.monadic->rtype->type;
-                if (typeKind < TYPEPOINTER) {
+                if (!IS_POINTER_OR_ARRAY(expr->data.monadic->rtype)) {
                     CError_ReportErrorAndUpdateToken(ERR_NOT_STRUCT_UNION_CLASS);
                     return expr;
                 }
@@ -2425,21 +2443,29 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                 continue;
 
             case TK_INCREMENT:
-                expr = CExpr_GeneratePointerAndRewriteConst(expr);
-                if (copts.cplusplus != 0 && CExpr_CheckOperator(TK_INCREMENT, expr, nullnode(), &overload)) {
+                left = CExpr_GeneratePointerAndRewriteConst(expr);
+                if (copts.cplusplus != 0 && CExpr_CheckOperator(TK_INCREMENT, left, nullnode(), &overload)) {
+#if VERSION >= VERSION_GC_1_3
+                    if ((expr = overload.expression) != NULL) {
+                        tk = CPrepTokenizer_GetNextToken();
+                        continue;
+                    }
+                    CError_ASSERT(ASSERT_LINE(2737, 2952, 2954), left = overload.left);
+#else
                     expr = overload.expression;
                     if (expr == NULL)
                         CError_FATAL(ASSERT_LINE(2737, 2952, 2954));
                     tk = CPrepTokenizer_GetNextToken();
                     continue;
+#endif
                 }
-                operand.node = CExpr_LValue(expr, 1, 1);
+                operand.node = CExpr_LValue(left, 1, 1);
                 if (operand.node->rtype == (Type *)&stbool) {
                     expr = CExpr_TempModifyExpr(operand.node);
                     tk = CPrepTokenizer_GetNextToken();
                 } else {
                     fn_004fb400(operand.node);
-                    expr = makemonadicnode(operand.node, EPOSTINC);
+                    expr = CHECK_VECTOR_OPERATION(makemonadicnode(operand.node, EPOSTINC));
                     tk = CPrepTokenizer_GetNextToken();
                 }
                 continue;
@@ -2447,15 +2473,23 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
             case TK_DECREMENT:
                 left = CExpr_GeneratePointerAndRewriteConst(expr);
                 if (copts.cplusplus != 0 && CExpr_CheckOperator(TK_DECREMENT, left, nullnode(), &overload)) {
+#if VERSION >= VERSION_GC_1_3
+                    if ((expr = overload.expression) != NULL) {
+                        tk = CPrepTokenizer_GetNextToken();
+                        continue;
+                    }
+                    CError_ASSERT(ASSERT_LINE(2753, 2976, 2978), left = overload.left);
+#else
                     expr = overload.expression;
                     if (expr == NULL)
                         CError_FATAL(ASSERT_LINE(2753, 2976, 2978));
                     tk = CPrepTokenizer_GetNextToken();
                     continue;
+#endif
                 }
                 operand.node = CExpr_LValue(left, 1, 1);
                 fn_004fb400(operand.node);
-                expr = makemonadicnode(operand.node, EPOSTDEC);
+                expr = CHECK_VECTOR_OPERATION(makemonadicnode(operand.node, EPOSTDEC));
                 tk = CPrepTokenizer_GetNextToken();
                 continue;
 
@@ -2502,6 +2536,34 @@ SInt32 scansizeof(void)
     }
     return expr->data.intval.lo;
 }
+
+#if VERSION >= VERSION_GC_1_3
+static ENode *CExpr_ParseAlignof(void)
+{
+    Type *type;
+    ENode *expr;
+    SInt16 align;
+
+    type = SCAN_TYPE_OR_EXPRESSION_TYPE(NULL);
+    if (type->type == TYPECLASS && TYPE_CLASS(type)->sominfo != NULL)
+        CError_ReportError(ERR_ALIGNOF_NOT_SUPPORTED_SOM_CLASSES);
+    if (IS_TEMPLATE_DEPENDENT_TYPE(type)) {
+        expr = CExpr_NewTemplDepENode(TDE_ALIGNOF);
+        expr->data.templdep.u.typeexpr.type = type;
+        return expr;
+    }
+    if (type->size == 0) {
+        if (type->type == TYPECLASS || type->type == TYPESTRUCT)
+            CError_ReportError(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, type, 0);
+        else
+            CError_ReportError(ERR_ILLEGAL_TYPE);
+    }
+    align = CMach_GetTypeAlign(type);
+    if (align == 0)
+        align = 1;
+    return intconstnode(CABI_GetSizeTType(), align);
+}
+#endif
 
 ENode *getnodeaddress(ENode *node, Boolean flag)
 {
@@ -2769,20 +2831,40 @@ ENode *getpointertomemberfunc(ENode *node, Type *targetType, Boolean initialize)
     return create_objectnode(result);
 }
 
-void *make_memberpointer(ENode *node)
+#if VERSION >= VERSION_GC_1_3
+static ENode *CExpr_MakePTDM(ENode *expr)
 {
+    ENode *result;
+
+    CError_ASSERT(ASSERT_LINE(0, 3414, 3416),
+                  expr->type == EMEMBER && expr->data.emember->list->object->otype == OT_MEMBERVAR);
+    result = nullnode();
+    result->rtype = CExpr_NewPTMType(expr->data.emember, NULL);
+    CInt64_SetLong(&result->data.intval, OBJ_MEMBER_VAR(expr->data.emember->list->object)->offset + 1);
+    return result;
+}
+#endif
+
+ENode *make_memberpointer(ENode *node)
+{
+#if VERSION < VERSION_GC_1_3
     SInt32 offset;
     ENode *result;
     TypeMemberPointer *memberType;
     BClassList *base;
     ObjMemberVar *member;
+#endif
 
-    CError_ASSERT(3132, node->type == EMEMBER);
+    CError_ASSERT(ASSERT_LINE(3132, 3554, 3556), node->type == EMEMBER);
     if (node->data.emember->expr != NULL) {
         CError_ReportError(ERR_EXPRESSION_SYNTAX_ERROR);
     }
     node->data.emember->addressTaken = 1;
     if (node->data.emember->list->next == NULL) {
+#if VERSION >= VERSION_GC_1_3
+        if (node->data.emember->list->object->otype == OT_MEMBERVAR)
+            return CExpr_MakePTDM(node);
+#else
         if ((member = (ObjMemberVar *)node->data.emember->list->object)->otype == OT_MEMBERVAR) {
             base = node->data.emember->path;
             while (base->next != NULL) {
@@ -2800,12 +2882,11 @@ void *make_memberpointer(ENode *node)
             result->data.intval.lo = offset;
             result->data.intval.hi = (offset < 0) ? -1 : 0;
             return result;
-        } else {
-            return getpointertomemberfunc(node, NULL, 1);
         }
-    } else {
-        return node;
+#endif
+        return getpointertomemberfunc(node, NULL, 1);
     }
+    return node;
 }
 
 ENode *CExpr_New_ELOGNOT_Node(ENode *expr)
@@ -2960,38 +3041,63 @@ ENode *unary_expression(void)
 
         case TK_INCREMENT: {
             tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+            if (copts.cplusplus) {
+                operand = CExpr_GeneratePointerAndRewriteConst(cast_expression());
+                if (CExpr_CheckOperator(TK_INCREMENT, operand, NULL, &overloadResult)) {
+                    if (overloadResult.expression)
+                        return overloadResult.expression;
+                    CError_ASSERT(ASSERT_LINE(0, 3748, 3750), operand = overloadResult.left);
+                }
+            } else {
+                operand = CExpr_GeneratePointerAndRewriteConst(unary_expression());
+            }
+#else
             operand = CExpr_GeneratePointerAndRewriteConst(unary_expression());
             if (copts.cplusplus != 0) {
-                if (CExpr_CheckOperator(0x16e, operand, NULL, &overloadResult)) {
+                if (CExpr_CheckOperator(TK_INCREMENT, operand, NULL, &overloadResult)) {
                     CError_ASSERT(3321, overloadResult.expression != 0);
                     return overloadResult.expression;
                 }
             }
+#endif
             converted = CExpr_LValue(operand, 1, 1);
             if (converted->rtype == (Type *)&stbool) {
                 operand = nullnode();
                 operand->rtype = (Type *)&stbool;
-                operand->data.temp.uniqueid = 1;
-                operand->data.temp.type = NULL;
+                CInt64_SetLong(&operand->data.intval, 1);
                 return makediadicnode(converted, operand, EASS);
             } else {
                 fn_004fb400(converted);
-                return makemonadicnode(converted, EPREINC);
+                return CHECK_VECTOR_OPERATION(makemonadicnode(converted, EPREINC));
             }
         }
 
         case TK_DECREMENT: {
             tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+            if (copts.cplusplus) {
+                operand = CExpr_GeneratePointerAndRewriteConst(cast_expression());
+                if (CExpr_CheckOperator(TK_DECREMENT, operand, NULL, &overloadResult)) {
+                    if (overloadResult.expression)
+                        return overloadResult.expression;
+                    CError_ASSERT(ASSERT_LINE(0, 3776, 3778), operand = overloadResult.left);
+                }
+            } else {
+                operand = CExpr_GeneratePointerAndRewriteConst(unary_expression());
+            }
+#else
             operand = CExpr_GeneratePointerAndRewriteConst(unary_expression());
             if (copts.cplusplus != 0) {
-                if (CExpr_CheckOperator(0x16f, operand, NULL, &overloadResult)) {
+                if (CExpr_CheckOperator(TK_DECREMENT, operand, NULL, &overloadResult)) {
                     CError_ASSERT(3340, overloadResult.expression != 0);
                     return overloadResult.expression;
                 }
             }
+#endif
             converted = CExpr_LValue(operand, 1, 1);
             fn_004fb400(converted);
-            return makemonadicnode(converted, EPREDEC);
+            return CHECK_VECTOR_OPERATION(makemonadicnode(converted, EPREDEC));
         }
 
         case TK_BITAND: {
@@ -3009,8 +3115,8 @@ ENode *unary_expression(void)
                         operand = cast_expression();
                         break;
                 }
-                if (CExpr_CheckOperator(0x26, operand, NULL, &overloadResult)) {
-                    CError_ASSERT(3366, overloadResult.expression != 0);
+                if (CExpr_CheckOperator('&', operand, NULL, &overloadResult)) {
+                    CError_ASSERT(ASSERT_LINE(3366, 3809, 3811), overloadResult.expression != 0);
                     return overloadResult.expression;
                 }
             } else {
@@ -3023,6 +3129,13 @@ ENode *unary_expression(void)
             }
             if (operand->type == EOBJLIST)
                 return operand;
+#if VERSION >= VERSION_GC_1_3
+            if (operand->rtype->type == TYPETEMPLDEPEXPR) {
+                result = CExpr_NewTemplDepENode(TDE_ADDRESS_OF);
+                result->data.templdep.u.monadic = operand;
+                return result;
+            }
+#endif
             return getnodeaddress(operand, 1);
         }
 
@@ -3030,34 +3143,31 @@ ENode *unary_expression(void)
             tk = CPrepTokenizer_GetNextToken();
             operand = normalized = CExpr_GeneratePointerAndRewriteConst(cast_expression());
             if (copts.cplusplus != 0) {
-                if (CExpr_CheckOperator(0x2a, normalized, NULL, &overloadResult)) {
+                if (CExpr_CheckOperator('*', normalized, NULL, &overloadResult)) {
                     result = overloadResult.expression;
                     if (result != NULL)
                         return result;
-                    CError_ASSERT(3390, operand = overloadResult.left);
+                    CError_ASSERT(ASSERT_LINE(3390, 3840, 3842), operand = overloadResult.left);
                 }
             }
-            if ((SInt8)operand->rtype->type < TYPEPOINTER) {
+            if (!IS_POINTER_OR_ARRAY(operand->rtype)) {
                 CError_ReportError(ERR_POINTER_ARRAY_REQUIRED);
                 return operand;
             }
             operand = makemonadicnode(operand, EINDIRECT);
-            {
-                ENode *completed = operand;
-                completed->rtype = TPTR_TARGET(completed->rtype), CDecl_CompleteType(completed->rtype);
-                return completed;
-            }
+            CDecl_CompleteType(operand->rtype = TPTR_TARGET(operand->rtype));
+            return operand;
         }
 
         case '+': {
             tk = CPrepTokenizer_GetNextToken();
             operand = normalized = CExpr_GeneratePointerAndRewriteConst(cast_expression());
             if (copts.cplusplus != 0) {
-                if (CExpr_CheckOperator(0x2b, normalized, NULL, &overloadResult)) {
+                if (CExpr_CheckOperator('+', normalized, NULL, &overloadResult)) {
                     result = overloadResult.expression;
                     if (result != NULL)
                         return result;
-                    CError_ASSERT(3402, operand = overloadResult.left);
+                    CError_ASSERT(ASSERT_LINE(3402, 3852, 3854), operand = overloadResult.left);
                 }
             }
             switch ((SInt8)operand->rtype->type) {
@@ -3088,6 +3198,11 @@ ENode *unary_expression(void)
 
         case TK_SIZEOF:
             return CExpr_ParseSizeof();
+
+#if VERSION >= VERSION_GC_1_3
+        case TK_UU_ALIGNOF_UU:
+            return CExpr_ParseAlignof();
+#endif
 
         case TK_LOGICAL_AND: {
             if (copts.ANSIstrict == 0) {
@@ -3134,6 +3249,18 @@ ENode *do_castnullcheck(ENode *node, ENode *label)
     ((ENode *)result)->data.precomp.labelId = CParser_GetUniqueID();
     label->type = EPRECOMP;
     ((ENode *)label)->data.longval = ((ENode *)result)->data.precomp.labelId;
+    return result;
+}
+
+ENode *CExpr_SafeClassPointerCast(ENode *expr, TypeClass *source, TypeClass *target, Boolean typconflag,
+                                  Boolean pathcheckflag)
+{
+    ENode *result;
+
+    CLASS_RESET_BASE_PATH();
+    result = CLASS_POINTER_CAST(expr, source, target, typconflag, 1, pathcheckflag);
+    if (result != expr && !(result->type == ETYPCON && result->data.monadic == expr))
+        result = do_castnullcheck(result, expr);
     return result;
 }
 
@@ -4848,8 +4975,6 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
     SInt16 cost;
     ENode *node;
     BinaryOperatorResult conversion;
-    ENode *trueOperand;
-    ENode *falseOperand;
 
     condition = CONVERT_CONDITION(CExpr_GeneratePointerAndRewriteConst(condition));
     trueExpr = CExpr_GeneratePointerAndRewriteConst(trueExpr);
@@ -4891,37 +5016,53 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
         return node;
     }
     if (trueExpr->type == EINDIRECT && falseExpr->type == EINDIRECT &&
-        iscpp_typeequal(trueExpr->rtype, falseExpr->rtype) && (trueExpr->flags & 3) == (falseExpr->flags & 3)) {
-        ENode *indirect;
-
-        if (IsAggregateType(trueExpr->rtype) && trueExpr->data.monadic->type != EBITFIELD &&
-            falseExpr->data.monadic->type != EBITFIELD) {
-            if (isnotzero(condition))
-                return trueExpr;
-            if (iszero(condition))
-                return falseExpr;
-            node->data.cond.expr1 = getnodeaddress(trueExpr, 0);
-            node->data.cond.expr2 = getnodeaddress(falseExpr, 0);
-            node->rtype = node->data.cond.expr1->rtype;
-            indirect = makemonadicnode(node, EINDIRECT);
-            indirect->rtype = TPTR_TARGET(indirect->rtype);
-            return indirect;
-        }
+        iscpp_typeequal(trueExpr->rtype, falseExpr->rtype) && (trueExpr->flags & 3) == (falseExpr->flags & 3) &&
+        IsAggregateType(trueExpr->rtype) && trueExpr->data.monadic->type != EBITFIELD &&
+        falseExpr->data.monadic->type != EBITFIELD) {
+        if (isnotzero(condition))
+            return trueExpr;
+        if (iszero(condition))
+            return falseExpr;
+        node->data.cond.expr1 = getnodeaddress(trueExpr, 0);
+        node->data.cond.expr2 = getnodeaddress(falseExpr, 0);
+        node->rtype = node->data.cond.expr1->rtype;
+        node = makemonadicnode(node, EINDIRECT);
+        node->rtype = TPTR_TARGET(node->rtype);
+        return node;
     }
     if ((trueExpr->rtype->type == TYPECLASS || falseExpr->rtype->type == TYPECLASS) &&
         !iscpp_typeequal(trueExpr->rtype, falseExpr->rtype)) {
-        ENodeList *arguments = lalloc(sizeof(ENodeList));
-        arguments->node = trueExpr;
-        arguments->next = lalloc(sizeof(ENodeList));
-        arguments->next->node = falseExpr;
-        arguments->next->next = NULL;
-        if (CExpr_CheckOperatorConversion(ENULLCHECK, trueExpr, falseExpr, arguments, &conversion)) {
-            if (conversion.expression != NULL)
-                CError_FATAL(5726);
-            trueExpr = conversion.left;
-            falseExpr = conversion.right;
+#if VERSION >= VERSION_GC_1_3
+        if (!copts.old_argmatch) {
+            if (CExpr_CondOperatorMatch(trueExpr, falseExpr, &conversion)) {
+                CError_ASSERT(ASSERT_LINE(0, 6246, 6253), !conversion.expression);
+                trueExpr = conversion.left;
+                falseExpr = conversion.right;
+            } else if (CExpr_CanImplicitlyConvert(trueExpr, falseExpr->rtype, falseExpr->flags & ENODE_FLAG_QUALS)) {
+                if (CExpr_CanImplicitlyConvert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS))
+                    CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+                trueExpr = CExpr_Convert(trueExpr, falseExpr->rtype, falseExpr->flags & ENODE_FLAG_QUALS, 0, 1);
+            } else if (CExpr_CanImplicitlyConvert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS)) {
+                falseExpr = CExpr_Convert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS, 0, 1);
+            } else {
+                goto failed;
+            }
+            node->rtype = trueExpr->rtype;
+        } else
+#endif
+        {
+            ENodeList *arguments = lalloc(sizeof(ENodeList));
+            arguments->node = trueExpr;
+            arguments->next = lalloc(sizeof(ENodeList));
+            arguments->next->node = falseExpr;
+            arguments->next->next = NULL;
+            if (CExpr_CheckOperatorConversion(':', trueExpr, falseExpr, arguments, &conversion)) {
+                CError_ASSERT(ASSERT_LINE(5726, 6274, 6281), !conversion.expression);
+                trueExpr = conversion.left;
+                falseExpr = conversion.right;
+            }
+            node->rtype = trueExpr->rtype;
         }
-        node->rtype = trueExpr->rtype;
     }
 
     switch ((SInt8)trueExpr->rtype->type) {
@@ -4930,12 +5071,20 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
                 break;
             trueExpr = forceintegral(trueExpr);
         case TYPEINT:
+#if VERSION >= VERSION_GC_1_3
+            if (IS_TYPE_POINTER_ONLY(falseExpr->rtype) || IS_TYPE_MEMBERPOINTER(falseExpr->rtype)) {
+                trueExpr = CExpr_Convert(trueExpr, falseExpr->rtype, falseExpr->flags & ENODE_FLAG_QUALS, 0, 1);
+                node->rtype = falseExpr->rtype;
+                break;
+            }
+#else
             if (falseExpr->rtype->type == TYPEPOINTER && trueExpr->type == EINTCONST &&
                 CInt64_IsZero(&trueExpr->data.intval)) {
                 trueExpr->rtype = (Type *)&stunsignedlong;
                 node->rtype = falseExpr->rtype;
                 break;
             }
+#endif
         case TYPEFLOAT:
             if (trueExpr->rtype != falseExpr->rtype) {
                 CExpr_ArithmeticConversion(&trueExpr, &falseExpr);
@@ -4951,66 +5100,25 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
                 if (TPTR_TARGET(trueExpr->rtype)->type == TYPECLASS &&
                     TPTR_TARGET(falseExpr->rtype)->type == TYPECLASS) {
                     if (TPTR_TARGET(trueExpr->rtype) != TPTR_TARGET(falseExpr->rtype)) {
-                        ENode *convertedTrue;
-                        ENode *falseCopy;
-                        ENode *convertedFalse;
                         CLASS_RESET_BASE_PATH();
                         if (CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)),
                                                 TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)), 0, 1)) {
-                            TypeClass *targetClass;
-                            targetClass = TYPE_CLASS(TPTR_TARGET(falseExpr->rtype));
-                            convertedTrue = (ENode *)TPTR_TARGET(trueExpr->rtype);
-                            trueOperand = trueExpr;
-                            CLASS_RESET_BASE_PATH();
-                            convertedTrue =
-                                CLASS_POINTER_CAST(trueOperand, (TypeClass *)convertedTrue, targetClass, 0, 1, 1);
-                            if (convertedTrue != trueOperand &&
-                                !(convertedTrue->type == ETYPCON && convertedTrue->data.monadic == trueOperand) &&
-                                !isnotzero(trueOperand)) {
-                                ENode *copy = lalloc(sizeof(ENode));
-                                *copy = *convertedTrue;
-                                copy->type = ENULLCHECK;
-                                copy->data.precomp.label = lalloc(sizeof(ENode));
-                                *copy->data.precomp.label = *trueOperand;
-                                copy->data.precomp.expression = convertedTrue;
-                                copy->data.precomp.labelId = CParser_GetUniqueID();
-                                trueOperand->type = EPRECOMP;
-                                trueOperand->data.longval = copy->data.precomp.labelId;
-                                convertedTrue = copy;
-                            }
-                            trueExpr = convertedTrue;
-                            convertedTrue->rtype = falseExpr->rtype;
+                            trueExpr = CExpr_SafeClassPointerCast(trueExpr, TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)),
+                                                                  TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)), 0, 1);
+                            trueExpr->rtype = falseExpr->rtype;
                         } else if (CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)),
                                                        TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)), 0, 1)) {
-                            TypeClass *sourceClass;
-                            convertedFalse = (ENode *)TPTR_TARGET(trueExpr->rtype);
-                            sourceClass = TYPE_CLASS(TPTR_TARGET(falseExpr->rtype));
-                            falseOperand = falseExpr;
-                            CLASS_RESET_BASE_PATH();
-                            convertedFalse =
-                                CLASS_POINTER_CAST(falseOperand, sourceClass, (TypeClass *)convertedFalse, 0, 1, 1);
-                            if (convertedFalse != falseOperand &&
-                                !(convertedFalse->type == ETYPCON && convertedFalse->data.monadic == falseOperand) &&
-                                !isnotzero(falseOperand)) {
-                                falseCopy = lalloc(sizeof(ENode));
-                                *falseCopy = *convertedFalse;
-                                falseCopy->type = ENULLCHECK;
-                                falseCopy->data.precomp.label = lalloc(sizeof(ENode));
-                                *falseCopy->data.precomp.label = *falseOperand;
-                                falseCopy->data.precomp.expression = convertedFalse;
-                                falseCopy->data.precomp.labelId = CParser_GetUniqueID();
-                                falseOperand->type = EPRECOMP;
-                                falseOperand->data.longval = falseCopy->data.precomp.labelId;
-                                convertedFalse = falseCopy;
-                            }
-                            falseExpr = convertedFalse;
-                            convertedFalse->rtype = trueExpr->rtype;
+                            falseExpr = CExpr_SafeClassPointerCast(falseExpr, TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)),
+                                                                   TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)), 0, 1);
+                            falseExpr->rtype = trueExpr->rtype;
                         } else {
+#if VERSION >= VERSION_GC_1_3
+                            goto failed;
+#else
                             CError_ReportError(ERR_TYPE_MISMATCH, trueExpr->rtype, trueExpr->flags & 3,
                                                falseExpr->rtype, falseExpr->flags & 3);
+#endif
                         }
-                        (void)convertedTrue;
-                        (void)convertedFalse;
                     }
                     node->rtype = trueExpr->rtype;
                     break;
@@ -5022,24 +5130,50 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
                 if (copts.objective_c && CObjC_IsIdCompatiblePointerPair(trueExpr->rtype, falseExpr->rtype)) {
                     trueExpr->rtype = falseExpr->rtype = CObjC_GetIdType(1);
                 } else {
+#if VERSION >= VERSION_GC_1_3
+                    goto failed;
+#else
                     CError_ReportError(ERR_TYPE_MISMATCH, trueExpr->rtype, trueExpr->flags & 3, falseExpr->rtype,
                                        falseExpr->flags & 3);
+#endif
                 }
             }
             break;
         case TYPEVOID:
             if (!is_typesame(trueExpr->rtype, falseExpr->rtype))
+#if VERSION >= VERSION_GC_1_3
+                goto failed;
+#else
                 CError_ReportError(ERR_TYPE_MISMATCH, trueExpr->rtype, trueExpr->flags & 3, falseExpr->rtype,
                                    falseExpr->flags & 3);
+#endif
             break;
         case TYPESTRUCT:
         case TYPECLASS:
             if (!is_typesame(trueExpr->rtype, falseExpr->rtype))
+#if VERSION >= VERSION_GC_1_3
+                goto failed;
+#else
                 CError_ReportError(ERR_TYPE_MISMATCH, trueExpr->rtype, trueExpr->flags & 3, falseExpr->rtype,
                                    falseExpr->flags & 3);
+#endif
             node->rtype = trueExpr->rtype;
             break;
         case TYPEMEMBERPOINTER:
+#if VERSION >= VERSION_GC_1_3
+            if (IS_TYPE_MEMBERPOINTER(falseExpr->rtype) &&
+                TYPE_MEMBER_POINTER(trueExpr->rtype)->ty2 == TYPE_MEMBER_POINTER(falseExpr->rtype)->ty2) {
+                falseExpr = CExpr_Convert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS, 0, 1);
+            } else if (CExpr_CanImplicitlyConvert(trueExpr, falseExpr->rtype, falseExpr->flags & ENODE_FLAG_QUALS)) {
+                if (CExpr_CanImplicitlyConvert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS))
+                    CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
+                trueExpr = CExpr_Convert(trueExpr, falseExpr->rtype, falseExpr->flags & ENODE_FLAG_QUALS, 0, 1);
+            } else if (CExpr_CanImplicitlyConvert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS)) {
+                falseExpr = CExpr_Convert(falseExpr, trueExpr->rtype, trueExpr->flags & ENODE_FLAG_QUALS, 0, 1);
+            } else {
+                goto failed;
+            }
+#else
             if (!is_typesame(trueExpr->rtype, falseExpr->rtype)) {
                 if (falseExpr->rtype->type == TYPEMEMBERPOINTER)
                     trueExpr = POINTER_TO_MEMBER_CAST(trueExpr, TYPE_MEMBER_POINTER(trueExpr->rtype),
@@ -5048,9 +5182,13 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
                     CError_ReportError(ERR_TYPE_MISMATCH, trueExpr->rtype, trueExpr->flags & 3, falseExpr->rtype,
                                        falseExpr->flags & 3);
             }
+#endif
             node->rtype = trueExpr->rtype;
             break;
         default:
+#if VERSION >= VERSION_GC_1_3
+        failed:
+#endif
             CError_ReportError(ERR_TYPE_MISMATCH, trueExpr->rtype, trueExpr->flags & 3, falseExpr->rtype,
                                falseExpr->flags & 3);
             return nullnode();
@@ -5062,7 +5200,7 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
         node = trueExpr;
     else if (iszero(condition))
         node = falseExpr;
-    return node;
+    return CHECK_VECTOR_OPERATION(node);
 }
 
 ENode *conditional_expression(void)
@@ -5176,9 +5314,40 @@ ENode *parse_assignment_operator(ENode *expr, UInt8 assignmentKind, SInt16 overl
     ENode *unwrappedRight;
     BinaryOperatorResult overloadResult;
     ENode *right;
+#if VERSION < VERSION_GC_1_3
     ENode *left;
     Boolean arrayTarget;
+#endif
 
+#if VERSION >= VERSION_GC_1_3
+    tk = CPrepTokenizer_GetNextToken();
+    right = assignment_expression();
+    if (copts.cplusplus != 0) {
+        if (copts.old_argmatch && right->type != EMEMBER)
+            right = CExpr_GeneratePointerAndRewriteConst(right);
+        if (CExpr_CheckOperator(overloadToken, expr, right, &overloadResult) != 0) {
+            if (overloadResult.expression == NULL) {
+                if (assignmentKind == EASS)
+                    goto not_overloaded;
+                CError_FATAL(ASSERT_LINE(5959, 6531, 6538));
+            }
+            return overloadResult.expression;
+        }
+        if (expr->rtype->type == TYPECLASS && CClass_AssignmentOperator(TYPE_CLASS(expr->rtype)) != NULL)
+            CError_ReportError(ERR_ILLEGAL_OPERAND);
+    }
+not_overloaded:
+    if (expr->rtype->type == TYPEARRAY) {
+        if (copts.gcc_extensions && assignmentKind == EASS && iscpp_typeequal(expr->rtype, right->rtype)) {
+            assignment = makediadicnode(expr, right, assignmentKind);
+            assignment->flags = expr->flags;
+            return assignment;
+        }
+        CError_ReportError(ERR_ILLEGAL_OPERAND);
+        return nullnode();
+    }
+    expr = CExpr_LValue(CExpr_GeneratePointerAndRewriteConst(expr), 1, 1);
+#else
     arrayTarget = (expr->rtype->type == TYPEARRAY);
     left = CExpr_RewriteConst(pointer_generation(expr));
     if (copts.cplusplus != 0 && overloadToken != 0) {
@@ -5203,13 +5372,22 @@ ENode *parse_assignment_operator(ENode *expr, UInt8 assignmentKind, SInt16 overl
     }
     if (arrayTarget)
         CError_ReportError(ERR_ILLEGAL_OPERAND);
+#endif
     if (assignmentKind != EASS) {
         if (right->rtype->type != TYPEINT) {
+#if VERSION >= VERSION_GC_1_3
+            if (right->rtype->type != TYPEENUM) {
+                CError_ReportError(ERR_ILLEGAL_OPERAND);
+                return expr;
+            }
+            right = forceintegral(right);
+#else
             right = CExpr2_ConvertScalarOperand(right, 1, 0);
             if (right->rtype->type != TYPEINT) {
                 CError_ReportError(ERR_ILLEGAL_OPERAND);
                 return expr;
             }
+#endif
         }
         if (expr->rtype->type != TYPEINT) {
             if (copts.cplusplus != 0) {
@@ -5251,9 +5429,14 @@ ENode *parse_assignment_operator(ENode *expr, UInt8 assignmentKind, SInt16 overl
                 default:
                     CError_FATAL(ASSERT_LINE(6042, 6626, 6633));
             }
+#if VERSION >= VERSION_GC_1_3
+            if (callArguments->node->type == ETEMP &&
+                (expr->rtype->type != TYPECLASS || CClass_Destructor(TYPE_CLASS(expr->rtype)) == NULL)) {
+#else
             if (callArguments->node->type == ETEMP &&
                 (expr->rtype->type != TYPECLASS || (CClass_Destructor(TYPE_CLASS(expr->rtype)) == NULL &&
                                                     CClass_AssignmentOperator(TYPE_CLASS(expr->rtype)) == NULL))) {
+#endif
                 callArguments->node = getnodeaddress(expr, 0);
                 return right;
             }
@@ -5261,7 +5444,7 @@ ENode *parse_assignment_operator(ENode *expr, UInt8 assignmentKind, SInt16 overl
     }
     assignment = makediadicnode(expr, right, assignmentKind);
     assignment->flags = expr->flags;
-    return assignment;
+    return CHECK_VECTOR_OPERATION(assignment);
 }
 
 ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, SInt16 operation)

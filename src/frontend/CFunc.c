@@ -22,6 +22,7 @@
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
 #include "compiler/FuncLevelAsmPPC.h"
+#include "compiler/InlineAsmPPC.h"
 #include "compiler/Registers.h"
 #include "compiler/Switch.h"
 #include <string.h>
@@ -73,12 +74,9 @@ static UInt8 data_0058088c;
 static SInt16 local_name_counter;
 static struct CleanNode *data_00580890;
 #pragma options align = reset
-
-inline void RestoreBlock(void *block)
-{
-    cscope_current = ((struct DeclBlock *)block)->parent_nspace;
-    cexcept_dobjstack = ((struct DeclBlock *)block)->dobjstack;
-}
+#if VERSION >= VERSION_GC_1_3
+static Boolean cfunc_hasdtortemp;
+#endif
 
 static inline Boolean CFunc_ScopeContains(ExceptionAction *from, ExceptionAction *to)
 {
@@ -190,6 +188,32 @@ static FuncArg *CFunc_IsInArgList(FuncArg *list, HashNameNode *name)
     return NULL;
 }
 
+static void CFunc_LoopIncrement(void)
+{
+    if (curstmtvalue >= 0x1000) {
+        if (curstmtvalue >= 0xf000)
+            curstmtvalue++;
+        else
+            curstmtvalue += 0x1000;
+    } else {
+        curstmtvalue <<= 3;
+    }
+}
+
+static void CFunc_LoopDecrement(void)
+{
+    if (curstmtvalue > 0x1000) {
+        if (curstmtvalue > 0xf000)
+            curstmtvalue--;
+        else
+            curstmtvalue -= 0x1000;
+    } else {
+        curstmtvalue >>= 3;
+    }
+    if (curstmtvalue < 1)
+        curstmtvalue = 1;
+}
+
 struct DeclBlock *CFunc_NewDeclBlock(void)
 {
     DeclBlock *node;
@@ -211,13 +235,19 @@ struct DeclBlock *CFunc_NewDeclBlock(void)
     return node;
 }
 
-#if VERSION < VERSION_GC_1_3
 void CFunc_RestoreBlock(const struct DeclBlock *values)
 {
-    cscope_current = (NameSpace *)values->parent_nspace;
-    cexcept_dobjstack = (struct ExceptionAction *)values->dobjstack;
-}
+#if VERSION >= VERSION_GC_1_3
+    Statement *stmt;
+
+    if (curstmt && curstmt->dobjstack != cexcept_dobjstack) {
+        stmt = CFunc_AppendStatement(ST_EXPRESSION);
+        stmt->expr = nullnode();
+    }
 #endif
+    cscope_current = values->parent_nspace;
+    cexcept_dobjstack = values->dobjstack;
+}
 
 #pragma auto_inline off
 void CFunc_SetupLocalVarInfo(Object *object)
@@ -1528,6 +1558,39 @@ void generate_conditional_jump(ENode *expr, CLabel *dest, CLabel *other, Boolean
         stmt->flags |= 4;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static void CFunc_HasDtorTempCallBack(ENode *expr)
+{
+    if (expr->data.temp.needs_dtor || expr->data.temp.uniqueid)
+        cfunc_hasdtortemp = 1;
+}
+#endif
+
+static void ifstatement(Boolean sense, ENode *expr, CLabel *label, Boolean flag)
+{
+    CLabel *other;
+#if VERSION >= VERSION_GC_1_3
+    Statement *stmt;
+
+    if (expr && copts.cplusplus && copts.exceptions) {
+        cfunc_hasdtortemp = 0;
+        CExpr_SearchExprTree(expr, CFunc_HasDtorTempCallBack, 1, ETEMP);
+        if (cfunc_hasdtortemp) {
+            stmt = CFunc_AppendStatement(sense ? ST_IFGOTO : ST_IFNGOTO);
+            stmt->label = label;
+            stmt->expr = expr;
+            if (flag)
+                stmt->flags |= 4;
+            return;
+        }
+    }
+#endif
+    other = newlabel();
+    generate_conditional_jump(expr, label, other, sense, flag);
+    other->stmt = CFunc_AppendStatement(ST_LABEL);
+    other->stmt->label = other;
+}
+
 ENode *initialize_argument_object(ENode *initData, Type *type, UInt32 flags)
 {
     ObjectList *argument;
@@ -1586,43 +1649,18 @@ void check_function_result_automatic_variable(ENode *e)
     }
 }
 
-static CLabel *NewLabel(void)
+static Boolean checklabel(void)
 {
-    CLabel *label = (CLabel *)lalloc(0x14);
-    memclrw(label, 0x14);
-    label->uniquename = CParser_GetUniqueName();
-    label->name = label->uniquename;
-    return label;
-}
+    HashNameNode *savename;
+    short savesize;
+    short token;
 
-static void CondJump(ENode *expr, CLabel *truelabel, char a, char b)
-{
-    CLabel *label = NewLabel();
-    generate_conditional_jump(expr, truelabel, label, a, b);
-    label->stmt = (Statement *)CFunc_AppendStatement(2);
-    ((Statement *)label->stmt)->label = label;
-}
-
-static CLabel *FindLabel(void)
-{
-    CLabel *label;
-    for (label = Labels; label; label = label->next)
-        if ((HashNameNode *)data_00587fa0 == label->name)
-            return label;
-    return NULL;
-}
-
-static unsigned char IsLabel(void)
-{
-    HashNameNode *id;
-    short save;
-    short t;
-    id = data_00587fa0;
-    save = token_value_kind_or_string_length;
-    t = CPrepTokenizer_GetNextTokenAndRestorePosition();
-    data_00587fa0 = id;
-    token_value_kind_or_string_length = save;
-    return t == 0x3a;
+    savename = data_00587fa0;
+    savesize = token_value_kind_or_string_length;
+    token = CPrepTokenizer_GetNextTokenAndRestorePosition();
+    data_00587fa0 = savename;
+    token_value_kind_or_string_length = savesize;
+    return token == ':';
 }
 
 void parse_statement(StatementContext *context)
@@ -1672,7 +1710,12 @@ void parse_statement(StatementContext *context)
                 tk = CPrepTokenizer_GetNextToken();
                 return;
             }
-            expr = s_expression();
+#if VERSION >= VERSION_GC_1_3
+            if (!copts.old_argmatch)
+                expr = CExpr_ParseCommaExpression();
+            else
+#endif
+                expr = s_expression();
             if (context->thetype == &stvoid) {
                 if (expr->rtype != &stvoid)
                     CError_ReportError(ERR_ILLEGAL_RETURN_VALUE_VOID_CONSTRUCTOR_DESTRUCTOR);
@@ -1684,7 +1727,7 @@ void parse_statement(StatementContext *context)
                 if (CMach_GetFunctionResultClass((TypeFunc *)cscope_currentfunc->type) == 1)
                     expr = initialize_argument_object(expr, context->thetype, context->qual);
                 else
-                    expr = oldassignmentpromotion(expr, context->thetype, context->qual, 1);
+                    expr = ASSIGNMENT_PROMOTION(expr, context->thetype, context->qual, 1);
                 stmt = CFunc_AppendStatement(8);
                 stmt->expr = expr;
                 if (context->thetype->type == TYPEPOINTER)
@@ -1706,7 +1749,7 @@ void parse_statement(StatementContext *context)
             if (context->switchinfo->defaultlabel)
                 CError_ReportErrorAndUpdateToken(ERR_DEFAULT_LABEL_DEFINED_MORE_THAN_ONCE);
             stmt = CFunc_AppendStatement(2);
-            stmt->label = NewLabel();
+            stmt->label = newlabel();
             stmt->label->stmt = stmt;
             context->switchinfo->defaultlabel = stmt->label;
             parse_statement(context);
@@ -1721,7 +1764,7 @@ void parse_statement(StatementContext *context)
                 switchScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
-                    RestoreBlock(newScope);
+                    CFunc_RestoreBlock(newScope);
                     switchScope = NULL;
                 }
             } else {
@@ -1746,10 +1789,10 @@ void parse_statement(StatementContext *context)
             ((SwitchInfo *)stmt->label)->defaultlabel = NULL;
             ((SwitchInfo *)stmt->label)->cases = NULL;
             ((SwitchInfo *)stmt->label)->sizetype = stmt->expr->rtype;
-            breakLabel = NewLabel();
+            breakLabel = newlabel();
             bodyContext = *context;
-            bodyContext.switchinfo = (SwitchInfo *)stmt->label;
             bodyContext.loopBreak = breakLabel;
+            bodyContext.switchinfo = (SwitchInfo *)stmt->label;
             CFunc_CompoundStatement(&bodyContext);
             if (!bodyContext.switchinfo->defaultlabel)
                 bodyContext.switchinfo->defaultlabel = breakLabel;
@@ -1766,9 +1809,9 @@ void parse_statement(StatementContext *context)
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
             if (switchScope)
-                RestoreBlock(switchScope);
+                CFunc_RestoreBlock(switchScope);
             return;
-        case 0x13f:
+        case TK_GOTO:
             tk = CPrepTokenizer_GetNextToken();
             if (tk != TK_IDENTIFIER) {
                 if (tk == '*' && !copts.ANSIstrict) {
@@ -1786,9 +1829,9 @@ void parse_statement(StatementContext *context)
                 return;
             }
             stmt = CFunc_AppendStatement(3);
-            stmt->label = FindLabel();
+            stmt->label = findlabel();
             if (!stmt->label) {
-                stmt->label = NewLabel();
+                stmt->label = newlabel();
                 stmt->label->next = Labels;
                 Labels = stmt->label;
                 stmt->label->name = data_00587fa0;
@@ -1826,7 +1869,7 @@ void parse_statement(StatementContext *context)
                         forScope = CFunc_NewDeclBlock();
                     expr = parse_declarations(0, 1, 1, 0);
                     if (forScope && CScope_IsEmptyNameSpace(cscope_current)) {
-                        RestoreBlock(forScope);
+                        CFunc_RestoreBlock(forScope);
                         forScope = NULL;
                     }
                 }
@@ -1847,7 +1890,7 @@ void parse_statement(StatementContext *context)
                         forScope = CFunc_NewDeclBlock();
                     conditionExpr = parse_declarations(0, 1, 0, 0);
                     if (CScope_IsEmptyNameSpace(cscope_current)) {
-                        RestoreBlock(forScope);
+                        CFunc_RestoreBlock(forScope);
                         forScope = NULL;
                     }
                 } else {
@@ -1884,29 +1927,23 @@ void parse_statement(StatementContext *context)
                 tk = CPrepTokenizer_GetNextToken();
             if (testExpr) {
                 stmt = CFunc_AppendStatement(3);
-                stmt->label = NewLabel();
+                stmt->label = newlabel();
                 conditionLabel = stmt->label;
             } else
-                conditionLabel = NewLabel();
-            if (curstmtvalue >= 0x1000) {
-                if (curstmtvalue >= 0xf000)
-                    curstmtvalue++;
-                else
-                    curstmtvalue += 0x1000;
-            } else
-                curstmtvalue <<= 3;
+                conditionLabel = newlabel();
+            CFunc_LoopIncrement();
             stmt = CFunc_AppendStatement(2);
-            stmt->label = NewLabel();
+            stmt->label = newlabel();
             (topLabel = stmt->label)->stmt = stmt;
-            breakLabel = NewLabel();
-            continueLabel = NewLabel();
+            breakLabel = newlabel();
+            continueLabel = newlabel();
             bodyContext = *context;
             bodyContext.loopContinue = continueLabel;
             bodyContext.loopBreak = breakLabel;
             if (tk != '{') {
                 bodyScope = CFunc_NewDeclBlock();
                 CFunc_CompoundStatement(&bodyContext);
-                RestoreBlock(bodyScope);
+                CFunc_RestoreBlock(bodyScope);
             } else
                 CFunc_CompoundStatement(&bodyContext);
             stmt = CFunc_AppendStatement(2);
@@ -1919,35 +1956,21 @@ void parse_statement(StatementContext *context)
             stmt = CFunc_AppendStatement(2);
             stmt->label = conditionLabel;
             conditionLabel->stmt = stmt;
-            CondJump(testExpr, topLabel, 1, 1);
-            if (curstmtvalue > 0x1000) {
-                if (curstmtvalue > 0xf000)
-                    curstmtvalue--;
-                else
-                    curstmtvalue -= 0x1000;
-            } else
-                curstmtvalue >>= 3;
-            if (curstmtvalue < 1)
-                curstmtvalue = 1;
+            ifstatement(1, testExpr, topLabel, 1);
+            CFunc_LoopDecrement();
             stmt = CFunc_AppendStatement(2);
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
             if (forScope)
-                RestoreBlock(forScope);
+                CFunc_RestoreBlock(forScope);
             return;
-        case 0x13d:
-            if (curstmtvalue >= 0x1000) {
-                if (curstmtvalue >= 0xf000)
-                    curstmtvalue++;
-                else
-                    curstmtvalue += 0x1000;
-            } else
-                curstmtvalue <<= 3;
+        case TK_DO:
+            CFunc_LoopIncrement();
             stmt = CFunc_AppendStatement(2);
-            stmt->label = NewLabel();
+            stmt->label = newlabel();
             (topLabel = stmt->label)->stmt = stmt;
-            continueLabel = NewLabel();
-            breakLabel = NewLabel();
+            continueLabel = newlabel();
+            breakLabel = newlabel();
             bodyContext = *context;
             bodyContext.loopContinue = continueLabel;
             bodyContext.loopBreak = breakLabel;
@@ -1968,16 +1991,8 @@ void parse_statement(StatementContext *context)
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else
                 tk = CPrepTokenizer_GetNextToken();
-            CondJump(expr, topLabel, 1, 1);
-            if (curstmtvalue > 0x1000) {
-                if (curstmtvalue > 0xf000)
-                    curstmtvalue--;
-                else
-                    curstmtvalue -= 0x1000;
-            } else
-                curstmtvalue >>= 3;
-            if (curstmtvalue < 1)
-                curstmtvalue = 1;
+            ifstatement(1, expr, topLabel, 1);
+            CFunc_LoopDecrement();
             stmt = CFunc_AppendStatement(2);
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
@@ -1993,7 +2008,7 @@ void parse_statement(StatementContext *context)
                 whileScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
-                    RestoreBlock(newScope);
+                    CFunc_RestoreBlock(newScope);
                     whileScope = NULL;
                 }
             } else {
@@ -2014,19 +2029,13 @@ void parse_statement(StatementContext *context)
                     tk = CPrepTokenizer_GetNextToken();
             }
             stmt = CFunc_AppendStatement(3);
-            stmt->label = NewLabel();
+            stmt->label = newlabel();
             continueLabel = stmt->label;
-            if (curstmtvalue >= 0x1000) {
-                if (curstmtvalue >= 0xf000)
-                    curstmtvalue++;
-                else
-                    curstmtvalue += 0x1000;
-            } else
-                curstmtvalue <<= 3;
+            CFunc_LoopIncrement();
             stmt = CFunc_AppendStatement(2);
-            stmt->label = NewLabel();
+            stmt->label = newlabel();
             (topLabel = stmt->label)->stmt = stmt;
-            breakLabel = NewLabel();
+            breakLabel = newlabel();
             bodyContext = *context;
             bodyContext.loopContinue = continueLabel;
             bodyContext.loopBreak = breakLabel;
@@ -2034,21 +2043,13 @@ void parse_statement(StatementContext *context)
             stmt = CFunc_AppendStatement(2);
             stmt->label = continueLabel;
             continueLabel->stmt = stmt;
-            CondJump(expr, topLabel, 1, 1);
-            if (curstmtvalue > 0x1000) {
-                if (curstmtvalue > 0xf000)
-                    curstmtvalue--;
-                else
-                    curstmtvalue -= 0x1000;
-            } else
-                curstmtvalue >>= 3;
-            if (curstmtvalue < 1)
-                curstmtvalue = 1;
+            ifstatement(1, expr, topLabel, 1);
+            CFunc_LoopDecrement();
             stmt = CFunc_AppendStatement(2);
             stmt->label = breakLabel;
             breakLabel->stmt = stmt;
             if (whileScope)
-                RestoreBlock(whileScope);
+                CFunc_RestoreBlock(whileScope);
             return;
         case TK_IF: {
             tk = CPrepTokenizer_GetNextToken();
@@ -2061,7 +2062,7 @@ void parse_statement(StatementContext *context)
                 ifScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
-                    RestoreBlock(newScope);
+                    CFunc_RestoreBlock(newScope);
                     ifScope = NULL;
                 }
             } else {
@@ -2070,7 +2071,7 @@ void parse_statement(StatementContext *context)
                 CExpr_CheckUnwantedAssignment(conditionExpr);
             }
             CONVERT_CHECKED_CONDITION(expr, conditionExpr);
-            CondJump(expr, endLabel = continueLabel = NewLabel(), 0, 0);
+            ifstatement(0, expr, endLabel = continueLabel = newlabel(), 0);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else {
@@ -2092,7 +2093,7 @@ void parse_statement(StatementContext *context)
                 } else
                     tk = CPrepTokenizer_GetNextToken();
                 stmt = CFunc_AppendStatement(3);
-                stmt->label = NewLabel();
+                stmt->label = newlabel();
                 endLabel = stmt->label;
                 stmt = CFunc_AppendStatement(2);
                 stmt->label = continueLabel;
@@ -2103,7 +2104,7 @@ void parse_statement(StatementContext *context)
             stmt->label = endLabel;
             endLabel->stmt = stmt;
             if (ifScope)
-                RestoreBlock(ifScope);
+                CFunc_RestoreBlock(ifScope);
             return;
         }
         case '{':
@@ -2114,6 +2115,13 @@ void parse_statement(StatementContext *context)
         case TK_ASM:
             if (copts.cplusplus || !copts.ANSIstrict) {
                 tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+                volatileasm = 0;
+                if (tk == TK_VOLATILE || (tk == TK_IDENTIFIER && !strcmp(data_00587fa0->name, "__volatile__"))) {
+                    tk = CPrepTokenizer_GetNextToken();
+                    volatileasm = 1;
+                }
+#endif
                 if (tk == '(') {
                     InlineAsm_ParseAsmStatement();
                     if (tk == ')') {
@@ -2167,13 +2175,13 @@ void parse_statement(StatementContext *context)
             CScope_ParseNameSpaceAlias(namespaceName);
             break;
         case TK_IDENTIFIER:
-            if (IsLabel()) {
+            if (checklabel()) {
                 stmt = CFunc_AppendStatement(2);
-                if ((stmt->label = FindLabel()) != NULL) {
+                if ((stmt->label = findlabel()) != NULL) {
                     if (stmt->label->stmt)
                         CError_ReportError(ERR_LABEL_REDEFINED, data_00587fa0->name);
                 } else {
-                    stmt->label = NewLabel();
+                    stmt->label = newlabel();
                     stmt->label->next = Labels;
                     Labels = stmt->label;
                     stmt->label->name = data_00587fa0;
@@ -2221,7 +2229,7 @@ void CFunc_CompoundStatement(struct StatementContext *context)
     } else {
         parse_statement(context);
     }
-    RestoreBlock(scope);
+    CFunc_RestoreBlock(scope);
 }
 
 static void CFunc_InitVariableInfo(Object *obj)
@@ -2527,7 +2535,7 @@ NameSpace *CFunc_FuncGenSetup(Statement *stmt, Object *func)
     return scope;
 }
 
-void CFunc_Gen(Statement *context, Object *object, unsigned int options)
+void CFunc_Gen(Statement *context, Object *object, UInt8 options)
 {
     CInlineInfo buf;
     unsigned char flag;
@@ -2785,23 +2793,68 @@ void parse_ctor_initializers(void)
     } while (tk == ',');
 }
 
+#if VERSION >= VERSION_GC_1_3
+static void CFunc_NameLocalStaticDataObject(Object *obj, char *str)
+{
+    char buf[64];
+
+    if (cscope_currentfunc == NULL || !(cscope_currentfunc->qual & Q_INLINE) ||
+        CParser_HasInternalLinkage(cscope_currentfunc)) {
+        obj->name = CParser_AppendUniqueName(str);
+    } else {
+        sprintf(buf, "$localstatic%ld$", local_name_counter++);
+        obj->name = CParser_NameConcat(
+            str, CParser_NameConcat(buf, COptimizer_GetFunctionObject(cscope_currentfunc)->name)->name);
+        obj->qual |= Q_IMPLICIT_WEAK;
+        obj->sclass = 0;
+    }
+}
+
+static Object *CFunc_DeclareFuncName(char *str, HashNameNode *name)
+{
+    Object *obj;
+    Object *aliasobj;
+    DeclInfo di;
+
+    memclrw(&di, sizeof(di));
+    di.name = name;
+    di.storageclass = TK_STATIC;
+    di.qual = Q_CONST;
+    di.thetype = CDecl_NewArrayType((Type *)&stchar, strlen(str) + 1);
+    obj = CParser_NewGlobalDataObject(&di);
+    aliasobj = CParser_NewAliasObject(obj, 0);
+    obj->nspace = cscope_root;
+    obj->datatype = DDATA;
+    CFunc_NameLocalStaticDataObject(obj, obj->name->name);
+    return aliasobj;
+}
+#endif
+
 void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObject, Boolean isMember,
                         unsigned char scopeFlag, NameSpace *scope)
 {
     Boolean isSpecialMember;
     Boolean functionTryBlock;
+#if VERSION >= VERSION_GC_1_3
+    Statement *firstStatement;
+    Object *nameobj_func;
+    Object *nameobj_FUNCTION;
+    Object *nameobj_pretty;
+    char *prettyname;
+#endif
     Statement *previousStatement;
     CScopeSave save;
     Statement state;
     StatementContext gen;
-    CInlineInfo savedState;
     ObjectList *argument;
-    Statement *returnStatement;
     CLabel *label;
-    Boolean hasSavedState;
-    Boolean savedStateCopy;
-    Boolean oldStyleArguments;
 
+#if VERSION >= VERSION_GC_1_3
+    nameobj_func = NULL;
+    nameobj_FUNCTION = NULL;
+    nameobj_pretty = NULL;
+    prettyname = NULL;
+#endif
     if (func->type->type != TYPEFUNC)
         (void)CError_FATAL(ASSERT_LINE(3402, 3373));
     if (TYPE_FUNC(func->type)->flags & FUNC_AUTO_GENERATED)
@@ -2821,7 +2874,9 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
         cscope_current = scope;
     if (cscope_currentclass != NULL)
         CClass_MemberDef(func, cscope_currentclass);
+#if VERSION < VERSION_GC_1_3
     func_errors = 0;
+#endif
     data_0058088c = definition->requireMangledName;
     CError_ASSERT(ASSERT_LINE(3421, 3392), func->type->type == TYPEFUNC);
     if (definition->oldStyleParameters && (func->qual & Q_ASM))
@@ -2834,7 +2889,15 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
     if (TYPE_FUNC(func->type)->functype->type != TYPEVOID)
         CanAllocObject(TYPE_FUNC(func->type)->functype);
     setup_function_arguments(func, definition, &state);
+#if VERSION >= VERSION_GC_1_3
+    firstStatement = curstmt;
+    CPrep_ResetFileInfo(function_fileinfo.file);
+    CPrep_GetFileOffsetInfo2(&function_fileinfo, &sourceoffset, &sourcefilepath);
+    state.sourceoffset = function_tokenoffset = sourceoffset;
+    state.sourcefilepath = function_sourcefilepath = sourcefilepath;
+#else
     state.sourceoffset = function_tokenoffset = sourceoffset = CPrep_UpdateTokenLine(&function_fileinfo);
+#endif
     if (definition->oldStyleParameters) {
         argument = arguments;
         while (argument != NULL) {
@@ -2870,6 +2933,14 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
             CError_ReportErrorAndUpdateToken(ERR_LBRACE_EXPECTED);
             functionTryBlock = 0;
         }
+#if VERSION >= VERSION_GC_1_3
+        if (func->name) {
+            nameobj_func = CFunc_DeclareFuncName(func->name->name, GetHashNameNodeExport("__func__"));
+            nameobj_FUNCTION = CFunc_DeclareFuncName(func->name->name, GetHashNameNodeExport("__FUNCTION__"));
+            prettyname = CError_GetObjectString(func);
+            nameobj_pretty = CFunc_DeclareFuncName(prettyname, GetHashNameNodeExport("__PRETTY_FUNCTION__"));
+        }
+#endif
         if (!copts.cplusplus)
             parse_declarations(0, 0, 0, 0);
         gen.switchinfo = NULL;
@@ -2891,22 +2962,12 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
         if (curstmt->type != ST_RETURN && curstmt->type != ST_GOTO) {
             previousStatement = curstmt;
             UPDATE_SOURCE_POSITION();
-            returnStatement = (Statement *)lalloc(sizeof(*returnStatement));
-            returnStatement->next = NULL;
-            returnStatement->type = ST_RETURN;
-            returnStatement->value = curstmtvalue;
-            returnStatement->flags = 0;
-            returnStatement->sourceoffset = sourceoffset;
-            returnStatement->dobjstack = cexcept_dobjstack;
-            curstmt->next = returnStatement;
-            curstmt = returnStatement;
-            returnStatement->dobjstack = NULL;
+            CFunc_AppendStatement(ST_RETURN);
+            curstmt->dobjstack = NULL;
             curstmt->expr = NULL;
-            if (copts.cplusplus || copts.c9x) {
-                if (memcmp(func->name->name, "main", 5) == 0 &&
-                    &TYPE_FUNC(func->type)->functype->type == &stsignedint.type)
-                    curstmt->expr = intconstnode((Type *)&stsignedint, 0);
-            }
+            if ((copts.cplusplus || copts.c9x) && !strcmp(func->name->name, "main") &&
+                TYPE_FUNC(func->type)->functype == (Type *)&stsignedint)
+                curstmt->expr = intconstnode((Type *)&stsignedint, 0);
             if (previousStatement->type == ST_EXPRESSION) {
                 ENode *expression;
                 if ((expression = previousStatement->expr)->type == EFUNCCALL && expression->rtype == &stvoid &&
@@ -2918,9 +2979,22 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
             if (label->stmt == NULL)
                 CError_ReportError(ERR_UNDEFINED_LABEL, label->name->name);
         }
+#if VERSION >= VERSION_GC_1_3
+        if (nameobj_func && (nameobj_func->flags & OBJECT_USED))
+            CInit_DeclareData(nameobj_func->u.alias.object, func->name->name, NULL, strlen(func->name->name) + 1);
+        if (nameobj_FUNCTION && (nameobj_FUNCTION->flags & OBJECT_USED))
+            CInit_DeclareData(nameobj_FUNCTION->u.alias.object, func->name->name, NULL, strlen(func->name->name) + 1);
+        if (nameobj_pretty && (nameobj_pretty->flags & OBJECT_USED))
+            CInit_DeclareData(nameobj_pretty->u.alias.object, prettyname, NULL, strlen(prettyname) + 1);
+#endif
         if (!func_errors) {
+#if VERSION >= VERSION_GC_1_3
+            if (CClass_IsConstructor(func))
+                CABI_InsertConstructorInitialization(func, firstStatement, cscope_currentclass, NULL, functionTryBlock);
+#else
             if (CClass_IsConstructor(func))
                 CABI_InsertConstructorInitialization(func, &state, cscope_currentclass, NULL, functionTryBlock);
+#endif
             if (CClass_IsDestructor(func))
                 CABI_TransDestructor(func, func, &state, cscope_currentclass, 0);
             CFunc_DestructorCleanup(&state);
@@ -2929,17 +3003,7 @@ void CFunc_ParseFuncDef(Object *func, DeclInfo *definition, TypeClass *scopeObje
             CFunc_WarnUnused();
             CExcept_ExceptionTansform(&state);
             function_token_line = CPrep_UpdateTokenLine(&function_fileinfo);
-            oldStyleArguments = definition->oldStyleParameters;
-            if ((TYPE_FUNC(func->type)->flags & FUNC_OVERRIDE_2) && !anyerrors) {
-                CInline_SaveInfo(&savedState, &state, func);
-                hasSavedState = savedStateCopy = 1;
-            } else {
-                hasSavedState = 0;
-            }
-            fn_0050ee60(&state, func, oldStyleArguments);
-            if (hasSavedState) {
-                CClass_DefineCovariantFuncs(func, &savedState);
-            }
+            CFunc_Gen(&state, func, definition->oldStyleParameters);
         }
     } else {
         if (tk == '{') {

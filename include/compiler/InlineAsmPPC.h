@@ -108,6 +108,7 @@ extern SInt32 asm_instruction_count;
 extern char inlineAsmMode;
 #if VERSION >= VERSION_GC_1_3
 extern Boolean InlineAsm_gccmode;
+extern char volatileasm;
 extern Boolean InlineAsm_labelref;
 #endif
 extern PCodeInstruction *create_pcode_asm_instruction(ParsedAsmInstruction *ia, SInt32 argcount, UInt8 flag);

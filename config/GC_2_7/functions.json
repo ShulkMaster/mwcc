@@ -15732,14 +15732,16 @@
     "size": 1534
   },
   {
-    "name": "fn_004f3f20",
+    "name": "ifstatement",
     "address": "0x004f3f20",
-    "size": 332
+    "size": 332,
+    "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f4070",
+    "name": "CFunc_HasDtorTempCallBack",
     "address": "0x004f4070",
-    "size": 24
+    "size": 24,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "generate_conditional_jump",
@@ -15911,7 +15913,8 @@
   {
     "name": "CFunc_RestoreBlock",
     "address": "0x004f62b0",
-    "size": 133
+    "size": 133,
+    "source": "src/frontend/CFunc.c"
   },
   {
     "name": "CFunc_NewDeclBlock",
@@ -19856,9 +19859,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00539cf0",
+    "name": "CDecl_MergeArrayArgFlags",
     "address": "0x00539cf0",
-    "size": 95
+    "size": 95,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CheckDefaultArgs",
@@ -20338,9 +20342,10 @@
     "source": "src/frontend/CExpr.c"
   },
   {
-    "name": "fn_005424c0",
+    "name": "CExpr_SafeClassPointerCast",
     "address": "0x005424c0",
-    "size": 171
+    "size": 171,
+    "source": "src/frontend/CExpr.c"
   },
   {
     "name": "do_castnullcheck",
@@ -20391,9 +20396,10 @@
     "source": "src/frontend/CExpr.c"
   },
   {
-    "name": "fn_005434a0",
+    "name": "CExpr_ParseAlignof",
     "address": "0x005434a0",
-    "size": 145
+    "size": 145,
+    "source": "src/frontend/CExpr.c"
   },
   {
     "name": "scansizeof",
@@ -20884,7 +20890,7 @@
     "size": 2372
   },
   {
-    "name": "fn_0054df00",
+    "name": "CExpr_CondOperatorMatch",
     "address": "0x0054df00",
     "size": 156
   },

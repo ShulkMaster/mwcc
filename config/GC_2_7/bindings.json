@@ -1987,6 +1987,7 @@
   "_void_ptr": "0x005bb3f0",
   "_volatile_refs": "0x5e1862",
   "_volatile_string": "0x005ab4b8",
+  "_volatileasm": "0x5ef3b6",
   "_vtable_name": "0x005ea878",
   "_wide_char_size": "0x005b0eb2",
   "_cerror_locktoken": "0x005ea7e4",

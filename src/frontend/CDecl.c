@@ -2293,6 +2293,42 @@ void CheckDefaultArgs(FuncArg *args)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+static void CDecl_MergeArrayArgFlags(FuncArg *args, FuncArg *newArgs)
+{
+    if (!newArgs)
+        return;
+    while (args && args != &elipsis && args != &oldstyle && newArgs && newArgs != &elipsis && newArgs != &oldstyle) {
+        if ((IS_TYPE_POINTER_ONLY(args->type) && newArgs->is_array) ||
+            (args->is_array && IS_TYPE_POINTER_ONLY(newArgs->type)))
+            newArgs->is_array = args->is_array;
+        args = args->next;
+        newArgs = newArgs->next;
+    }
+}
+#endif
+
+static void CDecl_FuncRedeclCheck(Object *object, DeclInfo *decl, Boolean is_new_object)
+{
+    if (decl->storageclass == TK_STATIC && object->sclass != TK_STATIC) {
+        if (copts.cplusplus)
+            CError_ReportError(ERR_INCONSISTENT_LINKAGE_EXTERN_OBJECT_REDECLARED_AS);
+        else
+            object->sclass = TK_STATIC;
+    }
+    object->qual |= decl->qual;
+    if (is_new_object)
+        CheckDefaultArgs(TYPE_FUNC(object->type)->args);
+    else
+        MergeDefaultArgs(TYPE_FUNC(object->type)->args, TYPE_FUNC(decl->thetype)->args);
+    if (!decl->oldStyleParameters) {
+#if VERSION >= VERSION_GC_1_3
+        CDecl_MergeArrayArgFlags(TYPE_FUNC(object->type)->args, TYPE_FUNC(decl->thetype)->args);
+#endif
+        TYPE_FUNC(object->type)->args = TYPE_FUNC(decl->thetype)->args;
+    }
+}
+
 Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean *is_new_object, char lookup_mode)
 {
     ObjectList *lookup;
@@ -2301,7 +2337,6 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
     Boolean mismatch;
     FunctionTypeBuffer diagnostic_type;
     Boolean overload_created;
-    Boolean object_created;
     SInt8 return_kind;
     TypeMemberFunc *member_type;
 
@@ -2323,6 +2358,10 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
     if (scope->theclass) {
         if (!decl->name)
             CError_FATAL(ASSERT_LINE(1877, 2018, 2018));
+#if VERSION >= VERSION_GC_1_3
+        if (!scope->theclass->size)
+            CDecl_CompleteType((Type *)scope->theclass);
+#endif
         lookup = CScope_GetLocalObject(scope, decl->name);
         if (!lookup) {
             CError_ReportError(ERR_UNDEFINED_IDENTIFIER, decl->name->name);
@@ -2334,6 +2373,23 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                                object->type, object->qual, decl->thetype, decl->qual);
             return NULL;
         }
+#if VERSION >= VERSION_GC_1_3
+        if (decl->has_expltargs)
+            return CTemplateFunc_FindSpecializationObject(decl, lookup);
+        if (decl->requireTemplateClassMember || (lookup->next && lookup->next->object->otype == OT_OBJECT)) {
+            if (TYPE_FUNC(decl->thetype)->flags & (FUNC_CONST | FUNC_VOLATILE)) {
+#if VERSION >= VERSION_GC_2_7
+                member_type = galloc(sizeof(TypeMemberFunc));
+                memclrw(member_type, sizeof(TypeMemberFunc));
+                *TYPE_FUNC(member_type) = *TYPE_FUNC(decl->thetype);
+                member_type->theclass = scope->theclass;
+                member_type->flags |= FUNC_METHOD;
+                CDecl_AddThisPointerArgument(TYPE_FUNC(member_type), scope->theclass);
+                decl->thetype = (Type *)member_type;
+#else
+                CDecl_AddThisPointerArgument(TYPE_FUNC(decl->thetype), scope->theclass);
+#endif
+#else
         if (lookup->next && lookup->next->object->otype == OT_OBJECT) {
             if (decl->has_expltargs) {
                 CError_ReportError(ERR_UNIMPLEMENTED_C_FEATURE);
@@ -2341,6 +2397,7 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
             }
             if ((SInt32)tk == TK_CONST || (SInt32)tk == TK_VOLATILE) {
                 ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(decl->thetype), scope->theclass, 1);
+#endif
                 object = find_or_create_function_object(lookup, decl, NULL, 2, lookup_mode);
                 if (!object)
                     return NULL;
@@ -2353,10 +2410,12 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                     ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(decl->thetype), scope->theclass, 1);
             }
         } else {
+#if VERSION < VERSION_GC_1_3
             if (decl->has_expltargs) {
                 CError_ReportError(ERR_UNIMPLEMENTED_C_FEATURE);
                 return NULL;
             }
+#endif
             member_type = (TypeMemberFunc *)object->type;
             if (member_type->is_static) {
                 if (scope->theclass->sominfo)
@@ -2367,7 +2426,11 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
             if (copts.cpp_extensions) {
                 decl->qual |= object->qual & (Q_CONST | Q_PASCAL);
                 TYPE_FUNC(decl->thetype)->qual |= TYPE_FUNC(object->type)->qual & (Q_CONST | Q_PASCAL);
+#if VERSION >= VERSION_GC_1_3
+                TYPE_FUNC(decl->thetype)->flags |= TYPE_FUNC(object->type)->flags & 0x14000000;
+#else
                 TYPE_FUNC(decl->thetype)->flags |= TYPE_FUNC(object->type)->flags & 0x4010000;
+#endif
             }
             if (!iscpp_typeequal(decl->thetype, object->type) ||
                 (decl->qual & (Q_CONST | Q_PASCAL)) != (object->qual & (Q_CONST | Q_PASCAL))) {
@@ -2378,24 +2441,35 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                 CError_ReportError(ERR_IDENTIFIER_REDECLARED_WAS_DECLARED_AS_NOW, CError_GetObjectString(object),
                                    object->type, object->qual, &diagnostic_type, decl->qual);
             }
+#if VERSION >= VERSION_GC_1_3
+            if (TYPE_FUNC(decl->thetype)->exspecs || TYPE_FUNC(object->type)->exspecs)
+                CExcept_CompareSpecifications(TYPE_FUNC(decl->thetype)->exspecs, TYPE_FUNC(object->type)->exspecs);
+#endif
         }
-        if (decl->storageclass == TK_STATIC && object->sclass != TK_STATIC) {
-            if (copts.cplusplus)
-                CError_ReportError(ERR_INCONSISTENT_LINKAGE_EXTERN_OBJECT_REDECLARED_AS);
-            else
-                object->sclass = TK_STATIC;
+        CDecl_FuncRedeclCheck(object, decl, 0);
+#if VERSION >= VERSION_GC_1_3
+        if (decl->requireTemplateClassMember) {
+            if (object->nspace->theclass && !(object->nspace->theclass->flags & CLASS_IS_TEMPL_INST))
+                CError_ReportError(ERR_ILLEGAL_EXPLICIT_TEMPLATE_SPECIALIZATION);
+            decl->requireTemplateClassMember = 0;
         }
-        object->qual |= decl->qual;
-        MergeDefaultArgs(TYPE_FUNC(object->type)->args, TYPE_FUNC(decl->thetype)->args);
-        if (!decl->oldStyleParameters)
-            TYPE_FUNC(object->type)->args = TYPE_FUNC(decl->thetype)->args;
+#else
         if (decl->requireTemplateClassMember && object->nspace->theclass &&
             (object->nspace->theclass->flags & CLASS_IS_TEMPL_INST))
             decl->requireTemplateClassMember = 0;
+#endif
     } else {
+#if VERSION >= VERSION_GC_1_3
+        if (TYPE_FUNC(decl->thetype)->flags & (FUNC_VOLATILE | FUNC_CONST))
+            CError_ReportError(384);
+#endif
         if (decl->operator_token && !check_operator_declaration(decl, 0))
             return NULL;
         lookup = CScope_GetLocalObject(scope, decl->name);
+#if VERSION >= VERSION_GC_1_3
+        if (decl->has_expltargs)
+            return CTemplateFunc_FindSpecializationObject(decl, lookup);
+#endif
         if (lookup) {
             if (copts.cplusplus) {
                 object = find_or_create_function_object(lookup, decl, &overload_created, 0, lookup_mode);
@@ -2416,22 +2490,8 @@ Object *CDecl_GetFunctionObject(DeclInfo *decl, NameSpace *target_scope, Boolean
                         return NULL;
                 }
             }
-            if (!mismatch && is_new_object) {
-                object_created = *is_new_object;
-                if (decl->storageclass == TK_STATIC && object->sclass != TK_STATIC) {
-                    if (copts.cplusplus)
-                        CError_ReportError(ERR_INCONSISTENT_LINKAGE_EXTERN_OBJECT_REDECLARED_AS);
-                    else
-                        object->sclass = TK_STATIC;
-                }
-                object->qual |= decl->qual;
-                if (object_created) {
-                    CheckDefaultArgs(TYPE_FUNC(object->type)->args);
-                } else
-                    MergeDefaultArgs(TYPE_FUNC(object->type)->args, TYPE_FUNC(decl->thetype)->args);
-                if (!decl->oldStyleParameters)
-                    TYPE_FUNC(object->type)->args = TYPE_FUNC(decl->thetype)->args;
-            }
+            if (!mismatch && is_new_object)
+                CDecl_FuncRedeclCheck(object, decl, *is_new_object);
         } else {
             if (decl->nspace)
                 CError_ReportError(ERR_NAME_NOT_BEEN_DECLARED_NAMESPACE_CLASS);

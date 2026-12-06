@@ -71,7 +71,7 @@
 struct CPrecNode *pendingInlineWork;
 SInt32 data_00587184;
 UInt32 function_tokenoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 HashNameNode *function_sourcefilepath;
 #endif
 UInt32 function_token_line;

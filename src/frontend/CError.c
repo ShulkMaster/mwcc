@@ -852,7 +852,7 @@ char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name,
     return strcpy(p, s.start);
 }
 
-long CError_GetObjectString(Object *object)
+char *CError_GetObjectString(Object *object)
 {
     char *result;
     StrBuf buffer;
@@ -863,7 +863,7 @@ long CError_GetObjectString(Object *object)
     append_object_name(&buffer, object);
     CError_BufferTerminate(&buffer);
     result = lalloc(buffer.size + 1);
-    return (long)strcpy(result, buffer.start);
+    return strcpy(result, buffer.start);
 }
 
 char *CError_GetQualifiedHashName(NameSpace *nspace, HashNameNode *nameRef)

@@ -329,7 +329,7 @@ extern void CError_FormatAndReportDiagnostic(int code, const char *format, char 
 extern NameSpaceList *CError_ReportError(int code, ...);
 extern void report_diagnostic(int message, char *argument, char force, char mode);
 extern char *CError_GetQualifiedHashName(NameSpace *nspace, HashNameNode *nameRef);
-extern long CError_GetObjectString(Object *object);
+extern char *CError_GetObjectString(Object *object);
 extern char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name, Type *x);
 extern char *CError_GetQualifiedName(NameSpace *nameSpace, HashNameNode *name);
 extern void append_func_type_info(StrBuf *buf, struct MethRec *func);
