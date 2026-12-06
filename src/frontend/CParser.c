@@ -1357,14 +1357,11 @@ SInt32 CParser_GetOperator(UInt8 kind)
 
 Boolean is_unsigned(Type *type)
 {
-#if VERSION >= VERSION_GC_1_3
     if (IS_TYPE_ENUM(type))
         type = TYPE_ENUM(type)->enumtype;
+#if VERSION >= VERSION_GC_1_3
     return fn_004bff30(type);
 #else
-    if (IS_TYPE_ENUM(type))
-        type = TYPE_ENUM(type)->enumtype;
-
     if (&type->type == &stunsignedchar.type || &type->type == &stwchar.type || &type->type == &stunsignedshort.type ||
         &type->type == &stunsignedint.type || &type->type == &stunsignedlong.type ||
         &type->type == &stunsignedlonglong.type || (TypeIntegral *)type == &stbool ||
@@ -1550,7 +1547,6 @@ Boolean CParser_TryParamList(int parserOption)
     return result;
 }
 
-/* Layouts of the type records copied by this routine. */
 Type *CParser_RemoveTopMostQualifiers(Type *type, UInt32 *qual)
 {
     Type *copy;
@@ -2433,7 +2429,6 @@ int parse_dtype_specifiers(DeclInfo *state)
                             }
                             break;
                     }
-                    /* An unrecognized suffix continues through the identifier case. */
                 case TK_IDENTIFIER:
                     if ((HashNameNode *)data_00587fa0 == GetHashNameNodeExport("bool")) {
                         tk = CPrepTokenizer_GetNextToken();

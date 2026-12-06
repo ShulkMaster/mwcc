@@ -14,8 +14,17 @@
 #include "compiler/InlineAsmPPC.h"
 #include "driver/COSToolsCLT.h"
 #include "driver/Memory.h"
-/* Buffered lexical item and its associated value. */
 #include <string.h>
+
+#if VERSION >= VERSION_GC_1_3
+#define MULTIBYTE_LINE_START(start, p) (start)
+#define SKIP_LINE_SPLICES(position, start) CPrepTokenizer_SkipLineSplices(position, start)
+#define IS_XOR_CANDIDATE(character) ((character) == 'x')
+#else
+#define MULTIBYTE_LINE_START(start, p) findSpliceLineStart((char *)(p))
+#define SKIP_LINE_SPLICES(position, start) CPrepTokenizer_SkipLineSplices(position)
+#define IS_XOR_CANDIDATE(character) 1
+#endif
 
 CInt64 token_integer;
 struct Float token_float;
@@ -40,7 +49,6 @@ static UInt8 data_00580dd0;
 
 typedef int (*TokenScanner)(short);
 
-/* The scanner of each character a token starts with. */
 static TokenScanner data_0055da98[256] = {
     (TokenScanner)mark_previous_text_character,
     (TokenScanner)return_unsigned_minus_six,
@@ -301,28 +309,12 @@ static TokenScanner data_0055da98[256] = {
 };
 #define KW(s, n) (memcmp(s, (char *)(data_00587fa0->name), n) == 0)
 
-static inline struct TStreamElement *CurrentBufferedToken(void)
-{
-    return bufferedTokenPosition;
-}
-
-static inline Float *BufferedTokenFloat(struct TStreamElement *token)
-{
-    return &token->data.tkfloatconst;
-}
-
 static int cmpw(const void *a, const void *b, unsigned int n)
 {
     return memcmp(a, b, n);
 }
 
 static inline void check_extended_cpp_keyword(void)
-{
-    if (copts.ecplusplus)
-        fn_0043f3b0(0x153);
-}
-
-static inline void CPrepTokenizer_CheckCppExtension(void)
 {
     if (copts.ecplusplus)
         fn_0043f3b0(0x153);
@@ -362,46 +354,6 @@ static UInt16 peek(void)
     return c;
 }
 
-static inline UInt8 *lookaheadState(void)
-{
-    return (unsigned char *)lookahead_position;
-}
-
-static inline void ReadLexerPosition(UInt8 **position, void *storage)
-{
-    *position = storage;
-}
-
-static inline void WriteLexerPosition(char **storage, UInt8 *position)
-{
-    *storage = (char *)position;
-}
-
-static inline UInt8 *currentPosition(void)
-{
-    return currentTextPosition;
-}
-
-static inline void setCurrentPosition(UInt8 *position)
-{
-    currentTextPosition = position;
-}
-
-static inline UInt8 *lookaheadPosition(void)
-{
-    return (unsigned char *)lookahead_position;
-}
-
-static inline void setLookaheadPosition(UInt8 *position)
-{
-    lookahead_position = (char *)position;
-}
-
-static inline unsigned char *ReadParserState(char *state)
-{
-    return (unsigned char *)state;
-}
-
 static inline unsigned char *findSpliceLineStart(char *lineStart)
 {
     if (macro_expansion_depth == 0) {
@@ -414,11 +366,6 @@ static inline unsigned char *findSpliceLineStart(char *lineStart)
     return (unsigned char *)lineStart;
 }
 
-static inline UInt8 CPrepTokenizer_ObjectiveCEnabled(void)
-{
-    return copts.objective_c;
-}
-
 #if VERSION >= VERSION_GC_1_3
 static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position, unsigned char *start)
 #else
@@ -426,11 +373,7 @@ static inline void CPrepTokenizer_SkipLineSplices(unsigned char **position)
 #endif
 {
     if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-        while (**position == '\\' && COS_IsMultiByte(start, *position) == 0 &&
-#else
-        while (**position == '\\' && COS_IsMultiByte(findSpliceLineStart((char *)*position), *position) == 0 &&
-#endif
+        while (**position == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, *position), *position) == 0 &&
                (*position)[1] == '\r') {
             CPrep_IncrementCountersAndUpdateTextOffset();
             if ((*position)[2] == '\n')
@@ -1555,11 +1498,7 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 cursor = currentTextPosition;
                 break;
             case '/':
-#if VERSION >= VERSION_GC_1_3
-                CPrepTokenizer_SkipLineSplices(&cursor, start);
-#else
-                CPrepTokenizer_SkipLineSplices(&cursor);
-#endif
+                SKIP_LINE_SPLICES(&cursor, start);
                 if (*cursor == '/') {
                     if (copts.ANSIstrict == 0 || copts.cplusplus != 0) {
                         currentTextPosition = skip_line(cursor + 1);
@@ -1583,11 +1522,7 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                         cursor[-1] = ' ';
                     }
                     if (ch == '*') {
-#if VERSION >= VERSION_GC_1_3
-                        CPrepTokenizer_SkipLineSplices(&cursor, start);
-#else
-                        CPrepTokenizer_SkipLineSplices(&cursor);
-#endif
+                        SKIP_LINE_SPLICES(&cursor, start);
                         if (*cursor == '/') {
                             ++cursor;
                             break;
@@ -1927,12 +1862,12 @@ SInt32 scan_at_token(void)
 {
     UInt8 *savedTextPosition = currentTextPosition;
     data_00588524 = 0;
-    if (CPrepTokenizer_ObjectiveCEnabled() || data_005884fd) {
+    if (copts.objective_c || data_005884fd) {
         Boolean savedIdentifierFlag = data_00587010;
         data_00587010 = 1;
         currentTextPosition = CPrepTokenizer_ScanIdentifier(currentTextPosition - 1);
         data_00587010 = savedIdentifierFlag;
-        if (CPrepTokenizer_ObjectiveCEnabled()) {
+        if (copts.objective_c) {
             if (memcmp("@interface", data_00587fa0->name, 11) == 0)
                 return TK_AT_INTERFACE;
             if (memcmp("@implementation", data_00587fa0->name, 16) == 0)
@@ -1974,11 +1909,11 @@ unsigned int tokenize_percent(void)
     lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedState;
     if (token == 61) {
-        currentTextPosition = ReadParserState(lookahead_position);
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_MOD_ASSIGN;
     }
     if (token == 62 && copts.cplusplus != 0 && data_0058850f == 0) {
-        currentTextPosition = ReadParserState(lookahead_position);
+        currentTextPosition = (UInt8 *)lookahead_position;
         return '}';
     }
     return '%';
@@ -2007,16 +1942,16 @@ unsigned int scan_plus_token(unsigned short token)
     UInt8 *savedPosition;
 
     data_00588524 = 0;
-    savedPosition = currentPosition();
+    savedPosition = currentTextPosition;
     nextToken = CPrepTokenizer_NextChar();
-    setLookaheadPosition(currentPosition());
-    setCurrentPosition(savedPosition);
+    lookahead_position = (char *)currentTextPosition;
+    currentTextPosition = savedPosition;
     if ((token = nextToken) == '=') {
-        setCurrentPosition(lookaheadPosition());
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_ADD_ASSIGN;
     }
     if (nextToken == '+') {
-        setCurrentPosition(lookaheadPosition());
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_INCREMENT;
     }
     return '+';
@@ -2030,25 +1965,25 @@ unsigned int scan_minus_token(volatile unsigned short token)
     savedPosition = currentTextPosition;
     lookahead = CPrepTokenizer_NextChar();
     token = lookahead;
-    WriteLexerPosition(&lookahead_position, currentTextPosition);
+    lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedPosition;
     if (token == 61) {
-        ReadLexerPosition(&currentTextPosition, lookahead_position);
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_SUB_ASSIGN;
     }
     if (lookahead == 45) {
-        ReadLexerPosition(&currentTextPosition, lookahead_position);
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_DECREMENT;
     }
     if (lookahead == 62) {
-        ReadLexerPosition(&currentTextPosition, lookahead_position);
+        currentTextPosition = (UInt8 *)lookahead_position;
         if (copts.cplusplus != 0) {
             savedPosition = currentTextPosition;
             lookahead = CPrepTokenizer_NextChar();
-            WriteLexerPosition(&lookahead_position, currentTextPosition);
+            lookahead_position = (char *)currentTextPosition;
             currentTextPosition = savedPosition;
             if (lookahead == 42) {
-                ReadLexerPosition(&currentTextPosition, lookahead_position);
+                currentTextPosition = (UInt8 *)lookahead_position;
                 return TK_ARROW_STAR;
             }
         }
@@ -2069,11 +2004,11 @@ unsigned int scan_bitor(volatile unsigned short token)
     lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedState;
     if (token == 61) {
-        currentTextPosition = lookaheadState();
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_OR_ASSIGN;
     }
     if (nextToken == 124) {
-        currentTextPosition = lookaheadState();
+        currentTextPosition = (UInt8 *)lookahead_position;
         return TK_LOGICAL_OR;
     }
     return TK_BITOR;
@@ -2347,11 +2282,11 @@ SInt32 fn_00493ea0(void)
         return TK_CONTINUE;
     if (copts.cplusplus) {
         if (memcmp("const_cast", data_00587fa0->name, sizeof("const_cast")) == 0) {
-            CPrepTokenizer_CheckCppExtension();
+            check_extended_cpp_keyword();
             return TK_CONST_CAST;
         }
         if (memcmp("catch", data_00587fa0->name, sizeof("catch")) == 0) {
-            CPrepTokenizer_CheckCppExtension();
+            check_extended_cpp_keyword();
             return TK_CATCH;
         }
         if (memcmp("class", data_00587fa0->name, sizeof("class")) == 0)
@@ -2753,11 +2688,7 @@ SInt16 classify_identifier_or_xor_token(SInt16 character)
     if ((macrocheck != '\0') && (CPrep_ExpandMacro() != '\0')) {
         return 0;
     }
-    if (copts.cplusplus != '\0' &&
-#if VERSION >= VERSION_GC_1_3
-        character == 'x' &&
-#endif
-        data_005884fd == '\0' && data_0058850f == '\0') {
+    if (copts.cplusplus != '\0' && IS_XOR_CANDIDATE(character) && data_005884fd == '\0' && data_0058850f == '\0') {
         if (memcmp("xor", data_00587fa0->name, 4) == 0) {
             return '^';
         }
@@ -3006,24 +2937,24 @@ short CPrepTokenizer_GetNextToken(void)
     for (;;) {
         if (remainingBufferedTokenCount <= 0)
             break;
-        if ((token = CurrentBufferedToken()->tokentype) < 0) {
+        if ((token = bufferedTokenPosition->tokentype) < 0) {
             switch (token) {
                 case -1:
-                    token_integer = CurrentBufferedToken()->data.tkintconst;
-                    token_value_kind_or_string_length = CurrentBufferedToken()->subtype;
+                    token_integer = bufferedTokenPosition->data.tkintconst;
+                    token_value_kind_or_string_length = bufferedTokenPosition->subtype;
                     break;
                 case -2:
-                    token_float = CurrentBufferedToken()->data.tkfloatconst;
-                    token_value_kind_or_string_length = CurrentBufferedToken()->subtype;
+                    token_float = bufferedTokenPosition->data.tkfloatconst;
+                    token_value_kind_or_string_length = bufferedTokenPosition->subtype;
                     break;
                 case -3:
-                    data_00587fa0 = CurrentBufferedToken()->data.tkidentifier;
+                    data_00587fa0 = bufferedTokenPosition->data.tkidentifier;
                     break;
                 case -4:
                 case -5:
-                    string_token_data = CurrentBufferedToken()->data.tkstring.data;
-                    token_value_kind_or_string_length = CurrentBufferedToken()->data.tkstring.size;
-                    data_005882de = CurrentBufferedToken()->subtype;
+                    string_token_data = bufferedTokenPosition->data.tkstring.data;
+                    token_value_kind_or_string_length = bufferedTokenPosition->data.tkstring.size;
+                    data_005882de = bufferedTokenPosition->subtype;
                     break;
                 case -7:
                     data_00588470 = 1;
@@ -3044,7 +2975,7 @@ short CPrepTokenizer_GetNextToken(void)
 
     for (;;) {
         dispatch_index = CPrepTokenizer_ScanChar();
-        CurrentBufferedToken()->tokenfile = currentPFile;
+        bufferedTokenPosition->tokenfile = currentPFile;
         if (macro_expansion_depth > 0) {
             source_offset = macro_stack[0].pos - data_00587fb0;
             bufferedTokenPosition->tokenoffset = source_offset;
@@ -3053,32 +2984,32 @@ short CPrepTokenizer_GetNextToken(void)
             source_offset = (char *)currentTextPosition - data_00587fb0;
             bufferedTokenPosition->tokenoffset = source_offset;
         }
-        CurrentBufferedToken()->tokenline = data_00587ef0;
+        bufferedTokenPosition->tokenline = data_00587ef0;
         currentTextPosition = (UInt8 *)lookahead_position;
         scanned_token = data_0055da98[dispatch_index](dispatch_index);
         do {
             if (scanned_token != 0) {
                 if (bufferedTokenPosition >= buffered_token_buffer_end)
                     CPrep_GrowBufferedTokenBuffer(1024);
-                CurrentBufferedToken()->tokentype = scanned_token;
-                if ((token = CurrentBufferedToken()->tokentype) < 0) {
+                bufferedTokenPosition->tokentype = scanned_token;
+                if ((token = bufferedTokenPosition->tokentype) < 0) {
                     switch (token) {
                         case -1:
-                            CurrentBufferedToken()->data.tkintconst = token_integer;
-                            CurrentBufferedToken()->subtype = token_value_kind_or_string_length;
+                            bufferedTokenPosition->data.tkintconst = token_integer;
+                            bufferedTokenPosition->subtype = token_value_kind_or_string_length;
                             break;
                         case -2:
-                            CurrentBufferedToken()->data.tkfloatconst = token_float;
-                            CurrentBufferedToken()->subtype = token_value_kind_or_string_length;
+                            bufferedTokenPosition->data.tkfloatconst = token_float;
+                            bufferedTokenPosition->subtype = token_value_kind_or_string_length;
                             break;
                         case -3:
-                            CurrentBufferedToken()->data.tkidentifier = data_00587fa0;
+                            bufferedTokenPosition->data.tkidentifier = data_00587fa0;
                             break;
                         case -4:
                         case -5:
-                            CurrentBufferedToken()->data.tkstring.data = string_token_data;
-                            CurrentBufferedToken()->data.tkstring.size = token_value_kind_or_string_length;
-                            CurrentBufferedToken()->subtype = data_005882de;
+                            bufferedTokenPosition->data.tkstring.data = string_token_data;
+                            bufferedTokenPosition->data.tkstring.size = token_value_kind_or_string_length;
+                            bufferedTokenPosition->subtype = data_005882de;
                             if (concatenating_string_tokens == 0) {
                                 bufferedTokenPosition++;
                                 concatenate_string_tokens(token == -5);

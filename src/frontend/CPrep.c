@@ -38,6 +38,16 @@
 #include <ctype.h>
 #include <stdio.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective(1)
+#define CACHED_NAME_NODE(entry) ((entry)->name->nameNode)
+#define CACHED_MOD_DATE(entry) ((entry)->name->fileModDate)
+#else
+#define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective()
+#define CACHED_NAME_NODE(entry) ((entry)->value)
+#define CACHED_MOD_DATE(entry) ((entry)->auxiliaryValue)
+#endif
+
 MacroStack macro_stack[128];
 UInt32 intconst_lo;
 UInt8 data_00586fd0[256];
@@ -471,9 +481,6 @@ static inline Macro **macro_bucket_link(HashNameNode *name)
 {
     return &macro_buckets[name->hashval];
 }
-
-/* strcmp */
-/* memcpy */
 
 static inline void remap_and_report_error(SInt16 code)
 {
@@ -1095,11 +1102,7 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
     data_00587fb0 = currentPFile->textbuffer;
     textend = (UInt8 *)currentPFile->textbuffer + currentPFile->textlength;
     if (data_0058850f != 0 && copts.simple_prepdump == 0)
-#if VERSION >= VERSION_GC_2_7
-        CPreprocess_EmitLineDirective(1);
-#else
-        CPreprocess_EmitLineDirective();
-#endif
+        EMIT_FILE_LINE_DIRECTIVE();
 #if VERSION >= VERSION_GC_2_7
     data_005df25c = NULL;
 #endif
@@ -1527,8 +1530,6 @@ TStreamElement *CPrep_GetLastBufferedToken(void)
 
 #pragma sym off
 
-/* Where an error is: the file and offset of TOKEN (else of the current token or the current position), its line and
-   column, the source line around it with the error's column marked, and the text just before it. */
 void CPrep_GetTokenLocation(TStreamElement *token, CPrepFileInfo **file, SInt32 *position, short *column, SInt32 *line,
                             char *text, short *textpos, short *textcol, char *context, short *contextpos)
 {
@@ -1689,41 +1690,21 @@ void fn_0043f3b0(short warningCode)
 
 #pragma sym reset
 
-#if VERSION >= VERSION_GC_2_7
-void CPrep_PopFile(void)
-{
-    if (current_file_index < 0)
-        return;
-    fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
-    currentPFile->textbuffer = NULL;
-    if (data_005df25c != NULL && data_005df25c->textbuffer != NULL) {
-        fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textbuffer);
-        data_005df25c->textbuffer = NULL;
-        data_005df25c = NULL;
-    }
-    --current_file_index;
-    if (current_file_index >= 0) {
-        currentPFile = data_0057f94a[current_file_index];
-        data_00587fb0 = currentPFile->textbuffer;
-        textend = (UInt8 *)currentPFile->textbuffer + currentPFile->textlength;
-        currentTextPosition = (UInt8 *)data_00587fb0 + currentPFile->pos;
-        data_00587ef0 = currentPFile->linenumber;
-        data_0057f9dd = currentPFile->hasprepline;
-        data_00588524 = 1;
-    }
-    if (data_0058850f != 0 && copts.simple_prepdump == 0)
-        CPreprocess_EmitLineDirective(1);
-}
-#else
 void CPrep_PopFile(void)
 {
     CPrepFileInfo *input;
 
     if (current_file_index < 0)
         return;
-
-    fn_0041b7f0(((struct CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
+    fn_0041b7f0(((CPrepCU *)cprep_cu)->context, currentPFile->textbuffer);
     currentPFile->textbuffer = NULL;
+#if VERSION >= VERSION_GC_2_7
+    if (data_005df25c != NULL && data_005df25c->textbuffer != NULL) {
+        fn_0041b7f0(compiler_plugin_cu.context, data_005df25c->textbuffer);
+        data_005df25c->textbuffer = NULL;
+        data_005df25c = NULL;
+    }
+#endif
     --current_file_index;
     if (current_file_index >= 0) {
         input = data_0057f94a[current_file_index];
@@ -1736,14 +1717,11 @@ void CPrep_PopFile(void)
         data_00588524 = 1;
     }
     if (data_0058850f != 0 && copts.simple_prepdump == 0)
-        CPreprocess_EmitLineDirective();
+        EMIT_FILE_LINE_DIRECTIVE();
 }
-
-#endif
 
 #pragma sym off
 
-#if VERSION >= VERSION_GC_2_7
 void fn_0043f1f0(FileOffsetInfo *name)
 {
     PrepNameCacheEntry *entry;
@@ -1765,70 +1743,30 @@ void fn_0043f1f0(FileOffsetInfo *name)
     for (entry = data_0057f9ca; entry != NULL; entry = entry->next) {
         if (currentName == entry->name) {
             if (((CPrepCU *)cprep_cu)->precompiling != 1)
-                fn_0048b160(entry->name->nameNode, entry->name->fileModDate, 0);
+                fn_0048b160(CACHED_NAME_NODE(entry), CACHED_MOD_DATE(entry), 0);
             data_005875f8 = name->file;
             return;
         }
     }
+#if VERSION >= VERSION_GC_2_7
     if (currentName == data_005df25c) {
         if (((CPrepCU *)cprep_cu)->precompiling != 1)
             fn_0048b160(data_005df25c->nameNode, data_005df25c->fileModDate, 0);
         data_005875f8 = name->file;
         return;
     }
-    newEntry = galloc(sizeof(PrepNameCacheEntry));
-    newEntry->next = data_0057f9ca;
-    data_0057f9ca = newEntry;
-    newEntry->name = name->file;
-    if (((CPrepCU *)cprep_cu)->precompiling != 1)
-        fn_0048b160(newEntry->name->nameNode, newEntry->name->fileModDate, 1);
-    data_005875f8 = name->file;
-}
-#else
-void fn_0043f1f0(FileOffsetInfo *name)
-{
-    PrepNameCacheEntry *entry;
-    PrepNameCacheEntry *newEntry;
-    HashNameNode *value;
-    CPrepFileInfo *currentName;
-
-    if ((currentName = name->file) == NULL) {
-        return;
-    }
-    if (currentName == (CPrepFileInfo *)data_0057f94a[0]) {
-        if (data_005875f8 == NULL) {
-            return;
-        }
-        if (*(cprep_cu + 0xe0) != '\x01') {
-            fn_0048b160(NULL, 0, 0);
-        }
-        data_005875f8 = NULL;
-        return;
-    }
-    if (data_005875f8 == currentName) {
-        return;
-    }
-    for (entry = data_0057f9ca; entry != NULL; entry = entry->next) {
-        if (currentName == entry->name) {
-            if (*(cprep_cu + 0xe0) != '\x01') {
-                fn_0048b160(entry->value, entry->auxiliaryValue, 0);
-            }
-            data_005875f8 = name->file;
-            return;
-        }
-    }
-    newEntry = galloc(sizeof(PrepNameCacheEntry));
-    newEntry->next = data_0057f9ca;
-    data_0057f9ca = newEntry;
-    newEntry->name = name->file;
-    value = fn_00441850(&newEntry->name->textfile, &newEntry->auxiliaryValue);
-    newEntry->value = value;
-    if (*(cprep_cu + 0xe0) != '\x01') {
-        fn_0048b160(newEntry->value, newEntry->auxiliaryValue, 1);
-    }
-    data_005875f8 = name->file;
-}
 #endif
+    newEntry = galloc(sizeof(PrepNameCacheEntry));
+    newEntry->next = data_0057f9ca;
+    data_0057f9ca = newEntry;
+    newEntry->name = name->file;
+#if VERSION < VERSION_GC_2_7
+    newEntry->value = fn_00441850(&newEntry->name->textfile, &newEntry->auxiliaryValue);
+#endif
+    if (((CPrepCU *)cprep_cu)->precompiling != 1)
+        fn_0048b160(CACHED_NAME_NODE(newEntry), CACHED_MOD_DATE(newEntry), 1);
+    data_005875f8 = name->file;
+}
 
 void CPrep_GetFOI(FileOffsetInfo *location, TStreamElement *record)
 {
@@ -2090,9 +2028,6 @@ Macro *lookup_expandable_macro(void)
     return NULL;
 }
 
-/* Hash-bucket entry: chained by next, back-pointer to the name at +4,
- * a 16-bit kind at +0xc and a byte flag at +0xf. */
-
 Macro *find_expandable_macro(UInt8 *text)
 {
     char character;
@@ -2343,7 +2278,6 @@ SInt16 CPrep_ScanMacroExpandedChar(void)
                     data_00588523 = 1;
                     break;
                 }
-                /* fall through */
             case 13:
                 return 0;
             default:
@@ -3464,8 +3398,6 @@ void CPrep_SaveAndSetOption(unsigned int index, UInt8 value)
     *CPrep_OptionAddress(index) = value;
 }
 
-/* The option key is a byte offset into CompilerLinkerOptions, not a fixed member index. */
-/* The option key is a byte offset into CompilerLinkerOptions, not a fixed member index. */
 void CPrep_RestoreOption(int optionOffset)
 {
     IROOptNode *entry;
@@ -4044,7 +3976,6 @@ static void CPrep_0043afc0_error(SInt32 code)
     data_005884fd = saved;
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void CPrep_CommentKindLiterals(const char **literals)
 {
     literals[0] = "compiler";
@@ -4544,7 +4475,7 @@ void parse_line_directive(void)
 #if VERSION < VERSION_GC_2_7
         CTool_CtoPstr(filename);
         COS_FileSetFSSpec(data_0057f94a[current_file_index], filename);
-        if (copts.filesyminfo != 0 && cprep_cu[0xe0] == 0) {
+        if (copts.filesyminfo != 0 && ((CPrepCU *)cprep_cu)->precompiling == 0) {
             newFile = fn_00441850(&data_0057f94a[current_file_index]->textfile, NULL);
             if (oldFile != newFile) {
                 oldFile = !current_file_index ? NULL : oldFile;
@@ -5037,8 +4968,6 @@ void parse_ifndef(void)
         skip_inactive_if_blocks();
     }
 }
-
-/* Error reporting sequence emitted at each fatal site. */
 
 static void CPrep_AddLine(SInt16 kind)
 {

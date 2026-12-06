@@ -73,7 +73,6 @@ static int data_005805ee;
 
 static void CError_BufferGrow(StrBuf *eb, UInt32 amount);
 
-/* The same buffer appended to without a null check, as some callers do for their own local buffers. */
 static void CErrBuf_Putc(StrBuf *b, int c)
 {
     if (b->avail == 0)
@@ -891,9 +890,6 @@ void report_diagnostic(int message, char *argument, char force, char mode)
 
 #pragma opt_lifetimes reset
 
-/* memcpy */
-/* lalloc */
-
 void append_instantiation_stack(StrBuf *buf)
 {
     SInt32 j;
@@ -932,8 +928,6 @@ void append_instantiation_stack(StrBuf *buf)
     buf->avail = 0;
 }
 
-/* Formats an error message and reports it: %n a mangled name, %u a string, %o an object, %m a function, %t a type
-   with its qualifiers, %i a number, %f a file, %% a percent sign. */
 void CError_FormatAndReportDiagnostic(int errorCode, const char *format, char *args, int force, int mode)
 {
     StrBuf eb;
