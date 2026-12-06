@@ -19606,24 +19606,28 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534360",
+    "name": "declare_auto_generated_destructor",
     "address": "0x00534360",
-    "size": 303
+    "size": 303,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534490",
+    "name": "CDecl_MakeDefaultDtorType",
     "address": "0x00534490",
-    "size": 207
+    "size": 207,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534560",
+    "name": "generate_copy_constructor",
     "address": "0x00534560",
-    "size": 385
+    "size": 385,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_005346f0",
+    "name": "CDecl_MakeAssignmentOperatorType",
     "address": "0x005346f0",
-    "size": 268
+    "size": 268,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "declare_default_copy_constructor",
@@ -19638,30 +19642,28 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534aa0",
+    "name": "CDecl_AddDefaultConstructor",
     "address": "0x00534aa0",
-    "size": 206
+    "size": 206,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534b70",
+    "name": "make_defarg_function",
     "address": "0x00534b70",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534b80",
+    "name": "CDecl_MakeDefaultCtorType",
     "address": "0x00534b80",
-    "size": 209
+    "size": 209,
+    "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00534c60",
+    "name": "parse_class_bases",
     "address": "0x00534c60",
-    "size": 408
-  },
-  {
-    "name": "BE_symbol_CreateSectionSymbol",
-    "address": "0x00534df8",
-    "size": 382,
-    "source": "src/backend/BE_symbol.c"
+    "size": 790,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "CDecl_CheckNewBase",
@@ -19682,14 +19684,9 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00535220",
-    "address": "0x00535220",
-    "size": 657
-  },
-  {
     "name": "parse_class_members",
-    "address": "0x005354b1",
-    "size": 3144,
+    "address": "0x00535220",
+    "size": 3801,
     "source": "src/frontend/CDecl.c"
   },
   {
