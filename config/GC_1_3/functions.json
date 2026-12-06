@@ -16597,54 +16597,64 @@
     "size": 156
   },
   {
-    "name": "fn_00511a80",
+    "name": "write_template_function_browse_record",
     "address": "0x00511a80",
-    "size": 267
+    "size": 267,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00511b90",
+    "name": "CBrowse_RecordClassLocation",
     "address": "0x00511b90",
-    "size": 266
+    "size": 266,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00511ca0",
+    "name": "write_identifier_range_record",
     "address": "0x00511ca0",
-    "size": 258
+    "size": 258,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00511db0",
+    "name": "CBrowse_WriteObjectBrowseInfo",
     "address": "0x00511db0",
-    "size": 446
+    "size": 446,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00511f70",
+    "name": "CBrowse_ForwardObjectFileRange",
     "address": "0x00511f70",
-    "size": 103
+    "size": 103,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00511fe0",
+    "name": "write_function_browse_record",
     "address": "0x00511fe0",
-    "size": 754
+    "size": 754,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_005122e0",
+    "name": "CBrowse_WriteRelatedRecord",
     "address": "0x005122e0",
-    "size": 326
+    "size": 326,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512430",
+    "name": "CBrowse_RecordNameRange",
     "address": "0x00512430",
-    "size": 310
+    "size": 310,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512570",
+    "name": "CBrowse_WriteNameLineRange",
     "address": "0x00512570",
-    "size": 310
+    "size": 310,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_005126b0",
+    "name": "CBrowse_FlushAndRestoreMemberList",
     "address": "0x005126b0",
-    "size": 166
+    "size": 166,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_WriteStructMember",
@@ -16653,39 +16663,46 @@
     "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512830",
+    "name": "CBrowse_BuildTypeStructBrowseInfo",
     "address": "0x00512830",
-    "size": 362
+    "size": 362,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_005129a0",
+    "name": "CBrowse_RestoreScope",
     "address": "0x005129a0",
-    "size": 173
+    "size": 173,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512a50",
+    "name": "CBrowse_RecordDataObject",
     "address": "0x00512a50",
-    "size": 233
+    "size": 233,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512b40",
+    "name": "CBrowse_RecordFunction",
     "address": "0x00512b40",
-    "size": 342
+    "size": 342,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512ca0",
+    "name": "CBrowse_WriteObjMemberVar",
     "address": "0x00512ca0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00512d80",
+    "name": "CBrowse_GenerateClassRecord",
     "address": "0x00512d80",
-    "size": 719
+    "size": 719,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513050",
+    "name": "write_text_or_name_id",
     "address": "0x00513050",
-    "size": 192
+    "size": 192,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CBrowse_FreeLists",
@@ -16694,14 +16711,16 @@
     "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513140",
+    "name": "CBrowse_StoreBrowseData",
     "address": "0x00513140",
-    "size": 218
+    "size": 218,
+    "source": "src/frontend/CBrowse.c"
   },
   {
-    "name": "fn_00513220",
+    "name": "CBrowse_InitBrowseData",
     "address": "0x00513220",
-    "size": 191
+    "size": 191,
+    "source": "src/frontend/CBrowse.c"
   },
   {
     "name": "CPreprocess_OutputPreprocessedText",

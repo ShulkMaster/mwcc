@@ -84,7 +84,8 @@
     "src/runtime/LongLongx86.c",
     "src/runtime/stackall.c",
     "src/runtime/ExceptionX86.cpp",
-    "src/backend/InterferenceGraph.c"
+    "src/backend/InterferenceGraph.c",
+    "src/frontend/CBrowse.c"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",
