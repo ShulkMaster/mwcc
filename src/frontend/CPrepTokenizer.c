@@ -452,11 +452,6 @@ static inline int complement(int value)
     return mask;
 }
 
-static inline unsigned char *cursor_start(void)
-{
-    return currentTextPosition - 1;
-}
-
 static inline char verify(unsigned char *saved)
 {
     char *v1 = (char *)saved;
@@ -523,11 +518,6 @@ static inline unsigned char is_multibyte_trail_before(unsigned char *p)
     return COS_IsMultiByte(q, s);
 }
 
-static inline char multibyte_characters_enabled(void)
-{
-    return copts.multibyteaware;
-}
-
 short CPrepTokenizer_ScanChar(void)
 {
     short ch;
@@ -587,7 +577,8 @@ short CPrepTokenizer_ScanChar(void)
                 currentTextPosition = cursor;
                 cursor++;
                 if (copts.multibyteaware != 0) {
-                    while (*cursor == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 && cursor[1] == '\r') {
+                    while (*cursor == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 &&
+                           cursor[1] == '\r') {
                         CPrep_IncrementCountersAndUpdateTextOffset();
                         if (cursor[2] == '\n')
                             cursor += 3;
@@ -626,7 +617,8 @@ short CPrepTokenizer_ScanChar(void)
                             }
                             if (ch == '*') {
                                 if (copts.multibyteaware != 0) {
-                                    while (*cursor == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 &&
+                                    while (*cursor == '\\' &&
+                                           COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 &&
                                            cursor[1] == '\r') {
                                         CPrep_IncrementCountersAndUpdateTextOffset();
                                         if (cursor[2] == '\n')
@@ -740,12 +732,10 @@ short CPrepTokenizer_ScanChar(void)
 short CPrepTokenizer_NextChar(void)
 {
     short character;
+    unsigned char *cursor;
 #if VERSION >= VERSION_GC_1_3
     unsigned char *start;
-#endif
-    unsigned char *cursor;
 
-#if VERSION >= VERSION_GC_1_3
     start = currentTextPosition;
 #endif
     cursor = currentTextPosition;
@@ -757,8 +747,9 @@ short CPrepTokenizer_NextChar(void)
                 return character;
 
             case '/':
-                if (multibyte_characters_enabled()) {
-                    while (*cursor == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 && cursor[1] == '\r') {
+                if (copts.multibyteaware) {
+                    while (*cursor == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 &&
+                           cursor[1] == '\r') {
                         CPrep_IncrementCountersAndUpdateTextOffset();
                         if (cursor[2] == '\n')
                             cursor += 3;
@@ -794,8 +785,9 @@ short CPrepTokenizer_NextChar(void)
                             cursor[-1] = ' ';
                         }
                         if (character == '*') {
-                            if (multibyte_characters_enabled()) {
-                                while (*cursor == '\\' && COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 &&
+                            if (copts.multibyteaware) {
+                                while (*cursor == '\\' &&
+                                       COS_IsMultiByte(MULTIBYTE_LINE_START(start, cursor), cursor) == 0 &&
                                        cursor[1] == '\r') {
                                     CPrep_IncrementCountersAndUpdateTextOffset();
                                     if (cursor[2] == '\n')
@@ -826,7 +818,7 @@ short CPrepTokenizer_NextChar(void)
 
             case '\\':
                 do {
-                    if (*cursor == '\r' && (!multibyte_characters_enabled() || !IS_MULTIBYTE_BEFORE(start, cursor))) {
+                    if (*cursor == '\r' && (!copts.multibyteaware || !IS_MULTIBYTE_BEFORE(start, cursor))) {
                         CPrep_IncrementCountersAndUpdateTextOffset();
                         if (cursor[1] == '\n')
                             cursor += 2;
@@ -1155,19 +1147,7 @@ UInt8 *CPrepTokenizer_ScanIdentifier(UInt8 *cursor)
         if (copts.multibyteaware != '\0') {
             if (character != '\\')
                 break;
-#if VERSION < VERSION_GC_1_3
-            lineStart = cursor;
-            if (macro_expansion_depth == 0) {
-                while ((*lineStart != '\r') && ((char *)lineStart > data_00587fb0)) {
-                    lineStart = lineStart - 1;
-                }
-            } else {
-                while ((*lineStart != '\r') && ((char *)lineStart > macro_text_start)) {
-                    lineStart = lineStart - 1;
-                }
-            }
-#endif
-            lineStatus = COS_IsMultiByte(lineStart, cursor);
+            lineStatus = COS_IsMultiByte(MULTIBYTE_LINE_START(lineStart, cursor), cursor);
             if ((lineStatus != '\0') || (cursor[1] != '\r'))
                 break;
             if (cursor[2] == '\n') {
@@ -1261,7 +1241,8 @@ short fn_004961c0(short token, Boolean flag)
             break;
     }
 
-    if ((token >= 'a' && token <= 'z') || (token >= 'A' && token <= 'Z') || (token == '_') || (token >= '0' && token <= '9'))
+    if ((token >= 'a' && token <= 'z') || (token >= 'A' && token <= 'Z') || (token == '_') ||
+        (token >= '0' && token <= '9'))
         CPrep_ReportError(105);
 
     if (!isLongLong && !isLong) {
@@ -1474,7 +1455,7 @@ unsigned int read_escaped_character(void)
 #if VERSION >= VERSION_GC_1_3
     if (ch == 92 && (copts.multibyteaware == 0 || !COS_IsMultiByte(str, currentTextPosition - 1))) {
 #else
-    if (ch == 92 && (copts.multibyteaware == 0 || !verify(cursor_start()))) {
+    if (ch == 92 && (copts.multibyteaware == 0 || !verify(currentTextPosition - 1))) {
 #endif
         data_005884fc = 1;
         switch (escape = NEXT_STRING_CHAR(str, 1)) {
@@ -1610,9 +1591,6 @@ unsigned char *skip_line(unsigned char *str)
 #else
 unsigned char *skip_line(unsigned char *p)
 {
-    unsigned char *q;
-    unsigned char *start;
-    unsigned char *back;
 #endif
 
     for (;;) {
@@ -1629,24 +1607,8 @@ unsigned char *skip_line(unsigned char *p)
                 return p;
             case '\\':
                 if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(str, p - 1))
+                    if (IS_MULTIBYTE_BEFORE(str, p))
                         break;
-#else
-                    start = p;
-                    back = start;
-                    q = --back;
-                    start = back;
-                    if (macro_expansion_depth == 0) {
-                        while (*q != '\r' && q > (unsigned char *)data_00587fb0)
-                            q--;
-                    } else {
-                        while (*q != '\r' && (char *)q > macro_text_start)
-                            q--;
-                    }
-                    if (COS_IsMultiByte(q, start))
-                        break;
-#endif
                 }
                 if (*p == '\r') {
                     p++;
@@ -1671,16 +1633,9 @@ unsigned char *skip_line(unsigned char *p)
 
 Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
 {
-#if VERSION >= VERSION_GC_1_3
     UInt8 *start = p - 1;
 
     currentTextPosition = start;
-#else
-    UInt8 *f;
-    UInt8 *q;
-
-    currentTextPosition = (p - 1);
-#endif
     for (;;) {
         switch (*p++) {
             case '\0':
@@ -1701,21 +1656,8 @@ Boolean CPrepTokenizer_SkipQuotedLiteral(UInt8 *p, SInt16 quote)
                 break;
             case '\\':
                 if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(start, p - 1))
+                    if (IS_MULTIBYTE_BEFORE(start, p))
                         break;
-#else
-                    f = q = p - 1;
-                    if (macro_expansion_depth == 0) {
-                        while (*f != '\r' && f > (UInt8 *)data_00587fb0)
-                            f--;
-                    } else {
-                        while (*f != '\r' && (char *)f > macro_text_start)
-                            f--;
-                    }
-                    if (COS_IsMultiByte(f, q))
-                        break;
-#endif
                 }
                 switch (*p++) {
                     case '\0':
@@ -1744,11 +1686,7 @@ void CPrepTokenizer_SkipToEndOfLine(void)
     unsigned char *cursor;
 #if VERSION >= VERSION_GC_1_3
     unsigned char *start;
-#else
-    unsigned char *spliceLineStart;
-#endif
 
-#if VERSION >= VERSION_GC_1_3
     start = currentTextPosition;
 #endif
     cursor = currentTextPosition;
@@ -1805,14 +1743,8 @@ void CPrepTokenizer_SkipToEndOfLine(void)
                 break;
             case '\\':
                 if (copts.multibyteaware != 0) {
-#if VERSION >= VERSION_GC_1_3
-                    if (COS_IsMultiByte(start, cursor - 1))
+                    if (IS_MULTIBYTE_BEFORE(start, cursor))
                         break;
-#else
-                    spliceLineStart = findSpliceLineStart((char *)cursor - 1);
-                    if (COS_IsMultiByte(spliceLineStart, (unsigned char *)((char *)cursor - 1)) != 0)
-                        break;
-#endif
                 }
                 if (*cursor != '\r')
                     break;
@@ -2048,7 +1980,7 @@ SInt32 scan_string_literal(short ch)
     output = string_literal_storage->data;
     data_005882de = 0;
     length = 0;
-    type = data_00588515 ? (Type *)&stwchar : (Type *)&stchar;
+    type = data_00588515 ? TYPE(&stwchar) : TYPE(&stchar);
 
     if (signedpeek(start) == '\\') {
         savedPosition = currentTextPosition;
@@ -2135,16 +2067,12 @@ SInt32 scan_string_literal(short ch)
     lookahead_position = (char *)currentTextPosition;
     currentTextPosition = savedPosition;
     if (nextChar == '\\') {
-        currentTextPosition = (UInt8 *)lookahead_position;
-        if (data_00580dd0 != 0)
-            CPrep_IncrementCountersAndUpdateTextOffset();
+        skip_peeked_char();
         data_00580dd0 = 0;
         nextChar = fn_00496610(0);
         lookahead_position = (char *)currentTextPosition;
         if (nextChar == 'p') {
-            currentTextPosition = (UInt8 *)lookahead_position;
-            if (data_00580dd0 != 0)
-                CPrep_IncrementCountersAndUpdateTextOffset();
+            skip_peeked_char();
             data_005882de = 1;
             output++;
         } else {
@@ -2171,7 +2099,7 @@ SInt32 scan_string_literal(short ch)
         }
         if (data_00588515 != 0) {
             CInt64_SetLong(&value, nextChar);
-            CMach_InitIntMem((Type *)&stunsignedshort, value, output);
+            CMach_InitIntMem(TYPE(&stunsignedshort), value, output);
             output += 2;
             length += 2;
         } else {
@@ -3342,20 +3270,20 @@ void concatenate_string_tokens(char strip_terminator)
                         combined_length = 0x100;
                     }
                     buffer[0] = (char)(combined_length - 1);
+                } else {
 #if VERSION >= VERSION_GC_1_3
-                } else if (strip_terminator != 0) {
-                    CMach_InitIntMem(TYPE(&stwchar), cint64_zero, buffer + combined_length - stwchar.size);
-                } else {
-                    CMach_InitIntMem(TYPE(&stchar), cint64_zero, buffer + combined_length - stchar.size);
-                }
+                    if (strip_terminator != 0) {
+                        CMach_InitIntMem(TYPE(&stwchar), cint64_zero, buffer + combined_length - stwchar.size);
+                    } else {
+                        CMach_InitIntMem(TYPE(&stchar), cint64_zero, buffer + combined_length - stchar.size);
+                    }
 #else
-                } else {
                     buffer[combined_length - 1] = 0;
                     if (strip_terminator != 0) {
                         buffer[combined_length - 2] = 0;
                     }
-                }
 #endif
+                }
                 record = bufferedTokenPosition - 1;
                 record->data.tkstring.data = buffer;
                 record->data.tkstring.size = combined_length;

@@ -568,12 +568,6 @@ struct PragmaNode {
 };
 #pragma options align = reset
 #pragma options align = mac68k
-struct PragmaSettings {
-    unsigned char reserved[226];
-    unsigned char mode;
-};
-#pragma options align = reset
-#pragma options align = mac68k
 struct PrepNameCacheEntry {
     struct PrepNameCacheEntry *next;
     struct CPrepFileInfo *name;
