@@ -9778,7 +9778,7 @@
     "source": "src/optimizer/IroFlowgraph.c"
   },
   {
-    "name": "fn_00471e90",
+    "name": "PointerAnalysis_ParseFunctionModifiesSpecifier",
     "address": "0x00471e90",
     "size": 1321
   },
@@ -9903,7 +9903,7 @@
     "size": 1710
   },
   {
-    "name": "fn_004759d0",
+    "name": "PointerAnalysis_ParseExitPointsToSpecifier",
     "address": "0x004759d0",
     "size": 2318
   },
@@ -10013,7 +10013,7 @@
     "size": 460
   },
   {
-    "name": "fn_00479490",
+    "name": "PointerAnalysis_ParseEntryPointsToSpecifier",
     "address": "0x00479490",
     "size": 2145
   },
@@ -14696,13 +14696,14 @@
   {
     "name": "CParser_ParseAttribute",
     "address": "0x004e68d0",
-    "size": 1472,
+    "size": 1468,
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e6e90",
+    "name": "CParser_ParseAttributeFunctionSummary",
     "address": "0x004e6e90",
-    "size": 326
+    "size": 326,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "TypedefDeclInfo",
@@ -14729,14 +14730,16 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7290",
+    "name": "CParser_HasInternalLinkage2",
     "address": "0x004e7290",
-    "size": 63
+    "size": 63,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e72d0",
+    "name": "CParser_HasInternalLinkage",
     "address": "0x004e72d0",
-    "size": 95
+    "size": 95,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParserIsVolatileExpr",
@@ -14855,19 +14858,22 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7e60",
+    "name": "CParser_IsSameOrMoreCVQualified",
     "address": "0x004e7e60",
-    "size": 104
+    "size": 104,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7ed0",
+    "name": "CParser_IsMoreCVQualified",
     "address": "0x004e7ed0",
-    "size": 85
+    "size": 85,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e7f30",
+    "name": "CParser_GetOperator",
     "address": "0x004e7f30",
-    "size": 151
+    "size": 151,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_GetWCharType",
@@ -15008,9 +15014,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e91c0",
+    "name": "CParser_GetUnnamedNameSpaceName",
     "address": "0x004e91c0",
-    "size": 202
+    "size": 202,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_AppendUniqueNameFile",

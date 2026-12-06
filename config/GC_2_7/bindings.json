@@ -79,6 +79,7 @@
   "_cast_member_pointer_func": "0x5ea674",
   "_cinline_generating_function": "0x005e3ada",
   "_cinline_generating_recursive": "0x005e3ade",
+  "_clear_func": "0x005ea8bc",
   "_concatenating_string_tokens": "0x005ef39e",
   "_data_005830c8": "0x005e41a0",
   "_data_00586fd0": "0x005e9dc0",

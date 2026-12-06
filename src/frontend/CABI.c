@@ -1711,6 +1711,7 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
     Boolean destroyVirtualBases;
     Boolean destroyMembers;
     FuncArg *deleteArgs;
+    Boolean withSize;
 
     if (tclass->sominfo != NULL) {
         handleDelete = destroyBases = destroyVirtualBases = 0;
@@ -1797,7 +1798,7 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
         conditional->expr = node;
         conditional->label = exitLabel;
         current = CFunc_InsertAfterStatement(ST_EXPRESSION, conditional);
-        deleteFunction = CParser_FindDeallocationObject((Type *)tclass, 0, 0);
+        deleteFunction = FIND_DEALLOCATION_OBJECT((Type *)tclass, 0, 0, &withSize);
         if ((deleteArgs = TYPE_FUNC(deleteFunction->type)->args) != NULL && deleteArgs->next != NULL) {
             CError_ASSERT(922, arguments != 0 && arguments->object->type->type == TYPEPOINTER);
             node = create_objectnode(arguments->object);

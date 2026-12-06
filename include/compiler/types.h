@@ -58,6 +58,7 @@ enum {
     FUNC_INLINE_PENDING = 0x800000,
 #endif
 #if VERSION >= VERSION_GC_1_3
+    FUNC_NOTHROW = 0x400,
     FUNC_AUTO_INLINE = 0x800,
     FUNC_IS_CTOR = 0x1000,
     FUNC_IS_DTOR = 0x2000,
@@ -296,6 +297,8 @@ struct TypeMemberPointer {
 };
 #pragma options align = reset
 enum { TEMPLDEP_ARGUMENT, TEMPLDEP_QUALNAME, TEMPLDEP_TEMPLATE, TEMPLDEP_ARRAY, TEMPLDEP_QUALTEMPL, TEMPLDEP_BITFIELD };
+#define TPT_TYPE 0
+#define TPT_NONTYPE 1
 #define TPT_TEMPLATE 2
 #pragma options align = mac68k
 struct TypeTemplDep {

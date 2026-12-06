@@ -4969,6 +4969,7 @@ ENode *build_array_allocation_expression(Type *type, ENodeList *placement, char 
     SInt32 elementCount;
     Boolean needsDestructor;
     ENode *result;
+    Boolean withSize;
 
     pointerType = galloc(0xe);
     *pointerType = *(TypePointer *)type;
@@ -5036,7 +5037,7 @@ ENode *build_array_allocation_expression(Type *type, ENodeList *placement, char 
         allocation = make_class_member_or_global_call(element, pair, global, 1);
         allocation->rtype = (Type *)pointerType;
         if (cscope_currentfunc != NULL && placement == NULL && copts.delete_exception != 0 &&
-            (constructor = CParser_FindDeallocationObject(element, 1, global)) != NULL) {
+            (constructor = FIND_DEALLOCATION_OBJECT(element, 1, global, &withSize)) != NULL) {
             ENode *sizeNode;
             ENode *destructorNode;
             ENode *layoutNode;
@@ -5098,6 +5099,7 @@ ENode *scannew(char global)
     ENode *assignment;
     ENode *condition;
     unsigned int tempid;
+    Boolean withSize;
     tk = CPrepTokenizer_GetNextToken();
     type = NULL;
     placement = NULL;
@@ -5183,7 +5185,7 @@ ENode *scannew(char global)
             return CExpr_ConstructObject(type, objectExpr, initlist, 0, 1, 1, 1, 1);
         }
         if (cscope_currentfunc && !placement && copts.delete_exception &&
-            (deleteFunction = CParser_FindDeallocationObject(type, 0, global)) != NULL) {
+            (deleteFunction = FIND_DEALLOCATION_OBJECT(type, 0, global, &withSize)) != NULL) {
             constructedExpr = (ENode *)lalloc(sizeof(*constructedExpr));
             *constructedExpr = *result;
             pointerTemp = create_temp_object((Type *)&void_ptr);
@@ -5376,8 +5378,9 @@ void build_destructor_aware_call(ENode *expression, Type *type, Boolean skipLook
     Object *node;
     Boolean needsCleanup;
     NameSpaceName *operatorName;
+    Boolean withSize;
 
-    node = CParser_FindDeallocationObject(type, 1, skipLookup);
+    node = FIND_DEALLOCATION_OBJECT(type, 1, skipLookup, &withSize);
     if (type->type == TYPECLASS) {
         dtor = CClass_Destructor((TypeClass *)type);
         if (dtor != NULL) {
@@ -5434,6 +5437,7 @@ struct ENode *scandelete(char mode)
     ConversionIterator frame;
     BClassList typeContext;
     unsigned char isArray;
+    Boolean withSize;
     char hasReference;
     Object *objectOrType;
     ENode *result;
@@ -5505,7 +5509,7 @@ struct ENode *scandelete(char mode)
         return CObjCModern_MakeDeallocMessage(NULL, expr);
     }
     if (target->type != TYPECLASS) {
-        objectOrType = CParser_FindDeallocationObject(target, 0, mode);
+        objectOrType = FIND_DEALLOCATION_OBJECT(target, 0, mode, &withSize);
         CClass_CheckObjectAccess(NULL, objectOrType);
         return make_call_with_optional_size_arg(objectOrType, expr, target);
     }
@@ -5518,7 +5522,7 @@ struct ENode *scandelete(char mode)
     if ((TYPE_CLASS(target)->flags & CLASS_COMPLETED) == 0 && copts.extended_errorcheck != 0) {
         CError_Warning(ERR_ILLEGAL_USE_INCOMPLETE_STRUCT_UNION_CLASS, TYPE_CLASS(target), 0);
     }
-    objectOrType = CParser_FindDeallocationObject(target, 0, mode);
+    objectOrType = FIND_DEALLOCATION_OBJECT(target, 0, mode, &withSize);
     CClass_CheckObjectAccess(NULL, objectOrType);
     constructor = CClass_Destructor(TYPE_CLASS(target));
     if (constructor == NULL) {

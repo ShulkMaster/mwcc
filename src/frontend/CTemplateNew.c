@@ -231,7 +231,11 @@ ENode *parse_non_type_template_argument(Type *targetType, unsigned int qualifier
     if (expr->rtype->type != TYPETEMPLDEPEXPR) {
         switch (expr->type) {
             case EOBJREF:
+#if VERSION >= VERSION_GC_1_3
+                if (CParser_HasInternalLinkage2(expr->data.objref)) {
+#else
                 if (CParser_HasInternalLinkage(expr->data.objref)) {
+#endif
                     CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
                 }
                 break;

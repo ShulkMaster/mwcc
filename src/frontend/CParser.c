@@ -15,25 +15,39 @@
 #include "compiler/CExpr2.h"
 #include "compiler/CFunc.h"
 #include "compiler/CInit.h"
+#include "compiler/CInt64.h"
+#include "compiler/CMachine.h"
 #include "compiler/CMangler.h"
 #include "compiler/CObjC.h"
 #include "compiler/CObjCModern.h"
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CTemplateFunc.h"
 #include "compiler/CodeGen.h"
+#include "compiler/Registers.h"
+#include "compiler/IroPointerAnalysis.h"
 #include "compiler/StackFrameEABI.h"
 #include "driver/COSToolsCLT.h"
 #include <string.h>
 
 #if VERSION >= VERSION_GC_2_7
 #define ASSERT_LINE(old, current) (current)
+#define ATTRIBUTE_LIST_CONTINUES(token) ((token) == ',')
 #else
 #define ASSERT_LINE(old, current) (old)
+#define ATTRIBUTE_LIST_CONTINUES(token) 0
+#endif
+#if VERSION >= VERSION_GC_1_3
+#define ALIGNED_ATTRIBUTE_VALUE(alignment) (alignment)
+#else
+#define ALIGNED_ATTRIBUTE_VALUE(alignment) (alignment = intconst_lo)
 #endif
 
 struct TStreamElement declaration_token;
 FuncArg oldstyle;
 struct Object *data_005870d8;
+#if VERSION >= VERSION_GC_1_3
+struct Object *clear_func;
+#endif
 struct TemplStack *ctempl_curinstance;
 struct Object *data_0058717c;
 struct Object *destructor_aware_call_rtfunc;
@@ -83,6 +97,9 @@ Type stvoid = {TYPEVOID, 0};
 TypePointer void_ptr = {TYPEPOINTER, 4, &stvoid, 0};
 TypeFunc data_0055d5e8 = {TYPEFUNC, 0, NULL, NULL, &stvoid, 0, 0};
 
+#if VERSION >= VERSION_GC_1_3
+static HashNameNode *uniquenamespacename;
+#endif
 static int data_00580dc0;
 static struct ClassTypeLink *class_type_links;
 static struct CParseRec *class_parse_recs;
@@ -242,6 +259,9 @@ Boolean CParser_ReInitRuntimeObjects(Boolean flag)
     newh_func->name = GetHashNameNode("__new_hdl");
     data_00587ed0->name = GetHashNameNode("__del_hdl");
     data_005870d8->name = GetHashNameNode("__copy");
+#if VERSION >= VERSION_GC_1_3
+    clear_func->name = GetHashNameNode("__clear");
+#endif
     typeid_func->name = GetHashNameNode("__get_typeid");
     dynamic_cast_object->name = GetHashNameNode("__dynamic_cast");
     cast_member_pointer_func->name = GetHashNameNode("__ptmf_cast");
@@ -262,7 +282,11 @@ Boolean CParser_ReInitRuntimeObjects(Boolean flag)
     array_allocation_runtime_function->name = GetHashNameNode("__construct_new_array");
     data_0058717c->name = GetHashNameNode("__destroy_arr");
     destructor_aware_call_rtfunc->name = GetHashNameNode("__destroy_new_array");
+#if VERSION >= VERSION_GC_1_3
+    destructor_aware_call_func->name = GetHashNameNode("__destroy_new_array3");
+#else
     destructor_aware_call_func->name = GetHashNameNode("__destroy_new_array2");
+#endif
     destructor_registration_func->name = GetHashNameNode("__register_global_object");
     throw_func->name = GetHashNameNode("__throw");
     data_005882a4->name = GetHashNameNode("__init__catch");
@@ -312,6 +336,9 @@ void initialize_runtime_objects(void)
     dynamic_cast_object = CParser_NewRTFunc((Type *)&void_ptr, NULL, 0, 5, &void_ptr, &stsignedlong, &void_ptr,
                                             &void_ptr, &stsignedshort);
     data_005870d8 = CParser_NewRTFunc((Type *)&void_ptr, NULL, 2, 3, &void_ptr, &void_ptr, sizeType);
+#if VERSION >= VERSION_GC_1_3
+    clear_func = CParser_NewRTFunc((Type *)&void_ptr, NULL, 2, 2, &void_ptr, sizeType);
+#endif
     cast_member_pointer_func = CParser_NewRTFunc((Type *)&void_ptr, NULL, 2, 3, &stsignedlong, &void_ptr, &void_ptr);
     rt_memberpointercompare = CParser_NewRTFunc((Type *)&stsignedlong, NULL, 2, 2, &void_ptr, &void_ptr);
     memberpointercompare_func = CParser_NewRTFunc((Type *)&stsignedlong, NULL, 2, 1, &void_ptr);
@@ -333,7 +360,12 @@ void initialize_runtime_objects(void)
         CParser_NewRTFunc((Type *)&void_ptr, NULL, 0, 5, &void_ptr, &void_ptr, &void_ptr, sizeType, sizeType);
     data_0058717c = CParser_NewRTFunc(&stvoid, NULL, 0, 4, &void_ptr, &void_ptr, sizeType, sizeType);
     destructor_aware_call_rtfunc = CParser_NewRTFunc(&stvoid, NULL, 0, 2, &void_ptr, &void_ptr);
+#if VERSION >= VERSION_GC_1_3
+    destructor_aware_call_func =
+        CParser_NewRTFunc(&stvoid, NULL, 0, 4, &void_ptr, &void_ptr, &void_ptr, &stsignedshort);
+#else
     destructor_aware_call_func = CParser_NewRTFunc((Type *)&void_ptr, NULL, 0, 2, &void_ptr, &void_ptr);
+#endif
     destructor_registration_func = CParser_NewRTFunc((Type *)&void_ptr, NULL, 0, 3, &void_ptr, &void_ptr, &void_ptr);
     throw_func = CParser_NewRTFunc(&stvoid, NULL, 0, 3, &void_ptr, &void_ptr, &void_ptr);
     data_005882a4 = CParser_NewRTFunc(&stvoid, NULL, 0, 1, &void_ptr);
@@ -352,6 +384,9 @@ void CParser_Setup(void)
     if (InitGList(&data_00583548, 0x100) != 0) {
         CError_LongJump();
     }
+#if VERSION >= VERSION_GC_1_3
+    void_ptr.size = 4;
+#endif
     fn_00449dc0();
     CInit_Init();
     CClass_Init();
@@ -369,7 +404,9 @@ void CParser_Setup(void)
     pending_functions = NULL;
     single_expr_functions = NULL;
     trychain = NULL;
+#if VERSION < VERSION_GC_1_3
     cached_objects = NULL;
+#endif
     class_parse_recs = NULL;
     memclrw(&function_fileinfo, sizeof(function_fileinfo));
     memclrw(&exception_temp_object_type, sizeof(TypeStruct));
@@ -384,6 +421,9 @@ void CParser_Setup(void)
     _DAT_0058848c = 4;
     fn_004a9c70();
     CTemplateNew_Reset();
+#if VERSION >= VERSION_GC_1_3
+    uniquenamespacename = NULL;
+#endif
     non_type_template_argument_mode = 0;
     initialize_runtime_objects();
 }
@@ -614,6 +654,40 @@ HashNameNode *CParser_AppendUniqueName(char *name)
     return GetHashNameNode(buf);
 }
 
+#if VERSION >= VERSION_GC_1_3
+static HashNameNode *CParser_GetUnnamedNameSpaceName(void)
+{
+    UInt8 filename[256];
+    char buf[256];
+    char *src;
+    char *dst;
+    char c;
+    int i;
+    int len;
+
+    if (!uniquenamespacename) {
+        strcpy(buf, "@unnamed@");
+        dst = buf + strlen(buf);
+
+        COS_FileGetFSSpecInfo(&((CPrepCU *)cprep_cu)->mainFile, NULL, NULL, filename);
+        src = (char *)&filename[1];
+        len = filename[0];
+        for (i = 0; i < len && dst < &buf[254]; i++) {
+            c = *(src++);
+            if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9'))
+                c = '_';
+            *(dst++) = c;
+        }
+
+        dst[0] = '@';
+        dst[1] = 0;
+        uniquenamespacename = GetHashNameNode(buf);
+    }
+
+    return uniquenamespacename;
+}
+#endif
+
 HashNameNode *CParser_AppendUniqueNameFile(char *prefix)
 {
     int i;
@@ -653,8 +727,8 @@ HashNameNode *CParser_AppendUniqueNameFile(char *prefix)
         len++;
     }
     COS_FileGetFSSpecInfo(&((CPrepCU *)cprep_cu)->mainFile, NULL, NULL, (UInt8 *)name);
-    n = (UInt8)name[0];
     p_s = name + 1;
+    n = (UInt8)name[0];
     i = 0;
     while (i < n && len < 0xff) {
         c = *p_s++;
@@ -901,6 +975,86 @@ TypeIntegral *atomtype(void)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+Object *CParser_FindDeallocationObject(Type *type, FuncArg *args, Boolean useAlternate, Boolean skipLookup,
+                                       Boolean *withSize)
+{
+    NameSpaceObjectList *list;
+    NameSpaceObjectList *scan;
+    NameSpaceObjectList single;
+    NameResult result;
+    Boolean firstPass;
+    Boolean retryAlternate;
+    Object *object;
+    Type *sizeType;
+
+    list = NULL;
+    *withSize = 0;
+    if (type->type == TYPECLASS && !skipLookup) {
+        NameSpaceName *name = (useAlternate && CParser_AlternateFunctionNamesEnabled()) ? data_00587e64 : data_00587680;
+        if (CScope_FindClassMemberObject(TYPE_CLASS(type), &result, name->name)) {
+            if ((object = OBJECT(result.object))) {
+                single.next = NULL;
+                single.object = OBJ_BASE(object);
+                list = &single;
+            } else {
+                CError_ASSERT(1202, result.objects);
+                list = result.objects;
+            }
+        } else if (TYPE_CLASS(type)->flags & CLASS_HANDLEOBJECT) {
+            CError_ASSERT(1210, !args && !useAlternate);
+            return data_00587ed0;
+        }
+    }
+
+    firstPass = 1;
+    retryAlternate = useAlternate;
+    for (;;) {
+        if (!args) {
+            for (scan = list; scan; scan = scan->next) {
+                object = OBJECT(scan->object);
+                if (object->otype == OT_OBJECT && object->type->type == TYPEFUNC && TYPE_FUNC(object->type)->args &&
+                    !TYPE_FUNC(object->type)->args->next &&
+                    iscpp_typeequal(TYPE_FUNC(object->type)->args->type, (Type *)&void_ptr))
+                    return object;
+            }
+
+            CError_ASSERT(1231, firstPass);
+
+            sizeType = CABI_GetSizeTType();
+            for (scan = list; scan; scan = scan->next) {
+                object = OBJECT(scan->object);
+                if (object->otype == OT_OBJECT && object->type->type == TYPEFUNC && TYPE_FUNC(object->type)->args &&
+                    TYPE_FUNC(object->type)->args->next && !TYPE_FUNC(object->type)->args->next->next &&
+                    iscpp_typeequal(TYPE_FUNC(object->type)->args->type, (Type *)&void_ptr) &&
+                    TYPE_FUNC(object->type)->args->next->type == sizeType) {
+                    *withSize = 1;
+                    return object;
+                }
+            }
+        } else {
+            for (scan = list; scan; scan = scan->next) {
+                object = OBJECT(scan->object);
+                if (object->otype == OT_OBJECT && object->type->type == TYPEFUNC && TYPE_FUNC(object->type)->args &&
+                    TYPE_FUNC(object->type)->args->next && is_arglistsame(TYPE_FUNC(object->type)->args->next, args)) {
+                    *withSize = 1;
+                    return object;
+                }
+            }
+
+            if (!firstPass)
+                return NULL;
+        }
+
+        if (list)
+            CError_Warning(ERR_NO_MATCHING_DEALLOCATION_FUNCTION, type, 0);
+
+        list =
+            (retryAlternate && CParser_AlternateFunctionNamesEnabled()) ? &data_00587e64->first : &data_00587680->first;
+        firstPass = 0;
+    }
+}
+#else
 Object *CParser_FindDeallocationObject(Type *ownerType, Boolean useAlternate, Boolean skipLookup)
 {
     Boolean memberFound = 0;
@@ -934,6 +1088,7 @@ Object *CParser_FindDeallocationObject(Type *ownerType, Boolean useAlternate, Bo
                             iscpp_typeequal(TYPE_FUNC(object->type)->args->type, (Type *)&void_ptr));
     return object;
 }
+#endif
 
 #pragma auto_inline off
 Boolean is_arglist_default_promoted(FuncArg *arg)
@@ -1298,11 +1453,21 @@ SInt16 iscpp_typeequal(Type *leftType, Type *rightType)
             case TYPEMEMBERPOINTER:
                 if (!iscpp_typeequal(TYPE_MEMBER_POINTER(leftType)->ty2, TYPE_MEMBER_POINTER(rightType)->ty2))
                     return 0;
+#if VERSION >= VERSION_GC_1_3
+                if ((TYPE_MEMBER_POINTER(leftType)->qual & (Q_CV | Q_REFERENCE | Q_RESTRICT)) !=
+                    (TYPE_MEMBER_POINTER(rightType)->qual & (Q_CV | Q_REFERENCE | Q_RESTRICT)))
+                    return 0;
+#endif
                 return is_memberpointerequal(TYPE_MEMBER_POINTER(leftType)->ty1, TYPE_MEMBER_POINTER(rightType)->ty1);
             case TYPEARRAY:
+#if VERSION >= VERSION_GC_1_3
+                if (leftType->size != rightType->size)
+                    return 0;
+#else
                 if (TYPE_POINTER(leftType)->size != 0 && TYPE_POINTER(rightType)->size != 0 &&
                     TYPE_POINTER(leftType)->size != TYPE_POINTER(rightType)->size)
                     return 0;
+#endif
                 leftType = TYPE_POINTER(leftType)->target;
                 rightType = TYPE_POINTER(rightType)->target;
                 break;
@@ -1382,6 +1547,28 @@ SInt32 CParser_GetOperator(UInt8 kind)
             return 361U;
     }
 }
+
+#if VERSION >= VERSION_GC_1_3
+Boolean CParser_IsMoreCVQualified(UInt32 a, UInt32 b)
+{
+    if ((a & Q_CONST) && !(b & Q_CONST))
+        return (a & Q_VOLATILE) || (b & Q_VOLATILE) == 0;
+    else if ((a & Q_VOLATILE) && !(b & Q_VOLATILE))
+        return (a & Q_CONST) || (b & Q_CONST) == 0;
+    return 0;
+}
+
+Boolean CParser_IsSameOrMoreCVQualified(UInt32 a, UInt32 b)
+{
+    if ((a & Q_CV) == (b & Q_CV))
+        return 1;
+    if ((a & Q_CONST) && !(b & Q_CONST))
+        return (a & Q_VOLATILE) || (b & Q_VOLATILE) == 0;
+    else if ((a & Q_VOLATILE) && !(b & Q_VOLATILE))
+        return (a & Q_CONST) || (b & Q_CONST) == 0;
+    return 0;
+}
+#endif
 
 Boolean is_unsigned(Type *type)
 {
@@ -1756,13 +1943,39 @@ UInt8 CParserIsVolatileExpr(ENode *node)
     return (qualifiers & Q_VOLATILE) != 0;
 }
 
+#if VERSION >= VERSION_GC_1_3
+char CParser_HasInternalLinkage2(Object *obj)
+{
+    if (obj->datatype == DLOCAL)
+        return 1;
+    if ((obj->qual & 0x60000U) != 0)
+        return 0;
+    if (obj->sclass == TK_STATIC)
+        return 1;
+    if ((obj->qual & 0x10U) != 0)
+        obj->qual |= 0x20000U;
+    return 0;
+}
+#endif
+
 char CParser_HasInternalLinkage(Object *obj)
 {
+#if VERSION >= VERSION_GC_1_3
+    NameSpace *nspace;
+
+    for (nspace = obj->nspace; nspace != NULL; nspace = nspace->parent) {
+        if (nspace->is_unnamed != 0)
+            return 1;
+    }
+    if (obj->datatype == DLOCAL)
+        return 1;
+#else
     if (obj->nspace != NULL) {
         if (obj->nspace->is_unnamed != 0) {
             return 1;
         }
     }
+#endif
     if ((obj->qual & 0x60000U) != 0) {
         return 0;
     }
@@ -1850,6 +2063,17 @@ TypeIntegral *select_builtin_type(SInt16 token, SInt16 lengthModifier, SInt16 si
             return &stfloat;
         case 0x106:
             return (TypeIntegral *)&stvoid;
+#if VERSION >= VERSION_GC_1_3
+        case 0x113:
+        case 0x114:
+        case 0x115:
+        case 0x116:
+        case 0x117:
+        case 0x118:
+        case 0x119:
+        case 0x11a:
+            return fn_004bfed0(token, lengthModifier, signModifier);
+#endif
         default:
             CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
             return (TypeIntegral *)&stvoid;
@@ -1904,8 +2128,56 @@ void TypedefDeclInfo(DeclInfo *slot, Type *type, UInt32 quals)
     slot->isType = 1;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static void CParser_ParseAttributeFunctionSummary(DeclInfo *function)
+{
+    Boolean first;
+
+    tk = CPrepTokenizer_GetNextToken();
+    if (tk != '(') {
+        CError_ReportError(ERR_LPAREN_EXPECTED);
+        return;
+    }
+
+    first = 1;
+    tk = CPrepTokenizer_GetNextTokenAndRestorePosition();
+    while (tk == TK_IDENTIFIER) {
+        if (first && memcmp(data_00587fa0->name, "entry_points_to", 16) == 0) {
+            PointerAnalysis_ParseEntryPointsToSpecifier(function);
+        } else if (memcmp(data_00587fa0->name, "exit_points_to", 15) == 0) {
+            PointerAnalysis_ParseExitPointsToSpecifier(function);
+            first = 0;
+        } else if (memcmp(data_00587fa0->name, "function_modifies", 18) == 0) {
+            PointerAnalysis_ParseFunctionModifiesSpecifier(function);
+            first = 0;
+        } else {
+            CPrepTokenizer_GetNextToken();
+            CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+            return;
+        }
+
+        tk = CPrepTokenizer_GetNextTokenAndRestorePosition();
+        if (tk == ',') {
+            CPrepTokenizer_GetNextToken();
+            tk = CPrepTokenizer_GetNextTokenAndRestorePosition();
+        }
+    }
+
+    CPrepTokenizer_GetNextToken();
+    if (tk != ')') {
+        CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+        return;
+    }
+}
+#endif
+
 void CParser_ParseAttribute(Type *type, DeclInfo *function)
 {
+#if VERSION >= VERSION_GC_1_3
+    int token;
+    CInt64 value;
+#endif
+
     do {
         tk = CPrepTokenizer_GetNextToken();
         if (tk != '(') {
@@ -1917,142 +2189,163 @@ void CParser_ParseAttribute(Type *type, DeclInfo *function)
             CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
             return;
         }
-        tk = CPrepTokenizer_GetNextToken();
-        if (tk != TK_IDENTIFIER) {
-            CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-            return;
-        }
+        do {
+            tk = CPrepTokenizer_GetNextToken();
+            if (tk != TK_IDENTIFIER) {
+                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                return;
+            }
 
-        if (memcmp(data_00587fa0->name, "aligned", 8) == 0 || memcmp(data_00587fa0->name, "__aligned__", 12) == 0) {
-            SInt32 alignment;
-            tk = CPrepTokenizer_GetNextToken();
-            if (tk != '(') {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return;
-            }
-            tk = CPrepTokenizer_GetNextToken();
-            if (tk != TK_INTCONST) {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return;
-            }
-            alignment = intconst_lo;
-            switch (alignment) {
-                case 1:
-                case 2:
-                case 4:
-                case 8:
-                case 16:
-                case 32:
-                case 64:
-                case 128:
-                case 256:
-                case 512:
-                case 1024:
-                case 2048:
-                case 4096:
-                case 8192:
-                    break;
-                default:
-                    CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
+            if (memcmp(data_00587fa0->name, "aligned", 8) == 0 || memcmp(data_00587fa0->name, "__aligned__", 12) == 0) {
+                SInt32 alignment;
+                tk = CPrepTokenizer_GetNextToken();
+                if (tk != '(') {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
                     return;
-            }
-            if (type != NULL) {
-                if (type->type == TYPESTRUCT) {
-                    if (alignment > (*(TypeStruct *)type).align) {
-                        (*(TypeStruct *)type).align = alignment;
-                        type->size += CABI_ComputeAlignmentPadding(type, type->size);
-                    }
-                } else if (type->type == TYPECLASS) {
-                    if (alignment > (*(TypeClass *)type).align) {
-                        (*(TypeClass *)type).align = alignment;
-                        type->size += CABI_ComputeAlignmentPadding(type, type->size);
-                    }
-                } else {
-                    CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS);
                 }
-            } else if (function != NULL) {
-                function->qual &= ~Q_ALIGNED_MASK;
-                switch (alignment = intconst_lo) {
+                tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+                value = CExpr_IntegralConstExpr();
+                alignment = CInt64_GetULong(&value);
+#else
+                if (tk != TK_INTCONST) {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                    return;
+                }
+                alignment = intconst_lo;
+#endif
+                switch (alignment) {
                     case 1:
-                        function->qual |= Q_ALIGNED_1;
-                        break;
                     case 2:
-                        function->qual |= Q_ALIGNED_2;
-                        break;
                     case 4:
-                        function->qual |= Q_ALIGNED_4;
-                        break;
                     case 8:
-                        function->qual |= Q_ALIGNED_8;
-                        break;
                     case 16:
-                        function->qual |= Q_ALIGNED_16;
-                        break;
                     case 32:
-                        function->qual |= Q_ALIGNED_32;
-                        break;
                     case 64:
-                        function->qual |= Q_ALIGNED_64;
-                        break;
                     case 128:
-                        function->qual |= Q_ALIGNED_128;
-                        break;
                     case 256:
-                        function->qual |= Q_ALIGNED_256;
-                        break;
                     case 512:
-                        function->qual |= Q_ALIGNED_512;
-                        break;
                     case 1024:
-                        function->qual |= Q_ALIGNED_1024;
-                        break;
                     case 2048:
-                        function->qual |= Q_ALIGNED_2048;
-                        break;
                     case 4096:
-                        function->qual |= Q_ALIGNED_4096;
-                        break;
                     case 8192:
-                        function->qual |= Q_ALIGNED_8192;
                         break;
                     default:
-                        CError_FATAL(ASSERT_LINE(2423, 2828));
-                        break;
+                        CError_ReportError(ERR_ILLEGAL_CONSTANT_EXPRESSION);
+                        return;
                 }
+                if (type != NULL) {
+                    if (type->type == TYPESTRUCT) {
+                        if (alignment > (*(TypeStruct *)type).align) {
+                            (*(TypeStruct *)type).align = alignment;
+                            type->size += CABI_ComputeAlignmentPadding(type, type->size);
+                        }
+                    } else if (type->type == TYPECLASS) {
+                        if (alignment > (*(TypeClass *)type).align) {
+                            (*(TypeClass *)type).align = alignment;
+                            type->size += CABI_ComputeAlignmentPadding(type, type->size);
+                        }
+                    } else {
+                        CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS);
+                    }
+                } else if (function != NULL) {
+                    function->qual &= ~Q_ALIGNED_MASK;
+                    switch (ALIGNED_ATTRIBUTE_VALUE(alignment)) {
+                        case 1:
+                            function->qual |= Q_ALIGNED_1;
+                            break;
+                        case 2:
+                            function->qual |= Q_ALIGNED_2;
+                            break;
+                        case 4:
+                            function->qual |= Q_ALIGNED_4;
+                            break;
+                        case 8:
+                            function->qual |= Q_ALIGNED_8;
+                            break;
+                        case 16:
+                            function->qual |= Q_ALIGNED_16;
+                            break;
+                        case 32:
+                            function->qual |= Q_ALIGNED_32;
+                            break;
+                        case 64:
+                            function->qual |= Q_ALIGNED_64;
+                            break;
+                        case 128:
+                            function->qual |= Q_ALIGNED_128;
+                            break;
+                        case 256:
+                            function->qual |= Q_ALIGNED_256;
+                            break;
+                        case 512:
+                            function->qual |= Q_ALIGNED_512;
+                            break;
+                        case 1024:
+                            function->qual |= Q_ALIGNED_1024;
+                            break;
+                        case 2048:
+                            function->qual |= Q_ALIGNED_2048;
+                            break;
+                        case 4096:
+                            function->qual |= Q_ALIGNED_4096;
+                            break;
+                        case 8192:
+                            function->qual |= Q_ALIGNED_8192;
+                            break;
+                        default:
+                            CError_FATAL(ASSERT_LINE(2423, 2828));
+                            break;
+                    }
+                } else {
+                    CError_ReportError(ERR_ILLEGAL_UNSUPPORTED_ATTRIBUTE);
+                }
+#if VERSION < VERSION_GC_1_3
+                tk = CPrepTokenizer_GetNextToken();
+#endif
+                if (tk != ')') {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                    return;
+                }
+#if VERSION >= VERSION_GC_1_3
+            } else if (memcmp(data_00587fa0->name, "nothrow", 8) == 0 ||
+                       memcmp(data_00587fa0->name, "__nothrow__", 12) == 0) {
+                if (function != NULL && function->thetype != NULL && function->thetype->type == TYPEFUNC)
+                    TYPE_FUNC(function->thetype)->flags |= FUNC_NOTHROW;
+                else
+                    CError_ReportError(ERR_ILLEGAL_UNSUPPORTED_ATTRIBUTE);
+#endif
+            } else if (memcmp(data_00587fa0->name, "section", 8) == 0 ||
+                       memcmp(data_00587fa0->name, "__section__", 12) == 0) {
+                tk = CPrepTokenizer_GetNextToken();
+                if (tk != '(') {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                    return;
+                }
+                tk = CPrepTokenizer_GetNextToken();
+                if (tk != TK_STRING) {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                    return;
+                }
+                if (function != NULL) {
+                    BE_elf_SetDeclSection(string_token_data, function);
+                } else {
+                    CError_ReportError(ERR_ILLEGAL_TYPE_QUALIFIERS);
+                }
+                tk = CPrepTokenizer_GetNextToken();
+                if (tk != ')') {
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                    return;
+                }
+#if VERSION >= VERSION_GC_1_3
+            } else if (memcmp("function_summary", data_00587fa0->name, 17) == 0) {
+                CParser_ParseAttributeFunctionSummary(function);
+#endif
             } else {
                 CError_ReportError(ERR_ILLEGAL_UNSUPPORTED_ATTRIBUTE);
             }
             tk = CPrepTokenizer_GetNextToken();
-            if (tk != ')') {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return;
-            }
-        } else if (memcmp(data_00587fa0->name, "section", 8) == 0 ||
-                   memcmp(data_00587fa0->name, "__section__", 12) == 0) {
-            tk = CPrepTokenizer_GetNextToken();
-            if (tk != '(') {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return;
-            }
-            tk = CPrepTokenizer_GetNextToken();
-            if (tk != TK_STRING) {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return;
-            }
-            if (function != NULL) {
-                BE_elf_SetDeclSection(string_token_data, function);
-            } else {
-                CError_ReportError(ERR_ILLEGAL_TYPE_QUALIFIERS);
-            }
-            tk = CPrepTokenizer_GetNextToken();
-            if (tk != ')') {
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                return;
-            }
-        } else {
-            CError_ReportError(ERR_ILLEGAL_UNSUPPORTED_ATTRIBUTE);
-        }
-        tk = CPrepTokenizer_GetNextToken();
+        } while (ATTRIBUTE_LIST_CONTINUES(tk));
         if (tk != ')') {
             CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
             return;
@@ -2063,7 +2356,13 @@ void CParser_ParseAttribute(Type *type, DeclInfo *function)
             return;
         }
         tk = CPrepTokenizer_GetNextToken();
+#if VERSION >= VERSION_GC_1_3
+    } while ((token = tk) == TK_UU_ATTRIBUTE);
+    if (token == TK_ASM && function != NULL)
+        fn_004bf290(function);
+#else
     } while (tk == TK_UU_ATTRIBUTE);
+#endif
 }
 
 void CParser_ParseDeclSpec(DeclInfo *decl, int unused)
@@ -3117,8 +3416,10 @@ Boolean CParser_IsAnonymousUnion(Type **ptype, Boolean flag)
 void CParser_CheckAnonymousUnion(DeclInfo *context, char flag)
 {
     Object *object;
+#if VERSION < VERSION_GC_1_3
     char name1[16];
     char name2[16];
+#endif
 
     if (!IsAnonymousUnion(context)) {
         if (copts.warn_emptydecl) {
@@ -3140,16 +3441,25 @@ void CParser_CheckAnonymousUnion(DeclInfo *context, char flag)
         CError_ReportError(ERR_ILLEGAL_STORAGE_CLASS);
     if (flag != 0 && context->storageclass != TK_STATIC) {
         object = CParser_NewLocalDataObject(context, 1);
+#if VERSION >= VERSION_GC_1_3
+        object->name = CParser_GetUniqueName();
+#else
         name1[0] = '@';
         CParser_PrintUniqueID(name1 + 1);
         object->name = GetHashNameNode(name1);
+#endif
         CFunc_SetupLocalVarInfo(object);
-        object->u.alias.object->aliasOrVarRecord.flag = 1;
+        object->u.var.info->noregister = 1;
     } else {
         object = CParser_NewGlobalDataObject(context);
+#if VERSION >= VERSION_GC_1_3
+        object->name = CParser_GetUniqueName();
+        object->nspace = cscope_root;
+#else
         name2[0] = '@';
         CParser_PrintUniqueID(name2 + 1);
         object->name = GetHashNameNode(name2);
+#endif
         object->sclass = TK_STATIC;
         CInit_DeclareData(object, NULL, NULL, object->type->size);
     }
@@ -3410,7 +3720,11 @@ void parse_namespace_declaration(void *declarationData)
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             return;
         }
+#if VERSION >= VERSION_GC_1_3
+        name = CParser_GetUnnamedNameSpaceName();
+#else
         name = GetHashNameNode("@unnamed@");
+#endif
         isUnnamed = 1;
     }
     nspace = cscope_current;

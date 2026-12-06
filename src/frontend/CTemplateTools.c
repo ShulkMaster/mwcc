@@ -1227,7 +1227,11 @@ void fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
                     break;
                 switch (argument->data.paramdecl.expr->type) {
                     case EOBJREF:
+#if VERSION >= VERSION_GC_1_3
+                        if (CParser_HasInternalLinkage2(argument->data.paramdecl.expr->data.objref))
+#else
                         if (CParser_HasInternalLinkage(argument->data.paramdecl.expr->data.objref))
+#endif
                             CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
                         break;
                     case EINTCONST:

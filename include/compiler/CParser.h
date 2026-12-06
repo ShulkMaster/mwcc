@@ -212,6 +212,9 @@ extern unsigned char CParser_CheckTemplateClassScope(Type *type);
 extern int parse_dtype_specifiers(DeclInfo *state);
 extern void CParser_ParseDeclSpec(DeclInfo *st, int arg2);
 extern void CParser_ParseAttribute(Type *type, DeclInfo *function);
+#if VERSION >= VERSION_GC_1_3
+extern void fn_004bf290(DeclInfo *declinfo);
+#endif
 extern void TypedefDeclInfo(DeclInfo *slot, Type *type, UInt32 quals);
 extern TypeIntegral *select_builtin_type(SInt16 token, SInt16 lengthModifier, SInt16 signModifier);
 extern Boolean CParser_TryParamList(int parserOption);
@@ -220,13 +223,29 @@ extern Boolean isdeclaration(Boolean option1, Boolean option2, Boolean option3, 
 extern unsigned char test_declaration(Boolean parseDeclaration, Boolean requireValue, Boolean declarationFlag,
                                       short terminator);
 extern void appendmember(TypeStruct *s, StructMember *m);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CParser_IsMoreCVQualified(UInt32 a, UInt32 b);
+extern Boolean CParser_IsSameOrMoreCVQualified(UInt32 a, UInt32 b);
+#endif
 extern Boolean is_unsigned(Type *type);
 extern SInt16 iscpp_typeequal(Type *t1, Type *t2);
 extern Boolean is_arglistsame(FuncArg *a, FuncArg *b);
 extern SInt16 CParser_CompareArgLists(FuncArg *a, FuncArg *b);
 extern SInt16 is_typeequal(Type *t1, Type *t2);
 extern Boolean is_arglist_default_promoted(FuncArg *arg);
+#if VERSION >= VERSION_GC_1_3
+extern Object *CParser_FindDeallocationObject(Type *type, FuncArg *args, Boolean useAlternate, Boolean skipLookup,
+                                              Boolean *withSize);
+#else
 extern Object *CParser_FindDeallocationObject(Type *type, Boolean useAlternate, Boolean skipLookup);
+#endif
+#if VERSION >= VERSION_GC_1_3
+#define FIND_DEALLOCATION_OBJECT(type, useAlternate, skipLookup, withSize)                                            \
+    CParser_FindDeallocationObject(type, NULL, useAlternate, skipLookup, withSize)
+#else
+#define FIND_DEALLOCATION_OBJECT(type, useAlternate, skipLookup, withSize)                                            \
+    CParser_FindDeallocationObject(type, useAlternate, skipLookup)
+#endif
 extern TypeIntegral *atomtype(void);
 extern Object *CParser_NewFunctionObject(volatile DeclInfo *param);
 extern Object *CParser_NewGlobalDataObject(DeclInfo *declaration);
@@ -261,6 +280,9 @@ extern void CParser_Setup(void);
 extern Boolean CParser_IsNullOrAtOrDollarPrefixedName(HashNameNode *name);
 extern void CParser_CallBackAction(Object *key);
 extern char CParser_HasInternalLinkage(Object *obj);
+#if VERSION >= VERSION_GC_1_3
+extern char CParser_HasInternalLinkage2(Object *obj);
+#endif
 extern UInt8 is_volatile_object(Object *object);
 extern UInt8 CParser_IsVolatile(Type *type, unsigned int qualifiers);
 extern StructMember *ismember(Type *type, HashNameNode *name);

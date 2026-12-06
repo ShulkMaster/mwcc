@@ -51,6 +51,7 @@ extern CInt64 CMach_CalcIntConvertFromFloat(Type *type, double value);
 extern CInt64 CMach_CalcIntMonadic(Type *type, SInt16 op, CInt64 val);
 extern CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b);
 #if VERSION >= VERSION_GC_1_3
+extern TypeIntegral *fn_004bfed0(SInt16 token, SInt16 lengthModifier, SInt16 signModifier);
 extern Boolean fn_004bff30(Type *type);
 #endif
 extern int CMach_GetQUALalign(int qualifiers);
