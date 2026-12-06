@@ -218,6 +218,7 @@ typedef struct FSSpec FSSpec;
 typedef FSSpec CWFileSpec;
 typedef struct CmpCtx CmpCtx;
 typedef struct CodeBits CodeBits;
+typedef struct CodeGenOptions CodeGenOptions;
 typedef struct CodeMotionBits CodeMotionBits;
 typedef struct CodeMotionCandidate CodeMotionCandidate;
 typedef struct CodeMotionEntry CodeMotionEntry;

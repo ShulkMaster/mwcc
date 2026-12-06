@@ -11974,14 +11974,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bdce0",
+    "name": "CMach_RestoreCodeGenOptions",
     "address": "0x004bdce0",
-    "size": 487
+    "size": 487,
+    "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004bded0",
+    "name": "CMach_SaveCodeGenOptions",
     "address": "0x004bded0",
-    "size": 487
+    "size": 487,
+    "source": "src/backend/CMachine.c"
   },
   {
     "name": "fn_004be0c0",
@@ -18457,7 +18459,7 @@
     "size": 141
   },
   {
-    "name": "fn_0052ddc0",
+    "name": "InlineAsm_CopyAndRemapParsedAsmInstruction",
     "address": "0x0052ddc0",
     "size": 196
   },
@@ -20620,9 +20622,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00559c60",
+    "name": "CInline_DispatchNextDeferredNode",
     "address": "0x00559c60",
-    "size": 315
+    "size": 315,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0050ebc0",
@@ -20631,14 +20634,16 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00559dd0",
+    "name": "parse_inline_definition",
     "address": "0x00559dd0",
-    "size": 414
+    "size": 414,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00559f70",
+    "name": "make_auto_generated_method",
     "address": "0x00559f70",
-    "size": 203
+    "size": 203,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0050ee60",
@@ -20707,14 +20712,15 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055aa70",
+    "name": "CInline_ReconstructFunction",
     "address": "0x0055aa70",
     "size": 1174
   },
   {
-    "name": "fn_0055af10",
+    "name": "CInline_SaveInfo",
     "address": "0x0055af10",
-    "size": 1078
+    "size": 1078,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_005102f0",
@@ -20729,7 +20735,7 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055c2a0",
+    "name": "create_inline_switch_data",
     "address": "0x0055c2a0",
     "size": 230
   },
@@ -20788,7 +20794,7 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055d340",
+    "name": "reconstruct_switch_info",
     "address": "0x0055d340",
     "size": 244
   },
@@ -20835,9 +20841,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055e1e0",
+    "name": "can_inline",
     "address": "0x0055e1e0",
-    "size": 330
+    "size": 330,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "EstimateExpandedSizeOfFunction",
@@ -20864,9 +20871,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055e7f0",
+    "name": "inline_call_expression",
     "address": "0x0055e7f0",
-    "size": 839
+    "size": 839,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_005129f0",
@@ -20928,7 +20936,7 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055fce0",
+    "name": "fold_constants",
     "address": "0x0055fce0",
     "size": 1787
   },

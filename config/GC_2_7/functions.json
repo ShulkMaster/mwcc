@@ -12537,14 +12537,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004beeb0",
+    "name": "CMach_RestoreCodeGenOptions",
     "address": "0x004beeb0",
-    "size": 496
+    "size": 496,
+    "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004bf0a0",
+    "name": "CMach_SaveCodeGenOptions",
     "address": "0x004bf0a0",
-    "size": 496
+    "size": 496,
+    "source": "src/backend/CMachine.c"
   },
   {
     "name": "fn_004bf290",
@@ -19341,10 +19343,10 @@
     "source": "src/backend/InlineAsm.c"
   },
   {
-    "name": "InlineAsmPPC_CopyStatement",
+    "name": "InlineAsm_CopyAndRemapParsedAsmInstruction",
     "address": "0x0052f800",
     "size": 196,
-    "source": "src/backend/InlineAsmPPC.c"
+    "source": "src/backend/InlineAsm.c"
   },
   {
     "name": "InlineAsm_ParseAsmStatement",

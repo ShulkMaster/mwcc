@@ -3364,7 +3364,7 @@ SInt32 serialize_cprec_rec(CInlineInfo *record)
     memclrw(&record->fileinfo, sizeof(record->fileinfo));
     record->f1c = 0;
     record->tokenoffset = 0;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     record->sourcefilepath = NULL;
 #endif
     record->tokenline = 0;

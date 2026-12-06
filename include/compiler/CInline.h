@@ -2,6 +2,7 @@
 #define COMPILER_CINLINE_H
 
 #include "compiler/common.h"
+#include "compiler/CMachine.h"
 #include "compiler/tokens.h"
 #include "version.h"
 
@@ -26,12 +27,12 @@ struct CInlineInfo {
     UInt16 nstmts;
     struct IStmtRec *stmtinfo;
 #if VERSION >= VERSION_GC_1_3
-    UInt8 field_0x12[0x74];
+    CodeGenOptions codeGenOptions;
 #endif
     FileOffsetInfo fileinfo;
     UInt32 f1c;
     UInt32 tokenoffset;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct HashNameNode *sourcefilepath;
 #endif
     UInt32 tokenline;
