@@ -20,8 +20,18 @@
 #include "compiler/Peephole.h"
 #include "compiler/Registers.h"
 
-struct PCodeLiveness *gPCodeBlockLiveness;
+#if VERSION >= VERSION_GC_2_7
+#define IS_SCALAR_FLOAT(ty)                                                                                            \
+    ((ty)->type == TYPEFLOAT && !((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19))
+#define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness()
+#define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness()
+#else
+#define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
+#define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness(regClass)
+#define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness(nbits)
+#endif
 
+struct PCodeLiveness *gPCodeBlockLiveness;
 
 #if VERSION < VERSION_GC_2_7
 void SpillCode_BuildLocalLiveness(int reg_class)
@@ -139,13 +149,13 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
     GlobalRegisterVariable *variable;
 #endif
 
-    returnType = ((TypeFunc *)func->type)->functype;
+    returnType = TYPE_FUNC(func->type)->functype;
 
     SpillCode_BuildBlockOrder();
 #if VERSION >= VERSION_GC_2_7
     nbits = used_virtual_registers[coloring_class];
 #endif
-    gPCodeBlockLiveness = (PCodeLiveness *)oalloc(gPCodeBlockCount * sizeof(PCodeLiveness));
+    gPCodeBlockLiveness = oalloc(gPCodeBlockCount * sizeof(PCodeLiveness));
     liveness = gPCodeBlockLiveness;
 
     for (blockIndex = 0; blockIndex < gPCodeBlockCount; blockIndex++) {
@@ -156,8 +166,8 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
         liveness++;
     }
 
+    BUILD_LOCAL_LIVENESS(coloring_class);
 #if VERSION >= VERSION_GC_2_7
-    SpillCode_BuildLocalLiveness();
     blockIndex = gPCodeBlockCount;
     do {
         block = gPCodeBlockOrder[--blockIndex];
@@ -166,8 +176,6 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
         if (coloring_class == variable->rclass && variable->object != NULL)
             gPCodeBlockLiveness[block->index].use[variable->reg >> 5] |= 1U << (variable->reg & 31);
     }
-#else
-    SpillCode_BuildLocalLiveness(coloring_class);
 #endif
 
     if (coloring_class == RegClass_GPR &&
@@ -183,38 +191,26 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
         if (returnType->size > 4) {
             gPCodeBlockLiveness[gCurrentBlock->index].use[0] |= 0x10;
         }
-    } else if (coloring_class == RegClass_GPR && copts.operandsDebug && returnType->type == TYPEFLOAT
-#if VERSION >= VERSION_GC_2_7
-               && !(returnType->type == TYPEFLOAT && ((TypeIntegral *)returnType)->integral == IT_19)
-#endif
-    ) {
+    } else if (coloring_class == RegClass_GPR && copts.operandsDebug && IS_SCALAR_FLOAT(returnType)) {
         gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 8;
         if (returnType->size == 8) {
             gPCodeBlockLiveness[gCurrentBlock->index].use[0] |= 0x10;
         }
-    } else if (coloring_class == RegClass_FPR && returnType->type == TYPEFLOAT
-#if VERSION >= VERSION_GC_2_7
-               && !(returnType->type == TYPEFLOAT && ((TypeIntegral *)returnType)->integral == IT_19)
-#endif
-    ) {
+    } else if (coloring_class == RegClass_FPR && IS_SCALAR_FLOAT(returnType)) {
         gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 2;
 #if VERSION >= VERSION_GC_2_7
     } else if (coloring_class == RegClass_FPR && returnType->type == TYPEFLOAT &&
-               ((TypeIntegral *)returnType)->integral == IT_19) {
+               TYPE_INTEGRAL(returnType)->integral == IT_19) {
         gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 2;
 #endif
     } else if (coloring_class == RegClass_VR && returnType->type == TYPESTRUCT) {
-        SInt32 structKind = ((TypeStruct *)returnType)->stype;
+        SInt32 structKind = TYPE_STRUCT(returnType)->stype;
         if (structKind >= 4 && structKind <= 0xe) {
             gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 4;
         }
     }
 
-#if VERSION >= VERSION_GC_2_7
-    SpillCode_SolveLiveness();
-#else
-    SpillCode_SolveLiveness(nbits);
-#endif
+    SOLVE_LIVENESS(nbits);
 }
 
 SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *instruction, SInt16 regClass, UInt32 *live)

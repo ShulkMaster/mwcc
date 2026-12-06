@@ -12,7 +12,6 @@
 #include <string.h>
 #include <stdio.h>
 
-/* The condition register bits, and the condition each BO field value tests. */
 static char *data_005621b0[4] = {"lt", "gt", "eq", "un"};
 static char *data_005621e0[31] = {"",   "lgt", "llt", "", "eq", "lge", "lle", "", "gt", "", "", "", "ge", "", "", "",
                                   "lt", "",    "",    "", "le", "",    "",    "", "ne", "", "", "", "",   "", ""};
@@ -30,7 +29,6 @@ static inline void formatdataflowset(char *name, UInt32 *vec, UInt32 size)
     fprintf(stdout, " }\n");
 }
 
-/* Instruction data consumed by the PowerPC instruction formatter. */
 static inline void FormatFirstOperand(PCodeInstruction *instruction, char *out)
 {
     {

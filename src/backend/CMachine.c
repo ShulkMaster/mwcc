@@ -17,6 +17,14 @@
 #include <string.h>
 #include <stdio.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, v13, current) (current)
+#elif VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, v13, current) (v13)
+#else
+#define ASSERT_LINE(old, v13, current) (old)
+#endif
+
 static int maximumAlignment;
 static int structLayoutOffset;
 static short data_00580fa0;
@@ -151,16 +159,6 @@ static inline UInt16 cm_classmin(SInt16 b, SInt32 index)
     return r;
 }
 
-static inline SInt16 cm_structalign(SInt32 index, TypeStruct *type)
-{
-    return cm_min(index, type->align);
-}
-
-static inline SInt16 cm_classalign(UInt32 index, SInt16 b)
-{
-    return cm_classmin(b, index);
-}
-
 static inline SInt32 cm_sizealign(Type *type, SInt32 alignment)
 {
     SInt32 index = alignment - 3;
@@ -281,13 +279,7 @@ CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b)
             case 8:
                 break;
             default:
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(331);
-#elif VERSION >= VERSION_GC_1_3
-                CError_FATAL(327);
-#else
-                CError_FATAL(243);
-#endif
+                CError_FATAL(ASSERT_LINE(243, 327, 331));
         }
         switch (op) {
             case '*':
@@ -405,13 +397,7 @@ CInt64 CMach_CalcIntDiadic(Type *type, CInt64 a, SInt16 op, CInt64 b)
             case 8:
                 break;
             default:
-#if VERSION >= VERSION_GC_2_7
-                CError_FATAL(393);
-#elif VERSION >= VERSION_GC_1_3
-                CError_FATAL(389);
-#else
-                CError_FATAL(305);
-#endif
+                CError_FATAL(ASSERT_LINE(305, 389, 393));
         }
         switch (op) {
             case '*':
@@ -651,19 +637,11 @@ void CMach_InitIntMem(Type *type, CInt64 val, void *mem)
                     CTool_EndianConvertWord64(val, mem);
                     break;
                 default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(570);
-#else
-                    CError_FATAL(482);
-#endif
+                    CError_FATAL(ASSERT_LINE(482, 482, 570));
             }
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(574);
-#else
-            CError_FATAL(486);
-#endif
+            CError_FATAL(ASSERT_LINE(486, 486, 574));
     }
 }
 
@@ -747,19 +725,11 @@ void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem)
                     memcpy(mem, f, 16);
                     break;
                 default:
-#if VERSION >= VERSION_GC_2_7
-                    CError_FATAL(659);
-#else
-                    CError_FATAL(568);
-#endif
+                    CError_FATAL(ASSERT_LINE(568, 568, 659));
             }
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(663);
-#else
-            CError_FATAL(572);
-#endif
+            CError_FATAL(ASSERT_LINE(572, 572, 663));
     }
 }
 
@@ -892,11 +862,7 @@ Float CMachine_RoundFloatToType(Type *type, Float value)
         case 12:
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_Internal("CMachine.c", 805);
-#else
-            CError_Internal("CMachine.c", 714);
-#endif
+            CError_FATAL(ASSERT_LINE(714, 714, 805));
     }
     return value;
 }
@@ -1008,7 +974,7 @@ SInt16 CMachine_GetTypeAlignment(Type *type)
     Boolean isPowerAlignment;
 
     if (type->type == TYPESTRUCT) {
-        SInt32 structType = ((TypeStruct *)type)->stype;
+        SInt32 structType = TYPE_STRUCT(type)->stype;
         if (structType >= 4 && structType <= 14)
             return 16;
     }
@@ -1037,8 +1003,7 @@ SInt16 CMachine_GetTypeAlignment(Type *type)
             case TYPEFUNC:
                 return 0;
             case TYPEENUM:
-                type = ((TypeEnum *)type)->enumtype;
-                /* fall through */
+                type = TYPE_ENUM(type)->enumtype;
             case TYPEINT:
                 if (isPowerAlignment) {
                     return cm_sizealign(type, cm_alignment());
@@ -1066,7 +1031,6 @@ SInt16 CMachine_GetTypeAlignment(Type *type)
                     default:
                         CError_FATAL(1173);
                 }
-                /* fall through */
             case TYPEMEMBERPOINTER:
             case TYPEPOINTER:
                 if (isPowerAlignment) {
@@ -1087,24 +1051,24 @@ SInt16 CMachine_GetTypeAlignment(Type *type)
                     if (cm_alignment() == 1 || type->size < 8)
                         return 4;
                     {
-                        SInt32 elementAlignment = CMachine_GetTypeAlignment(((TypePointer *)type)->target);
+                        SInt32 elementAlignment = CMachine_GetTypeAlignment(TYPE_POINTER(type)->target);
                         if (elementAlignment > 4)
                             return elementAlignment;
                         return 4;
                     }
                 }
-                type = ((TypePointer *)type)->target;
+                type = TYPE_POINTER(type)->target;
                 continue;
             case TYPESTRUCT:
                 if (isPowerAlignment)
-                    return cm_structalign(cm_alignment(), (TypeStruct *)type);
-                return ((TypeStruct *)type)->align;
+                    return cm_min(cm_alignment(), TYPE_STRUCT(type)->align);
+                return TYPE_STRUCT(type)->align;
             case TYPECLASS:
                 if (isPowerAlignment)
-                    return cm_classalign(cm_alignment(), ((TypeClass *)type)->align);
-                return ((TypeClass *)type)->align;
+                    return cm_classmin(TYPE_CLASS(type)->align, cm_alignment());
+                return TYPE_CLASS(type)->align;
             case TYPEBITFIELD:
-                type = ((TypeBitfield *)type)->bitfieldtype;
+                type = TYPE_BITFIELD(type)->bitfieldtype;
                 continue;
             case TYPETEMPLATE:
                 return 1;
@@ -1389,7 +1353,6 @@ Boolean CMach_PassResultInHiddenArg(Type *type)
             if ((char)type->type == 4 && TYPE_STRUCT(type)->stype >= TYPESTRUCT &&
                 TYPE_STRUCT(type)->stype <= TYPETEMPLDEPEXPR)
                 return 0;
-            /* fall through */
         case 5:
             return 1;
         case 10:

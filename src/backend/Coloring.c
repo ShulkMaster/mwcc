@@ -24,9 +24,6 @@ struct InterferenceNode **gInterferenceGraph;
 
 static short gColoringRegisterCount;
 
-/* Register record returned by the binding lookup: word register number at
- * 0x24, second word register number at 0x26, byte flag at 0x28. */
-
 static int Coloring_ObjectBelongsToClass(VarInfo *info, int reg_class);
 static int Coloring_IsPairedGPRObject(Object *object);
 

@@ -16,7 +16,6 @@
 
 #pragma pool_strings on
 
-/* The registers: name, kind and number. */
 static struct RegistrationEntry registration_entries[] = {
     {"r0", 0, 0},     {"r1", 0, 1},     {"r2", 0, 2},     {"r3", 0, 3},     {"r4", 0, 4},     {"r5", 0, 5},
     {"r6", 0, 6},     {"r7", 0, 7},     {"r8", 0, 8},     {"r9", 0, 9},     {"r10", 0, 10},   {"r11", 0, 11},
@@ -58,7 +57,6 @@ static struct RegistrationEntry registration_entries[] = {
     {"SO", 8, 3},     {"UN", 8, 3},     {NULL, 0, 0},
 };
 
-/* The special registers: name, number and processors. */
 static struct RegistrationTableEntry registration_table[] = {
     {"xer", 1, 0, 0xFFFFF},
     {"lr", 8, 0, 0xFFFFF},
@@ -270,7 +268,6 @@ static struct RegistrationTableEntry registration_table[] = {
     {NULL, 0, 0, 0x0},
 };
 
-/* The processors each special register number exists on. */
 static unsigned int inline_asm_register_masks[1024] = {
     0x1,        0xFFFFF,    0x0,        0x0,        0x1,        0x1,        0x0,        0x0,        0xFFFFF,
     0xFFFFF,    0x0,        0x0,        0x0,        0x0,        0x0,        0x0,        0x0,        0x0,

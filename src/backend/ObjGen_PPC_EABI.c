@@ -26,8 +26,13 @@
 #include "driver/COSToolsCLT.h"
 #include <ctype.h>
 #include <stdio.h>
-
 #include <string.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 struct CNameNode *data_005870e8;
 SInt32 output_buffer_length;
@@ -57,9 +62,6 @@ static struct SectionSymbolAttributes **data_00580db4;
 static struct BufferUpdate *pending_buffer_updates;
 static struct BufferUpdate *pending_data_tail;
 #pragma options align = reset
-
-/* The object header as this translation unit sees it: the signed 16-bit
- * identifier field sits at +4 (the shared header types it unsigned). */
 
 static inline void fill_section_table(void)
 {
@@ -815,11 +817,7 @@ char *ObjGen_PPC_EABI_GetSectionName(struct ObjGenSection *descriptor)
         }
         entry = entry->next;
     }
-#if VERSION >= VERSION_GC_2_7
-    CError_FATAL(667);
-#else
-    CError_FATAL(630);
-#endif
+    CError_FATAL(ASSERT_LINE(630, 667));
     return NULL;
 }
 
@@ -1258,11 +1256,7 @@ short ObjGen_PPC_EABI_GetHeaderIndex(short kind)
             value = copts.smallDataSection->header->index;
             break;
         default:
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(1117);
-#else
-            CError_FATAL(1103);
-#endif
+            CError_FATAL(ASSERT_LINE(1103, 1117));
     }
     return value;
 }
@@ -1660,9 +1654,6 @@ void ObjGen_PPC_EABI_SetSymbolOffset(Object *object, int offset)
     record->offset = data_00580dac + offset;
 }
 
-/* Serialized relocation record. */
-/* Relocation output block and its owning context. */
-
 void emit_relocation(SInt32 op, SInt32 offset, Object *obj, ObjGenSection *ctx, SInt32 value)
 {
     EABIRelocationRecord record;
@@ -1919,9 +1910,6 @@ GList *ObjGen_PPC_EABI_GetSectionBuffer(ObjGenSection *section)
     return &section->buffer;
 }
 
-/* State passed through to the PPC object emitter. */
-/* State passed through to the PPC object emitter. */
-
 void fn_004889b0(ObjGenSection *context, int section, Object *object, UInt8 flags, unsigned int options)
 {
     emit_relocation(flags, section, object, context, options);
@@ -2142,11 +2130,7 @@ void ObjGen_PPC_EABI_AppendOutputEntry(ObjGenSection *context, unsigned int valu
         memset(entries->last, 0, sizeof(*entries->last));
         entries->last->value = value;
         if (entries->count > 32767)
-#if VERSION >= VERSION_GC_2_7
-            CError_FATAL(2528);
-#else
-            CError_FATAL(2466);
-#endif
+            CError_FATAL(ASSERT_LINE(2466, 2528));
         entries->count += 1;
     }
 }

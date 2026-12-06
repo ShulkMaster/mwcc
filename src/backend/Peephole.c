@@ -1076,8 +1076,6 @@ int fold_li_operand(PCodeInstruction *instruction, int register_mask)
     return 0;
 }
 
-/* An addi whose base register comes from another addi (or an li/la-style definition): the two offsets folded into
-   one instruction on the first's base, or the first removed when its result is dead. */
 int fold_addi_or_mr_reaching_def(PCodeInstruction *pc, UInt32 mask)
 {
     PCodeInstruction *def;
@@ -1160,13 +1158,11 @@ int fold_addi_or_mr_reaching_def(PCodeInstruction *pc, UInt32 mask)
     return 0;
 }
 
-/* Whether a register written by INSTR is still live after it. */
 static int PCode_LiveAfter(PCodeInstruction *instr)
 {
     return fn_004cbe40(instr->block, instr->next, 0, 0, 0, 0, 0);
 }
 
-/* Whether an instruction between INSTR and DEF (both exclusive) defines ARG's register. */
 static int PCode_DefinedBetween(PCodeInstruction *instr, PCodeInstruction *def, PCodeOperand *arg)
 {
     PCodeInstruction *scan;
@@ -1182,7 +1178,6 @@ static int PCode_DefinedBetween(PCodeInstruction *instr, PCodeInstruction *def, 
     return 0;
 }
 
-/* Whether an instruction between INSTR and DEF (both exclusive) uses ARG's register. */
 static int PCode_UsedBetween(PCodeInstruction *instr, PCodeInstruction *def, PCodeOperand *arg)
 {
     PCodeInstruction *scan;

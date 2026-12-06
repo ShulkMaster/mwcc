@@ -15,9 +15,7 @@
 #include "compiler/COptimizer.h"
 #include "compiler/CPrepTokenizer.h"
 #include "compiler/CompilerTools.h"
-/* Inline-assembly operand resolved from a symbol name. */
 
-/* Operand and label records used by the inline assembler. */
 #include <string.h>
 #include <stdio.h>
 
@@ -212,7 +210,7 @@ SInt32 InlineAsm_ParseMemberOffset(Type *type)
                     error = 0x70;
                 CError_ReportError(error);
             }
-            objects = CScope_FindName(((TypeClass *)type)->nspace, data_00587fa0);
+            objects = CScope_FindName(TYPE_CLASS(type)->nspace, data_00587fa0);
             isMember = 0;
             if (objects != NULL && objects->object->otype == OT_MEMBERVAR)
                 isMember = 1;

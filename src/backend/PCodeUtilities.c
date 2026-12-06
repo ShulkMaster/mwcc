@@ -39,8 +39,6 @@ static inline UInt8 PCodeUtilities_ShouldSplitObjectInstructionBlock(void)
     return copts.instructionSchedulingMode;
 }
 
-/* Object cv-qualifier: for pointer types the pointee qualifier lives in the
- * TypePointer record, otherwise the object's own qual field is used. */
 #define PCode_GetQual(obj)                                                                                             \
     ((SInt32)(((obj)->type->type == TYPEPOINTER) ? TYPE_POINTER((obj)->type)->qual : (obj)->qual))
 

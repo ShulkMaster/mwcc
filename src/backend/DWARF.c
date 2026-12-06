@@ -42,10 +42,6 @@ struct DWInfo *dwinfo_list;
 
 #pragma sym off
 
-/* The compiler walks a type graph, marking each type record it visits.
- * The record at argument 2 holds the type at offset 0, a "visited" marker
- * at offset 0x18 and a lazily created debug-information entry at 0x1a. */
-
 #pragma options align = mac68k
 static SInt32 data_00580fb0[50];
 static struct ObjGenRelocation *data_00581078[50];
@@ -63,17 +59,19 @@ static struct ObjGenRelocation **data_005604a4 = data_00581078;
 static UInt8 *data_005604a8 = &data_00581140;
 static SInt32 data_005604ac = -1;
 
-typedef struct DObj DObj;
-
-typedef struct DwarfSym DwarfSym;
-
 #define DWARF_PRODUCER "MW EABI PPC C-Compiler"
-#define S dwarf_info_buffer
 
-/* The source line an assertion reports: 1.1's file is a line shorter before find_or_create_dwinfo, ten after it. */
+#if VERSION >= VERSION_GC_2_7
+#define GET_TYPE_DWARF_REF(info, qual, declarationOnly, symbol) get_type_dwarf_ref(info, qual, declarationOnly, symbol)
+#else
+#define GET_TYPE_DWARF_REF(info, qual, declarationOnly, symbol) get_type_dwarf_ref(info, qual, declarationOnly)
+#endif
+
 #if VERSION >= VERSION_GC_1_2_5
+#define DWINFO_HEAD dwinfo_buckets[hash]
 #define LINE(line) (line)
 #else
+#define DWINFO_HEAD dwinfo_list
 #define LINE(line) ((line) <= 840 ? (line) - 1 : (line) - 10)
 #endif
 
@@ -85,16 +83,11 @@ static void WritePadding(int amount);
 static void InitOffsets(int offset);
 static void SetScope(DwarfFunctionState *obj);
 
-static inline UInt8 DWARF_FullDebugEnabled(void)
-{
-    return copts.f26;
-}
-
 static inline void DWARF_ActivateFunctionState(struct ObjGenSection *section)
 {
     DwarfFunctionState *functionState = section->debugState;
     currentDwarfFunctionState = functionState;
-    if (DWARF_FullDebugEnabled() != 0) {
+    if (copts.f26 != 0) {
         dwarf_info_buffer = &functionState->info;
         dwarf_depth_ptr = &functionState->depth;
         dwarf_entry_offsets = functionState->offsets;
@@ -103,11 +96,6 @@ static inline void DWARF_ActivateFunctionState(struct ObjGenSection *section)
     }
     dwarf_lines = &functionState->lines;
     section_buffer = ObjGen_PPC_EABI_GetSectionBuffer(functionState->section);
-}
-
-static inline UInt8 dwarf_uses_zero_addends(void)
-{
-    return copts.fd5;
 }
 
 static inline char *dwarfFileName(char *path, Boolean fullPath)
@@ -120,21 +108,6 @@ static inline char *dwarfFileName(char *path, Boolean fullPath)
         }
     }
     return path;
-}
-
-static inline UInt8 dwarfZeroRelocationAddends(void)
-{
-    return copts.fd5;
-}
-
-static inline ObjGenSection *dwarfLineSection(void)
-{
-    return data_00587698;
-}
-
-static inline UInt8 dwarf_zero_addend_mode(void)
-{
-    return copts.fd5;
 }
 
 static inline UInt8 NextQual(UInt16 *q)
@@ -170,11 +143,6 @@ static inline void patch_dwarf_sibling(void)
     else
         *(SInt32 *)(*dwarf_info_buffer->data + dwarf_entry_offsets[*dwarf_depth_ptr]) =
             dwarf_info_buffer->size + currentDwarfFunctionState->offset;
-}
-
-static inline void patch_dwarf_info_length(SInt32 offset, SInt32 length)
-{
-    *(SInt32 *)(*dwarf_info_buffer->data + offset) = length;
 }
 
 static DwarfFixup *ResolveFixups(DwarfFixup *fixup, SInt32 offset)
@@ -227,8 +195,8 @@ void emit_enum_type(Type *type)
             entrySize += nameSize;
         } while (constant != NULL);
     }
-    patch_dwarf_info_length(constantsOffset, constantsSize);
-    patch_dwarf_info_length(startOffset, entrySize);
+    PatchDwarfLength(constantsOffset, constantsSize);
+    PatchDwarfLength(startOffset, entrySize);
 }
 
 static DwarfNode *NewDwarfNode(void)
@@ -317,7 +285,7 @@ void fn_004b0a80(TypeStruct *type)
     length += DW_Word(0xb6);
     AppendGListLong(dwarf_info_buffer, type->size);
     length += 4;
-    *(SInt32 *)(*dwarf_info_buffer->data + entryOffset) = length;
+    PatchDwarfLength(entryOffset, length);
     if (++*dwarf_depth_ptr >= 0x32)
         CError_FATAL(LINE(325));
     dwarf_entry_offsets[*dwarf_depth_ptr] = 0;
@@ -337,11 +305,7 @@ void fn_004b0a80(TypeStruct *type)
                 memberInfo = find_or_create_dwinfo(member->type);
                 bitfield = NULL;
             }
-#if VERSION >= VERSION_GC_2_7
-            get_type_dwarf_ref(memberInfo, member->qual, 1, NULL);
-#else
-            get_type_dwarf_ref(memberInfo, member->qual, 1);
-#endif
+            GET_TYPE_DWARF_REF(memberInfo, member->qual, 1, NULL);
             entryOffset = dwarf_info_buffer->size;
             memberLength = emit_entry_header(0xd);
             memberLength += DW_Word(0x38);
@@ -361,25 +325,15 @@ void fn_004b0a80(TypeStruct *type)
             location.kind = 9;
             location.operand.value = member->offset;
             memberLength += emit_location_attribute(&location, 0x23, 0);
-            *(SInt32 *)(*dwarf_info_buffer->data + entryOffset) = memberLength;
+            PatchDwarfLength(entryOffset, memberLength);
         } while ((member = member->next) != NULL);
     if (copts.fd4 && hasMembers) {
-        if (copts.fd5)
-            BE_elf_SetRelocationValue(data_005604a4[*dwarf_depth_ptr],
-                                      dwarf_info_buffer->size + currentDwarfFunctionState->offset);
-        else
-            *(SInt32 *)(*dwarf_info_buffer->data + dwarf_entry_offsets[*dwarf_depth_ptr]) =
-                dwarf_info_buffer->size + currentDwarfFunctionState->offset;
+        patch_dwarf_sibling();
         AppendGListLong(dwarf_info_buffer, 4);
     }
     --*dwarf_depth_ptr;
     if (!hasMembers) {
-        if (copts.fd5)
-            BE_elf_SetRelocationValue(data_005604a4[*dwarf_depth_ptr],
-                                      dwarf_info_buffer->size + currentDwarfFunctionState->offset);
-        else
-            *(SInt32 *)(*dwarf_info_buffer->data + dwarf_entry_offsets[*dwarf_depth_ptr]) =
-                dwarf_info_buffer->size + currentDwarfFunctionState->offset;
+        patch_dwarf_sibling();
     }
 }
 
@@ -433,11 +387,7 @@ void emit_class_dwarf(TypeClass *cls)
             length += DW_Word(0x38);
             length += DW_String(base->base->classname->name);
             typeInfo = find_or_create_dwinfo((Type *)base->base);
-#if VERSION >= VERSION_GC_2_7
-            get_type_dwarf_ref(typeInfo, 0, 1, NULL);
-#else
-            get_type_dwarf_ref(typeInfo, 0, 1);
-#endif
+            GET_TYPE_DWARF_REF(typeInfo, 0, 1, NULL);
             length += emit_dwarf_ref(typeInfo);
             switch (base->access) {
                 case ACCESSPUBLIC:
@@ -473,11 +423,7 @@ void emit_class_dwarf(TypeClass *cls)
             typeInfo = find_or_create_dwinfo(member->type);
             bitfield = NULL;
         }
-#if VERSION >= VERSION_GC_2_7
-        get_type_dwarf_ref(typeInfo, member->qual, 1, NULL);
-#else
-        get_type_dwarf_ref(typeInfo, member->qual, 1);
-#endif
+        GET_TYPE_DWARF_REF(typeInfo, member->qual, 1, NULL);
         recordPos = dwarf_info_buffer->size;
         length = emit_entry_header(0xd);
         length += DW_Word(0x38);
@@ -548,15 +494,11 @@ void emit_class_dwarf(TypeClass *cls)
             }
             if (entry->datatype == DVFUNC) {
                 location.kind = 0xb;
-                location.operand.value = ((TypeMemberFunc *)entry->type)->vtbl_index;
+                location.operand.value = TYPE_METHOD(entry->type)->vtbl_index;
                 location.metadata.value = cls->vtable->offset;
                 length += emit_location_attribute(&location, (cls->flags & CLASS_ABSTRACT) ? 0x293 : 0x303, 0);
             }
-#if VERSION >= VERSION_GC_2_7
-            get_type_dwarf_ref(typeInfo, entry->qual, 1, NULL);
-#else
-            get_type_dwarf_ref(typeInfo, entry->qual, 1);
-#endif
+            GET_TYPE_DWARF_REF(typeInfo, entry->qual, 1, NULL);
             length += emit_dwarf_ref(typeInfo);
             PatchDwarfLength(recordPos, length);
         } else if (entry->datatype == DDATA) {
@@ -566,11 +508,7 @@ void emit_class_dwarf(TypeClass *cls)
             length += DW_Word(0x38);
             length += DW_String(entry->name->name);
             typeInfo = find_or_create_dwinfo(entry->type);
-#if VERSION >= VERSION_GC_2_7
-            get_type_dwarf_ref(typeInfo, entry->qual, 1, NULL);
-#else
-            get_type_dwarf_ref(typeInfo, entry->qual, 1);
-#endif
+            GET_TYPE_DWARF_REF(typeInfo, entry->qual, 1, NULL);
             length += emit_dwarf_ref(typeInfo);
             PatchDwarfLength(recordPos, length);
         }
@@ -603,11 +541,7 @@ void emit_array_type(Type *type)
 
     arrayInfo->typeNode->u.fixups = ResolveFixups(arrayInfo->typeNode->u.fixups, entryOffset);
 
-#if VERSION >= VERSION_GC_2_7
-    get_type_dwarf_ref(elementInfo, 0, 1, NULL);
-#else
-    get_type_dwarf_ref(elementInfo, 0, 1);
-#endif
+    GET_TYPE_DWARF_REF(elementInfo, 0, 1, NULL);
     entrySize = emit_entry_header(1);
     entrySize += DW_Word(0xa3);
     blockLengthOffset = dwarf_info_buffer->size;
@@ -632,12 +566,12 @@ void emit_array_type(Type *type)
 
     *(UInt16 *)(*dwarf_info_buffer->data + blockLengthOffset) = attributeSize - 2;
     entrySize += attributeSize;
-    *(SInt32 *)(*dwarf_info_buffer->data + entryOffset) = entrySize;
+    PatchDwarfLength(entryOffset, entrySize);
 }
 
 UInt16 get_integral_type_code(Type *type)
 {
-    switch (((TypeIntegral *)type)->integral) {
+    switch (TYPE_INTEGRAL(type)->integral) {
         case IT_BOOL:
             return 3U;
         case IT_CHAR:
@@ -690,6 +624,7 @@ DwarfRef create_type_dwarf_ref(Type *type, UInt16 qual, Boolean isArgument)
     QualNode *tail;
     QualNode *head;
     UInt16 pointerQual;
+    DWInfo *info;
 
 #if VERSION >= VERSION_GC_2_7
     memclrw(&result, sizeof(result));
@@ -744,20 +679,16 @@ DwarfRef create_type_dwarf_ref(Type *type, UInt16 qual, Boolean isArgument)
         tail->type = qualifierKind;
         tail->next = NULL;
     }
-    {
-        DWInfo *info = find_or_create_dwinfo(type);
+    info = find_or_create_dwinfo(type);
 #if VERSION >= VERSION_GC_2_7
-        memclrw(&typeRef, sizeof(typeRef));
-        typeRef = get_type_dwarf_ref(info, 0, isArgument, NULL);
-#else
-        typeRef = get_type_dwarf_ref(info, 0, isArgument);
+    memclrw(&typeRef, sizeof(typeRef));
 #endif
-        result.typeInfo = info;
-        result.num = typeRef.num;
+    typeRef = GET_TYPE_DWARF_REF(info, 0, isArgument, NULL);
+    result.typeInfo = info;
+    result.num = typeRef.num;
 #if VERSION >= VERSION_GC_2_7
-        result.symbol = typeRef.symbol;
+    result.symbol = typeRef.symbol;
 #endif
-    }
     return result;
 }
 
@@ -769,9 +700,7 @@ void set_type_dwarf_ref(Type *p, UInt16 x, Boolean flag, DwarfRef *out)
             if (!flag) {
                 out->num = dwarf_info_buffer->size + currentDwarfFunctionState->offset;
                 out->valid = 1;
-                {
-                    emit_enum_type(p);
-                }
+                emit_enum_type(p);
             }
             return;
         case TYPESTRUCT:
@@ -779,10 +708,7 @@ void set_type_dwarf_ref(Type *p, UInt16 x, Boolean flag, DwarfRef *out)
             if (!flag) {
                 out->num = dwarf_info_buffer->size + currentDwarfFunctionState->offset;
                 out->valid = 1;
-                {
-                    TypeStruct *structure = (TypeStruct *)p;
-                    fn_004b0a80(structure);
-                }
+                fn_004b0a80(TYPE_STRUCT(p));
             }
             return;
         case TYPEPOINTER:
@@ -801,10 +727,7 @@ void set_type_dwarf_ref(Type *p, UInt16 x, Boolean flag, DwarfRef *out)
             if (!flag) {
                 out->num = dwarf_info_buffer->size + currentDwarfFunctionState->offset;
                 out->valid = 1;
-                {
-                    TypeClass *classType = (TypeClass *)p;
-                    emit_class_dwarf(classType);
-                }
+                emit_class_dwarf(TYPE_CLASS(p));
             }
             return;
         case TYPEFUNC:
@@ -831,9 +754,9 @@ void set_type_dwarf_ref(Type *p, UInt16 x, Boolean flag, DwarfRef *out)
     }
 }
 
-#if VERSION >= VERSION_GC_1_2_5
-struct DWInfo *find_or_create_dwinfo(struct Type *type)
+DWInfo *find_or_create_dwinfo(Type *type)
 {
+#if VERSION >= VERSION_GC_1_2_5
     unsigned short low, high, middleLow, middleHigh;
     int hash;
     int bucketIndex;
@@ -854,30 +777,22 @@ struct DWInfo *find_or_create_dwinfo(struct Type *type)
             record = record->next;
         } while (record);
     }
-    newRecord = galloc(sizeof(DWInfo));
-    memclrw(newRecord, sizeof(DWInfo));
-    newRecord->next = dwinfo_buckets[hash];
-    dwinfo_buckets[hash] = newRecord;
-    newRecord->type = type;
-    return newRecord;
-}
 #else
-DWInfo *find_or_create_dwinfo(Type *type)
-{
     DWInfo *record;
+    DWInfo *newRecord;
 
     for (record = dwinfo_list; record != NULL; record = record->next) {
         if (record->type == type)
             return record;
     }
-    record = galloc(sizeof(DWInfo));
-    memclrw(record, sizeof(DWInfo));
-    record->next = dwinfo_list;
-    dwinfo_list = record;
-    record->type = type;
-    return record;
-}
 #endif
+    newRecord = galloc(sizeof(DWInfo));
+    memclrw(newRecord, sizeof(DWInfo));
+    newRecord->next = DWINFO_HEAD;
+    DWINFO_HEAD = newRecord;
+    newRecord->type = type;
+    return newRecord;
+}
 
 #if VERSION >= VERSION_GC_2_7
 DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 a, Boolean b, BE_SymNode *symbol)
@@ -973,7 +888,7 @@ int emit_location_attribute(DwarfLocationOperand *location, UInt16 attribute, un
             AppendGListByte(dwarf_info_buffer, 3);
             BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, location->operand.reference.reference, NULL,
                                  location->operand.reference.value, currentDwarfFunctionState->offset);
-            AppendGListLong(dwarf_info_buffer, dwarf_zero_addend_mode() ? 0 : location->operand.reference.value);
+            AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : location->operand.reference.value);
             expressionSize += 5;
             break;
         case 5:
@@ -1003,7 +918,7 @@ int emit_location_attribute(DwarfLocationOperand *location, UInt16 attribute, un
             AppendGListByte(dwarf_info_buffer, 3);
             BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, location->operand.pair.first, NULL,
                                  location->operand.pair.second, currentDwarfFunctionState->offset);
-            AppendGListLong(dwarf_info_buffer, dwarf_zero_addend_mode() ? 0 : location->operand.pair.second);
+            AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : location->operand.pair.second);
             expressionSize += 5;
             break;
         case 9:
@@ -1018,7 +933,7 @@ int emit_location_attribute(DwarfLocationOperand *location, UInt16 attribute, un
             expressionSize += 5;
             break;
         default:
-            CError_Internal(CERROR_FILE, LINE(1011));
+            CError_FATAL(LINE(1011));
             break;
     }
 
@@ -1066,9 +981,10 @@ SInt32 emit_entry_header(SInt16 value)
 void DWARF_SetupSectionDebugState(struct ObjGenSection *section)
 {
     DwarfNode *record;
-    DwarfFunctionState *state;
     DwarfNode *entry;
     UInt8 language;
+    SInt32 *position;
+
     if (section->debugState == NULL) {
         section->debugState = data_00587168;
         section->debugState->section = section;
@@ -1077,17 +993,7 @@ void DWARF_SetupSectionDebugState(struct ObjGenSection *section)
         if (InitGList(&section->debugState->info, 5000))
             CError_LongJump();
     }
-    state = section->debugState;
-    currentDwarfFunctionState = state;
-    if (copts.f26) {
-        dwarf_info_buffer = &state->info;
-        dwarf_depth_ptr = &state->depth;
-        dwarf_entry_offsets = state->offsets;
-        data_005604a4 = state->entries;
-        data_005604a8 = &state->pending;
-    }
-    dwarf_lines = &state->lines;
-    section_buffer = ObjGen_PPC_EABI_GetSectionBuffer(state->section);
+    DWARF_ActivateFunctionState(section);
     record = galloc(sizeof(*record));
     memclrw(record, sizeof(*record));
     dwarf_node_head->prev = record;
@@ -1104,10 +1010,8 @@ void DWARF_SetupSectionDebugState(struct ObjGenSection *section)
     entry->u.regByte = language;
     AppendGListLong(dwarf_lines, 4);
     AppendGListLong(dwarf_lines, 0);
-    {
-        SInt32 *position = (SInt32 *)*dwarf_lines->data;
-        *position = *position + 4;
-    }
+    position = (SInt32 *)*dwarf_lines->data;
+    *position = *position + 4;
 }
 
 void emit_compile_unit(struct ObjGenSection *section, UInt8 language)
@@ -1143,18 +1047,18 @@ void emit_compile_unit(struct ObjGenSection *section, UInt8 language)
     AppendGListWord(dwarf_info_buffer, 0x121);
     BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, section, section_buffer->size,
                          currentDwarfFunctionState->offset);
-    AppendGListLong(dwarf_info_buffer, dwarfZeroRelocationAddends() ? 0 : section_buffer->size);
+    AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : section_buffer->size);
     AppendGListWord(dwarf_info_buffer, 0x106);
-    BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, dwarfLineSection(),
+    BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, data_00587698,
                          currentDwarfFunctionState->lineSectionOffset, currentDwarfFunctionState->offset);
-    AppendGListLong(dwarf_info_buffer, dwarfZeroRelocationAddends() ? 0 : currentDwarfFunctionState->lineSectionOffset);
+    AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : currentDwarfFunctionState->lineSectionOffset);
     recordSize += 0x18;
-    *(SInt32 *)(*dwarf_info_buffer->data + recordOffset) = recordSize;
-    BE_elf_AddRelocation(dwarfLineSection(), 4, NULL, section, 0, currentDwarfFunctionState->lineSectionOffset);
+    PatchDwarfLength(recordOffset, recordSize);
+    BE_elf_AddRelocation(data_00587698, 4, NULL, section, 0, currentDwarfFunctionState->lineSectionOffset);
     if (copts.f26 == 0)
         currentDwarfFunctionState->lineBaseRelocated = 1;
     if (++(*dwarf_depth_ptr) >= 50)
-        CError_Internal(CERROR_FILE, LINE(0x49b));
+        CError_FATAL(LINE(1179));
     dwarf_entry_offsets[*dwarf_depth_ptr] = 0;
 }
 
@@ -1229,19 +1133,11 @@ void emit_function_type(DwarfFixup **fixups, DWInfo *function)
     symbol = fn_00548810(NULL, 0x102, 0x15, offset + currentDwarfFunctionState->offset);
 #endif
     *fixups = ResolveFixups(*fixups, offset);
-#if VERSION >= VERSION_GC_2_7
-    get_type_dwarf_ref(function, 0, 0, symbol);
-#else
-    get_type_dwarf_ref(function, 0, 0);
-#endif
+    GET_TYPE_DWARF_REF(function, 0, 0, symbol);
     size = emit_entry_header(0x15);
     if (type->functype != NULL) {
         typeRecord = find_or_create_dwinfo(type->functype);
-#if VERSION >= VERSION_GC_2_7
-        get_type_dwarf_ref(typeRecord, 0, 1, NULL);
-#else
-        get_type_dwarf_ref(typeRecord, 0, 1);
-#endif
+        GET_TYPE_DWARF_REF(typeRecord, 0, 1, NULL);
         size += emit_dwarf_ref(typeRecord);
     }
     CError_ASSERT(LINE(1230), function->typeNode != NULL);
@@ -1250,7 +1146,7 @@ void emit_function_type(DwarfFixup **fixups, DWInfo *function)
     argument = type->args;
     if (argument != NULL && copts.cplusplus != 0 && (type->flags & FUNC_METHOD) != 0)
         argument = argument->next;
-    *(SInt32 *)(*dwarf_info_buffer->data + offset) = size;
+    PatchDwarfLength(offset, size);
     CError_ASSERT(LINE(1239), ++*dwarf_depth_ptr < 0x32);
     dwarf_entry_offsets[*dwarf_depth_ptr] = 0;
     for (; argument != NULL; argument = argument->next) {
@@ -1260,13 +1156,9 @@ void emit_function_type(DwarfFixup **fixups, DWInfo *function)
             offset = dwarf_info_buffer->size;
             size = emit_entry_header(5);
             typeRecord = find_or_create_dwinfo(argument->type);
-#if VERSION >= VERSION_GC_2_7
-            get_type_dwarf_ref(typeRecord, 0, 1, NULL);
-#else
-            get_type_dwarf_ref(typeRecord, 0, 1);
-#endif
+            GET_TYPE_DWARF_REF(typeRecord, 0, 1, NULL);
             size += emit_dwarf_ref(typeRecord);
-            *(SInt32 *)(*dwarf_info_buffer->data + offset) = size;
+            PatchDwarfLength(offset, size);
         }
     }
     currentDwarfScope = NULL;
@@ -1301,34 +1193,22 @@ void emit_member_pointer_type(DwarfFixup **references, DWInfo *type)
     symbol = fn_00548810(NULL, 0x102, 0x1f, offset + currentDwarfFunctionState->offset);
 #endif
     *references = ResolveFixups(*references, offset);
-#if VERSION >= VERSION_GC_2_7
-    get_type_dwarf_ref(type, 0, 0, symbol);
-#else
-    get_type_dwarf_ref(type, 0, 0);
-#endif
+    GET_TYPE_DWARF_REF(type, 0, 0, symbol);
     size = emit_entry_header(0x1f);
     if (entry->ty1 != NULL) {
         record = find_or_create_dwinfo(entry->ty1);
-#if VERSION >= VERSION_GC_2_7
-        get_type_dwarf_ref(record, 0, 1, NULL);
-#else
-        get_type_dwarf_ref(record, 0, 1);
-#endif
+        GET_TYPE_DWARF_REF(record, 0, 1, NULL);
         size += emit_dwarf_ref(record);
     }
     if (entry->ty2 != NULL) {
         record = find_or_create_dwinfo(entry->ty2);
-#if VERSION >= VERSION_GC_2_7
-        get_type_dwarf_ref(record, 0, 1, NULL);
-#else
-        get_type_dwarf_ref(record, 0, 1);
-#endif
+        GET_TYPE_DWARF_REF(record, 0, 1, NULL);
         saved = record->rec;
         record->rec.tag = 0x1d2;
         size += emit_dwarf_ref(record);
         record->rec = saved;
     }
-    *(SInt32 *)(*dwarf_info_buffer->data + offset) = size;
+    PatchDwarfLength(offset, size);
 }
 
 SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
@@ -1360,11 +1240,7 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
         DWInfo *symbol;
         AppendGListWord(dwarf_info_buffer, 0x142);
         symbol = find_or_create_dwinfo((Type *)TYPE_METHOD(func->type)->theclass);
-#if VERSION >= VERSION_GC_2_7
-        class_reference = get_type_dwarf_ref(symbol, 0, 1, NULL);
-#else
-        class_reference = get_type_dwarf_ref(symbol, 0, 1);
-#endif
+        class_reference = GET_TYPE_DWARF_REF(symbol, 0, 1, NULL);
         reference = BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, dwarf_section,
                                          class_reference.num, currentDwarfFunctionState->offset);
         if (class_reference.valid == 0) {
@@ -1375,18 +1251,14 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
             fixup->next = symbol->typeNode->u.fixups;
             symbol->typeNode->u.fixups = fixup;
         }
-        AppendGListLong(dwarf_info_buffer, dwarf_uses_zero_addends() ? 0 : class_reference.num);
+        AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : class_reference.num);
         entry_size += 6;
     }
 
     if (return_type_location->kind != 0) {
         DWInfo *symbol;
         symbol = find_or_create_dwinfo(return_type_location->metadata.type);
-#if VERSION >= VERSION_GC_2_7
-        get_type_dwarf_ref(symbol, 0, 1, NULL);
-#else
-        get_type_dwarf_ref(symbol, 0, 1);
-#endif
+        GET_TYPE_DWARF_REF(symbol, 0, 1, NULL);
         if (return_type_location->kind == 5 || return_type_location->kind == 0xa)
             entry_size += emit_location_attribute(return_type_location, 0x2a3, 1);
         entry_size += emit_dwarf_ref(symbol);
@@ -1394,12 +1266,12 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
 
     AppendGListWord(dwarf_info_buffer, 0x111);
     BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, func, NULL, 0, currentDwarfFunctionState->offset);
-    AppendGListLong(dwarf_info_buffer, dwarf_uses_zero_addends() ? 0 : code_offset);
+    AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : code_offset);
 
     AppendGListWord(dwarf_info_buffer, 0x121);
     BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, currentDwarfFunctionState->section,
                          code_offset + code_size, currentDwarfFunctionState->offset);
-    AppendGListLong(dwarf_info_buffer, dwarf_uses_zero_addends() ? 0 : code_offset + code_size);
+    AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : code_offset + code_size);
     entry_size += 0xc;
 
     if (copts.f26 == 0) {
@@ -1407,8 +1279,7 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
             AppendGListWord(dwarf_info_buffer, 0x106);
             BE_elf_AddRelocation(dwarf_section, dwarf_info_buffer->size, NULL, data_00587698,
                                  currentDwarfFunctionState->lineSectionOffset, currentDwarfFunctionState->offset);
-            AppendGListLong(dwarf_info_buffer,
-                            dwarf_uses_zero_addends() ? 0 : currentDwarfFunctionState->lineSectionOffset);
+            AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : currentDwarfFunctionState->lineSectionOffset);
             entry_size += 6;
         }
         if (currentDwarfFunctionState->lineBaseRelocated == 0) {
@@ -1438,7 +1309,7 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
                     fixup->next = symbol->references;
                     symbol->references = fixup;
                 }
-                AppendGListLong(dwarf_info_buffer, dwarf_uses_zero_addends() ? 0 : symbol->u.offset);
+                AppendGListLong(dwarf_info_buffer, copts.fd5 ? 0 : symbol->u.offset);
                 entry_size += 6;
             } else {
                 CError_FATAL(LINE(1394));
@@ -1449,7 +1320,7 @@ SInt32 emit_function_entry(Object *func, SInt32 code_size, SInt32 code_offset,
         }
     }
 
-    *(SInt32 *)(*dwarf_info_buffer->data + start_offset) = entry_size;
+    PatchDwarfLength(start_offset, entry_size);
 
     CError_ASSERT(LINE(1401), ++*dwarf_depth_ptr < 0x32);
     dwarf_entry_offsets[*dwarf_depth_ptr] = 0;
@@ -1473,7 +1344,7 @@ void DWARF_SetupFunctionState(struct ObjGenSection *functionSection)
         dwarf_state_list_tail = dwarf_state_list_tail->next;
         memset(dwarf_state_list_tail, 0, sizeof(DwarfStateList));
         dwarf_state_list_tail->state = currentDwarfFunctionState;
-        if (DWARF_FullDebugEnabled() != 0) {
+        if (copts.f26 != 0) {
             DWARF_SetupSectionDebugState(functionSection);
         } else {
             DWARF_ActivateFunctionState(functionSection);
@@ -1643,18 +1514,14 @@ void DWARF_WriteDebugInfo(void)
                             break;
                         case 0x13:
                             if (entryData->marked != 0) {
-#if VERSION >= VERSION_GC_2_7
-                                get_type_dwarf_ref(entryData, node->u.var.flags, 0, NULL);
-#else
-                                get_type_dwarf_ref(entryData, node->u.var.flags, 0);
-#endif
+                                GET_TYPE_DWARF_REF(entryData, node->u.var.flags, 0, NULL);
                             }
                             break;
                         case 0x4081:
                         case 0xffff:
                             break;
                         default:
-                            CError_Internal(CERROR_FILE, LINE(0x66d));
+                            CError_FATAL(LINE(1645));
                             break;
                     }
                 }
@@ -1827,11 +1694,7 @@ void fn_004ad570(DWInfo *ptype, union DwarfNodePayload *info)
     name = info->var.name;
     entryOffset = dwarf_info_buffer->size;
 
-#if VERSION >= VERSION_GC_2_7
-    get_type_dwarf_ref(ptype, info->var.flags, 1, NULL);
-#else
-    get_type_dwarf_ref(ptype, info->var.flags, 1);
-#endif
+    GET_TYPE_DWARF_REF(ptype, info->var.flags, 1, NULL);
     len = emit_entry_header(12);
     len += DW_Word(0x38);
     for (nameLength = 0; name->name[nameLength] != 0; nameLength++)
@@ -1889,7 +1752,7 @@ void fn_004ad570(DWInfo *ptype, union DwarfNodePayload *info)
     if (registerPair.kind == 8)
         len += emit_location_attribute(&registerPair, 0x2343, 0);
     len += emit_location_attribute(&location, 0x23, 0);
-    *(SInt32 *)(*dwarf_info_buffer->data + entryOffset) = len;
+    PatchDwarfLength(entryOffset, len);
 }
 
 void DWARF_AddLocalVariable(Object *parameter, int offset)
@@ -1937,11 +1800,7 @@ void fn_004ad260(DWInfo *ptype, union DwarfNodePayload *info)
     name = info->var.name;
     entryOffset = dwarf_info_buffer->size;
 
-#if VERSION >= VERSION_GC_2_7
-    get_type_dwarf_ref(ptype, info->var.flags, 1, NULL);
-#else
-    get_type_dwarf_ref(ptype, info->var.flags, 1);
-#endif
+    GET_TYPE_DWARF_REF(ptype, info->var.flags, 1, NULL);
     length = emit_entry_header(5);
     length += DW_Word(0x38);
     for (nameLength = 0; name->name[nameLength] != 0; nameLength++)
@@ -1999,7 +1858,7 @@ void fn_004ad260(DWInfo *ptype, union DwarfNodePayload *info)
     if (registerPair.kind == 8)
         length += emit_location_attribute(&registerPair, 0x2343, 0);
     length += emit_location_attribute(&location, 0x23, 0);
-    *(SInt32 *)(*dwarf_info_buffer->data + entryOffset) = length;
+    PatchDwarfLength(entryOffset, length);
 }
 
 void DWARF_AddVar(Object *record, SInt32 offset)
@@ -2052,11 +1911,7 @@ void emit_variable_entry(struct DwarfSym *sym, Object *obj, DWInfo *arg)
     sym->fixups = fixup;
     sym->offset = offset;
 
-#if VERSION >= VERSION_GC_2_7
-    get_type_dwarf_ref(arg, obj->qual, 1, NULL);
-#else
-    get_type_dwarf_ref(arg, obj->qual, 1);
-#endif
+    GET_TYPE_DWARF_REF(arg, obj->qual, 1, NULL);
     size = emit_entry_header(CParser_HasInternalLinkage(obj) ? 12 : 7);
     size += DW_Word(0x38);
     name = obj->name->name;
@@ -2087,7 +1942,7 @@ void emit_variable_entry(struct DwarfSym *sym, Object *obj, DWInfo *arg)
     local.operand.reference.reference = obj;
     size += emit_dwarf_ref(arg);
     size += emit_location_attribute(&local, 0x23, 0);
-    *(SInt32 *)(*dwarf_info_buffer->data + offset) = size;
+    PatchDwarfLength(offset, size);
 }
 
 void DWARF_CreateObjectDebugEntry(Object *object)
@@ -2109,7 +1964,7 @@ void DWARF_CreateObjectDebugEntry(Object *object)
     entry = NewDwarfNode();
     object->debugInfo.entry = entry;
     if (object->dwarfLinks.pendingEntry != NULL) {
-        CError_Internal(CERROR_FILE, LINE(0x7f5));
+        CError_FATAL(LINE(2037));
         object->dwarfLinks.pendingEntry->u.sym.replacement = entry;
     }
 
@@ -2257,10 +2112,7 @@ void create_type_node(DWInfo *typeLink)
     }
     node->kind = kind;
     node->type = typeLink;
-    {
-        DWInfo *info = node->type;
-        info->typeNode = node;
-    }
+    node->type->typeNode = node;
 }
 
 void insert_type_nodes_recursive(DWInfo *a, DWInfo *b)

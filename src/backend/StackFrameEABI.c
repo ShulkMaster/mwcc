@@ -54,7 +54,7 @@ UInt8 data_00588521;
 
 static Object *data_00580fa8;
 
-typedef enum { kMergeTag = 0x1f } MergeTag;
+enum { kMergeTag = 0x1f };
 
 static inline void StackFrame_EmitAltivecStackPointerSave(Boolean restore, SInt16 *savedStackReg)
 {
@@ -912,9 +912,8 @@ SInt32 StackFrameEABI_GetTypeAlignment(Type *type)
         switch (kind) {
             case TYPEENUM:
                 type = TYPE_ENUM(type)->enumtype;
-                /* fall through */
             case TYPEINT:
-                if (((TypeStruct *)type)->size > alignment)
+                if (TYPE_STRUCT(type)->size > alignment)
                     alignment = type->size;
                 return alignment;
 

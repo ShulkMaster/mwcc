@@ -20,11 +20,6 @@ static inline void readhdr(volatile int *out, unsigned int *p, char flag)
     }
 }
 
-static inline void readheader(volatile int *out, unsigned int *p, char flag)
-{
-    readhdr(out, p, flag);
-}
-
 void ELF_Endian_SwapElf32Header(struct Elf32Header *header)
 {
     header->type = CTool_EndianConvertWord16(header->type);
@@ -410,7 +405,7 @@ void swap_tagged_records(unsigned char *data, unsigned int size, int (*errorHand
     data_005805e0 = errorHandler;
     while (offset < size) {
         record.endOffset = offset;
-        readheader(&record.length, (unsigned int *)(data + offset), swapBeforeRead);
+        readhdr(&record.length, (unsigned int *)(data + offset), swapBeforeRead);
         if (record.length < 8) {
             if (record.length <= 0)
                 (*data_005805e0)("ELF_Endian.c", 0x183);

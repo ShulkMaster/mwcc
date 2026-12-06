@@ -29,19 +29,6 @@ short gUsedVirtualRegistersFPR;
 SInt16 gUsedVirtualRegistersGPR;
 #endif
 
-typedef void (*DispatchHandler)(unsigned char *input, int argument2, int argument3, struct DispatchResult *output);
-typedef void (*OperandGenFunc)(ENode *node, int a, int b, Operand *out);
-
-typedef void (*SelFn)(ENode *, SInt16, SInt16, Operand *);
-
-typedef void (*GenOperandFunc)(ENode *node, SInt32 a, SInt32 b, void *out);
-
-typedef void (*ENodeGenFn)(ENode *node, SInt32 a, SInt32 b, Operand *res);
-
-typedef void (*CodeGenFn)(ENode *, int, int, void *);
-typedef int (*SelectionHandler)(struct S1 *, int, int, void *);
-typedef enum TypeTag { TV = 0, TI = 1, TF = 2, TE = 3, TP = 11 } TypeTag;
-
 typedef void (*CodeGenDispatch)(void *, short, short, void *);
 
 CodeGenDispatch data_00560648[75] = {

@@ -17,7 +17,6 @@ static struct _FILE *data_005811b0;
 static char lbl_005811b4[4];
 static int enode_tree_depth_index;
 
-/* The name of each ENode type. */
 static char *data_00560cb4[75] = {
     "EPOSTINC",
     "EPOSTDEC",
@@ -134,7 +133,6 @@ void write_escaped_string(void *stream, char *string, SInt32 length)
             case '?':
             case '\\':
                 fputc('\\', output);
-                /* fallthrough */
             default:
                 fputc(*string, output);
                 break;
@@ -351,7 +349,6 @@ static void WriteString(void *file, char *str)
     write_escaped_string(file, str, strlen(str));
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void DumpIR_StrippedLiterals(const char **literals)
 {
     literals[0] = "\t\t%11s: %s\r\n";

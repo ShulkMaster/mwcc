@@ -19,8 +19,6 @@
 
 struct ClassTypeUpdate *classTypeUpdates;
 
-typedef void (*PCodeGenFn)(ENode *node, SInt32 a, SInt32 b, Operand *dst);
-
 typedef char *va_list;
 
 static inline void PPCError_CheckDiagnosticCode(SInt16 diagnosticId)
