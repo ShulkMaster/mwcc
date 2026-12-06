@@ -25,6 +25,7 @@
 #include "compiler/CTemplateTools.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CodeMotion.h"
+#include "compiler/Coloring.h"
 #include "compiler/CompilerTools.h"
 #include "compiler/ConstantPropagation.h"
 #include "compiler/DWARF.h"
@@ -50,8 +51,12 @@
 
 #if VERSION >= VERSION_GC_1_3
 #define ASSERT_LINE(old, current) (current)
+#define LOCAL_ARRAY_IS_POINTER(ty) IS_TYPE_POINTER(ty)
+#define FIRST_VIRTUAL_GPR n_real_registers[RegClass_GPR]
 #else
 #define ASSERT_LINE(old, current) (old)
+#define LOCAL_ARRAY_IS_POINTER(ty) IS_TYPE_POINTER_ONLY(ty)
+#define FIRST_VIRTUAL_GPR 32
 #endif
 
 int gArrayToRegisterEnabled;
@@ -60,7 +65,7 @@ int gLoopTransformChanged;
 
 static UInt32 *registers_used_outside_loop;
 static UInt32 *self_addi_candidate_regs;
-static SInt32 data_00582c70;
+static int data_00582c70;
 
 #define NULL 0
 
@@ -85,19 +90,19 @@ static inline void unroll_retarget_branches(Loop *loop, PCodeBlock **orig, SInt3
     PCodeBlockLink *prev;
     PCodeBlockLink *edge = NULL;
     SInt32 j;
-    PCodeOperand *op;
+    PCodeArg *op;
 
     for (i = 0; i < n; i++) {
         for (pc = orig[i]->instructions; pc; pc = pc->next) {
             if (pc->flags & fIsBranch) {
                 for (j = 0; j < pc->operand_count; j++) {
-                    if (pc->operandData.operands[j].kind == PCOp_LABEL) {
-                        op = &pc->operandData.operands[j];
+                    if (PC_OP_IS_LABEL(&pc->operandData.args[j])) {
+                        op = &pc->operandData.args[j];
                         break;
                     }
                 }
-                if (op && op->value.label->target.block == loop->body) {
-                    clone->operandData.operands[j].value.label = (PCodeLabel *)all[0]->labels;
+                if (op && op->data.label.label->target.block == loop->body) {
+                    clone->operandData.args[j].data.label.label = (PCodeLabel *)all[0]->labels;
                     for (edge = orig[i]->successors, prev = NULL; edge; edge = edge->next) {
                         if (edge->payload.block == loop->body) {
                             if (prev)
@@ -123,41 +128,60 @@ static inline void unroll_retarget_branches(Loop *loop, PCodeBlock **orig, SInt3
     }
 }
 
-static inline int rem(int x, int y)
+void mark_registers_used_outside_loop(Loop *loop)
 {
-    return x % y;
-}
+    UInt32 *usevec;
+#if VERSION >= VERSION_GC_1_3
+    UInt32 *defvec;
+#endif
+    PCodeBlockLink *blocklist;
+    CodeMotionEntryLink *list;
+    int gpr;
 
-void mark_registers_used_outside_loop(Loop *state)
-{
-    UInt32 *useMap;
-    PCodeBlockLink *objectUse;
-    SInt32 registerNumber;
-
-    bitvectorinitialize(useMap = oalloc(((data_00587e38 + 31) >> 5) << 2), data_00587e38, 0);
-
-    for (objectUse = state->blocks; objectUse != NULL; objectUse = objectUse->next) {
-        SInt32 objectRegister = objectUse->payload.block->index;
-        if (state->exitblocks[objectRegister >> 5] & (1 << objectRegister))
-            bitvectorunion(useMap, data_00587fe4[objectRegister].use_sets[3], data_00587e38);
+    bitvectorinitialize(usevec = oalloc(4 * ((data_00587e38 + 31) >> 5)), data_00587e38, 0);
+    for (blocklist = loop->blocks; blocklist; blocklist = blocklist->next) {
+        SInt32 index = blocklist->payload.block->index;
+        if (loop->exitblocks[index >> 5] & (1 << index))
+            bitvectorunion(usevec, data_00587fe4[index].use_sets[3], data_00587e38);
     }
+
+#if VERSION >= VERSION_GC_1_3
+    bitvectorinitialize(defvec = oalloc(4 * ((codeMotionEntryCount + 31) >> 5)), codeMotionEntryCount, 0);
+    if (loop->preheader)
+        bitvectorunion(defvec, data_00587fe4[loop->preheader->index].definition_sets[2], codeMotionEntryCount);
+#endif
 
     bitvectorinitialize(registers_used_outside_loop, data_00582c70, 0);
 
-    for (registerNumber = 32; registerNumber < data_00582c70; registerNumber++) {
-        CodeMotionEntryLink *use;
-        for (use = code_motion_register_use_heads[registerNumber]; use != NULL; use = use->next) {
-            SInt32 useIndex = use->entry_index;
-            PCodeInstruction *value;
-            if (!(useMap[useIndex >> 5] & (1 << useIndex)))
+    for (gpr = 32; gpr < data_00582c70; gpr++) {
+#if VERSION >= VERSION_GC_1_3
+        for (list = code_motion_register_definition_heads[gpr]; list; list = list->next) {
+            if (bitvectorgetbit(list->entry_index, defvec)) {
+                if (!code_motion_entries[list->entry_index].instruction->block ||
+                    bitvectorgetbit(code_motion_entries[list->entry_index].instruction->block->index,
+                                    loop->memberblocks)) {
+                    bitvectorsetbit(gpr, registers_used_outside_loop);
+                    break;
+                }
+            }
+        }
+#endif
+
+        for (list = code_motion_register_use_heads[gpr]; list; list = list->next) {
+            SInt32 useIndex = list->entry_index;
+            PCodeInstruction *use;
+            if (!(usevec[useIndex >> 5] & (1 << useIndex)))
                 continue;
-            value = cm_entries[useIndex].instruction;
-            if (value->block != NULL) {
-                SInt32 objectRegister = value->block->index;
-                if (state->memberblocks[objectRegister >> 5] & (1 << objectRegister))
+            use = cm_entries[useIndex].instruction;
+            if (use->block) {
+                SInt32 index = use->block->index;
+                if (loop->memberblocks[index >> 5] & (1 << index))
                     continue;
             }
-            registers_used_outside_loop[registerNumber >> 5] |= (1 << registerNumber);
+            registers_used_outside_loop[gpr >> 5] |= (1 << gpr);
+#if VERSION >= VERSION_GC_1_3
+            break;
+#endif
         }
     }
 }
@@ -166,174 +190,162 @@ void remove_unused_self_addi(Loop *loop)
 {
     int mask;
     int wordIndex;
-    PCodeOperand *operand;
-    PCodeInstruction *instruction;
-    PCodeInstruction *nextInstruction;
-    int operandCount;
+    PCodeArg *op;
+    PCodeInstruction *instr;
+    PCodeInstruction *nextInstr;
+    int i;
     int reg;
-    int operandReg;
-    PCodeBlockLink *link;
-    PCodeInstruction *candidate;
-    int candidateReg;
-    PCodeBlockLink *scan;
+    PCodeBlockLink *blocklist;
 
     bitvectorinitialize(self_addi_candidate_regs, data_00582c70, -1);
-    scan = loop->blocks;
-    while (scan != NULL) {
-        instruction = scan->payload.block->instructions;
-        if (instruction != NULL) {
-            do {
-                if (instruction->opcode == PC_ADDI) {
-                    reg = instruction->operandData.operands[0].value.reg;
-                    if (reg >= 32 && reg < data_00582c70 && instruction->operandData.operands[1].value.reg == reg) {
-                        continue;
-                    }
-                }
-                operand = instruction->operandData.operands;
-                operandCount = instruction->operand_count;
-                while (operandCount--) {
-                    if (operand->kind == PCOp_GPR) {
-                        operandReg = operand->value.reg;
-                        if (operandReg >= 32 && operandReg < data_00582c70) {
-                            self_addi_candidate_regs[operand->value.reg >> 5] &= ~(1 << (operand->value.reg & 31));
-                        }
-                    }
-                    operand++;
-                }
-            } while ((instruction = instruction->next) != NULL);
-        }
-        scan = scan->next;
-    }
-    link = loop->blocks;
-    if (link != NULL) {
-        do {
-            candidate = link->payload.block->instructions;
-            if (candidate != NULL) {
-                do {
-                    nextInstruction = candidate->next;
-                    if (candidate->opcode == PC_ADDI) {
-                        candidateReg = candidate->operandData.operands[0].value.reg;
-                        if (candidateReg >= 32 && candidateReg < data_00582c70 &&
-                            candidate->operandData.operands[1].value.reg == candidateReg &&
-                            ((mask = 1 << candidateReg) & self_addi_candidate_regs[wordIndex = candidateReg >> 5]) !=
-                                0 &&
-                            (mask & registers_used_outside_loop[wordIndex]) == 0) {
-                            PCode_UnlinkInstruction(candidate);
-                            gLoopTransformChanged = 1;
-                        }
-                    }
-                    candidate = nextInstruction;
-                } while (candidate != NULL);
+    for (blocklist = loop->blocks; blocklist; blocklist = blocklist->next) {
+        for (instr = blocklist->payload.block->instructions; instr; instr = instr->next) {
+            if (instr->opcode == PC_ADDI) {
+                reg = instr->operandData.args[0].data.reg.reg;
+                if (reg >= 32 && reg < data_00582c70 && instr->operandData.args[1].data.reg.reg == reg)
+                    continue;
             }
-            link = link->next;
-        } while (link != NULL);
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_ANY_REGISTER(op, RegClass_GPR)) {
+                    reg = op->data.reg.reg;
+                    if (reg >= FIRST_VIRTUAL_GPR && reg < data_00582c70)
+                        bitvectorclearbit(op->data.reg.reg, self_addi_candidate_regs);
+                }
+                op++;
+            }
+        }
+    }
+
+#if VERSION >= VERSION_GC_1_3
+    if (loop->parent) {
+        for (instr = loop->preheader->instructions; instr; instr = nextInstr) {
+            nextInstr = instr->next;
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_ANY_REGISTER(op, RegClass_GPR)) {
+                    reg = op->data.reg.reg;
+                    if (reg >= FIRST_VIRTUAL_GPR && reg < data_00582c70)
+                        bitvectorsetbit(op->data.reg.reg, registers_used_outside_loop);
+                }
+                op++;
+            }
+        }
+    }
+#endif
+
+    for (blocklist = loop->blocks; blocklist; blocklist = blocklist->next) {
+        for (instr = blocklist->payload.block->instructions; instr; instr = nextInstr) {
+            nextInstr = instr->next;
+            if (instr->opcode == PC_ADDI) {
+                reg = instr->operandData.args[0].data.reg.reg;
+                if (reg >= 32 && reg < data_00582c70 && instr->operandData.args[1].data.reg.reg == reg &&
+                    ((mask = 1 << reg) & self_addi_candidate_regs[wordIndex = reg >> 5]) &&
+                    !(mask & registers_used_outside_loop[wordIndex])) {
+                    PCode_UnlinkInstruction(instr);
+                    gLoopTransformChanged = 1;
+                }
+            }
+        }
     }
 }
 
 void fn_0052b1a0(Loop *loop)
 {
-    PCodeBlock *destination;
-    PCodeLabel *entry;
-    PCodeBlockLink **link, *node;
-    PCodeInstruction *instruction;
-    PCodeInstruction *nextInstruction;
-    PCodeInstruction *copy;
+    PCodeBlock *preheader;
+    PCodeLabel *label;
+    PCodeBlockLink **ptr;
+    PCodeBlockLink *link;
+    PCodeInstruction *lastInstr;
+    PCodeInstruction *instr;
 
-    destination = loop->preheader;
-    entry = loop->body->reverse_instructions->operandData.operands[2].value.label;
-    destination->reverse_instructions->operandData.operands[0].value.label = entry;
-    destination->successors->payload.block = entry->target.block;
+    preheader = loop->preheader;
+    lastInstr = loop->body->reverse_instructions;
+#if VERSION >= VERSION_GC_1_3
+    CError_ASSERT(340, PC_OP_IS_LABEL(&lastInstr->operandData.args[2]));
+#endif
 
-    link = &loop->body->predecessors;
-    while ((node = *link) != NULL) {
-        if (node->payload.block == destination) {
-            *link = node->next;
+    label = lastInstr->operandData.args[2].data.label.label;
+    preheader->reverse_instructions->operandData.args[0].data.label.label = label;
+    preheader->successors->payload.block = label->target.block;
+
+    ptr = &loop->body->predecessors;
+    while ((link = *ptr)) {
+        if (link->payload.block == preheader) {
+            *ptr = link->next;
             break;
         }
-        link = &node->next;
+        ptr = &link->next;
     }
-    node->next = entry->target.block->predecessors;
-    entry->target.block->predecessors = node;
 
-    for (;;) {
-        if ((instruction = loop->body->instructions) == NULL)
-            CError_FATAL(299);
-        if (instruction->opcode == PC_CMP || instruction->opcode == PC_CMPI || instruction->opcode == PC_CMPLI ||
-            instruction->opcode == PC_CMPL)
+    link->next = label->target.block->predecessors;
+    label->target.block->predecessors = link;
+
+    while (1) {
+        CError_ASSERT(ASSERT_LINE(299, 369), instr = loop->body->instructions);
+
+        if (instr->opcode == PC_CMP || instr->opcode == PC_CMPI || instr->opcode == PC_CMPLI ||
+            instr->opcode == PC_CMPL)
             break;
-        PCode_UnlinkInstruction(instruction);
-        PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, instruction);
+
+        PCode_UnlinkInstruction(instr);
+        PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, instr);
         loop->bodySize--;
     }
-    nextInstruction = instruction->next;
-    while (nextInstruction != NULL && (nextInstruction->flags & fIsBranch) == 0) {
-        copy = PCode_CloneInstruction(nextInstruction);
-        PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, copy);
-        nextInstruction = nextInstruction->next;
-    }
+
+    for (instr = instr->next; instr && !(instr->flags & fIsBranch); instr = instr->next)
+        PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, PCode_CloneInstruction(instr));
 }
 
 void unroll_counting_loop(Loop *loop)
 {
-    int limit;
-    PCodeBlock *copies;
-    PCodeInstruction *first;
-    short opcode;
-    PCodeInstruction *instruction;
-    PCodeBlockLink *link;
-    PCodeBlock *previous;
-    PCodeBlock *block;
-    PCodeInstruction *head;
-    PCodeInstruction *copy;
-    PCodeInstruction *next;
-    PCodeInstruction *body;
+    PCodeBlock *newBlock;
+    int i;
     int factor;
-    int iteration;
+    PCodeInstruction *instr;
+    PCodeBlock *block;
+    PCodeInstruction *firstInstr;
+    PCodeInstruction *nextInstr;
+    PCodeInstruction *copy;
 
-    factor = copts.unroll_factor_limit;
-    while (factor > 1) {
-        limit = copts.unroll_instr_limit;
-        if (!rem(loop->iterationCount, factor) && (loop->bodySize - 2) * factor <= limit)
+    for (factor = copts.unroll_factor_limit; factor > 1; factor--) {
+        if ((loop->iterationCount % factor) == 0 && (loop->bodySize - 2) * factor <= copts.unroll_instr_limit)
             break;
-        --factor;
     }
+
     if (factor == 1)
         return;
-    if (loop->iterationCount / factor != 1 && loop->bodySize < 4)
+    if ((loop->iterationCount / factor) != 1 && loop->bodySize < 4)
         return;
 
-    copies = oalloc(sizeof(PCodeBlock));
-    copies->instructions = copies->reverse_instructions = NULL;
-    for (iteration = 0; iteration < factor - 1; ++iteration) {
-        CError_ASSERT(378, (first = loop->body->instructions) != 0);
-        CError_ASSERT(380, !((opcode = first->opcode) != 83 && opcode != 85 && opcode != 82 && opcode != 84));
-        body = first->next;
-        while (body && !(body->flags & fIsBranch)) {
-            PCode_AppendInstruction(copies, PCode_CloneInstruction(body));
-            body = body->next;
-        }
-        link = loop->preheader->successors;
-        block = link->payload.block;
-        while (block != loop->body) {
-            for (instruction = block->instructions; instruction; instruction = instruction->next) {
-                if (instruction->opcode != PC_B)
-                    PCode_AppendInstruction(copies, PCode_CloneInstruction(instruction));
+    newBlock = oalloc(sizeof(PCodeBlock));
+    newBlock->instructions = newBlock->reverse_instructions = NULL;
+    for (i = 0; i < factor - 1; i++) {
+        CError_ASSERT(ASSERT_LINE(378, 448), firstInstr = loop->body->instructions);
+        if (firstInstr->opcode != PC_CMP && firstInstr->opcode != PC_CMPL && firstInstr->opcode != PC_CMPI &&
+            firstInstr->opcode != PC_CMPLI)
+            CError_FATAL(ASSERT_LINE(380, 450));
+
+        for (copy = firstInstr->next; copy && !(copy->flags & fIsBranch); copy = copy->next)
+            PCode_AppendInstruction(newBlock, PCode_CloneInstruction(copy));
+
+        for (block = loop->preheader->successors->payload.block; block != loop->body;
+             block = block->successors->payload.block) {
+            for (instr = block->instructions; instr; instr = instr->next) {
+                if (instr->opcode != PC_B)
+                    PCode_AppendInstruction(newBlock, PCode_CloneInstruction(instr));
             }
-            link = block->successors;
-            block = link->payload.block;
         }
     }
-    previous = loop->body->predecessors->payload.block;
-    head = copies->instructions;
-    copy = head;
-    if (head) {
-        do {
-            next = copy->next;
-            PCode_AppendInstruction(previous, copy);
-            copy = next;
-        } while (copy);
+
+    block = loop->body->predecessors->payload.block;
+    for (copy = newBlock->instructions; copy; copy = nextInstr) {
+        nextInstr = copy->next;
+        PCode_AppendInstruction(block, copy);
     }
-    loop->iterationCount = loop->iterationCount / factor;
+    loop->iterationCount /= factor;
 }
 
 void LoopOptimization_AddMissingSuccessorPredecessors(PCodeBlock *block)
@@ -482,24 +494,24 @@ void unroll_loop_by_factor(Loop *loop)
         for (i = 0; i < n; i++) {
             for (pc = orig[i]->instructions; pc; pc = pc->next) {
                 if (pc->flags & fIsBranch) {
-                    PCodeOperand *op;
+                    PCodeArg *op;
 
                     clone = PCode_CloneInstruction(pc);
                     for (j = 0; j < pc->operand_count; j++) {
-                        if (pc->operandData.operands[j].kind == PCOp_LABEL) {
-                            op = &pc->operandData.operands[j];
+                        if (PC_OP_IS_LABEL(&pc->operandData.args[j])) {
+                            op = &pc->operandData.args[j];
                             break;
                         }
                     }
                     if (op) {
-                        if ((target = op->value.label->target.block) == loop->body) {
+                        if ((target = op->data.label.label->target.block) == loop->body) {
                             if (!pending)
                                 pending = PCode_NewLabel();
-                            clone->operandData.operands[j].value.label = pending;
+                            clone->operandData.args[j].data.label.label = pending;
                         } else {
                             for (k = 0; k < n; k++) {
                                 if (target == orig[k]) {
-                                    clone->operandData.operands[j].value.label = (PCodeLabel *)copy[k]->labels;
+                                    clone->operandData.args[j].data.label.label = (PCodeLabel *)copy[k]->labels;
                                     break;
                                 }
                             }
@@ -507,7 +519,7 @@ void unroll_loop_by_factor(Loop *loop)
                     }
                     PCode_AppendInstruction(copy[i], clone);
                     if (op)
-                        PCode_AddSuccessor(copy[i], clone->operandData.operands[j].value.label);
+                        PCode_AddSuccessor(copy[i], clone->operandData.args[j].data.label.label);
                 } else {
                     PCode_AppendInstruction(copy[i], PCode_CloneInstruction(pc));
                 }
@@ -574,7 +586,7 @@ void unroll_ctr_loop(Loop *loop)
     PCodeBlock *remainderTest;
     PCodeBlock *remainderEntry;
     SInt16 scaledStepReg;
-    PCodeOperand *operand;
+    PCodeArg *operand;
     SInt32 operandCount;
     SInt32 shift;
     SInt32 rotateShift;
@@ -611,7 +623,7 @@ void unroll_ctr_loop(Loop *loop)
          scanInstruction = scanInstruction->previous) {
         if (scanInstruction->opcode == PC_MTCTR) {
             counterInstruction = scanInstruction;
-            counterReg = scanInstruction->operandData.operands[0].value.reg;
+            counterReg = scanInstruction->operandData.args[0].data.reg.reg;
         }
     }
     if (counterInstruction == NULL)
@@ -638,11 +650,11 @@ void unroll_ctr_loop(Loop *loop)
          currentInstruction = currentInstruction->next) {
         if (currentInstruction != clonedUpdate) {
             operandCount = currentInstruction->operand_count;
-            operand = currentInstruction->operandData.operands;
+            operand = currentInstruction->operandData.args;
             while (operandCount--) {
-                if (operand->kind == PCOp_GPR &&
-                    operand->value.reg == loop->inductionUpdate->operandData.operands[0].value.reg &&
-                    (operand->flags & (PCodeOperand_Use | PCodeOperand_Definition)) != 0) {
+                if (PC_OP_IS_ANY_REGISTER(operand, RegClass_GPR) &&
+                    operand->data.reg.reg == loop->inductionUpdate->operandData.args[0].data.reg.reg &&
+                    (PC_OP_REG_EFFECT(operand) & (PCodeOperand_Use | PCodeOperand_Definition)) != 0) {
                     updateUse = currentInstruction;
                     break;
                 }
@@ -671,7 +683,7 @@ void unroll_ctr_loop(Loop *loop)
             }
         }
     }
-    unrolledCounterReg = gUsedVirtualRegistersGPR++;
+    unrolledCounterReg = USED_GPR_COUNT++;
     shift = getbit(unrollFactor);
     shift = (shift > 0 && shift < 31) ? shift : 0;
     rotateShift = getbit(unrollFactor);
@@ -681,7 +693,7 @@ void unroll_ctr_loop(Loop *loop)
     instruction = PCodeUtilities_CreateInstruction(0x54, 0, unrolledCounterReg, 0);
     PCode_AppendInstruction(setupBlock, instruction);
     if (clonedUpdate != NULL) {
-        scaledStepReg = gUsedVirtualRegistersGPR++;
+        scaledStepReg = USED_GPR_COUNT++;
         if (loop->step == 1) {
             instruction = PCodeUtilities_CreateInstruction(0x8b, scaledStepReg, counterReg);
         } else if (loop->step == -1) {
@@ -730,7 +742,7 @@ void unroll_ctr_loop(Loop *loop)
     PCode_UnlinkInstruction(counterInstruction);
     PCode_AppendInstruction(remainderEntry, counterInstruction);
     if (clonedUpdate != NULL) {
-        counterReg = clonedUpdate->operandData.operands[0].value.reg;
+        counterReg = clonedUpdate->operandData.args[0].data.reg.reg;
         if ((1 << counterReg) & registers_used_outside_loop[counterReg >> 5]) {
             instruction = PCodeUtilities_CreateInstruction(0x3c, counterReg, counterReg, scaledStepReg);
             if (exitBlock->instructions != NULL)
@@ -747,13 +759,13 @@ void unlink_loop_body_edge_and_instructions(Loop *p)
     PCodeBlockLink **pp;
 
     for (pp = &p->body->successors; (node = *pp) != NULL; pp = &node->next) {
-        if (node->payload.block == p->body->reverse_instructions->operandData.operands[2].value.label->target.block) {
+        if (node->payload.block == p->body->reverse_instructions->operandData.args[2].data.label.label->target.block) {
             *pp = node->next;
             break;
         }
     }
 
-    for (pp = &p->body->reverse_instructions->operandData.operands[2].value.label->target.block->predecessors;
+    for (pp = &p->body->reverse_instructions->operandData.args[2].data.label.label->target.block->predecessors;
          (node = *pp) != NULL; pp = &node->next) {
         if (node->payload.block == p->body) {
             *pp = node->next;
@@ -773,22 +785,22 @@ void convert_to_count_register_loop(Loop *loop)
 
     if (loop->iterationCount != lowPart) {
         SInt16 highPart = (loop->iterationCount >> 16) + ((loop->iterationCount >> 15) & 1);
-        instruction = PCodeUtilities_CreateInstruction(PC_LIS, gUsedVirtualRegistersGPR++, 0, highPart);
+        instruction = PCodeUtilities_CreateInstruction(PC_LIS, USED_GPR_COUNT++, 0, highPart);
         PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, instruction);
         if ((SInt16)loop->iterationCount != 0)
             PCode_InsertInstructionAfter(
-                instruction, PCodeUtilities_CreateInstruction(PC_ADDI, instruction->operandData.operands[0].value.reg,
-                                                              instruction->operandData.operands[0].value.reg, 0,
+                instruction, PCodeUtilities_CreateInstruction(PC_ADDI, instruction->operandData.args[0].data.reg.reg,
+                                                              instruction->operandData.args[0].data.reg.reg, 0,
                                                               (SInt16)loop->iterationCount));
     } else {
-        instruction = PCodeUtilities_CreateInstruction(PC_LI, gUsedVirtualRegistersGPR++, loop->iterationCount);
+        instruction = PCodeUtilities_CreateInstruction(PC_LI, USED_GPR_COUNT++, loop->iterationCount);
         PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, instruction);
     }
     PCode_InsertInstructionBefore(
         loop->preheader->reverse_instructions,
-        PCodeUtilities_CreateInstruction(PC_MTCTR, instruction->operandData.operands[0].value.reg));
+        PCodeUtilities_CreateInstruction(PC_MTCTR, instruction->operandData.args[0].data.reg.reg));
     instruction = PCodeUtilities_CreateInstruction(
-        PC_BDNZ, loop->body->reverse_instructions->operandData.operands[2].value.label);
+        PC_BDNZ, loop->body->reverse_instructions->operandData.args[2].data.label.label);
     PCode_UnlinkInstruction(loop->body->instructions);
     PCode_UnlinkInstruction(loop->body->reverse_instructions);
     PCode_AppendInstruction(loop->body, instruction);
@@ -830,23 +842,19 @@ void convert_loop_to_count_register(struct Loop *loop)
 
     unrollFactor = abs(loop->step);
     block = NULL;
-    tail = (PCodeInstruction *)loop->body->reverse_instructions;
-    instr = tail->previous;
-    while (instr->opcode == PC_ADDI) {
+    for (instr = loop->body->reverse_instructions->previous; instr->opcode == PC_ADDI;
+         instr = loop->body->reverse_instructions->previous) {
         PCode_UnlinkInstruction(instr);
-        tail = (PCodeInstruction *)loop->body->reverse_instructions;
-        if (tail->operandData.operands[2].value.label->target.block->instructions) {
-            tail = (PCodeInstruction *)loop->body->reverse_instructions;
-            PCode_InsertInstructionBefore(tail->operandData.operands[2].value.label->target.block->instructions, instr);
-        } else {
-            tail = (PCodeInstruction *)loop->body->reverse_instructions;
-            PCode_AppendInstruction(tail->operandData.operands[2].value.label->target.block, instr);
-        }
+        if (loop->body->reverse_instructions->operandData.args[2].data.label.label->target.block->instructions)
+            PCode_InsertInstructionBefore(
+                loop->body->reverse_instructions->operandData.args[2].data.label.label->target.block->instructions,
+                instr);
+        else
+            PCode_AppendInstruction(
+                loop->body->reverse_instructions->operandData.args[2].data.label.label->target.block, instr);
         block = insert_block_after(loop->body, loop->execution_weight);
         PCode_AppendInstruction(block, PCode_CloneInstruction(instr));
         loop->footer = block;
-        tail = (PCodeInstruction *)loop->body->reverse_instructions;
-        instr = tail->previous;
     }
 
     if (loop->unknownCondition == ELESS) {
@@ -854,20 +862,20 @@ void convert_loop_to_count_register(struct Loop *loop)
         if (loop->lowerType == 1) {
             branchCondition = 1;
             value1 = loop->lower;
-            reg1 = instr->operandData.operands[2].value.reg;
-            value = unrollFactor - 1 - value1;
+            reg1 = instr->operandData.args[2].data.reg.reg;
+            value = unrollFactor - 1 - loop->lower;
             mode = 0;
         } else if (loop->upperType == 1) {
             branchCondition = 0;
             value1 = loop->upper;
-            reg1 = instr->operandData.operands[1].value.reg;
-            value = unrollFactor - 1 + value1;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            value = unrollFactor - 1 + loop->upper;
             mode = 1;
         } else {
             branchCondition = 0;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            reg2 = instr->operandData.args[2].data.reg.reg;
             value = unrollFactor - 1;
-            reg1 = instr->operandData.operands[1].value.reg;
-            reg2 = instr->operandData.operands[2].value.reg;
             mode = 2;
         }
     } else if (loop->unknownCondition == ELESSEQU) {
@@ -875,43 +883,43 @@ void convert_loop_to_count_register(struct Loop *loop)
         if (loop->lowerType == 1) {
             branchCondition = 0;
             value1 = loop->lower;
-            reg1 = instr->operandData.operands[2].value.reg;
-            value = unrollFactor - value1;
+            reg1 = instr->operandData.args[2].data.reg.reg;
+            value = unrollFactor - loop->lower;
             mode = 0;
         } else if (loop->upperType == 1) {
             branchCondition = 1;
             value1 = loop->upper;
-            reg1 = instr->operandData.operands[1].value.reg;
-            value = value1 + unrollFactor;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            value = loop->upper + unrollFactor;
             mode = 1;
         } else {
             branchCondition = 1;
             value1 = 0;
-            reg1 = instr->operandData.operands[1].value.reg;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            reg2 = instr->operandData.args[2].data.reg.reg;
             value = unrollFactor;
             mode = 2;
-            reg2 = instr->operandData.operands[2].value.reg;
         }
     } else if (loop->unknownCondition == EGREATER) {
         branchOpcode = 8;
         if (loop->lowerType == 1) {
             branchCondition = 0;
             value1 = loop->lower;
-            reg1 = instr->operandData.operands[2].value.reg;
-            value = unrollFactor - 1 + value1;
+            reg1 = instr->operandData.args[2].data.reg.reg;
+            value = unrollFactor - 1 + loop->lower;
             mode = 1;
         } else if (loop->upperType == 1) {
             branchCondition = 1;
             value1 = loop->upper;
-            reg1 = instr->operandData.operands[1].value.reg;
-            value = unrollFactor - 1 - value1;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            value = unrollFactor - 1 - loop->upper;
             mode = 0;
         } else {
             branchCondition = 1;
             value1 = 0;
-            reg1 = instr->operandData.operands[1].value.reg;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            reg2 = instr->operandData.args[2].data.reg.reg;
             value = unrollFactor - 1;
-            reg2 = instr->operandData.operands[2].value.reg;
             mode = 3;
         }
     } else if (loop->unknownCondition == EGREATEREQU) {
@@ -919,19 +927,19 @@ void convert_loop_to_count_register(struct Loop *loop)
         if (loop->lowerType == 1) {
             branchCondition = 1;
             value1 = loop->lower;
-            reg1 = instr->operandData.operands[2].value.reg;
-            value = value1 + unrollFactor;
+            reg1 = instr->operandData.args[2].data.reg.reg;
+            value = loop->lower + unrollFactor;
             mode = 1;
         } else if (loop->upperType == 1) {
             branchCondition = 0;
             value1 = loop->upper;
-            reg1 = instr->operandData.operands[1].value.reg;
-            value = unrollFactor - value1;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            value = unrollFactor - loop->upper;
             mode = 0;
         } else {
             branchCondition = 0;
-            reg1 = instr->operandData.operands[1].value.reg;
-            reg2 = instr->operandData.operands[2].value.reg;
+            reg1 = instr->operandData.args[1].data.reg.reg;
+            reg2 = instr->operandData.args[2].data.reg.reg;
             value = unrollFactor;
             mode = 3;
         }
@@ -941,42 +949,42 @@ void convert_loop_to_count_register(struct Loop *loop)
         if (loop->step > 0) {
             if (loop->lowerType == 1) {
                 value1 = loop->lower;
-                reg1 = instr->operandData.operands[2].value.reg;
-                value = unrollFactor - 1 - value1;
+                reg1 = instr->operandData.args[2].data.reg.reg;
+                value = unrollFactor - 1 - loop->lower;
                 mode = 0;
             } else if (loop->upperType == 1) {
                 value1 = loop->upper;
-                reg1 = instr->operandData.operands[1].value.reg;
-                value = unrollFactor - 1 + value1;
+                reg1 = instr->operandData.args[1].data.reg.reg;
+                value = unrollFactor - 1 + loop->upper;
                 mode = 1;
             } else {
-                reg1 = instr->operandData.operands[1].value.reg;
+                reg1 = instr->operandData.args[1].data.reg.reg;
+                reg2 = instr->operandData.args[2].data.reg.reg;
                 value = unrollFactor - 1;
                 mode = 2;
-                reg2 = instr->operandData.operands[2].value.reg;
             }
         } else {
             if (loop->lowerType == 1) {
                 value1 = loop->lower;
-                reg1 = instr->operandData.operands[2].value.reg;
-                value = unrollFactor - 1 + value1;
+                reg1 = instr->operandData.args[2].data.reg.reg;
+                value = unrollFactor - 1 + loop->lower;
                 mode = 1;
             } else if (loop->upperType == 1) {
                 value1 = loop->upper;
-                reg1 = instr->operandData.operands[1].value.reg;
-                value = unrollFactor - 1 - value1;
+                reg1 = instr->operandData.args[1].data.reg.reg;
+                value = unrollFactor - 1 - loop->upper;
                 mode = 0;
             } else {
-                reg1 = instr->operandData.operands[1].value.reg;
+                reg1 = instr->operandData.args[1].data.reg.reg;
+                reg2 = instr->operandData.args[2].data.reg.reg;
                 value = unrollFactor - 1;
-                reg2 = instr->operandData.operands[2].value.reg;
                 mode = 3;
             }
         }
     }
 
     for (;;) {
-        CError_ASSERT(1778, pc = (PCodeInstruction *)loop->body->instructions);
+        CError_ASSERT(ASSERT_LINE(1778, 1857), pc = loop->body->instructions);
         if (pc->opcode == PC_CMP || pc->opcode == PC_CMPI || pc->opcode == PC_CMPLI || pc->opcode == PC_CMPL)
             break;
         PCode_UnlinkInstruction(pc);
@@ -984,7 +992,7 @@ void convert_loop_to_count_register(struct Loop *loop)
         loop->bodySize--;
     }
 
-    counterReg = gUsedVirtualRegistersGPR++;
+    counterReg = USED_GPR_COUNT++;
     if (mode == 1) {
         if (value == 0) {
             PCode_InsertInstructionBefore(loop->preheader->reverse_instructions,
@@ -1070,7 +1078,7 @@ void convert_loop_to_count_register(struct Loop *loop)
                 loop->preheader->reverse_instructions,
                 PCodeUtilities_CreateInstruction(0x67, counterReg, counterReg, 32 - shift, shift, 31));
         } else {
-            tmpReg = gUsedVirtualRegistersGPR++;
+            tmpReg = USED_GPR_COUNT++;
             PCode_InsertInstructionBefore(loop->preheader->reverse_instructions,
                                           PCodeUtilities_CreateInstruction(0x89, tmpReg, unrollFactor));
             PCode_InsertInstructionBefore(loop->preheader->reverse_instructions,
@@ -1087,31 +1095,31 @@ void convert_loop_to_count_register(struct Loop *loop)
                 PCode_InsertInstructionBefore(loop->preheader->reverse_instructions,
                                               PCodeUtilities_CreateInstruction(0x54, 0, reg1, value1));
             } else {
-                high = PCodeUtilities_CreateInstruction(0x8a, gUsedVirtualRegistersGPR++, 0, HIGH_PART(value1));
+                high = PCodeUtilities_CreateInstruction(0x8a, USED_GPR_COUNT++, 0, HIGH_PART(value1));
                 PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, high);
                 if ((SInt16)loop->iterationCount)
                     PCode_InsertInstructionAfter(
                         high,
-                        PCodeUtilities_CreateInstruction(0x3f, high->operandData.operands[0].value.reg,
-                                                         high->operandData.operands[0].value.reg, 0, LOW_PART(value1)));
+                        PCodeUtilities_CreateInstruction(0x3f, high->operandData.args[0].data.reg.reg,
+                                                         high->operandData.args[0].data.reg.reg, 0, LOW_PART(value1)));
                 PCode_InsertInstructionBefore(
                     loop->preheader->reverse_instructions,
-                    PCodeUtilities_CreateInstruction(0x55, 0, reg1, high->operandData.operands[0].value.reg));
+                    PCodeUtilities_CreateInstruction(0x55, 0, reg1, high->operandData.args[0].data.reg.reg));
             }
         } else {
             if (value1 == (lo = LOW_PART(value1))) {
                 PCode_InsertInstructionBefore(loop->preheader->reverse_instructions,
                                               PCodeUtilities_CreateInstruction(0x52, 0, reg1, value1));
             } else {
-                lis = PCodeUtilities_CreateInstruction(0x8a, gUsedVirtualRegistersGPR++, 0, HIGH_PART(value1));
+                lis = PCodeUtilities_CreateInstruction(0x8a, USED_GPR_COUNT++, 0, HIGH_PART(value1));
                 PCode_InsertInstructionBefore(loop->preheader->reverse_instructions, lis);
                 if ((SInt16)loop->iterationCount)
                     PCode_InsertInstructionAfter(
-                        lis, PCodeUtilities_CreateInstruction(0x3f, lis->operandData.operands[0].value.reg,
-                                                              lis->operandData.operands[0].value.reg, 0, lo));
+                        lis, PCodeUtilities_CreateInstruction(0x3f, lis->operandData.args[0].data.reg.reg,
+                                                              lis->operandData.args[0].data.reg.reg, 0, lo));
                 PCode_InsertInstructionBefore(
                     loop->preheader->reverse_instructions,
-                    PCodeUtilities_CreateInstruction(0x53, 0, reg1, lis->operandData.operands[0].value.reg));
+                    PCodeUtilities_CreateInstruction(0x53, 0, reg1, lis->operandData.args[0].data.reg.reg));
             }
         }
     } else {
@@ -1125,12 +1133,12 @@ void convert_loop_to_count_register(struct Loop *loop)
 
     if (!block)
         block = loop->body->next;
-    labelBlock = (PCodeBlock *)block;
+    labelBlock = block;
     pc = PCodeUtilities_CreateInstruction(branchOpcode, 0, branchCondition, labelBlock->labels);
     PCode_UnlinkInstruction(loop->preheader->reverse_instructions);
     PCode_AppendInstruction(loop->preheader, pc);
-    tail = (PCodeInstruction *)loop->body->reverse_instructions;
-    branch = PCodeUtilities_CreateInstruction(0xb, tail->operandData.operands[2].value.label);
+    tail = loop->body->reverse_instructions;
+    branch = PCodeUtilities_CreateInstruction(0xb, tail->operandData.args[2].data.label.label);
     PCode_UnlinkInstruction(loop->body->instructions);
     PCode_UnlinkInstruction(loop->body->reverse_instructions);
     PCode_AppendInstruction(loop->body, branch);
@@ -1210,52 +1218,36 @@ LoopVar *build_array_loopvars(void)
     ObjectList *list;
     SInt32 count;
     SInt32 elemSize;
-    SInt32 isFloat;
     int i;
-    UInt32 qual;
 
     for (list = locals; list != NULL; list = list->next) {
-        if (list->object == NULL)
-            continue;
-        if (list->object->type->type == TYPEPOINTER)
-            qual = TYPE_POINTER(list->object->type)->qual;
-        else
-            qual = list->object->qual;
-        qual = qual & Q_VOLATILE;
-        if (qual != 0)
-            continue;
-        if (list->object->type == NULL)
-            continue;
-        if (list->object->type->type != TYPEARRAY)
-            continue;
-        if (TYPE_POINTER(list->object->type)->target == NULL)
-            continue;
-        if ((SInt8)TYPE_POINTER(list->object->type)->target->type >= TYPESTRUCT)
-            continue;
-        arraySize = list->object->type->size;
-        elemSize = TYPE_POINTER(list->object->type)->target->size;
-        count = arraySize / elemSize;
-        if (count <= 0)
-            continue;
-        if (count > 8)
-            continue;
-        node = oalloc(sizeof(LoopVar) + (count - 1) * sizeof(node->values[0]));
-        node->next = head;
-        head = node;
-        node->object = list->object;
-        node->elemSize = elemSize;
-        node->arraySize = arraySize;
-        node->count = arraySize / elemSize;
-        node->extra = 0;
-        node->isgpr = 1;
-        isFloat = !copts.operandsDebug && TYPE_POINTER(list->object->type)->target->type == TYPEFLOAT;
-        node->isfloat = isFloat;
-        node->isvalid = 0;
-        node->isgpr = 1;
-        if (!node->isfloat && is_unsigned(TYPE_POINTER(list->object->type)->target))
-            node->isgpr = 0;
-        for (i = 0; i < count; i++)
-            node->values[i] = 0;
+        if (list->object &&
+            !(LOCAL_ARRAY_IS_POINTER(list->object->type) ? (TYPE_POINTER(list->object->type)->qual & Q_VOLATILE)
+                                                         : (list->object->qual & Q_VOLATILE)) &&
+            list->object->type && IS_TYPE_ARRAY(list->object->type) && TYPE_POINTER(list->object->type)->target &&
+            (SInt8)TYPE_POINTER(list->object->type)->target->type < TYPESTRUCT) {
+            arraySize = list->object->type->size;
+            elemSize = TYPE_POINTER(list->object->type)->target->size;
+            count = arraySize / elemSize;
+            if (count > 0 && count <= 8) {
+                node = oalloc(sizeof(LoopVar) + (count - 1) * sizeof(node->values[0]));
+                node->next = head;
+                head = node;
+                node->object = list->object;
+                node->elemSize = elemSize;
+                node->arraySize = arraySize;
+                node->count = arraySize / elemSize;
+                node->extra = 0;
+                node->isgpr = 1;
+                node->isfloat = !copts.operandsDebug && TYPE_POINTER(list->object->type)->target->type == TYPEFLOAT;
+                node->isvalid = 0;
+                node->isgpr = 1;
+                if (!node->isfloat && is_unsigned(TYPE_POINTER(list->object->type)->target))
+                    node->isgpr = 0;
+                for (i = 0; i < count; i++)
+                    node->values[i] = 0;
+            }
+        }
     }
     return head;
 }
@@ -1268,7 +1260,7 @@ void COpt_ArrayToRegister(void)
     PCodeInstruction *pc;
     long remaining;
     LoopVar *a, *best;
-    PCodeOperand *op;
+    PCodeArg *op;
     LoopVar **link;
     int n, g, f, min, reg;
     int minf;
@@ -1279,13 +1271,13 @@ void COpt_ArrayToRegister(void)
         for (block = gPCodeBlocks; block; block = block->next) {
             for (pc = block->instructions; pc; pc = pc->next) {
                 if (!(pc->flags & fIsBranch) && pc->operand_count) {
-                    for (op = pc->operandData.operands, remaining = pc->operand_count; remaining--; op++) {
-                        if (op->kind == PCOp_MEMORY && op->flags == 1) {
-                            a = findarray(head, op->object);
+                    for (op = pc->operandData.args, remaining = pc->operand_count; remaining--; op++) {
+                        if (PC_OP_IS_MEMORY(op) && op->arg == 1) {
+                            a = findarray(head, op->data.mem.obj);
                             if (a && !a->isvalid) {
                                 if ((pc->flags & (fIsRead | fIsWrite)) &&
-                                    (long)op->value.signed_value % a->elemSize == 0 &&
-                                    (long)op->value.signed_value < a->arraySize) {
+                                    (long)op->data.mem.offset % a->elemSize == 0 &&
+                                    (long)op->data.mem.offset < a->arraySize) {
                                     switch (pc->opcode) {
                                         case PC_LBZ:
                                         case PC_STB:
@@ -1312,7 +1304,7 @@ void COpt_ArrayToRegister(void)
                                             a->isvalid = 1;
                                     }
                                     if (!a->isvalid)
-                                        a->values[op->value.signed_value / a->elemSize]++;
+                                        a->values[op->data.mem.offset / a->elemSize]++;
                                 } else
                                     a->isvalid = 1;
                             }
@@ -1405,7 +1397,7 @@ void COpt_ArrayToRegister(void)
                 n--;
             }
             if (g > 8 || f > 8)
-                CError_FATAL(2315);
+                CError_FATAL(ASSERT_LINE(2315, 2394));
             a = head;
             if (!a)
                 return;
@@ -1413,20 +1405,20 @@ void COpt_ArrayToRegister(void)
             for (; a; a = a->next) {
                 for (j = 0; j < a->count; j++) {
                     if (a->isfloat)
-                        a->values[j] = gUsedVirtualRegistersFPR++;
+                        a->values[j] = USED_FPR_COUNT++;
                     else
-                        a->values[j] = gUsedVirtualRegistersGPR++;
+                        a->values[j] = USED_GPR_COUNT++;
                 }
             }
             for (block = gPCodeBlocks; block; block = block->next) {
                 for (pc = block->instructions; pc; pc = pc->next) {
                     if (!(pc->flags & fIsBranch) && pc->operand_count && (pc->flags & (fIsRead | fIsWrite)) &&
-                        pc->operandData.operands[2].kind == PCOp_MEMORY && pc->operandData.operands[2].flags == 1) {
-                        a = findarray(head, pc->operandData.operands[2].object);
+                        PC_OP_IS_MEMORY(&pc->operandData.args[2]) && pc->operandData.args[2].arg == 1) {
+                        a = findarray(head, pc->operandData.args[2].data.mem.obj);
                         if (a && !a->isvalid) {
-                            reg = a->values[pc->operandData.operands[2].value.signed_value / a->elemSize];
+                            src = pc->operandData.args[0].data.reg.reg;
+                            reg = a->values[pc->operandData.args[2].data.mem.offset / a->elemSize];
                             newpc = NULL;
-                            src = pc->operandData.operands[0].value.reg;
                             switch (pc->opcode) {
                                 case PC_LBZ:
                                     if (a->isgpr)
@@ -1465,7 +1457,7 @@ void COpt_ArrayToRegister(void)
                                     newpc = PCodeUtilities_CreateInstruction(0x9e, reg, src);
                                     break;
                                 default:
-                                    CError_FATAL(2415);
+                                    CError_FATAL(ASSERT_LINE(2415, 2494));
                             }
                             if (newpc) {
                                 PCode_InsertInstructionBefore(pc, newpc);
@@ -1547,7 +1539,7 @@ void fn_005289b0(void)
     gArrayToRegisterChanged = 0;
     if (data_0058763c != NULL) {
         COpt_SetLoopCodeMotionMode(0);
-        registerCount = gUsedVirtualRegistersGPR;
+        registerCount = USED_GPR_COUNT;
         data_00582c70 = registerCount;
         allocationSize = ((registerCount + 31) >> 5) * sizeof(*registers_used_outside_loop);
         registers_used_outside_loop = oalloc(allocationSize);

@@ -1,4 +1,5 @@
 #define CERROR_FILE "CodeGen.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/CodeGen.h"
 #include "compiler/enode.h"
@@ -489,8 +490,6 @@ void bind_object_register(Object *object, SInt16 reg)
     }
 }
 
-#define IS_VR_STRUCT(tp) ((SInt32)((SInt8 *)(tp))[0xe] >= 4 && (SInt32)((SInt8 *)(tp))[0xe] <= 0xe)
-
 void allocate_object_registers(void)
 {
     Type *type;
@@ -551,7 +550,7 @@ void allocate_object_registers(void)
                         Registers_AllocateGPR(object);
                 } else if (type->type == TYPEFLOAT) {
                     Registers_AllocateFPR(object);
-                } else if (type->type == TYPESTRUCT && IS_VR_STRUCT(type)) {
+                } else if (IS_TYPE_VECTOR(type)) {
                     Registers_AllocateVR(object);
                 }
             }
@@ -582,7 +581,7 @@ void allocate_object_registers(void)
                             Registers_AllocateGPR(object);
                     } else if (type->type == TYPEFLOAT) {
                         Registers_AllocateFPR(object);
-                    } else if (type->type == TYPESTRUCT && IS_VR_STRUCT(type)) {
+                    } else if (IS_TYPE_VECTOR(type)) {
                         Registers_AllocateVR(object);
                     }
                 }
@@ -616,7 +615,7 @@ void allocate_object_registers(void)
                             Registers_AllocateGPR(object);
                     } else if (type->type == TYPEFLOAT) {
                         Registers_AllocateFPR(object);
-                    } else if (type->type == TYPESTRUCT && IS_VR_STRUCT(type)) {
+                    } else if (IS_TYPE_VECTOR(type)) {
                         Registers_AllocateVR(object);
                     }
                 }
@@ -631,12 +630,6 @@ void allocate_object_registers(void)
             Registers_AllocateGPR(object);
     }
 }
-
-#define TYPEINT 1
-#define TYPEFLOAT 2
-#define TYPEENUM 3
-#define TYPEMEMBERPOINTER 10
-#define TYPEPOINTER 11
 
 void allocate_saved_gprs(void)
 {
@@ -1144,20 +1137,17 @@ void generate_comparison_branch(ENode *enode, CLabel *context, SInt32 flag)
     }
     if (context->pclabel == NULL)
         context->pclabel = PCode_NewLabel();
-    {
-        if ((copts.operandsDebug && enode->data.diadic.right->rtype->type == TYPEFLOAT) ||
-            (copts.operandsDebug && enode->data.diadic.left->rtype->type == TYPEFLOAT)) {
-            SFPE_PPC_EABI_GenerateComparison(enode, &operand, 0);
-        } else if (((enode->data.diadic.right->rtype->type == TYPEINT ||
-                     enode->data.diadic.right->rtype->type == TYPEENUM) &&
-                    enode->data.diadic.right->rtype->size == 8) ||
-                   ((enode->data.diadic.left->rtype->type == TYPEINT ||
-                     enode->data.diadic.left->rtype->type == TYPEENUM) &&
-                    enode->data.diadic.left->rtype->size == 8)) {
-            InstrSelection_GenerateLongLongComparison(enode, &operand, 0);
-        } else {
-            InstrSelection_SelectComparison(enode, &operand);
-        }
+    if ((copts.operandsDebug && enode->data.diadic.right->rtype->type == TYPEFLOAT) ||
+        (copts.operandsDebug && enode->data.diadic.left->rtype->type == TYPEFLOAT)) {
+        SFPE_PPC_EABI_GenerateComparison(enode, &operand, 0);
+    } else if (((enode->data.diadic.right->rtype->type == TYPEINT ||
+                 enode->data.diadic.right->rtype->type == TYPEENUM) &&
+                enode->data.diadic.right->rtype->size == 8) ||
+               ((enode->data.diadic.left->rtype->type == TYPEINT || enode->data.diadic.left->rtype->type == TYPEENUM) &&
+                enode->data.diadic.left->rtype->size == 8)) {
+        InstrSelection_GenerateLongLongComparison(enode, &operand, 0);
+    } else {
+        InstrSelection_SelectComparison(enode, &operand);
     }
     PCodeUtilities_EmitConditionBranch(operand.reg, operand.secondary_reg, flag, context->pclabel);
     for (entry = temporary_objects; entry != NULL; entry = entry->next)
@@ -1243,6 +1233,7 @@ void emit_name_string_address(const char *name)
     Operand op;
     SInt32 offset;
     Object *stringObject;
+    Object *indirectObject;
 
     memclrw(&op, sizeof(op));
 
@@ -1257,15 +1248,13 @@ void emit_name_string_address(const char *name)
 
     stringObject->section = ObjGen_PPC_EABI_GetHeaderIndex(2);
 
-    {
-        Object *indirectObject = fn_0049f230(stringObject, 0, 1);
-        if (indirectObject != NULL) {
-            op.kind = OpndType_IndirectSymbol;
-            op.object = indirectObject;
-        } else {
-            op.kind = OpndType_Symbol;
-            op.object = stringObject;
-        }
+    indirectObject = fn_0049f230(stringObject, 0, 1);
+    if (indirectObject != NULL) {
+        op.kind = OpndType_IndirectSymbol;
+        op.object = indirectObject;
+    } else {
+        op.kind = OpndType_Symbol;
+        op.object = stringObject;
     }
 
     if (op.kind != OpndType_GPR)
@@ -1310,6 +1299,7 @@ void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean co
     Statement *statement;
     Statement *previousStatement;
     UInt16 initialValue;
+    int codeSize;
 
     if (copts.littleendian != 0) {
         high_word_offset = 4;
@@ -1535,11 +1525,8 @@ void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean co
     }
     Registers_CloseCoalesceWindow();
     emit_block(return_label);
-    {
-        TemporaryObjectEntry *returnTemporary;
-        for (returnTemporary = temporary_objects; returnTemporary != NULL; returnTemporary = returnTemporary->next)
-            returnTemporary->object->u.var.uid = 0;
-    }
+    for (temporaryEntry = temporary_objects; temporaryEntry != NULL; temporaryEntry = temporaryEntry->next)
+        temporaryEntry->object->u.var.uid = 0;
     gCurrentStatement = NULL;
     gReturnBlock = gCurrentBlock;
     gReturnBlock->flags |= 2;
@@ -1607,13 +1594,11 @@ void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean co
         if (copts.debug_listing)
             fn_004c4bd0(COptimizer_GetFunctionObject(functionObject)->name, "FINAL CODE");
     }
-    {
-        int result = PCodeAssembly_EmitFunction(functionObject, NULL);
-        InstrSelection_EmitSwitchTables(functionObject);
-        TOC_EnumerateObjectCodeOffsets(functionObject);
-        if (copts.exceptions != 0 && data_00588521 == 0)
-            Exceptions_EmitExceptionTable(functionObject, result);
-    }
+    codeSize = PCodeAssembly_EmitFunction(functionObject, NULL);
+    InstrSelection_EmitSwitchTables(functionObject);
+    TOC_EnumerateObjectCodeOffsets(functionObject);
+    if (copts.exceptions != 0 && data_00588521 == 0)
+        Exceptions_EmitExceptionTable(functionObject, codeSize);
 }
 
 void CodeGen_GenThunk(Object *stmt, Object *func, SInt32 a, SInt32 flag, SInt32 b)
@@ -1859,21 +1844,9 @@ void CodeGen_ParseDeclspecSection(HashNameNode *node, DeclInfo *value)
     CError_ReportError(ERR_ILLEGAL_TYPE_QUALIFIERS);
 }
 
-#define ERRTAIL                                                                                                        \
-    if ((short)CPrepTokenizer_ScanToken() != -7) {                                                                     \
-        CPrep_ReportError(0x71);                                                                                       \
-        do {                                                                                                           \
-            u = (short)CPrepTokenizer_ScanToken();                                                                     \
-            if (u == -7)                                                                                               \
-                break;                                                                                                 \
-        } while (u != 0);                                                                                              \
-    }                                                                                                                  \
-    return;
-
 void parse_section_pragma(void)
 {
     short t;
-    short u;
     int tok;
     short ok;
     UInt8 mode;
@@ -1920,15 +1893,18 @@ void parse_section_pragma(void)
                 case 0x1f:
                     if ((rec->flags & 2) != 0) {
                         PPCError_ReportError(0x9f);
-                        ERRTAIL
+                        CheckPragmaEnd();
+                        return;
                     }
                     if (rec->flags > 1) {
                         PPCError_ReportError(0x95, name);
-                        ERRTAIL
+                        CheckPragmaEnd();
+                        return;
                     }
                     if (tok == -4) {
                         PPCError_ReportError(0x8a, name);
-                        ERRTAIL
+                        CheckPragmaEnd();
+                        return;
                     }
                     rec->flags = 1;
                     ok = TRUE;
@@ -1968,15 +1944,18 @@ void parse_section_pragma(void)
                     if (mode == 0x10 || mode == 0x20) {
                         if ((rec->flags & mode) != 0) {
                             PPCError_ReportError(0x96, name);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                         if (rec->flags > mode) {
                             PPCError_ReportError(0x95, name);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                         if (tok == -4) {
                             PPCError_ReportError(0x8b, name);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                         rec->flags |= mode;
                         if (CPrep_ScanMacroExpandedChar() != 0 && CPrepTokenizer_ScanToken() == '=') {
@@ -1990,10 +1969,12 @@ void parse_section_pragma(void)
                                         rec->far_reloc = 5;
                                     else if (memcmp(data_00587fa0->name, "pc_rel", sizeof("pc_rel")) == 0) {
                                         PPCError_ReportError(0x98, data_00587fa0->name, "code_mode");
-                                        ERRTAIL
+                                        CheckPragmaEnd();
+                                        return;
                                     } else {
                                         PPCError_ReportError(0x87, name);
-                                        ERRTAIL
+                                        CheckPragmaEnd();
+                                        return;
                                     }
                                 } else {
                                     if (memcmp(data_00587fa0->name, "near_abs", sizeof("near_abs")) == 0)
@@ -2004,32 +1985,39 @@ void parse_section_pragma(void)
                                         rec->near_reloc = 0xc;
                                     else if (memcmp(data_00587fa0->name, "sda_rel", sizeof("sda_rel")) == 0) {
                                         PPCError_ReportError(0x8e);
-                                        ERRTAIL
+                                        CheckPragmaEnd();
+                                        return;
                                     } else {
                                         PPCError_ReportError(0x87, "code");
-                                        ERRTAIL
+                                        CheckPragmaEnd();
+                                        return;
                                     }
                                 }
                             } else {
                                 PPCError_ReportError(0x88, name);
-                                ERRTAIL
+                                CheckPragmaEnd();
+                                return;
                             }
                         } else {
                             PPCError_ReportError(0x89, "'='");
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                     } else if (mode == 2) {
                         if ((rec->flags & 1) != 0) {
                             PPCError_ReportError(0x9f);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                         if (rec->flags > mode) {
                             PPCError_ReportError(0x95, name);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                         if (tok == -4) {
                             PPCError_ReportError(0x9e, name);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                         rec->flags |= 2;
                     } else {
@@ -2040,14 +2028,16 @@ void parse_section_pragma(void)
                                 } else {
                                     PPCError_ReportError(0x94);
                                 }
-                                ERRTAIL
+                                CheckPragmaEnd();
+                                return;
                             }
                             rec->sectionName = name;
                             rec->flags |= 4;
                         } else if (rec->flags < 8) {
                             if (tok != -4) {
                                 PPCError_ReportError(0x9b);
-                                ERRTAIL
+                                CheckPragmaEnd();
+                                return;
                             }
                             rec->linkedSectionName = name;
                             rec->flags |= 8;
@@ -2055,20 +2045,24 @@ void parse_section_pragma(void)
                             if (tok == -4) {
                                 if ((rec->flags & 8) != 0) {
                                     PPCError_ReportError(0x97, name);
-                                    ERRTAIL
+                                    CheckPragmaEnd();
+                                    return;
                                 }
                                 PPCError_ReportError(0x9a, name);
-                                ERRTAIL
+                                CheckPragmaEnd();
+                                return;
                             }
                             PPCError_ReportError(0x97, name);
-                            ERRTAIL
+                            CheckPragmaEnd();
+                            return;
                         }
                     }
                     break;
             }
         } else {
             CError_ReportError(ERR_ILLEGAL_PRAGMA);
-            ERRTAIL
+            CheckPragmaEnd();
+            return;
         }
         t = CPrep_ScanMacroExpandedChar();
         if (t == 0)
@@ -2077,7 +2071,8 @@ void parse_section_pragma(void)
     }
     if (rec->sectionName == NULL && ok == 0) {
         PPCError_ReportError(0x99);
-        ERRTAIL
+        CheckPragmaEnd();
+        return;
     }
     if (rec->sectionName != NULL && ObjGen_PPC_EABI_IsSpecialSectionName(rec->sectionName) != 0) {
         PPCError_ReportError(0x8c, rec->sectionName);

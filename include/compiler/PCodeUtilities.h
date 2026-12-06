@@ -34,6 +34,7 @@ extern void emit_opcode_with_base_offset(short opcode, short dest_reg, short bas
 #if VERSION >= VERSION_GC_1_3
 extern void branch_subroutine(Object *obj, short add_nop, UInt32 *used_regs);
 extern void fn_004ea390(short dest_reg, short base_reg, Object *obj, SInt32 offset, int w, int gqr, char rc);
+extern UInt16 fn_004ea530(Object *obj, SInt32 offset, int isLoad);
 #endif
 extern struct Statement *gCurrentStatement;
 extern struct PCodeBlock *gCurrentBlock;

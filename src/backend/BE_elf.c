@@ -94,22 +94,6 @@ static inline void ElfAppend(GList *list)
     data_00583ae8.buffer.size += src->size;
 }
 
-static inline ObjGenSection *fn_0049c140_inline1(void)
-{
-    ObjGenSection *section;
-    if (".text"[0] != 0) {
-        section = section_list;
-        if (section != NULL) {
-            do {
-                if (section->context == NULL && memcmp(section->name, ".text", 6) == 0)
-                    return section;
-                section = section->next;
-            } while (section != NULL);
-        }
-    }
-    return NULL;
-}
-
 static inline ObjGenSection *findInitialSection(void)
 {
     ObjGenSection *cursor;
@@ -125,25 +109,6 @@ static inline ObjGenSection *findInitialSection(void)
                 section = section->next;
             } while (section != NULL);
         }
-    }
-    return NULL;
-}
-
-static inline ObjGenSection *BE_elf_0049c670_inline1(char *v4)
-{
-    ObjGenSection *v5;
-    ObjGenSection *v5s;
-    if (v4 == NULL || *v4 == 0) {
-        return NULL;
-    }
-    v5 = v5s = section_list;
-    if (v5s != NULL) {
-        do {
-            if (((SInt32 *)v5)[24] == 0 && strcmp((char *)v5->name, (char *)v4) == 0) {
-                return v5;
-            }
-            v5 = v5->next;
-        } while ((int)v5 != 0);
     }
     return NULL;
 }
@@ -442,7 +407,7 @@ ObjGenSection *BE_elf_CreateSectionWithRelocations(SectionRec *rawObject, short 
     section->relocations = relocationSection;
     relocationSection->relocations = section;
     if (rawObject->linkedSectionName) {
-        namedSection = BE_elf_0049c670_inline1(rawObject->linkedSectionName);
+        namedSection = BE_elf_FindSection(rawObject->linkedSectionName, 0);
         if (!namedSection) {
             if (allocateData) {
                 sectionData = galloc(10);
@@ -1040,10 +1005,9 @@ void BE_elf_SetRelocationValue(ObjGenRelocation *selection, unsigned int value)
 {
     IndexedEntry *entry;
     struct ObjGenSection *owner;
-    ObjGenRelocation *current;
-    current = selection;
-    owner = current->section;
+
+    owner = selection->section;
     entry = (IndexedEntry *)*owner->buffer.data;
-    entry += current->index;
+    entry += selection->index;
     entry->value = value;
 }

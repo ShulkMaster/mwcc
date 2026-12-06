@@ -1,4 +1,5 @@
 #define CERROR_FILE "ObjGen_PPC_EABI.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/ObjGen_PPC_EABI.h"
 #include "compiler/enode.h"
@@ -65,91 +66,6 @@ static struct BufferUpdate *pending_data_tail;
 #pragma options align = reset
 
 static inline void fill_section_table(void)
-{
-    SInt16 count;
-    ObjGenSection *head;
-    ObjGenSection *lp;
-    int index;
-
-    if (section_table_dirty) {
-        section_table_dirty = 0;
-        count = sectionHeaderCount;
-        copts.sectionHeaderTableSize = count;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-        index = 0;
-        lp = head = section_list;
-        if (head != NULL) {
-            do {
-                copts.sectionHeaderTable[index] = lp->header;
-                lp = lp->next;
-                index++;
-            } while (lp != NULL);
-        }
-    }
-}
-
-static inline SectionSymbolAttributes *ObjGen_Lookup(Object *obj)
-{
-    SectionSymbolAttributes *p;
-    SectionSymbolAttributes *p_s;
-    SInt16 s;
-    SInt32 id;
-
-    (void)((int (*)(Object *, SInt32, Boolean))ObjGen_PPC_EABI_SetObjectSection)(obj, obj->type->size, 0);
-    s = obj->section;
-    if (s < 0)
-        s = CodeGen_FindInterruptGenerationRecord(s)->sectionIndex;
-    id = s;
-    if (section_table_dirty)
-        fill_section_table();
-    p = p_s = section_symbol_attributes;
-    if (p_s) {
-        do {
-            if ((SInt16)p->index == id)
-                break;
-            p = p->next;
-        } while (p);
-    }
-    return p;
-}
-
-static inline UInt16 section_code(Object *obj)
-{
-    SectionSymbolAttributes *p;
-    UInt16 code;
-
-    if (obj->datatype == DLOCAL) {
-        code = 9;
-    } else {
-        SectionSymbolAttributes *p_s;
-        SInt16 s;
-        SInt32 id;
-        (void)((int (*)(Object *, SInt32, Boolean))ObjGen_PPC_EABI_SetObjectSection)(obj, obj->type->size, 0);
-        s = obj->section;
-        if (s < 0)
-            s = CodeGen_FindInterruptGenerationRecord(s)->sectionIndex;
-        id = s;
-        if (section_table_dirty)
-            fill_section_table();
-        p = p_s = section_symbol_attributes;
-        if (p_s) {
-            do {
-                if ((SInt16)p->index == id)
-                    break;
-                p = p->next;
-            } while (p);
-        }
-        if (obj->datatype == DFUNC || (UInt8)(obj->datatype - 4) <= 1)
-            code = p->alignment;
-        else
-            code = p->kind;
-    }
-
-    return code;
-}
-
-static inline void initialize_section_table(void)
 {
     SInt16 count;
     ObjGenSection *head;
@@ -261,50 +177,6 @@ static inline SInt16 ObjGen_PPC_EABI_DefaultDataSectionIndex(void)
     return copts.dataSection->header->index;
 }
 
-static inline void fill_section_header_table(void)
-{
-    SInt16 count;
-    ObjGenSection *lp;
-    SInt32 index;
-    ObjGenSection *head;
-
-    section_table_dirty = 0;
-    count = sectionHeaderCount;
-    copts.sectionHeaderTableSize = count;
-    data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-    lp = head = section_list;
-    index = 0;
-    if (head != NULL) {
-        do {
-            copts.sectionHeaderTable[index] = lp->header;
-            index++;
-            lp = lp->next;
-        } while (lp != NULL);
-    }
-}
-
-static inline void build_section_table(UInt16 sectionCount)
-{
-    SInt16 count = sectionCount;
-    ObjGenSection *record;
-    ObjGenSection *head;
-    SInt32 index;
-
-    copts.sectionHeaderTableSize = count;
-    data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-    record = head = section_list;
-    index = 0;
-    if (head != NULL) {
-        do {
-            copts.sectionHeaderTable[index] = record->header;
-            index++;
-            record = record->next;
-        } while (record != NULL);
-    }
-}
-
 static inline void *galloc_clear(long size)
 {
     void *p = galloc(size);
@@ -329,79 +201,6 @@ static inline void SetCodeSectionOption(ObjGenSection *symbol, Boolean useDefaul
     copts.textSection = useDefaults ? default_code_section : symbol;
 }
 
-static inline void rebuild_section_header_table(void)
-{
-    SInt16 count;
-    ObjGenSection *head;
-    ObjGenSection *lp;
-    SInt32 index;
-
-    if (section_table_dirty) {
-        section_table_dirty = 0;
-        count = sectionHeaderCount;
-        copts.sectionHeaderTableSize = count;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-        lp = head = section_list;
-        index = 0;
-        if (head != NULL) {
-            do {
-                copts.sectionHeaderTable[index] = lp->header;
-                index++;
-                lp = lp->next;
-            } while (lp != NULL);
-        }
-    }
-}
-
-static inline void ensure_section_table_ac10(void)
-{
-    SInt16 count;
-    ObjGenSection *head;
-    ObjGenSection *entry;
-    SInt32 index;
-
-    if (!section_table_dirty)
-        return;
-    section_table_dirty = 0;
-    copts.sectionHeaderTableSize = count = sectionHeaderCount;
-    data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-    memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-    entry = head = section_list;
-    index = 0;
-    if (head) {
-        do {
-            copts.sectionHeaderTable[index] = entry->header;
-            index++;
-            entry = entry->next;
-        } while (entry);
-    }
-}
-
-static inline void fill_section_table_0048ad10(void)
-{
-    SInt16 count;
-    ObjGenSection *head;
-    ObjGenSection *lp;
-    SInt32 index;
-
-    if (section_table_dirty) {
-        section_table_dirty = 0;
-        copts.sectionHeaderTableSize = count = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-        lp = head = section_list;
-        index = 0;
-        if (head != NULL) {
-            do {
-                copts.sectionHeaderTable[index] = lp->header;
-                index++;
-                lp = lp->next;
-            } while (lp != NULL);
-        }
-    }
-}
-
 static inline SInt32 SectionKind(Object *obj)
 {
     SInt16 id;
@@ -412,11 +211,11 @@ static inline SInt32 SectionKind(Object *obj)
     if (obj->datatype == DLOCAL)
         return 9;
     ObjGen_PPC_EABI_SetObjectSection(obj, obj->type->size, 0);
-    if ((id = ((Object *)obj)->section) < 0)
+    if ((id = obj->section) < 0)
         id = CodeGen_FindInterruptGenerationRecord(id)->sectionIndex;
     key = id;
     if (section_table_dirty)
-        fill_section_table_0048ad10();
+        fill_section_table();
     n = n_s = section_symbol_attributes;
     if (n_s) {
         do {
@@ -428,54 +227,6 @@ static inline SInt32 SectionKind(Object *obj)
     if (obj->datatype == DFUNC || (UInt8)(obj->datatype - 4) <= 1)
         return n->alignment;
     return n->kind;
-}
-
-static inline void build_section_header_table(void)
-{
-    SInt16 count;
-    ObjGenSection *head;
-    ObjGenSection *lp;
-    SInt32 index;
-
-    if (section_table_dirty) {
-        section_table_dirty = 0;
-        count = sectionHeaderCount;
-        copts.sectionHeaderTableSize = count;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-        lp = head = section_list;
-        index = 0;
-        if (head != NULL) {
-            do {
-                copts.sectionHeaderTable[index] = lp->header;
-                index++;
-                lp = lp->next;
-            } while (lp != NULL);
-        }
-    }
-}
-
-static inline void build_section_index(void)
-{
-    SInt16 count;
-    ObjGenSection *head;
-    ObjGenSection *entry;
-    SInt32 index;
-    if (section_table_dirty) {
-        section_table_dirty = 0;
-        copts.sectionHeaderTableSize = count = sectionHeaderCount;
-        data_00580db4 = copts.sectionHeaderTable = galloc(count * sizeof(*copts.sectionHeaderTable));
-        memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-        entry = head = section_list;
-        index = 0;
-        if (head != NULL) {
-            do {
-                copts.sectionHeaderTable[index] = entry->header;
-                index++;
-                entry = entry->next;
-            } while (entry != NULL);
-        }
-    }
 }
 
 void emit_dwarf_arguments_and_locals(void)
@@ -562,6 +313,7 @@ void fn_0048b3f0(void)
 {
     struct CNameNode *p;
     short result;
+    unsigned long *w;
 
     CMachine_ResetMaximumAlignment();
     data_00583ae8.data = 0;
@@ -574,18 +326,15 @@ void fn_0048b3f0(void)
     if (result) {
         CError_LongJump();
     }
-    {
-        unsigned long *w;
-        w = (unsigned long *)&float_one;
-        w[0] = 0;
-        w[1] = 0x3ff00000;
-        w = (unsigned long *)&data_0055e9e8;
-        w[0] = 0x80000000;
-        w[1] = 0x43300000;
-        w = (unsigned long *)&data_0055e9f0;
-        w[0] = 0;
-        w[1] = 0x43300000;
-    }
+    w = (unsigned long *)&float_one;
+    w[0] = 0;
+    w[1] = 0x3ff00000;
+    w = (unsigned long *)&data_0055e9e8;
+    w[0] = 0x80000000;
+    w[1] = 0x43300000;
+    w = (unsigned long *)&data_0055e9f0;
+    w[0] = 0;
+    w[1] = 0x43300000;
     p = galloc(16);
     data_005870e8 = p;
     data_00587ff8 = p;
@@ -839,7 +588,7 @@ SInt32 ObjGen_PPC_EABI_GetSectionAlignmentOrKind(Object *obj)
     key = id;
 
     if (section_table_dirty)
-        build_section_index();
+        fill_section_table();
 
     section = head = section_symbol_attributes;
     if (head) {
@@ -882,7 +631,7 @@ Boolean ObjGen_PPC_EABI_0048ac10(Object *obj)
             sectionId = CodeGen_FindInterruptGenerationRecord(sectionId)->sectionIndex;
         sectionKey = sectionId;
         if (section_table_dirty)
-            ensure_section_table_ac10();
+            fill_section_table();
         section = head = section_symbol_attributes;
         if (head) {
             do {
@@ -1231,10 +980,7 @@ void ObjGen_PPC_EABI_InitSections(void)
     fn_0049c510(".comment", 15, 1, 0x40);
     fn_0049c510("", 17, 1, 0);
 
-    if (section_table_dirty) {
-        section_table_dirty = 0;
-        build_section_table(sectionHeaderCount);
-    }
+    fill_section_table();
 }
 
 short ObjGen_PPC_EABI_GetHeaderIndex(short kind)
@@ -1357,7 +1103,7 @@ ObjGenSection *select_object_section(Object *obj, SInt32 section, Boolean usePri
                                   : (SInt16)obj->section;
 
     if (section_table_dirty)
-        initialize_section_table();
+        fill_section_table();
 
     entry = entries = (SectionSymbolAttributes *)section_symbol_attributes;
     if (entries) {
@@ -1537,13 +1283,11 @@ void emit_object_data_and_relocations(Object *func, const char *data, OLinkList 
     object_data_size += size;
 }
 
-void ObjGen_PPC_EABI_EmitFloatObject(Object *node)
+void ObjGen_PPC_EABI_EmitFloatObject(Object *object)
 {
     ObjGenSection *output;
     BE_SymNode *record;
-    Object *object;
 
-    object = node;
     output = select_object_section(object, object->type->size, 1, 0, 1);
     record = BE_symbol_DefineObjectSymbol(object, object->type->size, output);
 
@@ -1963,11 +1707,7 @@ InterruptGenerationRecord *fn_00488750(Object *object, BE_SymNode *linkage)
     SectionSymbolAttributes *lookupHead;
     short index;
     int lookupIndex;
-    int count;
-    ObjGenSection *entry;
     SectionSymbolAttributes *lookup;
-    ObjGenSection *entryHead;
-    short tableSize;
     InterruptGenerationRecord *previous;
 
     resolved = CodeGen_FindInterruptGenerationRecord(object->section);
@@ -1985,21 +1725,8 @@ InterruptGenerationRecord *fn_00488750(Object *object, BE_SymNode *linkage)
             index = CodeGen_FindInterruptGenerationRecord(index)->sectionIndex;
         }
         lookupIndex = index;
-        if (section_table_dirty != 0 && section_table_dirty != 0) {
-            section_table_dirty = 0;
-            copts.sectionHeaderTableSize = (tableSize = sectionHeaderCount),
-            data_00580db4 = copts.sectionHeaderTable = galloc(tableSize * sizeof(*copts.sectionHeaderTable));
-            memset(copts.sectionHeaderTable, 0, sectionHeaderCount * sizeof(*copts.sectionHeaderTable));
-            count = 0;
-            entry = entryHead = section_list;
-            if (entryHead != NULL) {
-                do {
-                    copts.sectionHeaderTable[count] = entry->header;
-                    count = count + 1;
-                    entry = entry->next;
-                } while (entry != NULL);
-            }
-        }
+        if (section_table_dirty)
+            fill_section_table();
         lookup = lookupHead = section_symbol_attributes;
         if (lookupHead != NULL) {
             do {

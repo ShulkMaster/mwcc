@@ -2,6 +2,7 @@
 #define COMPILER_SCHEDULER_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,12 +45,18 @@ struct MachineOpcodeInfo {
 struct MachineInfo {
     SInt32 count;
     SInt32 omitRegisterAntiDependencyLatency;
+#if VERSION >= VERSION_GC_1_3
+    SInt32 branchLatency;
+#endif
     SInt32 (*getLatency)(void *);
     void (*beginScheduling)(void);
     SInt32 (*check)(void *);
     void (*issueInstruction)(void *);
     void (*advanceCycle)(void);
     SInt32 (*checkLate)(void *);
+#if VERSION >= VERSION_GC_1_3
+    int (*usesVPermuteUnit)(PCodeInstruction *instr);
+#endif
 };
 #pragma options align = reset
 #pragma options align = mac68k
@@ -73,6 +80,16 @@ struct SchedEntry {
     SInt32 zero;
 };
 #pragma options align = reset
+#if VERSION >= VERSION_GC_1_3
+struct DGNodeList {
+    struct DGNodeList *next;
+    struct CColoringNode *node;
+};
+extern struct MachineInfo machine7450;
+extern int is_dependent(PCodeInstruction *a, PCodeInstruction *b, char rclass);
+extern int uses_vpermute_unit(PCodeInstruction *instr);
+extern int default_uses_vpermute_unit(PCodeInstruction *instr);
+#endif
 extern void schedule_block(PCodeBlock *function);
 extern struct CColoringNode *select_ready_coloring_node(struct CColoringNode *list, UInt16 id);
 extern void build_sched_dependencies(CColoringNode *list, CColoringNode *blk);

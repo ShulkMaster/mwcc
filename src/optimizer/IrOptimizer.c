@@ -50,7 +50,11 @@ SInt32 data_00587e50;
 struct List12 *temporary_list;
 SInt32 data_00587f08;
 struct IROLinear *linear_head;
+#if VERSION >= VERSION_GC_1_3
+Boolean data_0058800c;
+#else
 SInt32 data_0058800c;
+#endif
 SInt32 data_005880c8;
 struct Statement *statement_insertion_point;
 SInt32 data_00588244;

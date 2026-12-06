@@ -164,7 +164,9 @@ extern SInt32 scansizeof(void);
 extern ENode *checkreference(ENode *e);
 extern ENode *CExpr_RewriteConst(ENode *enode);
 extern ENode *getpointertomemberfunc(ENode *node, Type *targetType, Boolean initialize);
-extern void *make_memberpointer(ENode *node);
+extern ENode *CExpr_SafeClassPointerCast(ENode *expr, TypeClass *source, TypeClass *target, Boolean typconflag,
+                                         Boolean pathcheckflag);
+extern ENode *make_memberpointer(ENode *node);
 extern ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean allowMemberReference,
                                            Boolean allowFunctionCall);
 extern ENode *member_pointer_expression(void);

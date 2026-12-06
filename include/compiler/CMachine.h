@@ -16,6 +16,92 @@ struct ExplicitRegisterBinding {
 struct FloatFormatBuffer {
     double value;
 };
+#if VERSION >= VERSION_GC_1_3
+#pragma options align = mac68k
+struct CodeGenOptions {
+    SInt16 processor;
+    SInt8 processorModel;
+    UInt8 instructionSchedulingMode;
+    unsigned char debug_listing;
+    UInt8 profile;
+    char emitExtraAssemblyData;
+    Boolean disable_registers;
+    char fp_contract;
+    UInt8 no_register_save_helpers;
+    Boolean unroll_speculative;
+    UInt8 field_0x0d;
+    SInt16 unroll_instr_limit;
+    SInt16 unroll_factor_limit;
+    UInt8 altivec_model;
+    UInt8 altivec_vrsave;
+    UInt8 codeAlignment;
+    char catssupport;
+    char forcecatssupport;
+    UInt8 field_0x17;
+    SInt32 nonconstsmalldatathreshold;
+    int constsmalldatathreshold;
+    UInt8 usedatapool;
+    UInt8 commonblocks;
+    char debugEnabled;
+    Boolean operandsDebug;
+    UInt8 f25;
+    UInt8 f26;
+    char f27;
+    SInt8 rel109_offset;
+    struct ObjGenSection *textSection;
+    struct ObjGenSection *dataSection;
+    struct ObjGenSection *bssSection;
+    struct ObjGenSection *smallDataSection;
+    struct ObjGenSection *smallBSSSection;
+    SInt32 sectionHeaderTableSize;
+    struct SectionSymbolAttributes **sectionHeaderTable;
+    struct InterruptList *interruptList;
+    struct InterruptGenerationRecord *interruptOptions;
+    UInt8 incompatible_return_small_structs;
+    Boolean create_file_object;
+    UInt8 incompatible_sfpe_double_params;
+    UInt8 ibm_stackframe;
+    UInt8 field_0x50;
+    UInt8 field_0x51;
+    UInt8 gecko_float_typecons;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 disable_vector_frame;
+#endif
+    UInt8 ppc_opt_bclr_bcctr;
+    UInt8 use_lmw_stmw;
+    UInt8 field_0x56;
+    UInt8 misaligned_mem_access;
+    UInt8 switch_tables;
+    UInt8 prepare_compress;
+    UInt8 field_0x5a;
+    UInt8 unsafe_global_reg_vars;
+    UInt8 ignore_global_reg_vars;
+    UInt32 field_0x5e;
+#if VERSION >= VERSION_GC_2_7
+    UInt8 gprfloatcopy;
+    UInt8 old_style_bitfields;
+#endif
+    SInt8 deleteDeadInstructions;
+    UInt8 optimizesize;
+    UInt8 fc3;
+    UInt8 commonsubs;
+    UInt8 loopinvariants;
+    UInt8 propagation;
+    UInt8 deadstore;
+    UInt8 strengthreduction;
+    UInt8 strengthreductionstrict;
+    UInt8 deadcode;
+    UInt8 lifetimes;
+    UInt8 unrolling;
+    Boolean vectorizeloops;
+    UInt8 irSecondOptimizationPass;
+    UInt8 opt_pointer_analysis;
+    UInt8 field_0xf9;
+    signed char unrollOption;
+    SInt8 fd1;
+};
+#pragma options align = reset
+#endif
 extern long CMach_StructLayoutBitfield(TypeBitfield *field, int alignmentKind);
 extern long CMach_StructLayoutGetOffset(Type *type, int flags);
 extern void CMach_StructLayoutInitOffset(unsigned int offset);
@@ -61,6 +147,10 @@ extern Float CMachine_RoundFloatToType(Type *type, Float value);
 extern void fn_004bf290(DeclInfo *declinfo);
 #endif
 extern void CMach_ReInitRuntimeObjects(void);
+#if VERSION >= VERSION_GC_1_3
+extern void CMach_SaveCodeGenOptions(CodeGenOptions *options);
+extern void CMach_RestoreCodeGenOptions(const CodeGenOptions *options);
+#endif
 extern Float CMach_FloatReciprocal(Float value);
 #if VERSION >= VERSION_GC_1_3
 extern CInt64 CMach_CalcVec2x32Convert(Type *type, Type *otherType, CInt64 value);

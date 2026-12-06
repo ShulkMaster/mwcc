@@ -1,4 +1,5 @@
 #define CERROR_FILE "TOC.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/TOC.h"
 #include "compiler/enode.h"
@@ -86,12 +87,6 @@ static Type *Type_IntPromote(Type *t);
 static inline char TOC_RegisterClass(const EncodedOperand *operand)
 {
     return operand->modifier.reg.register_class;
-}
-
-static inline void freeOperandPair(ExceptionAction *node)
-{
-    add_initial_object(node->data.slots[0]);
-    add_initial_object(node->data.slots[1]);
 }
 
 static inline int TOC_IsSetjmp(ENode *fr)
@@ -255,22 +250,17 @@ void add_toc_reference(Object *id, Object *a, ENode *b, char c)
             make_objectref_offset(object, first->lookupObject, first->expression, first->makeIndirect);
             first->expression = NULL;
         }
-        {
-            Object *object = id;
-            make_objectref_offset(object, a, b, c);
-        }
+        make_objectref_offset(id, a, b, c);
         return;
     }
-    {
-        TOCReferenceEntry *nn = (TOCReferenceEntry *)galloc(18);
-        memclrw(nn, 18);
-        nn->object = id;
-        nn->lookupObject = a;
-        nn->expression = b;
-        nn->makeIndirect = c;
-        nn->next = toc_references;
-        toc_references = nn;
-    }
+    n = (TOCReferenceEntry *)galloc(18);
+    memclrw(n, 18);
+    n->object = id;
+    n->lookupObject = a;
+    n->expression = b;
+    n->makeIndirect = c;
+    n->next = toc_references;
+    toc_references = n;
 }
 
 UInt8 TOC_HasObjectReferenceWithoutExpression(Object *key)
@@ -478,15 +468,13 @@ void replace_vector_constant_with_objectref(ENode *node)
     node->data.monadic = expression;
 }
 
-Object *get_or_create_label_object(CLabel *node)
+Object *get_or_create_label_object(CLabel *label)
 {
     struct TOCNameEntry *entry;
     Object *object;
     struct TOCNameEntry *newEntry;
-    CLabel *label;
 
     entry = toc_name_entries;
-    label = node;
     while (entry != NULL) {
         if (entry->label == label)
             return entry->object;
@@ -526,19 +514,16 @@ void TOC_EnumerateObjectCodeOffsets(void *arg)
     }
 }
 
-void add_initial_object(void *object)
+void add_initial_object(Object *object)
 {
     ObjectList *node;
 
     if (object == NULL)
         return;
-    if (((Object *)object)->otype != OT_OBJECT)
+    if (object->otype != OT_OBJECT)
         return;
-    {
-        Object *record = (Object *)object;
-        if (record->datatype != DLOCAL)
-            return;
-    }
+    if (object->datatype != DLOCAL)
+        return;
     node = gInitialObjectList_005882ac;
     while (node != NULL) {
         if (node->object == object)
@@ -996,7 +981,9 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                 node->data.diadic.left->hascall | node->data.diadic.right->hascall | node->data.cond.expr2->hascall;
             break;
         case EFUNCCALL:
-        case EFUNCCALLP:
+        case EFUNCCALLP: {
+            ENode *function;
+
             if (Intrinsics_IsMonadicObjrefTypeFuncFlag200Set(node)) {
                 node->hascall = 0;
                 if ((UInt16)node->data.funccall.funcref->data.objref->u.func.u == 8) {
@@ -1019,48 +1006,46 @@ void fn_0049d710(ENode *node, Type *targetType, int ignored)
                 data_00588521 = 0;
                 node->hascall = 1;
             }
-            {
-                ENode *function;
-                if (TOC_IsSetjmp(node->data.funccall.funcref)) {
-                    data_00588224 |= 1;
-                    if (copts.disable_registers)
-                        data_00588224 |= 2;
+            if (TOC_IsSetjmp(node->data.funccall.funcref)) {
+                data_00588224 |= 1;
+                if (copts.disable_registers)
+                    data_00588224 |= 2;
+            }
+            function = node->data.funccall.funcref;
+            if (function->type == EINDIRECT && function->rtype->type == TYPEFUNC) {
+                *function = *function->data.diadic.left;
+            }
+            if (node->data.funccall.funcref->type == EOBJREF) {
+                node->data.funccall.funcref->hascall = 0;
+                if (node->data.funccall.funcref->data.objref->datatype == DVFUNC &&
+                    (node->data.funccall.funcref->flags & ENODE_FLAG_80)) {
+                    Object *object = galloc(sizeof(Object));
+                    *object = *node->data.funccall.funcref->data.objref;
+                    object->datatype = DFUNC;
+                    node->data.funccall.funcref->data.objref = object;
                 }
-                function = node->data.funccall.funcref;
-                if (function->type == EINDIRECT && function->rtype->type == TYPEFUNC) {
-                    *function = *function->data.diadic.left;
-                }
-                if (node->data.funccall.funcref->type == EOBJREF) {
-                    node->data.funccall.funcref->hascall = 0;
-                    if (node->data.funccall.funcref->data.objref->datatype == DVFUNC &&
-                        (node->data.funccall.funcref->flags & ENODE_FLAG_80)) {
-                        Object *object = galloc(sizeof(Object));
-                        *object = *node->data.funccall.funcref->data.objref;
-                        object->datatype = DFUNC;
-                        node->data.funccall.funcref->data.objref = object;
-                    }
-                } else {
-                    fn_0049d710(node->data.funccall.funcref, NULL, 0);
-                }
+            } else {
+                fn_0049d710(node->data.funccall.funcref, NULL, 0);
+            }
+            for (args = node->data.funccall.args; args; args = args->next) {
+                fn_0049d710(args->node, NULL, 0);
+            }
+            if (Intrinsics_IsMonadicObjrefTypeFuncFlag200Set(node)) {
                 for (args = node->data.funccall.args; args; args = args->next) {
-                    fn_0049d710(args->node, NULL, 0);
-                }
-                if (Intrinsics_IsMonadicObjrefTypeFuncFlag200Set(node)) {
-                    for (args = node->data.funccall.args; args; args = args->next) {
-                        node->hascall |= args->node->hascall;
-                    }
-                }
-                if (Type_RequiresMemoryReturn(node->data.funccall.functype->functype)) {
-                    ENode *result = node->data.funccall.args->node;
-                    ENode *call = lalloc(sizeof(ENode));
-                    memclrw(call, sizeof(ENode));
-                    *call = *node;
-                    node->type = ECOMMA;
-                    node->data.diadic.left = call;
-                    node->data.diadic.right = result;
+                    node->hascall |= args->node->hascall;
                 }
             }
+            if (Type_RequiresMemoryReturn(node->data.funccall.functype->functype)) {
+                ENode *result = node->data.funccall.args->node;
+                ENode *call = lalloc(sizeof(ENode));
+                memclrw(call, sizeof(ENode));
+                *call = *node;
+                node->type = ECOMMA;
+                node->data.diadic.left = call;
+                node->data.diadic.right = result;
+            }
             break;
+        }
         case ECOMMA:
             fn_0049d710(node->data.diadic.left, NULL, 1);
             fn_0049d710(node->data.diadic.right, NULL, ignored);

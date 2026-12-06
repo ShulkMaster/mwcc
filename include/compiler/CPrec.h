@@ -158,7 +158,7 @@ struct SerializedBucketEntry {
 extern void CPrec_LoadPrecompiledHeader(short file, UInt8 *buffer);
 extern void restore_macro_lists(void);
 extern void patch_buffered_token_locations(void);
-extern UInt8 *apply_object_patches(void);
+extern void apply_object_patches(void);
 extern void apply_relocations(void);
 extern void decompress_precompiled_header(void);
 extern int CPrec_WritePrecompiledFile(void);
@@ -209,7 +209,7 @@ extern void patch_hash_name_reference(unsigned int value, HashNameNode *record);
 extern void write_serialized_buckets(void);
 extern unsigned int serialize_pending_object_class_list(struct CallbackAction *entry);
 extern unsigned int write_csomrefnode_list(struct CSOMRefNode *record);
-extern unsigned int serialize_reference_type_entries(unsigned int *entries, short count);
+extern unsigned int serialize_reference_type_entries(struct CInlineVar *vars, short count);
 extern unsigned int write_precompiled_expression_record(struct InlineSwitchData *record);
 extern unsigned int write_member_func_ref(EMemberInfo *entry);
 extern unsigned int serialize_reference_entries(struct TemplPartialSpec *record);

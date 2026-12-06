@@ -954,10 +954,12 @@ ENode *CClass_ClassPointerCast(ENode *expr, TypeClass *a, TypeClass *b, Boolean 
     if (a != b) {
         if (!(path = CClass_GetBasePath(a, b, &depth, &isambigbase))) {
             CError_ASSERT(1216, typconflag);
-            path = CClass_GetBasePath(b, a, &depth, &isambigbase);
-            reverse = 1;
-        }
-        if (path) {
+            if ((path = CClass_GetBasePath(b, a, &depth, &isambigbase))) {
+                reverse = 1;
+                goto doCast;
+            }
+        } else {
+        doCast:
             if (isambigbase && ambigerrorflag)
                 CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
             if (pathcheckflag)
@@ -1724,7 +1726,7 @@ void CClass_CheckOverrides(TypeClass *cls)
     ClassList *base;
     VClassList *vbase;
     ObjectList *linked;
-    int index;
+    SInt32 index;
     CScopeObjectIterator iter;
 
     index = 0;
@@ -2325,12 +2327,12 @@ void narrow_bitfield_type(Type **type, int *displacement)
     if (bitField->size == BITFIELD_CHAR_SIZE)
         return;
     firstBit = bitField->offset;
-    lastBit = bitField->bitlength + firstBit - 1;
+    lastBit = firstBit + bitField->bitlength - 1;
     if (bitField->bitlength < 8 && ((firstBit & 0xFFF8U) == (lastBit & 0xFFF8U))) {
         narrowed = galloc(sizeof(*narrowed));
-        narrowOffset = 0;
         *narrowed = *(struct TypeBitfield *)*type;
         *type = (Type *)narrowed;
+        narrowOffset = 0;
         if (narrowed->offset >= 8)
             narrowOffset++;
         if (narrowed->offset >= 16)

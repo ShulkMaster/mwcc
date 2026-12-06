@@ -92,6 +92,12 @@ enum {
 #define IS_TYPESTRUCT_VECTOR(ty) ((ty)->stype >= STRUCT_VECTOR_UCHAR && (ty)->stype <= STRUCT_VECTOR_PIXEL)
 #define IS_TYPE_VECTOR(ty) ((ty)->type == TYPESTRUCT && IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
 #define IS_TYPE_NONVECTOR_STRUCT(ty) ((ty)->type == TYPESTRUCT && !IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
+#if VERSION >= VERSION_GC_1_3
+#define IS_TYPE_PAIRED_SINGLE(ty) ((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19)
+#define IS_TYPE_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT && !IS_TYPE_PAIRED_SINGLE(ty))
+#else
+#define IS_TYPE_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
+#endif
 enum {
     IT_BOOL,
     IT_CHAR,
@@ -119,9 +125,12 @@ enum {
     CLASS_SINGLE_OBJECT = 0x10,
     CLASS_HAS_VBASES = 0x20,
     CLASS_IS_CONVERTIBLE = 0x40,
+    CLASS_EMPTY = 0x1000,
+    CLASS_COM_OBJECT = 0x2000,
     CLASS_SOM_INIT = 0x8000
 };
 enum { CLASS_EFLAGS_INTERNAL = 1, CLASS_EFLAGS_IMPORT = 2, CLASS_EFLAGS_EXPORT = 4, CLASS_EFLAGS_F0 = 0xF0 };
+enum ClassMode { CLASS_MODE_STRUCT = 0, CLASS_MODE_UNION = 1, CLASS_MODE_CLASS = 2 };
 #pragma options align = mac68k
 struct Type {
     UInt8 type;
@@ -231,7 +240,7 @@ struct TypeClass {
     SOMInfo *sominfo;
     ObjCInfo *objcinfo;
     UInt16 flags;
-    UInt8 mode;
+    SInt8 mode;
     UInt8 action;
     SInt16 align;
     UInt8 eflags;
@@ -360,6 +369,9 @@ extern TypeIntegral stfloat;
 extern TypeIntegral stshortdouble;
 extern TypeIntegral stdouble;
 extern TypeIntegral stlongdouble;
+#if VERSION >= VERSION_GC_1_3
+extern TypeIntegral stvec2x32float;
+#endif
 extern TypeStruct stvectorunsignedchar;
 extern TypeStruct stvectorsignedchar;
 extern TypeStruct stvectorboolchar;

@@ -34,9 +34,489 @@
 #include "compiler/PCodeAssembly.h"
 #include "compiler/Registers.h"
 #include "compiler/Switch.h"
+#include "version.h"
+#if VERSION >= VERSION_GC_1_3
+#include "compiler/Alias.h"
+#include "compiler/Coloring.h"
+#include "compiler/Registers.h"
+#endif
 
 SInt32 gVirtualRegistersActive;
 
+#if VERSION >= VERSION_GC_1_3
+static DGNodeList **register_uses[RegClassMax];
+static DGNodeList **register_defs[RegClassMax];
+static DGNodeList *memory_uses;
+static DGNodeList *memory_defs;
+static DGNodeList *side_effects;
+static DGNodeList *volatile_refs;
+static CColoringNode *defaultsuccessor;
+static UInt16 criticalpath;
+static MachineInfo *MI;
+
+static void initresources(void)
+{
+    char rclass;
+    int i;
+
+    for (rclass = 0; rclass < RegClassMax; rclass++) {
+        register_uses[rclass] = oalloc(sizeof(DGNodeList *) * used_virtual_registers[rclass]);
+        register_defs[rclass] = oalloc(sizeof(DGNodeList *) * used_virtual_registers[rclass]);
+        for (i = 0; i < used_virtual_registers[rclass]; i++)
+            register_uses[rclass][i] = register_defs[rclass][i] = NULL;
+    }
+
+    memory_uses = memory_defs = NULL;
+    side_effects = NULL;
+    volatile_refs = NULL;
+    criticalpath = 0;
+}
+
+static CColoringNode *makedgnode(PCodeInstruction *instr)
+{
+    CColoringNode *node;
+
+    node = oalloc(sizeof(CColoringNode));
+    node->prev = NULL;
+    node->next = NULL;
+    node->conflicts = NULL;
+    node->obj = instr;
+    node->latency = node->height = MI->getLatency(instr);
+    node->earliestCycle = 0;
+    node->latestCycle = 0;
+    node->flag = 0;
+    return node;
+}
+
+static CColoringNode *adddgnode(CColoringNode *head, CColoringNode *node)
+{
+    if (head)
+        head->next = node;
+    node->prev = head;
+    return node;
+}
+
+static CColoringNode *removedgnode(CColoringNode *head, CColoringNode *node)
+{
+    if (node->next)
+        node->next->prev = node->prev;
+    else
+        head = node->prev;
+
+    if (node->prev)
+        node->prev->next = node->next;
+
+    return head;
+}
+
+static void addtolist(DGNodeList **list, CColoringNode *node)
+{
+    DGNodeList *entry = oalloc(sizeof(DGNodeList));
+    entry->node = node;
+    entry->next = *list;
+    *list = entry;
+}
+
+static DGNodeList *makedglistnode(CColoringNode *node)
+{
+    DGNodeList *list = oalloc(sizeof(DGNodeList));
+    list->next = NULL;
+    list->node = node;
+    return list;
+}
+
+static void addsuccessor(CColoringNode *a, CColoringNode *b, Boolean flag)
+{
+    int latency;
+    CColoringList *succ;
+
+    if (a == b)
+        return;
+
+    if (flag)
+        latency = a->latency;
+    else
+        latency = 0;
+
+    for (succ = a->conflicts; succ; succ = succ->next) {
+        if (succ->owner == b) {
+            if (succ->value < latency) {
+                succ->value = latency;
+                if (b->height + succ->value > a->height)
+                    a->height = b->height + succ->value;
+            }
+            return;
+        }
+    }
+
+    succ = oalloc(sizeof(CColoringList));
+    succ->owner = b;
+    succ->next = a->conflicts;
+    a->conflicts = succ;
+    succ->value = latency;
+
+    if (flag && (succ->owner->obj->flags & fIsBranch))
+        succ->value += MI->branchLatency;
+
+    b->flag++;
+
+    if (b->height + succ->value > a->height)
+        a->height = b->height + succ->value;
+}
+
+static void serializeall(CColoringNode *nodes, CColoringNode *node)
+{
+    CColoringNode *scan;
+
+    for (scan = nodes; scan; scan = scan->prev)
+        addsuccessor(node, scan, 0);
+}
+
+static void serializelist(CColoringNode *node, DGNodeList *list)
+{
+    while (list) {
+        if (list->node != node)
+            addsuccessor(node, list->node, 0);
+        list = list->next;
+    }
+}
+
+static void serializeregister(char rclass, CColoringNode *node, DGNodeList **defs, DGNodeList **uses, int isWrite)
+{
+    DGNodeList *list;
+
+    if (isWrite) {
+        for (list = *uses; list; list = list->next) {
+            if (list->node != node)
+                addsuccessor(node, list->node, 1);
+        }
+        for (list = *defs; list; list = list->next) {
+            if (list->node != node)
+                addsuccessor(node, list->node, (rclass == RegClass_SPR) || !MI->omitRegisterAntiDependencyLatency);
+        }
+
+        list = makedglistnode(node);
+        list->next = *defs;
+        *defs = list;
+    } else {
+        for (list = *defs; list; list = list->next) {
+            if (list->node != node)
+                addsuccessor(node, list->node, (rclass == RegClass_SPR) || !MI->omitRegisterAntiDependencyLatency);
+        }
+
+        list = makedglistnode(node);
+        list->next = *uses;
+        *uses = list;
+    }
+}
+
+static void serialize_load(CColoringNode *node)
+{
+    DGNodeList *list;
+
+    for (list = memory_defs; list; list = list->next) {
+        if (may_alias(node->obj, list->node->obj))
+            addsuccessor(node, list->node, 1);
+    }
+
+    addtolist(&memory_uses, node);
+}
+
+static void serialize_store(CColoringNode *node)
+{
+    DGNodeList *list;
+
+    for (list = memory_uses; list; list = list->next) {
+        if (may_alias(node->obj, list->node->obj))
+            addsuccessor(node, list->node, 1);
+    }
+    for (list = memory_defs; list; list = list->next) {
+        if (may_alias(node->obj, list->node->obj))
+            addsuccessor(node, list->node, 1);
+    }
+
+    addtolist(&memory_defs, node);
+    if (node->obj->flags & fPCodeFlag40000)
+        addtolist(&memory_uses, node);
+}
+
+static void findsuccessors(CColoringNode *nodes, CColoringNode *node)
+{
+    PCodeInstruction *instr;
+    PCodeArg *op;
+    int i;
+
+    instr = node->obj;
+    for (i = 0, op = instr->operandData.args; i < instr->operand_count; i++, op++) {
+        switch (op->kind) {
+            case PCOp_IMMEDIATEOPERAND:
+            case PCOp_MEMORYOPERAND:
+                break;
+            case PCOp_REGISTER:
+                if (op->data.reg.reg < 0 || op->data.reg.reg > used_virtual_registers[(char)op->arg])
+                    CError_FATAL(470);
+
+                if (op->kind == PCOp_REGISTER && op->arg == RegClass_GPR) {
+                    if (op->data.reg.reg == Register2)
+                        break;
+                    if (op->data.reg.reg == Register13)
+                        break;
+                    if (op->data.reg.reg == Register0 &&
+                        !(op->data.reg.effect & (PCodeOperand_Use | PCodeOperand_Definition)))
+                        break;
+                }
+
+                serializeregister(op->arg, node, &register_defs[(char)op->arg][op->data.reg.reg],
+                                  &register_uses[(char)op->arg][op->data.reg.reg],
+                                  op->data.reg.effect & PCodeOperand_Definition);
+                break;
+        }
+    }
+
+    if (instr->flags & (fIsRead | fPCodeFlag20000))
+        serialize_load(node);
+    else if (instr->flags & (fIsWrite | fPCodeFlag40000))
+        serialize_store(node);
+
+    if (instr->flags & fIsVolatile) {
+        serializelist(node, volatile_refs);
+        addtolist(&volatile_refs, node);
+    }
+
+    if (((instr->flags & fIsCall | fIsBranch) && (instr->flags & fLink)) || (instr->flags & fSideEffects) ||
+        MI->checkLate(instr)) {
+        serializeall(nodes, node);
+        addtolist(&side_effects, node);
+    }
+
+    if (side_effects)
+        serializelist(node, side_effects);
+
+    if (!node->conflicts && defaultsuccessor)
+        addsuccessor(node, defaultsuccessor, 0);
+
+    if (node->height > criticalpath)
+        criticalpath = node->height;
+}
+
+static void computedeadlines(CColoringNode *nodes)
+{
+    while (nodes) {
+        nodes->latestCycle = criticalpath - nodes->height;
+        nodes = nodes->prev;
+    }
+}
+
+static int uncovering(CColoringNode *node)
+{
+    int counter;
+    CColoringList *succ;
+
+    counter = 0;
+    for (succ = node->conflicts; succ; succ = succ->next) {
+        if (succ->owner->flag == 1)
+            counter++;
+    }
+
+    return counter;
+}
+
+static CColoringNode *selectinstruction(CColoringNode *nodes, UInt16 counter)
+{
+    CColoringNode *node;
+    CColoringNode *node2;
+    int a;
+    int b;
+
+    node = nodes;
+    while (node) {
+        if (node->flag == 0 && node->earliestCycle <= counter && MI->check(node->obj))
+            break;
+        node = node->prev;
+    }
+
+    if (!node)
+        return NULL;
+
+    for (node2 = node->prev; node2; node2 = node2->prev) {
+        if (node2->flag == 0 && node2->earliestCycle <= counter && MI->check(node2->obj) &&
+            (node->latestCycle > counter || node2->latestCycle <= counter)) {
+            if (node->latestCycle > counter && node2->latestCycle <= counter) {
+                node = node2;
+                continue;
+            }
+
+            b = uncovering(node2);
+            a = uncovering(node);
+            if (a > b)
+                continue;
+
+            if (a < b) {
+                node = node2;
+                continue;
+            }
+
+            if (node->height > node2->height)
+                continue;
+
+            if (node->height < node2->height) {
+                node = node2;
+                continue;
+            }
+
+            if (coloring) {
+                if (gPCodeOpcodeDescriptors[node->obj->opcode].rank < gPCodeOpcodeDescriptors[node2->obj->opcode].rank)
+                    continue;
+
+                if (gPCodeOpcodeDescriptors[node->obj->opcode].rank > gPCodeOpcodeDescriptors[node2->obj->opcode].rank)
+                    node = node2;
+            }
+        }
+    }
+
+    return node;
+}
+
+static void holdoffsuccessors(CColoringNode *node, UInt16 counter)
+{
+    CColoringList *succ;
+    CColoringNode *n;
+
+    for (succ = node->conflicts; succ; succ = succ->next) {
+        n = succ->owner;
+        n->flag--;
+        if (n->earliestCycle < counter + succ->value)
+            n->earliestCycle = counter + succ->value;
+    }
+}
+
+static void scheduleblock(PCodeBlock *block)
+{
+    CColoringNode *node;
+    UInt16 counter;
+    PCodeInstruction *instr;
+    UInt16 i;
+    CColoringNode *head;
+
+    initresources();
+    defaultsuccessor = NULL;
+    head = NULL;
+
+    for (instr = block->reverse_instructions; instr; instr = instr->previous) {
+        CColoringNode *n = makedgnode(instr);
+        findsuccessors(head, n);
+        if (instr->flags & fIsBranch)
+            defaultsuccessor = n;
+        head = adddgnode(head, n);
+    }
+
+    computedeadlines(head);
+    block->instructions = block->reverse_instructions = NULL;
+    block->instruction_count = 0;
+
+    MI->beginScheduling();
+    counter = 0;
+    while (head != NULL) {
+        for (i = 0; i < MI->count; i++) {
+            if (head == NULL)
+                break;
+
+            node = selectinstruction(head, counter);
+            if (!node)
+                break;
+
+            instr = node->obj;
+            if (node->conflicts)
+                holdoffsuccessors(node, counter);
+
+            PCode_AppendInstruction(block, instr);
+            MI->issueInstruction(instr);
+            head = removedgnode(head, node);
+        }
+
+        MI->advanceCycle();
+        counter++;
+    }
+
+    freeoheap();
+}
+
+void Scheduler_Schedule(char force)
+{
+    PCodeBlock *block;
+    int cpu;
+
+    cpu = copts.processorModel;
+    if (cpu == 10) {
+        MI = &machine7450;
+    } else if (copts.altivec_model != 0 || cpu == 7) {
+        MI = &machine7400;
+    } else if (cpu == 2) {
+        MI = &machine603;
+    } else if (cpu == 5) {
+        MI = &machine603e;
+    } else if (cpu == 3) {
+        MI = &machine604;
+    } else if (cpu == 6) {
+        MI = &machine604;
+    } else if (cpu == 4) {
+        MI = &machine750;
+    } else if (cpu == 1) {
+        MI = &machine601;
+    } else if (cpu == 9) {
+        MI = &machine821;
+    } else {
+        MI = &machine603;
+    }
+
+    gather_alias_info();
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        if (block->instruction_count > 2 && (force || !(block->flags & (fIsProlog | fIsEpilogue))) &&
+            !(block->flags & fScheduled)) {
+            scheduleblock(block);
+            block->flags |= fScheduled;
+        }
+    }
+}
+
+int is_dependent(PCodeInstruction *a, PCodeInstruction *b, char rclass)
+{
+    int i;
+    int reg;
+    PCodeArg *op;
+
+    if (b && b->operand_count >= 1 && b->operandData.args[0].kind == PCOp_REGISTER &&
+        b->operandData.args[0].arg == rclass && (b->operandData.args[0].data.reg.effect & PCodeOperand_Definition)) {
+        reg = b->operandData.args[0].data.reg.reg;
+        for (i = 0; i < a->operand_count; i++) {
+            op = &a->operandData.args[i];
+            if (op->kind == PCOp_REGISTER && op->arg == rclass &&
+                (op->data.reg.effect & (PCodeOperand_Use | PCodeOperand_Definition)) && op->data.reg.reg == reg)
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
+int uses_vpermute_unit(PCodeInstruction *instr)
+{
+    int cpu;
+
+    cpu = copts.processorModel;
+    if (cpu == 10)
+        return machine7450.usesVPermuteUnit(instr);
+    if (copts.altivec_model != 0 || cpu == 7)
+        return machine7400.usesVPermuteUnit(instr);
+    return 0;
+}
+
+int default_uses_vpermute_unit(PCodeInstruction *instr)
+{
+    return 0;
+}
+#else
 static struct DependencyEntry **data_00581b00;
 static struct DependencyEntry **gpr_owner_lists;
 static struct DependencyEntry **data_00581b08;
@@ -620,3 +1100,4 @@ int Scheduler_ReturnZero(PCodeInstruction *list, PCodeInstruction *ref, char c)
     }
     return 0;
 }
+#endif

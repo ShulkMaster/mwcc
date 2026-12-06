@@ -10,6 +10,13 @@
 #include "compiler/CExpr2.h"
 #include "compiler/CMangler.h"
 #include "compiler/CompilerTools.h"
+#include "version.h"
+
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 #pragma options align = mac68k
 static Boolean data_005824c8;
@@ -315,24 +322,22 @@ unsigned char match_candidate_to_template_args(Object *candidate, Object *templ)
     return 0;
 }
 
+static inline Boolean is_more_specialized_match(Object *candidate, Object *other)
+{
+    return match_candidate_to_template_args(candidate, other) && !match_candidate_to_template_args(other, candidate);
+}
+
 Object *select_unique_undominated_match(Object *func, struct ObjectList *funcs, int options)
 {
-    int count;
     struct ObjectList *link;
-    Object *other;
     int i;
-    int reverseDoesNotMatch;
-    int index;
     int j;
-    int dominates;
+    int count;
     Object **candidates;
     Object *localCandidates[16];
-    Object *candidate;
 
-    count = 1;
-
-    for (link = funcs; link != NULL; link = link->next) {
-        if (link->object->type->type == TYPEFUNC && (TYPE_FUNC(link->object->type)->flags & 0x400) != 0)
+    for (count = 1, link = funcs; link != NULL; link = link->next) {
+        if (link->object->type->type == TYPEFUNC && (TYPE_FUNC(link->object->type)->flags & FUNC_IS_TEMPL))
             count++;
     }
 
@@ -342,36 +347,21 @@ Object *select_unique_undominated_match(Object *func, struct ObjectList *funcs, 
         candidates = localCandidates;
 
     candidates[0] = func;
-
-    for (index = 1, link = funcs; link != NULL; link = link->next) {
-        if (link->object->type->type == TYPEFUNC && (TYPE_FUNC(link->object->type)->flags & 0x400) != 0)
-            candidates[index++] = link->object;
+    for (i = 1, link = funcs; link != NULL; link = link->next) {
+        if (link->object->type->type == TYPEFUNC && (TYPE_FUNC(link->object->type)->flags & FUNC_IS_TEMPL))
+            candidates[i++] = link->object;
     }
 
     for (i = 0; i < count; i++) {
-        if (candidates[i] == NULL)
-            continue;
-        for (j = 0; j < count; j++) {
-            if ((other = candidates[j]) == NULL)
-                continue;
-            if (i == j)
-                continue;
-            candidate = candidates[i];
-            dominates = 0;
-            if (match_candidate_to_template_args(candidate, other)) {
-                reverseDoesNotMatch = 0;
-                if (!match_candidate_to_template_args(other, candidate))
-                    reverseDoesNotMatch = 1;
-                if (reverseDoesNotMatch)
-                    dominates = 1;
+        if (candidates[i]) {
+            for (j = 0; j < count; j++) {
+                if (candidates[j] && i != j && is_more_specialized_match(candidates[i], candidates[j]))
+                    candidates[j] = NULL;
             }
-            if ((Boolean)dominates)
-                candidates[j] = NULL;
         }
     }
 
-    func = NULL;
-    for (i = 0; i < count; i++) {
+    for (i = 0, func = NULL; i < count; i++) {
         if (candidates[i] != NULL) {
             if (func != NULL)
                 return NULL;
@@ -384,8 +374,9 @@ Object *select_unique_undominated_match(Object *func, struct ObjectList *funcs, 
 int CTemplateFunc_GetArgumentParameterIndex(TemplArg *argument)
 {
     if (argument->data.paramdecl.expr == NULL)
-        CError_FATAL(515);
-    if (argument->data.paramdecl.expr->type == 69U && argument->data.paramdecl.expr->data.templdep.subtype == TDE_PARAM)
+        CError_FATAL(ASSERT_LINE(515, 531));
+    if (argument->data.paramdecl.expr->type == ETEMPLDEP &&
+        argument->data.paramdecl.expr->data.templdep.subtype == TDE_PARAM)
         return argument->data.paramdecl.expr->data.templdep.u.pid.index;
     return -1;
 }
@@ -410,7 +401,7 @@ Boolean match_state_elem_arguments(TemplArg *a, TemplArg *b, TemplArg *r, char f
                 return 0;
             if (CTemplTool_IsTemplateArgumentDependentExpression(a->data.paramdecl.expr) != 0) {
                 if (a->data.paramdecl.expr == NULL)
-                    CError_FATAL(515);
+                    CError_FATAL(ASSERT_LINE(515, 531));
                 idx = CTF_GetIndex(a);
                 if (idx < 0)
                     return 0;
@@ -434,7 +425,7 @@ Boolean match_state_elem_arguments(TemplArg *a, TemplArg *b, TemplArg *r, char f
 
 static SInt32 CTF_GetIndex(TemplArg *a)
 {
-    if (a->data.paramdecl.expr->type == 'E' && a->data.paramdecl.expr->data.templdep.subtype == TDE_PARAM)
+    if (a->data.paramdecl.expr->type == ETEMPLDEP && a->data.paramdecl.expr->data.templdep.subtype == TDE_PARAM)
         return a->data.paramdecl.expr->data.templdep.u.pid.index;
     return -1;
 }
@@ -628,7 +619,7 @@ Boolean fn_00514970(Type *ty)
                         return 1;
                     case 5:
                     default:
-                        CError_FATAL(904);
+                        CError_FATAL(ASSERT_LINE(904, 1359));
                 }
             case TYPEVOID:
             case TYPEINT:
@@ -657,7 +648,7 @@ Boolean fn_00514970(Type *ty)
                     r = 1;
                 return r;
             default:
-                CError_FATAL(936);
+                CError_FATAL(ASSERT_LINE(936, 1391));
                 continue;
         }
     }
@@ -717,12 +708,12 @@ Boolean match_template_function_args(Object *obj, DeduceInfo *state, FuncArg *ar
                 targetType = CParser_RemoveTopMostQualifiers(resolvedType, &argQual);
                 resolvedType = CParser_RemoveTopMostQualifiers(exprType, &exprQual);
                 if (exprs->node->type == EOBJREF && exprs->node->data.objref->type->type == TYPEFUNC &&
-                    (TYPE_FUNC(exprs->node->data.objref->type)->flags & 1024))
+                    (TYPE_FUNC(exprs->node->data.objref->type)->flags & FUNC_IS_TEMPL))
                     return 0;
                 if (exprs->node->type == EOBJLIST) {
                     for (candidate = exprs->node->data.overloadCandidates; candidate; candidate = candidate->next) {
                         if (candidate->object->otype == OT_OBJECT && candidate->object->type->type == TYPEFUNC &&
-                            (TYPE_FUNC(candidate->object->type)->flags & 1024))
+                            (TYPE_FUNC(candidate->object->type)->flags & FUNC_IS_TEMPL))
                             break;
                     }
                     if (candidate)
@@ -772,17 +763,20 @@ Boolean match_template_function_args(Object *obj, DeduceInfo *state, FuncArg *ar
 
 void fn_00514380(ObjectList *list, void *ptype, ENodeList *args, struct ArgMatch *ctx, ENode *flag)
 {
-    Object *found = NULL;
-    Object *savedObject = ctx->object;
+    Object *found;
+    Object *savedObject;
     MemberCallArguments match;
     DeduceInfo conversion;
     DeduceInfo bestConversion;
     ObjectList one;
 
+    savedObject = ctx->object;
+    found = NULL;
+
     while (list != NULL) {
         Object *object;
         if ((object = list->object)->otype == OT_OBJECT && object->type->type == TYPEFUNC &&
-            (TYPE_FUNC(object->type)->flags & 0x400)) {
+            (TYPE_FUNC(object->type)->flags & FUNC_IS_TEMPL)) {
             if (CExpr_GetFuncMatchArgs(object, args, flag, &match)) {
                 if (CTemplTool_InitDeduceInfo(&conversion, CTemplTool_GetFuncTempl(object)->params, ptype, 0)) {
                     if (match_template_function_args(object, &conversion, match.parameters, match.arguments, ctx)) {
@@ -802,8 +796,8 @@ void fn_00514380(ObjectList *list, void *ptype, ENodeList *args, struct ArgMatch
             int count = 0;
             Object *result;
             while (arg != NULL) {
-                arg = arg->next;
                 count++;
+                arg = arg->next;
             }
             result = select_unique_undominated_match(ctx->object, ctx->list, count);
             if (result == NULL) {
@@ -838,7 +832,7 @@ Object *CTemplateFunc_FindSpecializationObject(DeclInfo *search, ObjectList *can
     if (search->requireTemplateClassMember != 0 || search->has_expltargs != 0) {
         for (; candidates != NULL; candidates = candidates->next) {
             if (candidates->object->otype == OT_OBJECT && candidates->object->type->type == TYPEFUNC &&
-                (TYPE_FUNC(candidates->object->type)->flags & 1024) != 0) {
+                (TYPE_FUNC(candidates->object->type)->flags & FUNC_IS_TEMPL) != 0) {
                 context = search->expltargs;
                 value = search->thetype;
                 candidate = (Object *)(int)candidates->object;

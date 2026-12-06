@@ -11,12 +11,18 @@
 struct MachineInfo machine603 = {
     2,
     1,
+#if VERSION >= VERSION_GC_1_3
+    0,
+#endif
     (SInt32 (*)(void *))get_adjusted_latency,
     fn_0052e000,
     (SInt32 (*)(void *))fn_0052dfa0,
     (void (*)(void *))assign_entry_to_execution_unit,
     retire_and_advance_pending_instructions,
     (SInt32 (*)(void *))get_opcode_table_entry,
+#if VERSION >= VERSION_GC_1_3
+    default_uses_vpermute_unit,
+#endif
 };
 
 static MachineOpcodeInfo machine_opcode_info[466] = {

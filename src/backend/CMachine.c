@@ -1557,3 +1557,125 @@ void CMach_ReInitRuntimeObjects(void)
     stVF_float2.name = nameHash3;
     stVF_float3.name = nameHash4;
 }
+
+#if VERSION >= VERSION_GC_1_3
+void CMach_SaveCodeGenOptions(CodeGenOptions *options)
+{
+    options->processor = copts.processor;
+    options->processorModel = copts.processorModel;
+    options->instructionSchedulingMode = copts.instructionSchedulingMode;
+    options->debug_listing = copts.debug_listing;
+    options->profile = copts.profile;
+    options->emitExtraAssemblyData = copts.emitExtraAssemblyData;
+    options->disable_registers = copts.disable_registers;
+    options->fp_contract = copts.fp_contract;
+    options->no_register_save_helpers = copts.no_register_save_helpers;
+    options->unroll_speculative = copts.unroll_speculative;
+    options->unroll_instr_limit = copts.unroll_instr_limit;
+    options->unroll_factor_limit = copts.unroll_factor_limit;
+    options->altivec_model = copts.altivec_model;
+    options->altivec_vrsave = copts.altivec_vrsave;
+    options->codeAlignment = copts.codeAlignment;
+    options->catssupport = copts.catssupport;
+    options->forcecatssupport = copts.forcecatssupport;
+    options->nonconstsmalldatathreshold = copts.nonconstsmalldatathreshold;
+    options->constsmalldatathreshold = copts.constsmalldatathreshold;
+    options->usedatapool = copts.usedatapool;
+    options->commonblocks = copts.commonblocks;
+    options->use_lmw_stmw = copts.use_lmw_stmw;
+    options->f25 = copts.f25;
+    options->f27 = copts.f27;
+    options->rel109_offset = copts.rel109_offset;
+    options->interruptList = copts.interruptList;
+    options->interruptOptions = copts.interruptOptions;
+    options->incompatible_return_small_structs = copts.incompatible_return_small_structs;
+    options->create_file_object = copts.create_file_object;
+    options->incompatible_sfpe_double_params = copts.incompatible_sfpe_double_params;
+    options->ibm_stackframe = copts.ibm_stackframe;
+    options->field_0x50 = copts.field_0x50;
+    options->field_0x51 = copts.field_0x51;
+    options->gecko_float_typecons = copts.gecko_float_typecons;
+#if VERSION >= VERSION_GC_2_7
+    options->disable_vector_frame = copts.disable_vector_frame;
+#endif
+    options->ppc_opt_bclr_bcctr = copts.ppc_opt_bclr_bcctr;
+    options->deleteDeadInstructions = copts.deleteDeadInstructions;
+    options->optimizesize = copts.optimizesize;
+    options->fc3 = copts.fc3;
+    options->commonsubs = copts.commonsubs;
+    options->loopinvariants = copts.loopinvariants;
+    options->propagation = copts.propagation;
+    options->deadstore = copts.deadstore;
+    options->strengthreduction = copts.strengthreduction;
+    options->strengthreductionstrict = copts.strengthreductionstrict;
+    options->deadcode = copts.deadcode;
+    options->lifetimes = copts.lifetimes;
+    options->unrolling = copts.unrolling;
+    options->vectorizeloops = copts.vectorizeloops;
+    options->irSecondOptimizationPass = copts.irSecondOptimizationPass;
+    options->opt_pointer_analysis = copts.opt_pointer_analysis;
+    options->field_0xf9 = copts.field_0xf9;
+    options->unrollOption = copts.unrollOption;
+    options->fd1 = copts.fd1;
+}
+
+void CMach_RestoreCodeGenOptions(const CodeGenOptions *options)
+{
+    copts.processor = options->processor;
+    copts.processorModel = options->processorModel;
+    copts.instructionSchedulingMode = options->instructionSchedulingMode;
+    copts.debug_listing = options->debug_listing;
+    copts.profile = options->profile;
+    copts.emitExtraAssemblyData = options->emitExtraAssemblyData;
+    copts.disable_registers = options->disable_registers;
+    copts.fp_contract = options->fp_contract;
+    copts.no_register_save_helpers = options->no_register_save_helpers;
+    copts.unroll_speculative = options->unroll_speculative;
+    copts.unroll_instr_limit = options->unroll_instr_limit;
+    copts.unroll_factor_limit = options->unroll_factor_limit;
+    copts.altivec_model = options->altivec_model;
+    copts.altivec_vrsave = options->altivec_vrsave;
+    copts.codeAlignment = options->codeAlignment;
+    copts.catssupport = options->catssupport;
+    copts.forcecatssupport = options->forcecatssupport;
+    copts.nonconstsmalldatathreshold = options->nonconstsmalldatathreshold;
+    copts.constsmalldatathreshold = options->constsmalldatathreshold;
+    copts.usedatapool = options->usedatapool;
+    copts.commonblocks = options->commonblocks;
+    copts.use_lmw_stmw = options->use_lmw_stmw;
+    copts.f25 = options->f25;
+    copts.f27 = options->f27;
+    copts.rel109_offset = options->rel109_offset;
+    copts.interruptList = options->interruptList;
+    copts.interruptOptions = options->interruptOptions;
+    copts.incompatible_return_small_structs = options->incompatible_return_small_structs;
+    copts.create_file_object = options->create_file_object;
+    copts.incompatible_sfpe_double_params = options->incompatible_sfpe_double_params;
+    copts.ibm_stackframe = options->ibm_stackframe;
+    copts.field_0x50 = options->field_0x50;
+    copts.field_0x51 = options->field_0x51;
+    copts.gecko_float_typecons = options->gecko_float_typecons;
+#if VERSION >= VERSION_GC_2_7
+    copts.disable_vector_frame = options->disable_vector_frame;
+#endif
+    copts.ppc_opt_bclr_bcctr = options->ppc_opt_bclr_bcctr;
+    copts.deleteDeadInstructions = options->deleteDeadInstructions;
+    copts.optimizesize = options->optimizesize;
+    copts.fc3 = options->fc3;
+    copts.commonsubs = options->commonsubs;
+    copts.loopinvariants = options->loopinvariants;
+    copts.propagation = options->propagation;
+    copts.deadstore = options->deadstore;
+    copts.strengthreduction = options->strengthreduction;
+    copts.strengthreductionstrict = options->strengthreductionstrict;
+    copts.deadcode = options->deadcode;
+    copts.lifetimes = options->lifetimes;
+    copts.unrolling = options->unrolling;
+    copts.vectorizeloops = options->vectorizeloops;
+    copts.irSecondOptimizationPass = options->irSecondOptimizationPass;
+    copts.opt_pointer_analysis = options->opt_pointer_analysis;
+    copts.field_0xf9 = options->field_0xf9;
+    copts.unrollOption = options->unrollOption;
+    copts.fd1 = options->fd1;
+}
+#endif

@@ -21,14 +21,11 @@
 #include "compiler/Registers.h"
 
 #if VERSION >= VERSION_GC_1_3
-#define IS_SCALAR_FLOAT(ty)                                                                                            \
-    ((ty)->type == TYPEFLOAT && !((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19))
 #define RETURNS_IN_GPR(ty) TYPE_FITS_IN_REGISTER(ty)
 #define ALLOCATE_LIVENESS(nbits) SpillCode_AllocateLiveness()
 #define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness()
 #define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness()
 #else
-#define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
 #define RETURNS_IN_GPR(ty)                                                                                             \
     ((ty)->type == TYPEINT || (ty)->type == TYPEENUM || (ty)->type == TYPEPOINTER ||                                   \
      ((ty)->type == TYPEMEMBERPOINTER && (ty)->size == 4))
@@ -204,12 +201,12 @@ void SpillCode_InitializeLiveness(Object *func, SInt32 coloring_class, UInt32 nb
         if (returnType->size > 4) {
             gPCodeBlockLiveness[gCurrentBlock->index].use[0] |= 0x10;
         }
-    } else if (coloring_class == RegClass_GPR && copts.operandsDebug && IS_SCALAR_FLOAT(returnType)) {
+    } else if (coloring_class == RegClass_GPR && copts.operandsDebug && IS_TYPE_SCALAR_FLOAT(returnType)) {
         gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 8;
         if (returnType->size == 8) {
             gPCodeBlockLiveness[gCurrentBlock->index].use[0] |= 0x10;
         }
-    } else if (coloring_class == RegClass_FPR && IS_SCALAR_FLOAT(returnType)) {
+    } else if (coloring_class == RegClass_FPR && IS_TYPE_SCALAR_FLOAT(returnType)) {
         gPCodeBlockLiveness[gReturnBlock->index].use[0] |= 2;
 #if VERSION >= VERSION_GC_1_3
     } else if (coloring_class == RegClass_FPR && returnType->type == TYPEFLOAT &&

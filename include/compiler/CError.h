@@ -316,6 +316,7 @@ enum {
     ERR_ILLEGAL_UUID_SYNTAX = 379,
     ERR_UUIDOF_NOT_SUPPORTED_FOR_SOM = 380,
     ERR_ILLEGAL_ACCESS_TO_PROTECTED_PRIVATE_MEMBER = 381,
+    ERR_IMPLICIT_COPY_ASSIGNMENT_CONST_OR_REFERENCE_MEMBER = 387,
 #endif
 };
 
@@ -329,8 +330,8 @@ extern void CError_FormatAndReportDiagnostic(int code, const char *format, char 
 extern NameSpaceList *CError_ReportError(int code, ...);
 extern void report_diagnostic(int message, char *argument, char force, char mode);
 extern char *CError_GetQualifiedHashName(NameSpace *nspace, HashNameNode *nameRef);
-extern long CError_GetObjectString(Object *object);
-extern char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name, Type *x);
+extern char *CError_GetObjectString(Object *object);
+extern char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name, TypeFunc *tfunc);
 extern char *CError_GetQualifiedName(NameSpace *nameSpace, HashNameNode *name);
 extern void append_func_type_info(StrBuf *buf, struct MethRec *func);
 extern char *CError_GetTypeString(Type *type, int qualifiers, char useAlternateAllocator);
@@ -340,16 +341,16 @@ extern void append_pointer_declarator(StrBuf *buf, Type *type);
 extern void append_namespace_qualification(StrBuf *buf, NameSpace *ns);
 extern void append_ctstate_list(StrBuf *buf, TemplArg *node);
 extern void append_targ_expr(StrBuf *buf, ENode *node);
-extern void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *type);
+extern void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, TypeFunc *tfunc);
 extern void append_instantiation_stack(StrBuf *buf);
 extern void append_templdep(StrBuf *buf, TypeTemplDep *node);
 extern void append_object_name(StrBuf *sb, Object *obj);
 extern void append_ctstate_argument(StrBuf *context, TemplArg *record);
 #if VERSION >= VERSION_GC_1_3
 extern void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TemplArg *templargs,
-                                                Type *type);
+                                                TypeFunc *tfunc);
 #else
-extern void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *type);
+extern void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TypeFunc *tfunc);
 #endif
 extern int data_0058715c;
 extern char data_005830c8[];

@@ -24,7 +24,7 @@
 #include "compiler/Types.h"
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define ELEMENT_STRIDE elemSize2
 #else
 #define ELEMENT_STRIDE elemSize
@@ -43,6 +43,7 @@
 #define USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor) ((staticInit) == 0 && (dtor) == NULL)
 #define ARRAY_DTOR_TYPE ((Type *)arrayDtorType)
 #define AUTO_OBJECT_RETURNS_ARRAY(type) ((type)->type == TYPEARRAY)
+#define INITIALIZER_EXPRESSION() assignment_expression()
 #else
 #define ASSERT_LINE(old, current) (old)
 #define INIT_POINTER_SIZE stunsignedlong.size
@@ -56,6 +57,7 @@
 #define USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor) 0
 #define ARRAY_DTOR_TYPE ((Type *)&data_0055d5e8)
 #define AUTO_OBJECT_RETURNS_ARRAY(type) 0
+#define INITIALIZER_EXPRESSION() conv_assignment_expression()
 #endif
 
 struct InitInfo *cinit_state;
@@ -316,11 +318,7 @@ ENode *parse_initializer_expression(ENode *node)
             break;
         }
     }
-#if VERSION >= VERSION_GC_1_3
-    node = assignment_expression();
-#else
-    node = conv_assignment_expression();
-#endif
+    node = INITIALIZER_EXPRESSION();
     CPrep_ResetBufferedTokenPosition();
     return node;
 }
@@ -496,7 +494,7 @@ void append_initializer_entry(InitializerData *ctx, Type *type, ENode *expr)
     if (ctx->owner->unknown9 != 0 ||
         (type->type == TYPESTRUCT && (kind = (SInt8)TYPE_STRUCT(type)->stype) >= 4 && kind <= 0x0e)) {
         InitializerEntry *node;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (type->type == TYPESTRUCT && (kind = (SInt8)TYPE_STRUCT(type)->stype) >= 4 && kind <= 0x0e &&
             expr->type == EVECTOR128CONST) {
             MWVector128 *vector = (MWVector128 *)(ctx->buffer + ctx->size);
@@ -838,7 +836,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
     SInt32 kind;
 
     count = 0;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     if (ci->type != NULL)
         type = ci->type;
 #endif
@@ -888,7 +886,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
             initialize_typed_data(ctx, ci, member->type, member->qual, 0);
         }
         count++;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if ((kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 14 && ci->expr != NULL)
             CError_ASSERT(1218, ci->expr->type != EVECTOR128CONST);
 #endif
@@ -899,7 +897,7 @@ void initialize_struct_data(InitializerData *ctx, CInit *ci, Type *type, UInt32 
             if (braced) {
                 switch (advance_initializer_state(ci)) {
                     case 3:
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                         if ((kind = TYPE_STRUCT(type)->stype) >= 4 && kind <= 14)
                             CMach_InitVectorMem(type, *(MWVector128 *)(ctx->buffer + base),
                                                 (MWVector128 *)(ctx->buffer + base), 0);
@@ -1630,7 +1628,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
     SInt8 chars;
     SInt8 wide;
     SInt32 elemSize;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     SInt32 elemSize2;
 #endif
     Type *element;
@@ -1639,7 +1637,7 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
     SInt32 i;
     void (*callback)(Type *, ENode *, Boolean);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     elemSize = tptr->target->size;
     elemSize2 = tptr->target->size;
     element = tptr->target;
@@ -1694,19 +1692,19 @@ void initialize_array_data_by_type(TypePointer *tptr, UInt32 mode, Boolean flag)
             }
             memcpy(cinit_state->buffer + cinit_state->expr_offset, string_token_data,
                    token_value_kind_or_string_length);
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
             cinit_state->expr_offset += tptr->size;
 #endif
         } else {
             tptr->size = token_value_kind_or_string_length;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             write_buffer_at_offset(string_token_data, cinit_state->expr_offset, tptr->size);
 #else
             write_buffer_at_offset(string_token_data, cinit_state->expr_offset, token_value_kind_or_string_length);
             cinit_state->expr_offset += token_value_kind_or_string_length;
 #endif
         }
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         cinit_state->expr_offset += tptr->size;
 #endif
         tk = CPrepTokenizer_GetNextToken();
@@ -2089,7 +2087,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
             if (type->type == TYPEARRAY)
                 CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
             tk = CPrepTokenizer_GetNextToken();
-            result = ASSIGNMENT_PROMOTION(conv_assignment_expression(), type, qual, 1);
+            result = ASSIGNMENT_PROMOTION(INITIALIZER_EXPRESSION(), type, qual, 1);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else

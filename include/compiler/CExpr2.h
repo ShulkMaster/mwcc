@@ -77,6 +77,9 @@ extern Boolean CExpr_CheckOperator(short token, ENode *left, ENode *right, Binar
 extern Boolean select_operator_operand_types(Type *t1, Type *t2, SInt16 op);
 extern Boolean CExpr_CheckOperatorConversion(short token, ENode *left, ENode *right, ENodeList *args,
                                              BinaryOperatorResult *out);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CExpr_CondOperatorMatch(ENode *left, ENode *right, BinaryOperatorResult *out);
+#endif
 extern char try_class_conversion_to_kind(ENode *expr, short kind, BinaryOperatorResult *result);
 extern unsigned char convert_class_binary_operands(ENode *left, ENode *right, BinaryOperatorResult *result);
 extern Boolean fn_0046e3e0(Type *type, SInt16 op);

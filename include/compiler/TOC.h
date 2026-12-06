@@ -48,7 +48,7 @@ extern Boolean fn_004e0740(Object *obj);
 #endif
 extern Object *fn_0049f230(Object *object, SInt32 a, SInt32 b);
 extern void fn_0049ebb0(ENode *expr);
-extern void add_initial_object(void *object);
+extern void add_initial_object(Object *object);
 extern Object *get_or_create_label_object(CLabel *node);
 extern void rewrite_indirect_toc_references(void);
 extern void expandpreincdec(ENode *node);

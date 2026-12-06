@@ -13,6 +13,7 @@
 #include "compiler/CExpr.h"
 #include "compiler/CExpr2.h"
 #include "compiler/CFunc.h"
+#include "compiler/CInit.h"
 #include "compiler/CMachine.h"
 #include "compiler/CMangler.h"
 #include "compiler/CObjC.h"
@@ -22,19 +23,37 @@
 struct HashNameNode *vtable_name;
 struct Object *newh_func;
 
-static void *trans_vtboffsets;
+static VToff *trans_vtboffsets;
+#if VERSION >= VERSION_GC_1_3
+static Boolean cabi_loop_construct;
+static TypeClass *cabi_loop_class;
+static BClassList *cabi_pathcur;
+static BClassList cabi_pathroot;
+#endif
 static Object *CABI_ThisArg(void);
 
-enum { OVERRIDE_VIRTUAL = 1 };
-
-enum { ST_EXPRESSION_0050b120 = 4 };
-
-typedef Statement *(*TransConstructorCallback)(Statement *stmt, TypeClass *tclass, TypeClass *base, SInt32 offset,
-                                               Boolean flag);
-
-typedef struct Node Node;
-
-static SInt32 CABI_FindNVBase(TypeClass *tclass, TypeClass *baseclass, SInt32 offset);
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#define VBASE_CTOR_OFFSET_SIZE 4
+#define RESET_BASE_PATH(tclass)                                                                                        \
+    (cabi_pathroot.next = NULL, cabi_pathroot.type = TYPE(tclass), cabi_pathcur = &cabi_pathroot)
+#define BASE_PATH_CAST(expr) CClass_AccessPathCast(&cabi_pathroot, (expr), 0)
+#define DEALLOCATION_TAKES_SIZE(func, withSize) (withSize)
+#define ASSIGNMENT_NEEDS_CALL(tclass) (!CClass_IsTrivialCopyAssignClass(tclass))
+#define COPY_REGION_ALIGN(type) CMach_GetTypeAlign(type)
+#define ASSIGNS_BY_BLOCK_COPY(tclass)                                                                                  \
+    ((tclass)->mode == CLASS_MODE_UNION || (copts.block_assign && CClass_IsTrivialCopyAssignClass(tclass)))
+#else
+#define ASSERT_LINE(old, current) (old)
+#define VBASE_CTOR_OFFSET_SIZE stunsignedlong.size
+#define RESET_BASE_PATH(tclass) (base_path_depth = 0)
+#define BASE_PATH_CAST(expr) CClass_AdjustBasePointer((expr), base_path_depth, 0)
+#define ASSIGNS_BY_BLOCK_COPY(tclass) 0
+#define DEALLOCATION_TAKES_SIZE(func, withSize)                                                                        \
+    (TYPE_FUNC((func)->type)->args != NULL && TYPE_FUNC((func)->type)->args->next != NULL)
+#define ASSIGNMENT_NEEDS_CALL(tclass) CClass_AssignmentOperator(tclass)
+#define COPY_REGION_ALIGN(type) 4
+#endif
 
 static inline void CABI_ApplyClassFlags(Object *obj, UInt8 flags)
 {
@@ -46,66 +65,29 @@ static inline void CABI_ApplyClassFlags(Object *obj, UInt8 flags)
         obj->flags |= OBJECT_EXPORT;
 }
 
-static inline Statement *destroy_array(Statement *expr, ObjMemberVar *member, TypeClass *cls, Type *type,
-                                       Object *classobj)
-{
-    ENode *base;
-    ENode *ref;
-    Statement *node;
-    SInt32 offset;
-    ref = create_objectrefnode(classobj);
-    ref->flags |= ENODE_FLAG_80;
-    node = CFunc_InsertAfterStatement(4, expr);
-    offset = member->offset;
-    if (cls) {
-        if (!cls->sominfo) {
-            CError_ASSERT(922, arguments && arguments->object->type->type == TYPEPOINTER);
-            base = create_objectnode(arguments->object);
-            base->rtype = (Type *)&void_ptr;
-            if (cls->flags & CLASS_HANDLEOBJECT)
-                base = makemonadicnode(base, EINDIRECT);
-        } else
-            base = CSOM_GetOrCreateLocalObjectNode(cls);
-    } else {
-        CError_ASSERT(922, arguments && arguments->object->type->type == TYPEPOINTER);
-        base = create_objectnode(arguments->object);
-        base->rtype = (Type *)&void_ptr;
-    }
-    if (offset != 0)
-        base = makediadicnode(base, intconstnode((Type *)&stunsignedlong, offset), EADD);
-    node->expr = funccallexpr(data_0058717c, base, ref, intconstnode((Type *)&stsignedlong, type->size),
-                              intconstnode((Type *)&stsignedlong, member->type->size / type->size));
-    return node;
-}
-
-static inline Boolean CABI_IsArrayOperator(Object *op)
-{
-    return op->otype == OT_OBJECT && op->type->type == TYPEFUNC && TYPE_FUNC(op->type)->args != NULL &&
-           TYPE_FUNC(op->type)->args->type == (Type *)&stunsignedlong && TYPE_FUNC(op->type)->args->next == NULL;
-}
-
 static inline ENode *CABI_SourceArg(TypeClass *tclass, Boolean flag)
 {
     ObjectList *list;
 
-    CError_ASSERT(991, list = arguments);
-    CError_ASSERT(992, list = list->next);
+    CError_ASSERT(ASSERT_LINE(991, 1000), list = arguments);
+    CError_ASSERT(ASSERT_LINE(992, 1001), list = list->next);
     if (flag && (tclass->flags & CLASS_HAS_VBASES))
-        CError_ASSERT(993, list = list->next);
-    CError_ASSERT(994, IS_TYPE_POINTER_ONLY(list->object->type));
+        CError_ASSERT(ASSERT_LINE(993, 1002), list = list->next);
+    CError_ASSERT(ASSERT_LINE(994, 1003), IS_TYPE_POINTER_ONLY(list->object->type));
     return create_objectnode(list->object);
 }
 
 static inline Object *CABI_FlagArg(void)
 {
-    CError_ASSERT(967, arguments && arguments->next && arguments->next->object->type->type == TYPEINT);
+    CError_ASSERT(ASSERT_LINE(967, 976),
+                  arguments && arguments->next && arguments->next->object->type->type == TYPEINT);
     return (Object *)arguments->next->object;
 }
 
 static inline Boolean CABI_IsOperatorNew(Object *obj)
 {
     return obj->otype == OT_OBJECT && obj->type->type == TYPEFUNC && TYPE_FUNC(obj->type)->args &&
-           TYPE_FUNC(obj->type)->args->type == (Type *)&stunsignedlong && TYPE_FUNC(obj->type)->args->next == NULL;
+           TYPE_FUNC(obj->type)->args->type == TYPE(&stunsignedlong) && TYPE_FUNC(obj->type)->args->next == NULL;
 }
 
 static inline Object *CABI_GetNewObject(TypeClass *tclass)
@@ -114,14 +96,14 @@ static inline Object *CABI_GetNewObject(TypeClass *tclass)
     NameSpaceObjectList *list;
 
     if (!tclass->sominfo && (tclass->flags & CLASS_HANDLEOBJECT)) {
-        if (CScope_FindClassMemberObject(tclass, &pr, CMangler_OperatorName(0x147))) {
+        if (CScope_FindClassMemberObject(tclass, &pr, CMangler_OperatorName(TK_NEW))) {
             if (pr.object) {
-                if (CABI_IsOperatorNew((Object *)pr.object))
-                    return (Object *)pr.object;
+                if (CABI_IsOperatorNew(OBJECT(pr.object)))
+                    return OBJECT(pr.object);
             } else {
                 for (list = pr.objects; list; list = list->next) {
-                    if (CABI_IsOperatorNew((Object *)list->object))
-                        return (Object *)list->object;
+                    if (CABI_IsOperatorNew(OBJECT(list->object)))
+                        return OBJECT(list->object);
                 }
             }
         }
@@ -140,7 +122,7 @@ static inline Statement *CABI_InitVBasePtrs(Statement *stmt, TypeClass *tclass)
     for (; vbase; vbase = vbase->next) {
         expr = build_vbase_ptr_initializers(CABI_MakeThisExpr(NULL, vbase->offset), tclass, tclass, vbase->base, 0);
         stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
-        stmt->expr = (struct ENode *)expr;
+        stmt->expr = expr;
     }
     return stmt;
 }
@@ -151,23 +133,6 @@ static inline void CABI_RegisterVBaseDtor(Statement *stmt, VClassList *vbase)
 
     if ((dtor = CClass_Destructor(vbase->base)))
         CExcept_RegisterMember(stmt, CABI_ThisArg(), vbase->offset, dtor, CABI_FlagArg(), 0);
-}
-
-static inline char CABI_0050df20_inline1(TypeClass *a1)
-{
-    ClassList *v2;
-    char v4;
-    v2 = a1->bases;
-    while ((int)v2 != 0) {
-        if (v2->is_virtual == 0 && v2->base->vtable != NULL && v2->offset == 0) {
-            v4 = (char)1;
-            a1->vtable->offset = v2->base->vtable->offset;
-            return v4;
-        }
-        v2 = v2->next;
-    }
-    v4 = (char)0;
-    return v4;
 }
 
 static inline char inherit_vtable_member(TypeClass *classType)
@@ -184,24 +149,24 @@ static inline char inherit_vtable_member(TypeClass *classType)
     return 0;
 }
 
-static inline SInt32 CABI_BaseSize(TypeClass *base, Boolean omitVirtualBases)
+static inline SInt32 CABI_GetBaseSize(TypeClass *tclass)
 {
-    SInt32 size = base->size;
-    if (omitVirtualBases) {
-        if (base->vbases)
-            size = base->vbases->offset;
-    }
+    SInt32 size = tclass->size;
+
+    if (copts.vbase_abi_v2 && tclass->vbases)
+        return tclass->vbases->offset;
+
     return size;
 }
 
 Type *CABI_GetSizeTType(void)
 {
-    return (Type *)&stunsignedlong;
+    return TYPE(&stunsignedlong);
 }
 
 Type *CABI_GetPtrDiffTType(void)
 {
-    return (Type *)&stsignedlong;
+    return TYPE(&stsignedlong);
 }
 
 SInt16 CABI_ComputeAlignmentPadding(Type *data, SInt32 mask)
@@ -209,11 +174,7 @@ SInt16 CABI_ComputeAlignmentPadding(Type *data, SInt32 mask)
     SInt16 value;
     SInt32 alignment;
 
-#if VERSION >= VERSION_GC_1_3
-    value = CMach_GetTypeAlign(data);
-#else
     value = CMachine_GetTypeAlignment(data);
-#endif
     alignment = value;
     if (alignment <= 1) {
         return 0;
@@ -239,7 +200,7 @@ void CABI_ReverseBitField(TypeBitfield *tbitfield)
             bits = 64;
             break;
         default:
-            CError_FATAL(168);
+            CError_FATAL(ASSERT_LINE(168, 172));
     }
     tbitfield->offset = bits - tbitfield->offset - tbitfield->bitlength;
 }
@@ -257,11 +218,10 @@ void layout_nonvirtual_bases(void *abiContext, TypeClass *derivedClass)
     for (baseEntry = derivedClass->bases; baseEntry != NULL; baseEntry = baseEntry->next) {
         if (!baseEntry->is_virtual) {
             base = baseEntry->base;
-            if (!(base->flags & 0x1000)) {
+            if (!(base->flags & CLASS_EMPTY)) {
                 baseEntry->offset = CMach_MemberAlignValue(TYPE(base), offset) + offset;
                 if (copts.vbase_abi_v2) {
-                    SInt32 baseSize = CABI_BaseSize(base, copts.vbase_abi_v2);
-                    offset = baseEntry->offset + baseSize;
+                    offset = baseEntry->offset + CABI_GetBaseSize(base);
                 } else {
                     offset = baseEntry->offset + base->size;
                     for (virtualBase = base->vbases; virtualBase != NULL; virtualBase = virtualBase->next)
@@ -270,9 +230,10 @@ void layout_nonvirtual_bases(void *abiContext, TypeClass *derivedClass)
                 previousBaseWasEmpty = 0;
             } else {
                 if (previousBaseWasEmpty)
-                    offset++;
+                    baseEntry->offset = ++offset;
+                else
+                    baseEntry->offset = offset;
                 previousBaseWasEmpty = 1;
-                baseEntry->offset = offset;
             }
         }
     }
@@ -286,14 +247,12 @@ void layout_class_ivars(ClassLayout *member, TypeClass *type)
     Boolean firstUnionMember;
     SInt32 maximumSize;
     TypeClass *unionType;
-    SInt32 bitfieldBits;
     SInt32 offset;
     ObjMemberVar **link;
     ObjMemberVar *mem;
     ObjMemberVar *node;
     SInt32 initialSize;
     HashNameNode *name;
-    TypeBitfield *bitfield;
     SInt32 size;
 
     removeUnnamed = 0;
@@ -303,18 +262,18 @@ void layout_class_ivars(ClassLayout *member, TypeClass *type)
     for (mem = type->ivars; mem != NULL; mem = mem->next) {
         if (mem->anonunion == 0) {
             if ((mem->offset & 0x80000000) == 0) {
-                if (type->mode == 1)
+                if (type->mode == CLASS_MODE_UNION)
                     CMach_StructLayoutInitOffset(initialSize);
                 if (mem->type->type == TYPEBITFIELD)
                     mem->offset = CMach_StructLayoutBitfield(TYPE_BITFIELD(mem->type), mem->qual);
                 else
                     mem->offset = CMach_StructLayoutGetOffset(mem->type, mem->qual);
-                if (type->mode == 1 && (size = CMach_StructLayoutGetCurSize()) > maximumSize)
+                if (type->mode == CLASS_MODE_UNION && (size = CMach_StructLayoutGetCurSize()) > maximumSize)
                     maximumSize = size;
                 unionType = NULL;
             } else {
                 if (unionType == NULL)
-                    CError_FATAL(408);
+                    CError_FATAL(ASSERT_LINE(408, 412));
                 name = mem->name;
                 if (name == NULL) {
                     offset = 0;
@@ -327,7 +286,7 @@ void layout_class_ivars(ClassLayout *member, TypeClass *type)
                         }
                         node = node->next;
                         if (node == NULL)
-                            CError_FATAL(358);
+                            CError_FATAL(ASSERT_LINE(358, 362));
                     }
                 }
                 mem->offset = unionOffset + offset;
@@ -339,13 +298,13 @@ void layout_class_ivars(ClassLayout *member, TypeClass *type)
                 removeUnnamed = 1;
         } else {
             if (mem->type->type != TYPECLASS)
-                CError_FATAL(418);
-            if (type->mode == 1)
+                CError_FATAL(ASSERT_LINE(418, 422));
+            if (type->mode == CLASS_MODE_UNION)
                 CMach_StructLayoutInitOffset(initialSize);
             unionOffset = CMach_StructLayoutGetOffset(mem->type, mem->qual);
-            unionType = (TypeClass *)mem->type;
+            unionType = TYPE_CLASS(mem->type);
             firstUnionMember = 1;
-            if (type->mode == 1 && (offset = CMach_StructLayoutGetCurSize()) > maximumSize)
+            if (type->mode == CLASS_MODE_UNION && (offset = CMach_StructLayoutGetCurSize()) > maximumSize)
                 maximumSize = offset;
             removeUnnamed = 1;
         }
@@ -361,7 +320,7 @@ void layout_class_ivars(ClassLayout *member, TypeClass *type)
                 link = &node->next;
         }
     }
-    if (type->mode == 1)
+    if (type->mode == CLASS_MODE_UNION)
         type->size = maximumSize;
     else
         type->size = CMach_StructLayoutGetCurSize();
@@ -369,24 +328,7 @@ void layout_class_ivars(ClassLayout *member, TypeClass *type)
         for (mem = type->ivars; mem != NULL; mem = mem->next) {
             if (mem->type->type != TYPEBITFIELD)
                 continue;
-            bitfield = (TypeBitfield *)mem->type;
-            switch (bitfield->bitfieldtype->size) {
-                case 1:
-                    bitfieldBits = 8;
-                    break;
-                case 2:
-                    bitfieldBits = 0x10;
-                    break;
-                case 4:
-                    bitfieldBits = 0x20;
-                    break;
-                case 8:
-                    bitfieldBits = 0x40;
-                    break;
-                default:
-                    CError_FATAL(168);
-            }
-            bitfield->offset = bitfieldBits - bitfield->offset - bitfield->bitlength;
+            CABI_ReverseBitField(TYPE_BITFIELD(mem->type));
         }
     }
 }
@@ -399,18 +341,16 @@ Object *CABI_FindZeroVirtualBaseMember(TypeClass *scope, Object *key)
     Object *result;
 
     while (node != NULL) {
-        if (node->is_virtual == '\0' && node->offset == 0 && node->voffset == 0 && node->base->vtable != NULL) {
+        if (!node->is_virtual && node->offset == 0 && node->voffset == 0 && node->base->vtable != NULL) {
             for (entry = CScope_FindName(node->base->nspace, key->name); entry != NULL; entry = entry->next) {
-                if ((object = (Object *)entry->object)->otype == OT_OBJECT && object->datatype == DVFUNC &&
-                    CClass_GetOverrideKind(TYPE_FUNC(object->type), TYPE_FUNC(key->type), '\0') == '\x01') {
+                if ((object = OBJECT(entry->object))->otype == OT_OBJECT && object->datatype == DVFUNC &&
+                    CClass_GetOverrideKind(TYPE_FUNC(object->type), TYPE_FUNC(key->type), 0) == 1) {
                     return object;
                 }
             }
-            {
-                result = CABI_FindZeroVirtualBaseMember(node->base, key);
-                if (result != NULL) {
-                    return result;
-                }
+            result = CABI_FindZeroVirtualBaseMember(node->base, key);
+            if (result != NULL) {
+                return result;
             }
         }
         node = node->next;
@@ -443,127 +383,120 @@ int get_vtable_size_without_vbases(TypeClass *cl)
 
 void layout_vtable(ClassLayout *layout, TypeClass *classType)
 {
-    int size;
-    char hasVtableMember;
-    ObjMemberVar *member;
-    int index;
+    SInt32 size;
+    ObjBase *objbase;
+    Object *obj;
+    ObjMemberVar *ivar;
     ClassList *base;
     VClassList *vbase;
-    Object *method;
-    TypeMemberFunc *methodType;
-    Object *overridden;
-    VClassList *virtualBase;
-    Object *vtableObject;
-    unsigned char eflags;
-    int methodIndex;
+    int i;
 
     size = 0;
-    if (classType->vtable == NULL) {
-        classType->vtable = (VTable *)galloc(sizeof(VTable));
-        memclrw(classType->vtable, sizeof(VTable));
+
+    if (!classType->vtable) {
+        CABI_AddVTable(classType);
         layout->firstVirtualSlot = layout->lex_order_count - 1;
     }
-    hasVtableMember = inherit_vtable_member(classType);
-    if (hasVtableMember == 0) {
-        member = (ObjMemberVar *)galloc(sizeof(ObjMemberVar));
-        memclrw(member, sizeof(ObjMemberVar));
-        member->otype = OT_MEMBERVAR;
-        member->access = ACCESSPUBLIC;
-        member->name = vtable_name;
-        member->type = (Type *)&void_ptr;
-        layout->vtable_ivar = member;
-        index = layout->firstVirtualSlot;
-        for (;;) {
-            if (index < 0) {
-                member->next = classType->ivars;
-                classType->ivars = member;
+
+    if (!inherit_vtable_member(classType)) {
+        ivar = galloc(sizeof(ObjMemberVar));
+        memclrw(ivar, sizeof(ObjMemberVar));
+
+        ivar->otype = OT_MEMBERVAR;
+        ivar->access = ACCESSPUBLIC;
+        ivar->name = vtable_name;
+        ivar->type = TYPE(&void_ptr);
+        layout->vtable_ivar = ivar;
+
+        for (i = layout->firstVirtualSlot;; i--) {
+            if (i < 0) {
+                ivar->next = classType->ivars;
+                classType->ivars = ivar;
                 break;
             }
-            if (layout->objlist[index] == NULL) {
-                CError_FATAL(662);
-            }
-            if (layout->objlist[index]->otype == OT_MEMBERVAR) {
-                member->next = OBJ_MEMBER_VAR(layout->objlist[index])->next;
-                OBJ_MEMBER_VAR(layout->objlist[index])->next = member;
+
+            CError_ASSERT(ASSERT_LINE(662, 666), layout->objlist[i]);
+
+            if (layout->objlist[i]->otype == OT_MEMBERVAR) {
+                ivar->next = OBJ_MEMBER_VAR(layout->objlist[i])->next;
+                OBJ_MEMBER_VAR(layout->objlist[i])->next = ivar;
                 break;
             }
-            --index;
         }
-        if ((classType->flags & (8192 | CLASS_SINGLE_OBJECT)) != 0) {
+
+        if (classType->flags & (CLASS_SINGLE_OBJECT | CLASS_COM_OBJECT))
             size = void_ptr.size;
-        } else {
+        else
             size = 8;
-        }
     } else {
         layout->vtable_ivar = NULL;
     }
-    for (base = classType->bases; base != NULL; base = base->next) {
-        if (base->base->vtable != NULL && base->is_virtual == 0) {
+
+    for (base = classType->bases; base; base = base->next) {
+        if (base->base->vtable && !base->is_virtual) {
             base->voffset = size;
-            if (copts.vbase_abi_v2 != 0) {
+            if (copts.vbase_abi_v2) {
                 size += get_vtable_size_without_vbases(base->base);
             } else {
                 size += base->base->vtable->size;
-                for (vbase = base->base->vbases; vbase != NULL; vbase = vbase->next) {
-                    if (vbase->base->vtable != NULL) {
+                for (vbase = base->base->vbases; vbase; vbase = vbase->next) {
+                    if (vbase->base->vtable)
                         size -= vbase->base->vtable->size;
-                    }
                 }
             }
         }
     }
-    for (methodIndex = 0; methodIndex < layout->lex_order_count; ++methodIndex) {
-        if ((method = OBJECT(layout->objlist[methodIndex])) == NULL) {
-            CError_FATAL(710);
-        }
-        if (method->otype == OT_OBJECT && method->datatype == DVFUNC) {
-            methodType = (TypeMemberFunc *)method->type;
-            overridden = CABI_FindZeroVirtualBaseMember(classType, method);
-            if (overridden != NULL) {
-                methodType->vtbl_index = TYPE_METHOD(overridden->type)->vtbl_index;
+
+    for (i = 0; i < layout->lex_order_count; i++) {
+        CError_ASSERT(ASSERT_LINE(710, 714), objbase = layout->objlist[i]);
+
+        if (objbase->otype == OT_OBJECT && OBJECT(objbase)->datatype == DVFUNC) {
+            TypeMemberFunc *tmethod = TYPE_METHOD(OBJECT(objbase)->type);
+            Object *baseobj = CABI_FindZeroVirtualBaseMember(classType, OBJECT(objbase));
+
+            if (baseobj) {
+                tmethod->vtbl_index = TYPE_METHOD(baseobj->type)->vtbl_index;
             } else {
-                methodType->vtbl_index = size;
+                tmethod->vtbl_index = size;
                 size += 4;
             }
         }
     }
-    for (virtualBase = classType->vbases; virtualBase != NULL; virtualBase = virtualBase->next) {
-        if (virtualBase->base->vtable != NULL) {
-            virtualBase->voffset = size;
-            if (copts.vbase_abi_v2 != 0) {
-                size += get_vtable_size_without_vbases(virtualBase->base);
-            } else {
-                size += virtualBase->base->vtable->size;
-            }
+
+    for (vbase = classType->vbases; vbase; vbase = vbase->next) {
+        if (vbase->base->vtable) {
+            vbase->voffset = size;
+            if (copts.vbase_abi_v2)
+                size += get_vtable_size_without_vbases(vbase->base);
+            else
+                size += vbase->base->vtable->size;
         }
     }
-    vtableObject = CParser_NewCompilerDefDataObject();
-    eflags = classType->eflags;
-    if ((classType->eflags & CLASS_EFLAGS_INTERNAL) != 0) {
-        vtableObject->flags |= OBJECT_INTERNAL;
-    }
-    if ((eflags & CLASS_EFLAGS_IMPORT) != 0) {
-        vtableObject->flags |= OBJECT_IMPORT;
-    }
-    if ((eflags & CLASS_EFLAGS_EXPORT) != 0) {
-        vtableObject->flags |= OBJECT_EXPORT;
-    }
-    vtableObject->name = CMangler_VTableName(classType);
-    vtableObject->type = CDecl_NewStructType(size, 4);
-    vtableObject->nspace = classType->nspace;
-    switch ((signed char)classType->action) {
+
+    obj = CParser_NewCompilerDefDataObject();
+    CABI_ApplyClassFlags(obj, classType->eflags);
+
+    obj->name = CMangler_VTableName(classType);
+    obj->type = CDecl_NewStructType(size, 4);
+#if VERSION >= VERSION_GC_1_3
+    obj->qual = Q_CONST;
+#endif
+    obj->nspace = classType->nspace;
+    switch ((SInt8)classType->action) {
         case 0:
-            vtableObject->sclass = TK_STATIC;
-            vtableObject->qual |= Q_IMPLICIT_WEAK;
+            obj->sclass = TK_STATIC;
+            obj->qual |= Q_IMPLICIT_WEAK;
             break;
     }
-    CParser_UpdateObject(vtableObject, NULL);
-    classType->vtable->object = vtableObject;
+
+    CParser_UpdateObject(obj, NULL);
+
+    classType->vtable->object = obj;
     classType->vtable->owner = classType;
     classType->vtable->size = size;
 }
 
-int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
+void CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
 {
     int baseSize;
     int size;
@@ -584,8 +517,8 @@ int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
             layout_nonvirtual_bases(members, type);
         }
         if ((type->flags & CLASS_HAS_VBASES) != 0) {
-            base = type->bases;
             baseSize = type->size;
+            base = type->bases;
             while (base != NULL) {
                 if (base->is_virtual != 0) {
                     base->offset = CMach_MemberAlignValue(TYPE(&void_ptr), baseSize) + baseSize;
@@ -600,8 +533,8 @@ int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
         }
         layout_class_ivars(members, type);
         if ((type->flags & CLASS_HAS_VBASES) != 0) {
-            vbase = type->vbases;
             virtualSize = type->size;
+            vbase = type->vbases;
             while (vbase != NULL) {
                 vbase->offset = CMach_MemberAlignValue(TYPE(vbase->base), virtualSize) + virtualSize;
                 useVirtualOffset = copts.vbase_abi_v2;
@@ -612,8 +545,7 @@ int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
                 }
                 virtualSize = vbase->offset + baseClassSize;
                 if (vbase->has_override != 0) {
-                    virtualSize = virtualSize + (CMach_MemberAlignValue(TYPE(&stunsignedlong), virtualSize) +
-                                                 (int)stunsignedlong.size);
+                    virtualSize += CMach_MemberAlignValue(TYPE(&stunsignedlong), virtualSize) + VBASE_CTOR_OFFSET_SIZE;
                 }
                 vbase = vbase->next;
             }
@@ -626,10 +558,10 @@ int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
     type->align = CMach_GetClassAlign(type);
     if (type->size == 0) {
         type->size = 1;
-        type->flags |= 4096;
+        type->flags |= CLASS_EMPTY;
     } else {
         size = type->size;
-        alignment = CMachine_GetTypeAlignment((Type *)type);
+        alignment = CMachine_GetTypeAlignment(TYPE(type));
         if (alignment <= 1) {
             padding = 0;
         } else {
@@ -640,7 +572,6 @@ int CABI_LayoutClass(struct ClassLayout *members, TypeClass *type)
     }
     type->flags |= CLASS_COMPLETED;
     copts.structalignment = savedMode;
-    return;
 }
 
 void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function)
@@ -649,25 +580,18 @@ void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function)
     ENodeList *callArgs;
     FuncArg *arg;
     FuncArg *formalArgs;
-    unsigned char classFlags;
     char savedState;
     CScopeSave savedScope;
     Statement body;
     Statement statement;
+#if VERSION >= VERSION_GC_1_3
+    CError_FATAL(860);
+#endif
     if (anyerrors != 0 || function->access == ACCESSNONE) {
         return;
     }
-    CError_ASSERT(857, (defaults = function->u.func.defargdata) != 0);
-    classFlags = theclass->eflags;
-    if ((classFlags & CLASS_EFLAGS_INTERNAL) != 0) {
-        function->flags |= OBJECT_INTERNAL;
-    }
-    if ((classFlags & CLASS_EFLAGS_IMPORT) != 0) {
-        function->flags |= OBJECT_IMPORT;
-    }
-    if ((classFlags & CLASS_EFLAGS_EXPORT) != 0) {
-        function->flags |= OBJECT_EXPORT;
-    }
+    CError_ASSERT(ASSERT_LINE(857, 866), (defaults = function->u.func.defargdata) != 0);
+    CABI_ApplyClassFlags(function, theclass->eflags);
     CScope_SetFunctionScope(function, &savedScope);
     CFunc_FuncGenSetup(&body, function);
     savedState = copts.filesyminfo;
@@ -679,27 +603,27 @@ void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function)
     body.next = &statement;
     memclrw(&statement, sizeof(statement));
     statement.type = ST_RETURN;
-    statement.expr = (ENode *)lalloc(sizeof(ENode));
+    statement.expr = lalloc(sizeof(ENode));
     statement.expr->type = EFUNCCALL;
     statement.expr->cost = 200;
     statement.expr->flags = 0;
-    statement.expr->rtype = (Type *)&void_ptr;
+    statement.expr->rtype = TYPE(&void_ptr);
     statement.expr->data.funccall.funcref = CExpr_MakeObjRefNode(defaults->default_func, 0);
     statement.expr->data.funccall.functype = (TypeFunc *)defaults->default_func->type;
     formalArgs = TYPE_METHOD(defaults->default_func->type)->args;
-    statement.expr->data.funccall.args = (ENodeList *)lalloc(sizeof(ENodeList));
+    statement.expr->data.funccall.args = lalloc(sizeof(ENodeList));
     callArgs = statement.expr->data.funccall.args;
-    callArgs->node = ((ENode * (*)(Object *)) create_objectnode)(arguments->object);
+    callArgs->node = create_objectnode(arguments->object);
     if ((theclass->flags & CLASS_HAS_VBASES) != 0) {
         formalArgs = formalArgs->next;
-        callArgs = callArgs->next = (ENodeList *)lalloc(sizeof(ENodeList));
-        callArgs->node = ((ENode * (*)(Object *)) create_objectnode)(arguments->next->object);
+        callArgs = callArgs->next = lalloc(sizeof(ENodeList));
+        callArgs->node = create_objectnode(arguments->next->object);
     }
     arg = formalArgs->next;
-    callArgs = callArgs->next = (ENodeList *)lalloc(sizeof(ENodeList));
+    callArgs = callArgs->next = lalloc(sizeof(ENodeList));
     callArgs->node = fn_00513040(defaults->default_arg, 0);
     while ((arg = arg->next) != NULL && arg->dexpr != NULL) {
-        callArgs = callArgs->next = (ENodeList *)lalloc(sizeof(ENodeList));
+        callArgs = callArgs->next = lalloc(sizeof(ENodeList));
         callArgs->node = fn_00513040(arg->dexpr, 0);
     }
     callArgs->next = NULL;
@@ -712,31 +636,33 @@ void CABI_MakeDefaultArgConstructor(TypeClass *theclass, Object *function)
 
 static Object *CABI_ThisArg(void)
 {
-    CError_ASSERT(922, arguments && IS_TYPE_POINTER_ONLY(arguments->object->type));
+    CError_ASSERT(ASSERT_LINE(922, 931), arguments && IS_TYPE_POINTER_ONLY(arguments->object->type));
     return arguments->object;
 }
 
 ENode *CABI_MakeThisExpr(TypeClass *typeClass, int count)
 {
-    ENode *type;
+    ENode *expr;
     if (typeClass != NULL) {
         if (typeClass->sominfo == NULL) {
-            type = create_objectnode(CABI_ThisArg());
-            type->rtype = (Type *)&void_ptr;
+            expr = create_objectnode(CABI_ThisArg());
+#if VERSION < VERSION_GC_1_3
+            expr->rtype = TYPE(&void_ptr);
+#endif
             if ((typeClass->flags & CLASS_HANDLEOBJECT) != 0) {
-                type = makemonadicnode(type, 4);
+                expr = makemonadicnode(expr, EINDIRECT);
             }
         } else {
-            type = CSOM_GetOrCreateLocalObjectNode(typeClass);
+            expr = CSOM_GetOrCreateLocalObjectNode(typeClass);
         }
     } else {
-        type = create_objectnode(CABI_ThisArg());
-        type->rtype = (Type *)&void_ptr;
+        expr = create_objectnode(CABI_ThisArg());
+        expr->rtype = TYPE(&void_ptr);
     }
     if (count != 0) {
-        type = makediadicnode(type, intconstnode((Type *)&stunsignedlong, count), 15);
+        expr = makediadicnode(expr, intconstnode(TYPE(&stunsignedlong), count), EADD);
     }
-    return type;
+    return expr;
 }
 
 ENode *build_vbase_ptr_initializers(ENode *expr, TypeClass *func, TypeClass *cls, TypeClass *vbase, SInt32 offset)
@@ -753,16 +679,15 @@ ENode *build_vbase_ptr_initializers(ENode *expr, TypeClass *func, TypeClass *cls
                 if (off == p->off)
                     break;
             if (!p) {
-                p = (VToff *)lalloc(8);
+                p = lalloc(sizeof(VToff));
                 p->off = off;
                 p->next = trans_vtboffsets;
                 trans_vtboffsets = p;
-                CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-                n = create_objectnode(arguments->object);
-                n->rtype = (Type *)&void_ptr;
+                n = create_objectnode(CABI_ThisArg());
+                n->rtype = TYPE(&void_ptr);
                 if (off)
-                    n = makediadicnode(n, intconstnode((Type *)&stunsignedlong, off), EADD);
-                expr = makediadicnode(makemonadicnode(n, EINDIRECT), expr, 0x1e);
+                    n = makediadicnode(n, intconstnode(TYPE(&stunsignedlong), off), EADD);
+                expr = makediadicnode(makemonadicnode(n, EINDIRECT), expr, EASS);
             }
         }
         if (!list->is_virtual)
@@ -774,61 +699,49 @@ ENode *build_vbase_ptr_initializers(ENode *expr, TypeClass *func, TypeClass *cls
     return expr;
 }
 
-BaseOffsetPath *find_shortest_virtual_base_offset_path(TypeClass *tclass, TypeClass *base)
+BaseOffsetPath *find_shortest_virtual_base_offset_path(TypeClass *tclass, TypeClass *baseclass)
 {
-    ClassList *directBase;
-    BaseOffsetPath *path;
-    int length;
-    ClassList *candidateBase;
-    BaseOffsetPath *bestPath;
-    BaseOffsetPath *step;
-    ClassList *bases;
-    BaseOffsetPath *rest;
-    BaseOffsetPath *result;
+    ClassList *base;
+    BaseOffsetPath *best;
+    BaseOffsetPath *list;
+    BaseOffsetPath *scan;
     short bestLength;
-    directBase = tclass->bases;
-    while (directBase != NULL) {
-        if (directBase->base == base && directBase->is_virtual != 0) {
-            result = (BaseOffsetPath *)lalloc(8);
-            result->next = NULL;
-            result->offset = directBase->offset;
-            return result;
+    short length;
+
+    for (base = tclass->bases; base; base = base->next) {
+        if (base->base == baseclass && base->is_virtual) {
+            best = lalloc(sizeof(BaseOffsetPath));
+            best->next = NULL;
+            best->offset = base->offset;
+            return best;
         }
-        directBase = directBase->next;
     }
-    bestPath = NULL;
-    candidateBase = (bases = tclass->bases);
-    if (bases != NULL) {
-        do {
-            path = find_shortest_virtual_base_offset_path(candidateBase->base, base);
-            if (path != NULL) {
-                length = 1;
-                step = (rest = path->next);
-                if (rest != NULL) {
-                    do {
-                        step = step->next;
-                        length = length + 1;
-                    } while (step != NULL);
+
+    best = NULL;
+
+    for (base = tclass->bases; base; base = base->next) {
+        if ((list = find_shortest_virtual_base_offset_path(base->base, baseclass))) {
+            for (scan = list->next, length = 1; scan; scan = scan->next)
+                length++;
+
+            if (base->is_virtual)
+                length++;
+
+            if (!best || length < bestLength) {
+                if (base->is_virtual) {
+                    best = lalloc(sizeof(BaseOffsetPath));
+                    best->next = list;
+                    best->offset = base->offset;
+                } else {
+                    best = list;
+                    best->offset += base->offset;
                 }
-                if (candidateBase->is_virtual != 0) {
-                    length = length + 1;
-                }
-                if (bestPath == NULL || (short)length < bestLength) {
-                    if (candidateBase->is_virtual != 0) {
-                        bestPath = (BaseOffsetPath *)lalloc(8);
-                        bestPath->next = path;
-                        bestPath->offset = candidateBase->offset;
-                    } else {
-                        bestPath = path;
-                        path->offset += candidateBase->offset;
-                    }
-                    bestLength = length;
-                }
+                bestLength = length;
             }
-            candidateBase = candidateBase->next;
-        } while (candidateBase != NULL);
+        }
     }
-    return bestPath;
+
+    return best;
 }
 
 static SInt32 CABI_FindNVBase(TypeClass *tclass, TypeClass *baseclass, SInt32 offset)
@@ -851,16 +764,10 @@ SInt32 CABI_GetCtorOffsetOffset(TypeClass *tclass, TypeClass *baseclass)
     SInt32 size;
     char savealign;
 
-    size = tclass->size;
-    if (copts.vbase_abi_v2 && tclass->vbases)
-        size = tclass->vbases->offset;
+    size = CABI_GetBaseSize(tclass);
     if (baseclass) {
         basesize = CABI_FindNVBase(tclass, baseclass, 0);
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(1178, basesize >= 0);
-#else
-        CError_ASSERT(1169, basesize >= 0);
-#endif
+        CError_ASSERT(ASSERT_LINE(1169, 1178), basesize >= 0);
         size -= basesize;
     }
     savealign = copts.structalignment;
@@ -886,121 +793,121 @@ Statement *assign_vbase_ctor_offsets(Statement *list, TypeClass *cls)
     for (vb = cls->vbases; vb != NULL; vb = vb->next) {
         if (vb->has_override) {
             if (thisnode == NULL)
-                thisnode = create_temp_object((Type *)&void_ptr);
+                thisnode = create_temp_object(TYPE(&void_ptr));
             vbaseoffset = CClass_VirtualBaseOffset(cls, vb->base);
             ctoroffset = CABI_GetCtorOffsetOffset(vb->base, NULL);
             path = find_shortest_virtual_base_offset_path(cls, vb->base);
-            CError_ASSERT(1118, path != NULL);
+            CError_ASSERT(ASSERT_LINE(1118, 1127), path != NULL);
             value = path->offset;
-            CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-            obj = create_objectnode(arguments->object);
-            obj->rtype = (Type *)&void_ptr;
+            obj = create_objectnode(CABI_ThisArg());
+            obj->rtype = TYPE(&void_ptr);
             if (value != 0)
-                obj = makediadicnode(obj, intconstnode((Type *)&stunsignedlong, value), EADD);
+                obj = makediadicnode(obj, intconstnode(TYPE(&stunsignedlong), value), EADD);
             obj = makemonadicnode(obj, EINDIRECT);
             while ((path = path->next) != NULL) {
                 if (0 != path->offset)
-                    obj = makediadicnode(obj, intconstnode((Type *)&stunsignedlong, path->offset), EADD);
+                    obj = makediadicnode(obj, intconstnode(TYPE(&stunsignedlong), path->offset), EADD);
                 obj = makemonadicnode(obj, EINDIRECT);
             }
             value = (SInt32)obj;
-            CError_ASSERT(1206, value != 0);
+            CError_ASSERT(ASSERT_LINE(1206, 1215), value != 0);
             expr = makediadicnode(create_objectnode(thisnode), obj, EASS);
-            list = CFunc_InsertAfterStatement(4, list);
+            list = CFunc_InsertAfterStatement(ST_EXPRESSION, list);
             list->expr = expr;
 
-            expr = makediadicnode(create_objectnode(thisnode), intconstnode((Type *)&stunsignedlong, ctoroffset), EADD);
+            expr = makediadicnode(create_objectnode(thisnode), intconstnode(TYPE(&stunsignedlong), ctoroffset), EADD);
             expr = makemonadicnode(expr, EINDIRECT);
-            expr->rtype = (Type *)&stunsignedlong;
-            CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-            obj = create_objectnode(arguments->object);
-            obj->rtype = (Type *)&void_ptr;
+            expr->rtype = TYPE(&stunsignedlong);
+            obj = create_objectnode(CABI_ThisArg());
+            obj->rtype = TYPE(&void_ptr);
             if (vbaseoffset != 0)
-                obj = makediadicnode(obj, intconstnode((Type *)&stunsignedlong, vbaseoffset), EADD);
+                obj = makediadicnode(obj, intconstnode(TYPE(&stunsignedlong), vbaseoffset), EADD);
             expr = makediadicnode(expr, makediadicnode(obj, create_objectnode(thisnode), ESUB), EASS);
-            list = CFunc_InsertAfterStatement(4, list);
+            list = CFunc_InsertAfterStatement(ST_EXPRESSION, list);
             list->expr = expr;
         }
     }
     return list;
 }
 
-Statement *assign_vtable_pointers(Statement *result, Object *obj, TypeClass *cls, TypeClass *base, SInt32 offset,
-                                  SInt32 voffset)
+Statement *assign_vtable_pointers(Statement *stmt, Object *vtableObj, TypeClass *tclass, TypeClass *baseclass,
+                                  SInt32 offset, SInt32 voffset)
 {
-    ENode *objref;
-    ENode *node;
-    ENode *name;
-    ClassList *b;
-    VtOffEntry *entry;
-    SInt32 key;
-    SInt32 noff;
-    SInt32 nvoff;
+    ClassList *base;
+#if VERSION >= VERSION_GC_1_3
+    BClassList *orig_pathcur;
+    BClassList path;
+#endif
+    SInt32 newOffset;
+    SInt32 newVOffset;
+    VToff *offsetList;
+    SInt32 vtblOffset;
+    ENode *vtblExpr;
+    ENode *pathExpr;
 
-    if (((VTable *)base->vtable)->owner == base) {
-        key = offset + ((VTable *)base->vtable)->offset;
-        entry = trans_vtboffsets;
-        while (entry != NULL) {
-            if (key == entry->value)
+    if (baseclass->vtable->owner == baseclass) {
+        vtblOffset = offset + baseclass->vtable->offset;
+        for (offsetList = trans_vtboffsets; offsetList; offsetList = offsetList->next) {
+            if (vtblOffset == offsetList->off)
                 break;
-            entry = entry->next;
         }
-        if (entry == NULL) {
-            entry = lalloc(8);
-            entry->value = key;
-            entry->next = trans_vtboffsets;
-            trans_vtboffsets = entry;
 
-            objref = create_objectrefnode(obj);
-            objref->rtype = (Type *)&void_ptr;
-            if (voffset != 0)
-                objref = makediadicnode(objref, intconstnode((Type *)&stunsignedlong, voffset), EADD);
+        if (!offsetList) {
+            offsetList = lalloc(sizeof(VToff));
+            offsetList->off = vtblOffset;
+            offsetList->next = trans_vtboffsets;
+            trans_vtboffsets = offsetList;
 
-            if (cls != NULL) {
-                if (cls->sominfo == NULL) {
-                    CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-                    node = create_objectnode(arguments->object);
-                    node->rtype = (Type *)&void_ptr;
-                    if (cls->flags & CLASS_HANDLEOBJECT)
-                        node = makemonadicnode(node, EINDIRECT);
-                } else {
-                    node = CSOM_GetOrCreateLocalObjectNode(cls);
-                }
-            } else {
-                CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-                node = create_objectnode(arguments->object);
-                node->rtype = (Type *)&void_ptr;
+            vtblExpr = create_objectrefnode(vtableObj);
+            vtblExpr->rtype = TYPE(&void_ptr);
+            if (voffset)
+                vtblExpr = makediadicnode(vtblExpr, intconstnode(TYPE(&stunsignedlong), voffset), EADD);
+
+            pathExpr = BASE_PATH_CAST(CABI_MakeThisExpr(tclass, 0));
+            if (baseclass->vtable->offset != 0 && canadd(pathExpr, baseclass->vtable->offset) == 0) {
+                pathExpr =
+                    makediadicnode(pathExpr, intconstnode(TYPE(&stunsignedlong), baseclass->vtable->offset), EADD);
+                optimizecomm(pathExpr);
             }
 
-            name = CClass_AdjustBasePointer(node, base_path_depth, 0);
-
-            if (((VTable *)base->vtable)->offset != 0 && canadd(name, ((VTable *)base->vtable)->offset) == 0) {
-                name =
-                    makediadicnode(name, intconstnode((Type *)&stunsignedlong, ((VTable *)base->vtable)->offset), EADD);
-                optimizecomm(name);
-            }
-
-            result = CFunc_InsertAfterStatement(4, result);
-            result->expr = makediadicnode(makemonadicnode(name, EINDIRECT), objref, EASS);
+            stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+            stmt->expr = makediadicnode(makemonadicnode(pathExpr, EINDIRECT), vtblExpr, EASS);
         }
     }
 
-    for (b = base->bases; b != NULL; b = b->next) {
-        if (b->base->vtable != NULL) {
-            base_path[base_path_depth] = b;
+    for (base = baseclass->bases; base; base = base->next) {
+        if (base->base->vtable) {
+#if VERSION >= VERSION_GC_1_3
+            orig_pathcur = cabi_pathcur;
+
+            cabi_pathcur->next = &path;
+            path.next = NULL;
+            path.type = TYPE(base->base);
+            cabi_pathcur = &path;
+#else
+            base_path[base_path_depth] = base;
             base_path_depth++;
-            if (b->is_virtual) {
-                noff = CClass_VirtualBaseOffset(cls, b->base);
-                nvoff = CClass_VirtualBaseVTableOffset(cls, b->base);
+#endif
+
+            if (base->is_virtual) {
+                newOffset = CClass_VirtualBaseOffset(tclass, base->base);
+                newVOffset = CClass_VirtualBaseVTableOffset(tclass, base->base);
             } else {
-                noff = offset + b->offset;
-                nvoff = voffset + b->voffset;
+                newOffset = offset + base->offset;
+                newVOffset = voffset + base->voffset;
             }
-            result = assign_vtable_pointers(result, obj, cls, b->base, noff, nvoff);
+
+            stmt = assign_vtable_pointers(stmt, vtableObj, tclass, base->base, newOffset, newVOffset);
+
+#if VERSION >= VERSION_GC_1_3
+            cabi_pathcur = orig_pathcur;
+#else
             base_path_depth--;
+#endif
         }
     }
-    return result;
+
+    return stmt;
 }
 
 Object *CABI_ConstructorCallsNew(TypeClass *tclass)
@@ -1010,14 +917,14 @@ Object *CABI_ConstructorCallsNew(TypeClass *tclass)
     NameSpaceObjectList *list;
 
     if (tclass->sominfo == NULL && (tclass->flags & CLASS_HANDLEOBJECT) != 0) {
-        name = CMangler_OperatorName(0x147);
+        name = CMangler_OperatorName(TK_NEW);
         if (CScope_FindClassMemberObject(tclass, &result, name)) {
             if (result.object != NULL) {
-                if (CABI_IsArrayOperator(OBJECT(result.object)))
+                if (CABI_IsOperatorNew(OBJECT(result.object)))
                     return OBJECT(result.object);
             } else {
                 for (list = result.objects; list != NULL; list = list->next) {
-                    if (CABI_IsArrayOperator(OBJECT(list->object)))
+                    if (CABI_IsOperatorNew(OBJECT(list->object)))
                         return OBJECT(list->object);
                 }
             }
@@ -1033,8 +940,6 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                                           Boolean has_try)
 {
     Object *function;
-    Object *constructor;
-    Object *destructor;
     Statement *current;
     CLabel *label;
     ENode *expr;
@@ -1042,9 +947,14 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
     ClassList *base;
     ObjMemberVar *member;
     CtorChain *initializer;
+#if VERSION >= VERSION_GC_1_3
+    Object *destructor;
+    Boolean errorflag;
+#else
     ENode *args;
     ENode *constructorRef;
     ENode *destructorRef;
+#endif
     Type *type;
     VTable *vtable;
 
@@ -1054,7 +964,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
         current = CFunc_InsertAfterStatement(ST_IFGOTO, stmt);
         current->expr = CABI_MakeThisExpr(NULL, 0);
         current->label = label;
-        expr = funccallexpr(function, intconstnode((Type *)&stunsignedlong, tclass->size), NULL, NULL, NULL);
+        expr = funccallexpr(function, intconstnode(TYPE(&stunsignedlong), tclass->size), NULL, NULL, NULL);
         expr = makediadicnode(CABI_MakeThisExpr(NULL, 0), expr, EASS);
         current = CFunc_InsertAfterStatement(ST_IFGOTO, current);
         current->expr = (ENode *)expr;
@@ -1068,7 +978,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
 
     if (has_try) {
         for (current = stmt;; current = current->next) {
-            CError_ASSERT(1393, current);
+            CError_ASSERT(ASSERT_LINE(1393, 1408), current);
             if (current->type == ST_BEGINCATCH)
                 break;
         }
@@ -1079,7 +989,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
             label = newlabel();
             current = CFunc_InsertAfterStatement(ST_IFGOTO, current);
             expr = create_objectnode(CABI_FlagArg());
-            current->expr = CExpr_New_EEQU_Node(expr, intconstnode((Type *)&stsignedshort, 0));
+            current->expr = CExpr_New_EEQU_Node(expr, intconstnode(TYPE(&stsignedshort), 0));
             current->label = label;
             current = CABI_InitVBasePtrs(current, tclass);
 
@@ -1092,17 +1002,31 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                     if (initializer) {
                         current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                         current->expr = initializer->objexpr;
-                    } else if (CClass_Constructor(virtualBase->base)) {
-                        if ((function = (constructor = CClass_DefaultConstructor(virtualBase->base)))) {
-                            args = NULL;
-                            if (virtualBase->base->flags & CLASS_HAS_VBASES)
-                                args = intconstnode((Type *)&stsignedshort, 0);
+                    } else {
+#if VERSION >= VERSION_GC_1_3
+                        expr = CClass_DefaultConstructorCall(virtualBase->base, tclass,
+                                                             CABI_MakeThisExpr(NULL, virtualBase->offset), 0, 1, 1,
+                                                             &errorflag);
+                        if (expr) {
                             current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
-                            current->expr =
-                                funccallexpr(function, CABI_MakeThisExpr(NULL, virtualBase->offset), args, NULL, NULL);
-                        } else {
-                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, virtualBase->base->classname->name);
+                            current->expr = expr;
+                        } else if (errorflag) {
+                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, tclass, 0, virtualBase->base, 0);
                         }
+#else
+                        if (CClass_Constructor(virtualBase->base)) {
+                            if ((function = CClass_DefaultConstructor(virtualBase->base))) {
+                                args = NULL;
+                                if (virtualBase->base->flags & CLASS_HAS_VBASES)
+                                    args = intconstnode(TYPE(&stsignedshort), 0);
+                                current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                                current->expr = funccallexpr(function, CABI_MakeThisExpr(NULL, virtualBase->offset),
+                                                             args, NULL, NULL);
+                            } else {
+                                CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, virtualBase->base->classname->name);
+                            }
+                        }
+#endif
                     }
                 } else {
                     current = callback(current, tclass, virtualBase->base, virtualBase->offset, 1);
@@ -1125,28 +1049,41 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                     if (initializer) {
                         current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                         current->expr = initializer->objexpr;
-                    } else if (CClass_Constructor(base->base)) {
-                        if ((function = (constructor = CClass_DefaultConstructor(base->base)))) {
-                            args = NULL;
-                            if (base->base->flags & CLASS_HAS_VBASES)
-                                args = intconstnode((Type *)&stsignedshort, 0);
+                    } else {
+#if VERSION >= VERSION_GC_1_3
+                        expr = CClass_DefaultConstructorCall(base->base, tclass, CABI_MakeThisExpr(NULL, base->offset),
+                                                             0, 1, 0, &errorflag);
+                        if (expr) {
                             current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
-                            current->expr =
-                                funccallexpr(function, CABI_MakeThisExpr(NULL, base->offset), args, NULL, NULL);
-                        } else {
-                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, base->base->classname->name);
+                            current->expr = expr;
+                        } else if (errorflag) {
+                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, tclass, 0, base->base, 0);
                         }
+#else
+                        if (CClass_Constructor(base->base)) {
+                            if ((function = CClass_DefaultConstructor(base->base))) {
+                                args = NULL;
+                                if (base->base->flags & CLASS_HAS_VBASES)
+                                    args = intconstnode(TYPE(&stsignedshort), 0);
+                                current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                                current->expr =
+                                    funccallexpr(function, CABI_MakeThisExpr(NULL, base->offset), args, NULL, NULL);
+                            } else {
+                                CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, base->base->classname->name);
+                            }
+                        }
+#endif
                     }
                 } else {
                     current = callback(current, tclass, base->base, base->offset, 1);
                 }
-                if ((function = (Object *)(destructor = CClass_Destructor((TypeClass *)base->base))))
+                if ((function = CClass_Destructor(base->base)))
                     CExcept_RegisterMember(current, CABI_ThisArg(), base->offset, function, NULL, 0);
             }
         }
 
         if ((vtable = tclass->vtable) && vtable->object && vtable->owner == tclass) {
-            base_path_depth = 0;
+            RESET_BASE_PATH(tclass);
             trans_vtboffsets = NULL;
             current = assign_vtable_pointers(current, tclass->vtable->object, tclass, tclass, 0, 0);
         }
@@ -1158,8 +1095,13 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
     if (!callback) {
         for (member = tclass->ivars; member; member = member->next) {
             for (initializer = ctor_chain; initializer; initializer = initializer->next) {
-                if (initializer->what == INIT_MEMBER && initializer->u.membervar == member)
+                if (initializer->what == INIT_MEMBER && initializer->u.membervar == member) {
+#if VERSION >= VERSION_GC_1_3
+                    if (member->type->type == TYPEARRAY)
+                        initializer = NULL;
+#endif
                     break;
+                }
             }
             if (initializer) {
                 current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
@@ -1169,15 +1111,14 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                         do {
                             type = TYPE_POINTER(type)->target;
                         } while (type->type == TYPEARRAY);
-                        if (type->type == TYPECLASS &&
-                            (function = (destructor = CClass_Destructor((TypeClass *)type)))) {
-                            CError_ASSERT(1529, type->size);
+                        if (type->type == TYPECLASS && (function = CClass_Destructor(TYPE_CLASS(type)))) {
+                            CError_ASSERT(ASSERT_LINE(1529, 1560), type->size);
                             CExcept_RegisterMemberArray(current, CABI_ThisArg(), member->offset, function,
                                                         member->type->size / type->size, type->size);
                         }
                         break;
                     case TYPECLASS:
-                        if ((function = (Object *)(destructor = CClass_Destructor((TypeClass *)type))))
+                        if ((function = CClass_Destructor(TYPE_CLASS(type))))
                             CExcept_RegisterMember(current, CABI_ThisArg(), member->offset, function, NULL, 1);
                         break;
                 }
@@ -1187,42 +1128,77 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                         do {
                             type = TYPE_POINTER(type)->target;
                         } while (type->type == TYPEARRAY);
-                        if (type->type == TYPECLASS && CClass_Constructor((TypeClass *)type)) {
-                            if ((function = (constructor = CClass_DefaultConstructor((TypeClass *)type)))) {
+                        if (type->type == TYPECLASS && CClass_Constructor(TYPE_CLASS(type))) {
+#if VERSION >= VERSION_GC_1_3
+                            if ((function = CClass_DefaultConstructor(TYPE_CLASS(type))) ||
+                                (function = CClass_DummyDefaultConstructor(TYPE_CLASS(type)))) {
+                                destructor = CClass_Destructor(TYPE_CLASS(type));
+                                if (destructor)
+                                    destructor = CABI_GetDestructorObject(destructor, 1);
+                                current = CInit_ConstructClassArray(current, TYPE_CLASS(type), function, destructor,
+                                                                    CABI_MakeThisExpr(tclass, member->offset),
+                                                                    member->type->size / type->size);
+                                if (destructor)
+                                    CExcept_RegisterMemberArray(current, CABI_ThisArg(), member->offset, destructor,
+                                                                member->type->size / type->size, type->size);
+                            } else {
+                                CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, tclass, 0, member->name->name);
+                            }
+#else
+                            if ((function = CClass_DefaultConstructor(TYPE_CLASS(type)))) {
                                 CError_ASSERT(1558, type->size);
                                 constructorRef = create_objectrefnode(function);
-                                if ((function = (Object *)(destructor = CClass_Destructor((TypeClass *)type))))
+                                if ((function = CClass_Destructor(TYPE_CLASS(type))))
                                     destructorRef = create_objectrefnode(function);
                                 else
                                     destructorRef = nullnode();
                                 current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                                 current->expr = CExpr_FuncCallSix(
                                     class_array_initializer, CABI_MakeThisExpr(tclass, member->offset), constructorRef,
-                                    destructorRef, intconstnode((Type *)&stsignedlong, type->size),
-                                    intconstnode((Type *)&stsignedlong, member->type->size / type->size), NULL);
+                                    destructorRef, intconstnode(TYPE(&stsignedlong), type->size),
+                                    intconstnode(TYPE(&stsignedlong), member->type->size / type->size), NULL);
                                 if (function)
                                     CExcept_RegisterMemberArray(current, CABI_ThisArg(), member->offset, function,
                                                                 member->type->size / type->size, type->size);
                             } else {
                                 CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, member->name->name);
                             }
+#endif
                         }
                         break;
                     case TYPECLASS:
-                        if (CClass_Constructor((TypeClass *)type)) {
-                            if ((function = (constructor = CClass_DefaultConstructor((TypeClass *)type)))) {
+#if VERSION >= VERSION_GC_1_3
+                        expr = CClass_DefaultConstructorCall(
+                            TYPE_CLASS(type), NULL, CABI_MakeThisExpr(tclass, member->offset), 1, 1, 0, &errorflag);
+                        if (expr) {
+                            current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                            current->expr = expr;
+                        } else if (errorflag) {
+                            CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, tclass, 0, member->name->name);
+                        }
+                        if ((function = CClass_Destructor(TYPE_CLASS(type)))) {
+                            if (!expr) {
+                                current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                                current->expr = nullnode();
+                            }
+                            CExcept_RegisterMember(current, CABI_ThisArg(), member->offset, function, NULL, 1);
+                        }
+#else
+                        if (CClass_Constructor(TYPE_CLASS(type))) {
+                            if ((function = CClass_DefaultConstructor(TYPE_CLASS(type)))) {
                                 args = NULL;
                                 if (TYPE_CLASS(type)->flags & CLASS_HAS_VBASES)
-                                    args = intconstnode((Type *)&stsignedshort, 1);
+                                    args = intconstnode(TYPE(&stsignedshort), 1);
                                 current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                                 current->expr =
                                     funccallexpr(function, CABI_MakeThisExpr(tclass, member->offset), args, NULL, NULL);
                             } else {
                                 CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, member->name->name);
                             }
-                            if ((function = (Object *)(destructor = CClass_Destructor((TypeClass *)type))))
+                            if ((function = CClass_Destructor(TYPE_CLASS(type))))
                                 CExcept_RegisterMember(current, CABI_ThisArg(), member->offset, function, NULL, 1);
                         }
+#endif
                         break;
                 }
             }
@@ -1234,7 +1210,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
     if (!tclass->sominfo) {
         for (current = stmt->next; current; current = current->next) {
             if (current->type == ST_RETURN) {
-                CError_ASSERT(1619, !current->expr);
+                CError_ASSERT(ASSERT_LINE(1619, 1661), !current->expr);
                 current->expr = CABI_MakeThisExpr(NULL, 0);
             }
         }
@@ -1246,19 +1222,12 @@ void CABI_GenerateClassFunction(TypeClass *cl, Object *func)
     CScopeSave save;
     Statement fg;
     Statement stmt;
-    UInt8 ef;
     UInt8 savesym;
 
     if (anyerrors != 0 || func->access == ACCESSNONE)
         return;
 
-    ef = cl->eflags;
-    if (ef & CLASS_EFLAGS_INTERNAL)
-        func->flags |= OBJECT_INTERNAL;
-    if (ef & CLASS_EFLAGS_IMPORT)
-        func->flags |= OBJECT_IMPORT;
-    if (ef & CLASS_EFLAGS_EXPORT)
-        func->flags |= OBJECT_EXPORT;
+    CABI_ApplyClassFlags(func, cl->eflags);
 
     CScope_SetFunctionScope(func, &save);
     CFunc_FuncGenSetup(&fg, func);
@@ -1280,6 +1249,31 @@ void CABI_GenerateClassFunction(TypeClass *cl, Object *func)
     CFunc_Gen(&fg, func, 0);
     CScope_RestoreScope(&save);
     copts.filesyminfo = savesym;
+}
+
+static inline ENode *CABI_AssignObject(TypeClass *tclass, ENode *expr1, ENode *expr2)
+{
+    Object *assignfunc;
+#if VERSION >= VERSION_GC_1_3
+    FuncArg *arg;
+#endif
+
+    assignfunc = CClass_AssignmentOperator(tclass);
+    if (!assignfunc) {
+        expr1 = makemonadicnode(expr1, EINDIRECT);
+        expr1->rtype = TYPE(tclass);
+        return makediadicnode(expr1, expr2, EASS);
+    }
+
+#if VERSION >= VERSION_GC_1_3
+    CError_ASSERT(1731,
+                  IS_TYPE_FUNC(assignfunc->type) && (arg = TYPE_FUNC(assignfunc->type)->args) && (arg = arg->next));
+
+    expr2 = argumentpromotion(expr2, arg->type, arg->qual, 1);
+    return funccallexpr(assignfunc, expr1, expr2, NULL, NULL);
+#else
+    return funccallexpr(assignfunc, expr1, getnodeaddress(expr2, 0), NULL, NULL);
+#endif
 }
 
 OffsetEntry *fn_0050bf30(OffsetEntry *list, Type *type, SInt32 offset, Boolean flag)
@@ -1326,6 +1320,25 @@ OffsetEntry *fn_0050bf30(OffsetEntry *list, Type *type, SInt32 offset, Boolean f
     return list;
 }
 
+#if VERSION >= VERSION_GC_1_3
+ENode *CABI_ClassInitLoopCallBack(ENode *var1, ENode *var2)
+{
+    ENodeList *list;
+
+    var2 = makemonadicnode(var2, EINDIRECT);
+    var2->rtype = TYPE(cabi_loop_class);
+
+    if (cabi_loop_construct) {
+        list = lalloc(sizeof(ENodeList));
+        memclrw(list, sizeof(ENodeList));
+        list->node = var2;
+        return CExpr_ConstructObject(TYPE(cabi_loop_class), var1, list, 1, 1, 0, 1, 1);
+    } else {
+        return CABI_AssignObject(cabi_loop_class, var1, var2);
+    }
+}
+
+#endif
 Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *tclass, TypeClass *baseclass,
                                                     SInt32 offset, Boolean flag)
 {
@@ -1341,9 +1354,14 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
     SInt32 i;
     SInt32 count;
     SInt32 off;
+#if VERSION >= VERSION_GC_1_3
+    ENode *startExpr;
+    ENode *endExpr;
+    Boolean isFlagNotSet;
+#endif
 
     if (baseclass) {
-        if (baseclass->flags & 0x1000) {
+        if (baseclass->flags & CLASS_EMPTY) {
             if ((flag && !CClass_CopyConstructor(baseclass)) || (!flag && !CClass_AssignmentOperator(baseclass)))
                 return stmt;
         }
@@ -1352,27 +1370,33 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
         src->rtype = TYPE(baseclass);
         src->data.monadic = CClass_DirectBasePointerCast(src->data.monadic, tclass, baseclass);
 
-        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION_0050b120, stmt);
+        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
         if (flag) {
             args = lalloc(sizeof(ENodeList));
             args->next = NULL;
             args->node = src;
             stmt->expr = CExpr_ConstructObject(TYPE(baseclass), CABI_MakeThisExpr(NULL, offset), args, 1, 0, 0, 0, 1);
         } else {
-            this_expr = CClass_DirectBasePointerCast(CABI_MakeThisExpr(NULL, 0), tclass, baseclass);
-            if (!(func = CClass_AssignmentOperator(baseclass))) {
-                this_expr = makemonadicnode(this_expr, EINDIRECT);
-                this_expr->rtype = TYPE(baseclass);
-                expr = makediadicnode(this_expr, src, EASS);
-            } else {
-                expr = funccallexpr(func, this_expr, getnodeaddress(src, 0), NULL, NULL);
-            }
-            stmt->expr = expr;
+            stmt->expr = CABI_AssignObject(
+                baseclass, CClass_DirectBasePointerCast(CABI_MakeThisExpr(NULL, 0), tclass, baseclass), src);
         }
     } else {
+#if VERSION >= VERSION_GC_1_3
+        isFlagNotSet = !flag;
+#endif
         for (ivar = tclass->ivars, regions = NULL; ivar; ivar = ivar->next) {
             if (ivar->name == vtable_name)
                 continue;
+
+#if VERSION >= VERSION_GC_1_3
+            if (isFlagNotSet) {
+                if (CParser_IsConst(ivar->type, ivar->qual) ||
+                    (ivar->type->type == TYPEPOINTER && (TYPE_POINTER(ivar->type)->qual & Q_REFERENCE)) != 0) {
+                    CError_ReportError(ERR_IMPLICIT_COPY_ASSIGNMENT_CONST_OR_REFERENCE_MEMBER, tclass, 0);
+                    isFlagNotSet = 0;
+                }
+            }
+#endif
 
             switch ((SInt8)(type = ivar->type)->type) {
                 case TYPEARRAY:
@@ -1389,7 +1413,7 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
                             break;
                         }
                     } else {
-                        if (CClass_AssignmentOperator(TYPE_CLASS(type))) {
+                        if (ASSIGNMENT_NEEDS_CALL(TYPE_CLASS(type))) {
                             regions = fn_0050bf30(regions, ivar->type, ivar->offset, 0);
                             break;
                         }
@@ -1417,37 +1441,48 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
                 if (type->type == TYPEARRAY) {
                     while (type->type == TYPEARRAY)
                         type = TYPE_POINTER(type)->target;
-                    CError_ASSERT(1875, type->type == TYPECLASS);
+                    CError_ASSERT(ASSERT_LINE(1875, 1969), type->type == TYPECLASS);
                     if (!type->size)
                         continue;
 
                     count = regions->type->size / type->size;
-                    for (i = 0, off = regions->start; i < count; i++, off += type->size) {
-                        src = CABI_SourceArg(tclass, flag);
-                        src->rtype = type;
-                        if (!canadd(src->data.monadic, off)) {
-                            src->data.monadic =
-                                makediadicnode(src->data.monadic, intconstnode(TYPE(&stunsignedlong), off), EADD);
-                            optimizecomm(src->data.monadic);
+#if VERSION >= VERSION_GC_1_3
+                    if (count > 4) {
+                        startExpr = CABI_MakeThisExpr(tclass, regions->start);
+                        endExpr = CABI_MakeThisExpr(tclass, regions->start + regions->type->size);
+                        expr = CABI_SourceArg(tclass, flag)->data.monadic;
+                        if (!canadd(expr, regions->start)) {
+                            expr = makediadicnode(expr, intconstnode(TYPE(&stunsignedlong), regions->start), EADD);
+                            optimizecomm(expr);
                         }
 
-                        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION_0050b120, stmt);
-                        if (flag) {
-                            args = lalloc(sizeof(ENodeList));
-                            memclrw(args, sizeof(ENodeList));
-                            args->node = src;
-                            stmt->expr =
-                                CExpr_ConstructObject(type, CABI_MakeThisExpr(tclass, off), args, 1, 1, 0, 1, 1);
-                        } else {
-                            this_expr = CABI_MakeThisExpr(tclass, off);
-                            if (!(func = CClass_AssignmentOperator(TYPE_CLASS(type)))) {
-                                this_expr = makemonadicnode(this_expr, EINDIRECT);
-                                this_expr->rtype = type;
-                                expr = makediadicnode(this_expr, src, EASS);
-                            } else {
-                                expr = funccallexpr(func, this_expr, getnodeaddress(src, 0), NULL, NULL);
+                        cabi_loop_class = TYPE_CLASS(type);
+                        cabi_loop_construct = flag;
+                        stmt = CFunc_GenerateLoop(stmt, CDecl_NewPointerType(type), startExpr, endExpr,
+                                                  intconstnode(TYPE(&stunsignedlong), type->size), expr,
+                                                  CABI_ClassInitLoopCallBack);
+                    } else
+#endif
+                    {
+                        for (i = 0, off = regions->start; i < count; i++, off += type->size) {
+                            src = CABI_SourceArg(tclass, flag);
+                            src->rtype = type;
+                            if (!canadd(src->data.monadic, off)) {
+                                src->data.monadic =
+                                    makediadicnode(src->data.monadic, intconstnode(TYPE(&stunsignedlong), off), EADD);
+                                optimizecomm(src->data.monadic);
                             }
-                            stmt->expr = expr;
+
+                            stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+                            if (flag) {
+                                args = lalloc(sizeof(ENodeList));
+                                memclrw(args, sizeof(ENodeList));
+                                args->node = src;
+                                stmt->expr =
+                                    CExpr_ConstructObject(type, CABI_MakeThisExpr(tclass, off), args, 1, 1, 0, 1, 1);
+                            } else {
+                                stmt->expr = CABI_AssignObject(TYPE_CLASS(type), CABI_MakeThisExpr(tclass, off), src);
+                            }
                         }
                     }
 
@@ -1456,8 +1491,8 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
                     continue;
                 }
 
-                CError_ASSERT(1909, type->type == TYPECLASS);
-                stmt = CFunc_InsertAfterStatement(ST_EXPRESSION_0050b120, stmt);
+                CError_ASSERT(ASSERT_LINE(1909, 2030), type->type == TYPECLASS);
+                stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
                 if (flag) {
                     args = lalloc(sizeof(ENodeList));
                     memclrw(args, sizeof(ENodeList));
@@ -1480,18 +1515,18 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
             } else {
                 if (type->type == TYPEARRAY) {
                     if (type->size > 1 && ((regions->start & 1) || (type->size & 1))) {
-                        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION_0050b120, stmt);
+                        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
                         stmt->expr =
                             funccallexpr(data_005870d8, CABI_MakeThisExpr(tclass, regions->start),
                                          getnodeaddress(src, 0), intconstnode(TYPE(&stunsignedlong), type->size), NULL);
                         continue;
                     }
-                    type = CDecl_NewStructType(type->size, 4);
+                    type = CDecl_NewStructType(type->size, COPY_REGION_ALIGN(type));
                     src->rtype = type;
                 }
                 this_expr = makemonadicnode(CABI_MakeThisExpr(tclass, regions->start), EINDIRECT);
                 this_expr->rtype = type;
-                stmt = CFunc_InsertAfterStatement(ST_EXPRESSION_0050b120, stmt);
+                stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
                 expr = makediadicnode(this_expr, src, EASS);
             }
             stmt->expr = expr;
@@ -1507,18 +1542,11 @@ void CABI_GenClassFunction(TypeClass *tclass, Object *function)
     Statement body;
     Statement returnStatement;
     UInt8 savedFileSymInfo;
-    UInt8 classFlags;
 
     if (anyerrors || function->access == ACCESSNONE)
         return;
 
-    classFlags = tclass->eflags;
-    if (classFlags & CLASS_EFLAGS_INTERNAL)
-        function->flags |= OBJECT_INTERNAL;
-    if (classFlags & CLASS_EFLAGS_IMPORT)
-        function->flags |= OBJECT_IMPORT;
-    if (classFlags & CLASS_EFLAGS_EXPORT)
-        function->flags |= OBJECT_EXPORT;
+    CABI_ApplyClassFlags(function, tclass->eflags);
 
     CScope_SetFunctionScope(function, &scopeSave);
     CFunc_FuncGenSetup(&body, function);
@@ -1544,156 +1572,149 @@ void CABI_GenClassFunction(TypeClass *tclass, Object *function)
     copts.filesyminfo = savedFileSymInfo;
 }
 
-void CABI_MakeDefaultConstructor(TypeClass *cls, Object *func)
+void CABI_MakeDefaultConstructor(TypeClass *tclass, Object *func)
 {
-    CScopeSave save;
-    Statement stmt;
-    UInt8 saved;
-    Statement *acc;
-    VClassList *vb;
-    ClassList *cb;
-    ENode *node;
-    Statement *ret;
+    Boolean saveDebugInfo;
+    Statement *stmt;
+    ClassList *base;
+    VClassList *vbase;
+    ENode *expr1;
+    ENode *expr2;
+    CScopeSave savedScope;
+    Statement firstStmt;
 
-    if (anyerrors != 0 || func->access == ACCESSNONE)
+    if (anyerrors || func->access == ACCESSNONE)
         return;
-    {
-        UInt8 flags = cls->eflags;
-        if (flags & CLASS_EFLAGS_INTERNAL)
-            func->flags |= 0x10;
-        if (flags & CLASS_EFLAGS_IMPORT)
-            func->flags |= 0x20;
-        if (flags & CLASS_EFLAGS_EXPORT)
-            func->flags |= 0x40;
-    }
 
-    CScope_SetFunctionScope(func, &save);
-    CFunc_FuncGenSetup(&stmt, func);
-    saved = copts.filesyminfo;
+    CABI_ApplyClassFlags(func, tclass->eflags);
+
+    CScope_SetFunctionScope(func, &savedScope);
+
+    CFunc_FuncGenSetup(&firstStmt, func);
+
+    saveDebugInfo = copts.filesyminfo;
     copts.filesyminfo = 0;
+
     CFunc_SetupNewFuncArgs(func, TYPE_FUNC(func->type)->args);
 
-    acc = curstmt;
-    for (vb = cls->vbases; vb != NULL; vb = vb->next)
-        acc = make_baseclass_and_ivars_copy_statements(acc, cls, vb->base, vb->offset, 0);
+    stmt = curstmt;
 
-    for (cb = cls->bases; cb != NULL; cb = cb->next) {
-        if (!cb->is_virtual)
-            acc = make_baseclass_and_ivars_copy_statements(acc, cls, cb->base, cb->offset, 0);
+    if (ASSIGNS_BY_BLOCK_COPY(tclass)) {
+        expr1 = makemonadicnode(CABI_MakeThisExpr(tclass, 0), EINDIRECT);
+        expr1->rtype = TYPE(tclass);
+
+        expr2 = CABI_SourceArg(tclass, 0);
+        expr2->rtype = TYPE(tclass);
+
+        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+        stmt->expr = makediadicnode(expr1, expr2, EASS);
+    } else {
+        for (vbase = tclass->vbases; vbase; vbase = vbase->next)
+            stmt = make_baseclass_and_ivars_copy_statements(stmt, tclass, vbase->base, vbase->offset, 0);
+
+        for (base = tclass->bases; base; base = base->next) {
+            if (!base->is_virtual)
+                stmt = make_baseclass_and_ivars_copy_statements(stmt, tclass, base->base, base->offset, 0);
+        }
+
+        stmt = make_baseclass_and_ivars_copy_statements(stmt, tclass, NULL, 0, 0);
     }
 
-    acc = make_baseclass_and_ivars_copy_statements(acc, cls, NULL, 0, 0);
+    stmt = CFunc_InsertAfterStatement(ST_RETURN, stmt);
+    stmt->expr = CABI_MakeThisExpr(NULL, 0);
 
-    ret = CFunc_InsertAfterStatement(8, acc);
+    CFunc_CodeCleanup(&firstStmt);
+    CFunc_Gen(&firstStmt, func, 0);
 
-    CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-
-    node = create_objectnode(arguments->object);
-    node->rtype = (Type *)&void_ptr;
-    ret->expr = node;
-
-    CFunc_CodeCleanup(&stmt);
-    CFunc_Gen(&stmt, func, 0);
-    CScope_RestoreScope(&save);
-    copts.filesyminfo = saved;
+    CScope_RestoreScope(&savedScope);
+    copts.filesyminfo = saveDebugInfo;
 }
 
-Statement *destroy_members(Statement *expr, ObjMemberVar *member, TypeClass *cls)
+Statement *destroy_members(Statement *stmt, ObjMemberVar *ivars, TypeClass *tclass)
 {
     Type *type;
-    ENode *base;
     Object *dtor;
-    SInt32 offset;
-    for (; member != NULL; member = member->next) {
-        type = member->type;
-        if (type->type == TYPEARRAY) {
-            while (type->type == TYPEARRAY)
+    ENode *expr;
+
+    for (; ivars; ivars = ivars->next) {
+        type = ivars->type;
+
+        if (IS_TYPE_ARRAY(type)) {
+            while (IS_TYPE_ARRAY(type))
                 type = TPTR_TARGET(type);
-            if (type->type == TYPECLASS) {
-                if ((dtor = CClass_Destructor((TypeClass *)type)) != NULL) {
-                    expr = destroy_members(expr, member->next, cls);
-                    return destroy_array(expr, member, cls, type, dtor);
-                }
+
+            if (IS_TYPE_CLASS(type) && (dtor = CClass_Destructor(TYPE_CLASS(type)))) {
+                dtor = CABI_GetDestructorObject(dtor, 1);
+                stmt = destroy_members(stmt, ivars->next, tclass);
+                expr = create_objectrefnode(dtor);
+                expr->flags |= ENODE_FLAG_80;
+
+                stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+                stmt->expr = funccallexpr(data_0058717c, CABI_MakeThisExpr(tclass, ivars->offset), expr,
+                                          intconstnode(TYPE(&stsignedlong), type->size),
+                                          intconstnode(TYPE(&stsignedlong), ivars->type->size / type->size));
+                return stmt;
             }
-        } else if (type->type == TYPECLASS) {
-            if ((dtor = CClass_Destructor((TypeClass *)type)) != NULL) {
-                expr = destroy_members(expr, member->next, cls);
-                expr = CFunc_InsertAfterStatement(4, expr);
-                offset = member->offset;
-                if (cls) {
-                    if (!cls->sominfo) {
-                        CError_ASSERT(922, arguments && arguments->object->type->type == TYPEPOINTER);
-                        base = create_objectnode(arguments->object);
-                        base->rtype = (Type *)&void_ptr;
-                        if (cls->flags & CLASS_HANDLEOBJECT)
-                            base = makemonadicnode(base, EINDIRECT);
-                    } else {
-                        base = CSOM_GetOrCreateLocalObjectNode(cls);
-                    }
-                } else {
-                    CError_ASSERT(922, arguments && arguments->object->type->type == TYPEPOINTER);
-                    base = create_objectnode(arguments->object);
-                    base->rtype = (Type *)&void_ptr;
-                }
-                if (offset != 0)
-                    base = makediadicnode(base, intconstnode((Type *)&stunsignedlong, offset), EADD);
-                expr->expr = CABI_DestroyObject(dtor, base, 1, 1, 0);
-                return expr;
+        } else {
+            if (IS_TYPE_CLASS(type) && (dtor = CClass_Destructor(TYPE_CLASS(type)))) {
+                stmt = destroy_members(stmt, ivars->next, tclass);
+
+                stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+                stmt->expr = CABI_DestroyObject(dtor, CABI_MakeThisExpr(tclass, ivars->offset), 1, 1, 0);
+                return stmt;
             }
         }
     }
-    return expr;
+
+    return stmt;
 }
 
-Statement *destroy_nonvirtual_bases(Statement *acc, ClassList *list)
+Statement *destroy_nonvirtual_bases(Statement *stmt, ClassList *bases)
 {
+    ClassList *base;
     Object *dtor;
     SInt32 count;
     SInt32 i;
-    ClassList *p;
-    SInt32 offset;
-    ENode *node;
 
-    p = list;
+    base = bases;
     count = 0;
-    while (p != NULL) {
-        p = p->next;
+    while (base) {
+        base = base->next;
         count++;
     }
-    for (; count > 0; count--) {
+
+    while (count > 0) {
+        base = bases;
         i = 1;
-        p = list;
         while (i < count) {
             i++;
-            p = p->next;
+            base = base->next;
         }
-        if (!p->is_virtual && (dtor = CClass_Destructor(p->base)) != NULL) {
-            acc = CFunc_InsertAfterStatement(4, acc);
-            offset = p->offset;
-            CError_ASSERT(922, arguments != NULL && arguments->object->type->type == TYPEPOINTER);
-            node = create_objectnode(arguments->object);
-            node->rtype = (Type *)&void_ptr;
-            if (offset != 0)
-                node = makediadicnode(node, intconstnode((Type *)&stunsignedlong, offset), EADD);
-            acc->expr = CABI_DestroyObject(dtor, node, 0, 1, 0);
+
+        if (!base->is_virtual && (dtor = CClass_Destructor(base->base))) {
+            stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+            stmt->expr = CABI_DestroyObject(dtor, CABI_MakeThisExpr(NULL, base->offset), 0, 1, 0);
         }
+
+        count--;
     }
-    return acc;
+
+    return stmt;
 }
 
-Statement *build_base_destruction_statements(Statement *stmt, VClassList *bl)
+Statement *build_base_destruction_statements(Statement *stmt, VClassList *vbases)
 {
     Object *dtor;
 
-    while (bl != NULL) {
-        if ((dtor = CClass_Destructor(bl->base)) != NULL) {
-            stmt = build_base_destruction_statements(stmt, bl->next);
-            stmt = CFunc_InsertAfterStatement(EINDIRECT, stmt);
-            stmt->expr = CABI_DestroyObject(dtor, CABI_MakeThisExpr(NULL, bl->offset), 0, 1, 0);
+    for (; vbases; vbases = vbases->next) {
+        if ((dtor = CClass_Destructor(vbases->base))) {
+            stmt = build_base_destruction_statements(stmt, vbases->next);
+            stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+            stmt->expr = CABI_DestroyObject(dtor, CABI_MakeThisExpr(NULL, vbases->offset), 0, 1, 0);
             break;
         }
-        bl = bl->next;
     }
+
     return stmt;
 }
 
@@ -1710,7 +1731,6 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
     Boolean handleDelete;
     Boolean destroyVirtualBases;
     Boolean destroyMembers;
-    FuncArg *deleteArgs;
     Boolean withSize;
 
     if (tclass->sominfo != NULL) {
@@ -1726,12 +1746,12 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
     if (current != NULL) {
         do {
             if (current->type == ST_RETURN) {
-                CError_ASSERT(2297, current->expr == 0);
+                CError_ASSERT(ASSERT_LINE(2297, 2334), current->expr == 0);
                 current->type = ST_GOTO;
                 current->label = label;
             }
             if ((next = current->next) != NULL && next->type == ST_RETURN && next->next == NULL) {
-                CError_ASSERT(2302, next->expr == 0);
+                CError_ASSERT(ASSERT_LINE(2302, 2339), next->expr == 0);
                 current->next = NULL;
                 break;
             }
@@ -1742,19 +1762,17 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
     current = stmt;
     if (handleDelete) {
         exitLabel = newlabel();
-        current = CFunc_InsertAfterStatement(7, stmt);
-        CError_ASSERT(922, arguments != 0 && arguments->object->type->type == TYPEPOINTER);
-        node = create_objectnode(arguments->object);
-        node->rtype = (Type *)&void_ptr;
+        current = CFunc_InsertAfterStatement(ST_IFNGOTO, stmt);
+        node = create_objectnode(CABI_ThisArg());
+        node->rtype = TYPE(&void_ptr);
         current->expr = node;
         current->label = exitLabel;
     }
 
-    if (destroyBases && tclass->vtable != NULL && ((VTable *)tclass->vtable)->object != NULL &&
-        ((VTable *)tclass->vtable)->owner == tclass) {
-        base_path_depth = 0;
+    if (destroyBases && tclass->vtable != NULL && tclass->vtable->object != NULL && tclass->vtable->owner == tclass) {
+        RESET_BASE_PATH(tclass);
         trans_vtboffsets = NULL;
-        current = assign_vtable_pointers(current, ((VTable *)tclass->vtable)->object, tclass, tclass, 0, 0);
+        current = assign_vtable_pointers(current, tclass->vtable->object, tclass, tclass, 0, 0);
     }
 
     if (tclass->sominfo == NULL && (tclass->flags & CLASS_SOM_INIT) != 0) {
@@ -1779,8 +1797,9 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
 
     if (destroyVirtualBases && (tclass->flags & CLASS_HAS_VBASES) != 0) {
         label = newlabel();
-        current = CFunc_InsertAfterStatement(7, current);
-        CError_ASSERT(967, arguments != 0 && arguments->next != 0 && arguments->next->object->type->type == TYPEINT);
+        current = CFunc_InsertAfterStatement(ST_IFNGOTO, current);
+        CError_ASSERT(ASSERT_LINE(967, 976),
+                      arguments != 0 && arguments->next != 0 && arguments->next->object->type->type == TYPEINT);
         node = create_objectnode(arguments->next->object);
         current->expr = node;
         current->label = label;
@@ -1792,23 +1811,22 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
 
     if (handleDelete) {
         conditional = CFunc_InsertAfterStatement(ST_IFGOTO, current);
-        CError_ASSERT(967, arguments != 0 && arguments->next != 0 && arguments->next->object->type->type == TYPEINT);
+        CError_ASSERT(ASSERT_LINE(967, 976),
+                      arguments != 0 && arguments->next != 0 && arguments->next->object->type->type == TYPEINT);
         node = create_objectnode(arguments->next->object);
-        node = CExpr_New_ELESSEQU_Node(node, intconstnode((Type *)&stsignedshort, 0));
+        node = CExpr_New_ELESSEQU_Node(node, intconstnode(TYPE(&stsignedshort), 0));
         conditional->expr = node;
         conditional->label = exitLabel;
         current = CFunc_InsertAfterStatement(ST_EXPRESSION, conditional);
-        deleteFunction = FIND_DEALLOCATION_OBJECT((Type *)tclass, 0, 0, &withSize);
-        if ((deleteArgs = TYPE_FUNC(deleteFunction->type)->args) != NULL && deleteArgs->next != NULL) {
-            CError_ASSERT(922, arguments != 0 && arguments->object->type->type == TYPEPOINTER);
-            node = create_objectnode(arguments->object);
-            node->rtype = (Type *)&void_ptr;
+        deleteFunction = FIND_DEALLOCATION_OBJECT(TYPE(tclass), 0, 0, &withSize);
+        if (DEALLOCATION_TAKES_SIZE(deleteFunction, withSize)) {
+            node = create_objectnode(CABI_ThisArg());
+            node->rtype = TYPE(&void_ptr);
             current->expr =
-                funccallexpr(deleteFunction, node, intconstnode((Type *)&stunsignedlong, tclass->size), NULL, NULL);
+                funccallexpr(deleteFunction, node, intconstnode(TYPE(&stunsignedlong), tclass->size), NULL, NULL);
         } else {
-            CError_ASSERT(922, arguments != 0 && arguments->object->type->type == TYPEPOINTER);
-            node = create_objectnode(arguments->object);
-            node->rtype = (Type *)&void_ptr;
+            node = create_objectnode(CABI_ThisArg());
+            node->rtype = TYPE(&void_ptr);
             current->expr = funccallexpr(deleteFunction, node, NULL, NULL, NULL);
         }
         current = CFunc_InsertAfterStatement(ST_LABEL, current);
@@ -1820,9 +1838,8 @@ void CABI_TransDestructor(Object *destructor, Object *completeDestructor, Statem
     if (tclass->sominfo != NULL) {
         current->expr = NULL;
     } else {
-        CError_ASSERT(922, arguments != 0 && arguments->object->type->type == TYPEPOINTER);
-        node = create_objectnode(arguments->object);
-        node->rtype = (Type *)&void_ptr;
+        node = create_objectnode(CABI_ThisArg());
+        node->rtype = TYPE(&void_ptr);
         current->expr = node;
     }
 }
@@ -1881,11 +1898,7 @@ ENode *CABI_DestroyObject(Object *dtor, ENode *objexpr, UInt8 mode, Boolean flag
             val = 0;
             break;
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(2791);
-#else
-            CError_FATAL(2751);
-#endif
+            CError_FATAL(ASSERT_LINE(2751, 2791));
     }
 
     expr = lalloc(sizeof(ENode));
@@ -1923,13 +1936,13 @@ MessageArgument *CABI_SplitNameIntoMessageArguments(HashNameNode *hname, char *f
         while (*separator != '_') {
             if (*separator == 0) {
                 if (head == NULL) {
-                    argument = (MessageArgument *)lalloc(sizeof(MessageArgument));
+                    argument = lalloc(sizeof(MessageArgument));
                     memclrw(argument, sizeof(MessageArgument));
                     argument->name = hname;
                     *flag = 1;
                     return argument;
                 }
-                tail->next = (MessageArgument *)lalloc(sizeof(MessageArgument));
+                tail->next = lalloc(sizeof(MessageArgument));
                 tail = tail->next;
                 tail->next = NULL;
                 tail->name = GetHashNameNodeExport(segment);
@@ -1940,10 +1953,10 @@ MessageArgument *CABI_SplitNameIntoMessageArguments(HashNameNode *hname, char *f
             separator++;
         }
         if (head != NULL) {
-            tail->next = (MessageArgument *)lalloc(sizeof(MessageArgument));
+            tail->next = lalloc(sizeof(MessageArgument));
             tail = tail->next;
         } else {
-            tail = (MessageArgument *)lalloc(sizeof(MessageArgument));
+            tail = lalloc(sizeof(MessageArgument));
             head = tail;
         }
         *separator = 0;

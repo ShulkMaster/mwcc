@@ -13,6 +13,8 @@ extern CInt64 cint64_one;
 extern CInt64 cint64_max;
 extern CInt64 cint64_min;
 
+extern void CInt64_Init(void);
+
 inline Boolean CInt64_IsNegative(const CInt64 *n)
 {
     return (n->hi & 0x80000000) != 0;

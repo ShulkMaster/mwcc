@@ -17,9 +17,15 @@
 #include <string.h>
 
 #if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
 #define REPORTS_DEPENDENT_DIAGNOSTICS(ctx) (!(ctx)->suppressDependentDiagnostics)
+#define NONTYPE_PARAM_KIND TPT_NONTYPE
+#define IS_TYPE_PARAM(kind) ((kind) == TPT_TYPE)
 #else
+#define ASSERT_LINE(old, current) (old)
 #define REPORTS_DEPENDENT_DIAGNOSTICS(ctx) 1
+#define NONTYPE_PARAM_KIND 0
+#define IS_TYPE_PARAM(kind) ((kind) > 0)
 #endif
 
 SInt16 ctempl_instdepth;
@@ -38,7 +44,7 @@ static inline TemplArg *find(TemplArg *e, TemplParamID pid)
     for (; e; e = e->next) {
         if (e->pid.index == pid.index && e->pid.nindex == pid.nindex) {
             if (pid.type != e->pid.type)
-                CError_FATAL(1654);
+                CError_FATAL(ASSERT_LINE(1654, 1984));
             return e;
         }
     }
@@ -129,6 +135,19 @@ Boolean CTemplTool_InitDeduceInfo(DeduceInfo *info, TemplParam *params, TemplArg
             slots[argumentIndex].next = NULL;
             slots[argumentIndex].is_deduced = TRUE;
             info->count++;
+#if VERSION >= VERSION_GC_1_3
+            if (parameter->pid.type == TPT_NONTYPE &&
+                !CTemplTool_IsTemplateArgumentDependentType(parameter->data.paramdecl.type)) {
+                if (CExpr_CanImplicitlyConvert(slots[argumentIndex].data.paramdecl.expr, parameter->data.paramdecl.type,
+                                               parameter->data.paramdecl.qual)) {
+                    slots[argumentIndex].data.paramdecl.expr =
+                        CExpr_AssignmentPromotion(slots[argumentIndex].data.paramdecl.expr,
+                                                  parameter->data.paramdecl.type, parameter->data.paramdecl.qual, 0);
+                } else {
+                    return FALSE;
+                }
+            }
+#else
             if (parameter->pid.type == 0) {
                 if (assign_check(slots[argumentIndex].data.paramdecl.expr, parameter->data.paramdecl.type,
                                  parameter->data.paramdecl.qual, 0, 0, 0)) {
@@ -139,6 +158,7 @@ Boolean CTemplTool_InitDeduceInfo(DeduceInfo *info, TemplParam *params, TemplArg
                     return FALSE;
                 }
             }
+#endif
             nextSlot++;
             argumentIndex++;
             args = args->next;
@@ -151,11 +171,25 @@ Boolean CTemplTool_InitDeduceInfo(DeduceInfo *info, TemplParam *params, TemplArg
         parameterIndex = 0;
         while (parameter != NULL) {
             if (slots[parameterIndex].is_deduced == 0 && parameter->name == NULL) {
+#if VERSION >= VERSION_GC_1_3
+                switch (parameter->pid.type) {
+                    case TPT_TYPE:
+                        slots[parameterIndex].data.typeparam.type = &stvoid;
+                        break;
+                    case TPT_NONTYPE:
+                        slots[parameterIndex].data.paramdecl.expr = nullnode();
+                        break;
+                    case TPT_TEMPLATE:
+                    default:
+                        CError_FATAL(208);
+                }
+#else
                 if (args->pid.type != 0) {
                     slots[parameterIndex].data.typeparam.type = &stvoid;
                 } else {
                     slots[parameterIndex].data.paramdecl.expr = nullnode();
                 }
+#endif
                 slots[parameterIndex].is_deduced = TRUE;
             }
             parameter = parameter->next;
@@ -170,6 +204,9 @@ void CTemplTool_InsertTemplateParameter(NameSpace *scope, TemplParam *source)
 {
     TypeTemplDep *nspace;
     ObjType *object;
+#if VERSION >= VERSION_GC_1_3
+    NameSpaceName *name;
+#endif
     nspace = CDecl_NewTemplDepType(0);
     nspace->u.pid = source->pid;
     object = (ObjType *)galloc(10);
@@ -177,7 +214,22 @@ void CTemplTool_InsertTemplateParameter(NameSpace *scope, TemplParam *source)
     object->otype = OT_TYPE;
     object->access = ACCESSPUBLIC;
     object->type = (Type *)nspace;
+#if VERSION >= VERSION_GC_1_3
+    for (name = scope->tparams; name != NULL; name = name->next) {
+        if (name->name == source->name) {
+            CError_ReportError(ERR_IDENTIFIER_REDECLARED, source->name->name);
+            return;
+        }
+    }
+    name = galloc(sizeof(NameSpaceName));
+    memclrw(name, sizeof(NameSpaceName));
+    name->name = source->name;
+    name->first.object = (ObjBase *)object;
+    name->next = scope->tparams;
+    scope->tparams = name;
+#else
     CScope_AddObject(scope, source->name, (ObjBase *)object);
+#endif
 }
 
 TemplArg *CTemplTool_MakeTemplArgList(struct DeduceInfo *src)
@@ -206,7 +258,32 @@ UInt8 CTemplTool_IsIdenticalTemplArgList(TemplArg *pattern, TemplParam *argument
         if (argument == NULL)
             return 0;
         if (argument->pid.type != pattern->pid.type)
-            CError_FATAL(207);
+            CError_FATAL(ASSERT_LINE(207, 297));
+#if VERSION >= VERSION_GC_1_3
+        switch (pattern->pid.type) {
+            case TPT_TYPE:
+                if (pattern->data.typeparam.type->type != TYPETEMPLATE ||
+                    (type = (TypeTemplDep *)pattern->data.typeparam.type)->dtype != TEMPLDEP_ARGUMENT ||
+                    type->u.pid.index != argument->pid.index || type->u.pid.nindex != argument->pid.nindex)
+                    return 0;
+                break;
+            case TPT_NONTYPE:
+                if (pattern->data.paramdecl.expr->type != ETEMPLDEP ||
+                    pattern->data.paramdecl.expr->data.templdep.subtype != TDE_PARAM ||
+                    pattern->data.paramdecl.expr->data.templdep.u.pid.index != argument->pid.index ||
+                    pattern->data.paramdecl.expr->data.templdep.u.pid.nindex != argument->pid.nindex)
+                    return 0;
+                break;
+            case TPT_TEMPLATE:
+                if (pattern->data.ttargtype->type != TYPETEMPLATE ||
+                    (type = (TypeTemplDep *)pattern->data.ttargtype)->dtype != TEMPLDEP_ARGUMENT ||
+                    type->u.pid.index != argument->pid.index || type->u.pid.nindex != argument->pid.nindex)
+                    return 0;
+                break;
+            default:
+                CError_FATAL(331);
+        }
+#else
         if (pattern->pid.type) {
             if (pattern->data.typeparam.type->type != TYPETEMPLATE ||
                 (type = (TypeTemplDep *)pattern->data.typeparam.type)->dtype != 0 ||
@@ -219,6 +296,7 @@ UInt8 CTemplTool_IsIdenticalTemplArgList(TemplArg *pattern, TemplParam *argument
                 pattern->data.paramdecl.expr->data.templdep.u.pid.nindex != argument->pid.nindex)
                 return 0;
         }
+#endif
         pattern = pattern->next;
         argument = argument->next;
     }
@@ -235,7 +313,7 @@ TemplClass *CTemplTool_GetSelfRefTemplate(TypeTemplDep *reference)
     TemplClass *nestedClass;
     TemplClass *resolved;
     TemplArg *arguments;
-    CError_ASSERT(242, reference->type == TYPETEMPLATE);
+    CError_ASSERT(ASSERT_LINE(242, 347), reference->type == TYPETEMPLATE);
     if (reference->dtype == 2) {
         if (CTemplTool_IsIdenticalTemplArgList(reference->u.templ.args, (reference->u.templ.templ)->templ__params) !=
             0) {
@@ -262,7 +340,7 @@ TemplClass *CTemplTool_GetSelfRefTemplate(TypeTemplDep *reference)
         return NULL;
     }
     if (reference->dtype == 4) {
-        CError_ASSERT(284, reference->u.qualtempl.type->dtype == 1);
+        CError_ASSERT(ASSERT_LINE(284, 389), reference->u.qualtempl.type->dtype == 1);
         nestedParent = CTemplTool_GetSelfRefTemplate(reference->u.qualtempl.type->u.qual.type);
         if (nestedParent != NULL) {
             nestedInstance = (TypeClass *)CScope_GetLocalTagType(nestedParent->theclass.nspace,
@@ -286,8 +364,8 @@ struct TemplateFunction *CTemplTool_GetFuncTempl(Object *obj)
     while (p->datatype == DALIAS) {
         p = p->u.alias.object;
     }
-    if (p->type->type != TYPEFUNC || (((TypeFunc *)p->type)->flags & 0x400U) == 0) {
-        CError_FATAL(311);
+    if (p->type->type != TYPEFUNC || (TYPE_FUNC(p->type)->flags & FUNC_IS_TEMPL) == 0) {
+        CError_FATAL(ASSERT_LINE(311, 416));
     }
     return p->u.templateFunction;
 }
@@ -298,16 +376,34 @@ void CTemplTool_MergeDefaultArgs(TemplParam *destination, TemplParam *source)
     do {
         if (destination == NULL) {
             if (source != NULL) {
-                CError_FATAL(339);
+                CError_FATAL(ASSERT_LINE(339, 455));
             }
             return;
         }
         if (source == NULL) {
-            CError_FATAL(342);
+            CError_FATAL(ASSERT_LINE(342, 458));
         }
         if (destination->pid.type != source->pid.type) {
-            CError_FATAL(343);
+            CError_FATAL(ASSERT_LINE(343, 459));
         }
+#if VERSION >= VERSION_GC_1_3
+        switch (destination->pid.type) {
+            case TPT_TYPE:
+                if (destination->data.typeparam.type == NULL && source->data.typeparam.type != NULL)
+                    destination->data = source->data;
+                break;
+            case TPT_NONTYPE:
+                if (destination->data.paramdecl.defaultarg == NULL && source->data.paramdecl.defaultarg != NULL)
+                    destination->data = source->data;
+                break;
+            case TPT_TEMPLATE:
+                if (destination->data.templparam.defaultarg == NULL && source->data.templparam.defaultarg != NULL)
+                    destination->data = source->data;
+                break;
+            default:
+                CError_FATAL(484);
+        }
+#else
         if (destination->pid.type != 0) {
             if (destination->data.typeparam.type == NULL && source->data.typeparam.type != NULL) {
                 memcpy(&destination->data, &source->data, 12);
@@ -317,6 +413,7 @@ void CTemplTool_MergeDefaultArgs(TemplParam *destination, TemplParam *source)
                 memcpy(&destination->data, &source->data, 12);
             }
         }
+#endif
         destination = destination->next;
         source = source->next;
     } while (1);
@@ -328,22 +425,14 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
     FuncArg *destinationArg;
 
     if (destinationFunc->type != TYPEFUNC || sourceFunc->type != TYPEFUNC)
-#if VERSION >= VERSION_GC_1_3
-        CError_FATAL(524);
-#else
-        CError_FATAL(396);
-#endif
+        CError_FATAL(ASSERT_LINE(396, 524));
 
     sourceArg = CTemplateTools_FirstArg((TypeMemberFunc *)sourceFunc);
     destinationArg = CTemplateTools_FirstArg((TypeMemberFunc *)destinationFunc);
 
     for (;;) {
         if (sourceArg == NULL || destinationArg == NULL || sourceArg == &elipsis || destinationArg == &elipsis) {
-#if VERSION >= VERSION_GC_1_3
-            CError_ASSERT(531, sourceArg == destinationArg);
-#else
-            CError_ASSERT(403, sourceArg == destinationArg);
-#endif
+            CError_ASSERT(ASSERT_LINE(403, 531), sourceArg == destinationArg);
             break;
         }
         destinationArg->name = sourceArg->name;
@@ -356,7 +445,9 @@ void CTemplTool_MergeArgNames(Type *sourceFunc, Type *destinationFunc)
 
 UInt8 CTemplTool_EqualParams(TemplParam *left, TemplParam *right, char copyValue)
 {
+#if VERSION < VERSION_GC_1_3
     SInt16 stringsMatch;
+#endif
 
     while (1) {
         if (left == NULL) {
@@ -371,12 +462,28 @@ UInt8 CTemplTool_EqualParams(TemplParam *left, TemplParam *right, char copyValue
         if (copyValue != '\0') {
             left->name = right->name;
         }
+#if VERSION >= VERSION_GC_1_3
+        switch (left->pid.type) {
+            case TPT_TYPE:
+                break;
+            case TPT_NONTYPE:
+                if (!iscpp_typeequal(left->data.paramdecl.type, right->data.paramdecl.type) ||
+                    left->data.paramdecl.qual != right->data.paramdecl.qual)
+                    return 0;
+                break;
+            case TPT_TEMPLATE:
+                break;
+            default:
+                CError_FATAL(576);
+        }
+#else
         if (left->pid.type == '\0') {
             stringsMatch = iscpp_typeequal(left->data.paramdecl.type, right->data.paramdecl.type);
             if ((stringsMatch == 0) || (left->data.paramdecl.qual != right->data.paramdecl.qual)) {
                 return '\0';
             }
         }
+#endif
         left = left->next;
         right = right->next;
     }
@@ -399,8 +506,70 @@ NameSpace *CTemplTool_SetupTemplateArgumentNameSpace(TemplParam *arglist, TemplA
         return ns;
     while (arglist != NULL) {
         if (targlist == NULL)
-            CError_FATAL(468);
+            CError_FATAL(ASSERT_LINE(468, 607));
         if (arglist->name != NULL) {
+#if VERSION >= VERSION_GC_1_3
+            ObjType *typeObject;
+            switch (targlist->pid.type) {
+                case TPT_TYPE:
+                    if (flag) {
+                        typeObject = (ObjType *)galloc(sizeof(ObjType));
+                        memclrw(typeObject, sizeof(ObjType));
+                    } else {
+                        typeObject = (ObjType *)lalloc(sizeof(ObjType));
+                        memclrw(typeObject, sizeof(ObjType));
+                    }
+                    typeObject->otype = OT_TYPE;
+                    typeObject->access = ACCESSPUBLIC;
+                    typeObject->type = targlist->data.typeparam.type;
+                    typeObject->qual = targlist->data.typeparam.qual;
+                    CScope_AddObject(ns, arglist->name, (ObjBase *)typeObject);
+                    break;
+                case TPT_NONTYPE:
+                    if (flag) {
+                        obj = (Object *)galloc(sizeof(Object));
+                        memclrw(obj, sizeof(Object));
+                    } else {
+                        obj = (Object *)lalloc(sizeof(Object));
+                        memclrw(obj, sizeof(Object));
+                    }
+                    obj->otype = OT_OBJECT;
+                    obj->access = ACCESSPUBLIC;
+                    obj->nspace = ns;
+                    obj->name = arglist->name;
+                    obj->type = targlist->data.paramdecl.expr->rtype;
+                    obj->qual = targlist->data.paramdecl.expr->flags & ENODE_FLAG_QUALS;
+                    obj->datatype = DEXPR;
+                    obj->u.expr = targlist->data.paramdecl.expr;
+                    if (arglist->data.paramdecl.type->type == TYPEPOINTER &&
+                        (TYPE_POINTER(arglist->data.paramdecl.type)->qual & Q_REFERENCE)) {
+                        if (obj->u.expr->rtype->type != TYPEPOINTER)
+                            CError_FATAL(652);
+                        obj->u.expr = makemonadicnode(obj->u.expr, EINDIRECT);
+                        obj->u.expr->rtype = TPTR_TARGET(arglist->data.paramdecl.type);
+                    }
+                    if (flag)
+                        obj->u.expr = fn_00513040(obj->u.expr, 1);
+                    CScope_AddObject(ns, arglist->name, (ObjBase *)obj);
+                    break;
+                case TPT_TEMPLATE:
+                    if (flag) {
+                        typeObject = (ObjType *)galloc(sizeof(ObjType));
+                        memclrw(typeObject, sizeof(ObjType));
+                    } else {
+                        typeObject = (ObjType *)lalloc(sizeof(ObjType));
+                        memclrw(typeObject, sizeof(ObjType));
+                    }
+                    typeObject->otype = OT_TYPE;
+                    typeObject->access = ACCESSPUBLIC;
+                    typeObject->type = targlist->data.ttargtype;
+                    typeObject->qual = 0;
+                    CScope_AddObject(ns, arglist->name, (ObjBase *)typeObject);
+                    break;
+                default:
+                    CError_FATAL(681);
+            }
+#else
             if (targlist->pid.type == 0) {
                 if (flag) {
                     obj = (Object *)galloc(sizeof(Object));
@@ -435,12 +604,13 @@ NameSpace *CTemplTool_SetupTemplateArgumentNameSpace(TemplParam *arglist, TemplA
                 obj = (Object *)typeObject;
             }
             CScope_AddObject(ns, arglist->name, (ObjBase *)obj);
+#endif
         }
         arglist = arglist->next;
         targlist = targlist->next;
     }
     if (targlist != NULL)
-        CError_FATAL(519);
+        CError_FATAL(ASSERT_LINE(519, 685));
     return ns;
 }
 
@@ -519,31 +689,35 @@ unsigned char CTemplTool_IsTemplateArgumentDependentType(Type *type)
             case TYPESTRUCT:
                 return 0;
             case TYPECLASS:
-                return (((TypeClass *)type)->flags & CLASS_IS_TEMPL) != 0;
+                return (TYPE_CLASS(type)->flags & CLASS_IS_TEMPL) != 0;
             case TYPEMEMBERPOINTER:
-                if (CTemplTool_IsTemplateArgumentDependentType(((TypeMemberPointer *)type)->ty1))
+                if (CTemplTool_IsTemplateArgumentDependentType(TYPE_MEMBER_POINTER(type)->ty1))
                     return 1;
-                type = ((TypeMemberPointer *)type)->ty2;
+                type = TYPE_MEMBER_POINTER(type)->ty2;
                 break;
             case TYPEPOINTER:
             case TYPEARRAY:
-                type = ((TypePointer *)type)->target;
+                type = TYPE_POINTER(type)->target;
                 break;
             case TYPEFUNC: {
-                FuncArg *e = ((TypeFunc *)type)->args;
+                FuncArg *e = TYPE_FUNC(type)->args;
                 while (e != NULL && e != &elipsis && e != &oldstyle) {
                     if (CTemplTool_IsTemplateArgumentDependentType(e->type))
                         return 1;
                     e = e->next;
                 }
-                type = ((TypeFunc *)type)->functype;
+                type = TYPE_FUNC(type)->functype;
                 break;
             }
             case TYPEBITFIELD:
-                type = ((TypePointer *)type)->target;
+                type = TYPE_POINTER(type)->target;
                 break;
+#if VERSION >= VERSION_GC_1_3
+            case TYPETEMPLDEPEXPR:
+                return 1;
+#endif
             default:
-                CError_FATAL(653);
+                CError_FATAL(ASSERT_LINE(653, 822));
                 break;
         }
     }
@@ -562,17 +736,42 @@ UInt8 CTemplTool_IsSameTemplate(TemplParam *parameter, TemplArg *argument)
     for (;;) {
         if (argument == NULL) {
             if (parameter != NULL)
-                CError_FATAL(681);
+                CError_FATAL(ASSERT_LINE(681, 850));
             return 1;
         }
         if (parameter == NULL || argument->pid.type != parameter->pid.type)
-            CError_FATAL(684);
+            CError_FATAL(ASSERT_LINE(684, 853));
 
+#if VERSION >= VERSION_GC_1_3
+        switch (argument->pid.type) {
+            case TPT_TYPE:
+                if (argument->data.typeparam.type->type != TYPETEMPLATE ||
+                    TYPE_TEMPLATE(argument->data.typeparam.type)->dtype != TEMPLDEP_ARGUMENT ||
+                    TYPE_TEMPLATE(argument->data.typeparam.type)->u.pid.nindex != parameter->pid.nindex ||
+                    TYPE_TEMPLATE(argument->data.typeparam.type)->u.pid.index != parameter->pid.index ||
+                    argument->data.typeparam.qual != 0)
+                    return 0;
+                break;
+            case TPT_NONTYPE:
+                if (argument->data.paramdecl.expr->type != ETEMPLDEP ||
+                    argument->data.paramdecl.expr->data.templdep.subtype != TDE_PARAM ||
+                    argument->data.paramdecl.expr->data.templdep.u.pid.nindex != parameter->pid.nindex ||
+                    argument->data.paramdecl.expr->data.templdep.u.pid.index != parameter->pid.index)
+                    return 0;
+                break;
+            case TPT_TEMPLATE:
+                if (argument->data.ttargtype->type != TYPETEMPLATE)
+                    return 0;
+                break;
+            default:
+                CError_FATAL(886);
+        }
+#else
         if (argument->pid.type) {
             if (argument->data.typeparam.type->type != TYPETEMPLATE ||
-                ((TypeTemplDep *)argument->data.typeparam.type)->dtype != 0 ||
-                ((TypeTemplDep *)argument->data.typeparam.type)->u.pid.nindex != parameter->pid.nindex ||
-                ((TypeTemplDep *)argument->data.typeparam.type)->u.pid.index != parameter->pid.index ||
+                TYPE_TEMPLATE(argument->data.typeparam.type)->dtype != 0 ||
+                TYPE_TEMPLATE(argument->data.typeparam.type)->u.pid.nindex != parameter->pid.nindex ||
+                TYPE_TEMPLATE(argument->data.typeparam.type)->u.pid.index != parameter->pid.index ||
                 argument->data.typeparam.qual != 0)
                 return 0;
         } else {
@@ -582,6 +781,7 @@ UInt8 CTemplTool_IsSameTemplate(TemplParam *parameter, TemplArg *argument)
                 argument->data.paramdecl.expr->data.templdep.u.pid.index != parameter->pid.index)
                 return 0;
         }
+#endif
         argument = argument->next;
         parameter = parameter->next;
     }
@@ -604,18 +804,40 @@ Type *CTemplTool_IsDependentTemplate(TemplClass *templateClass, TemplArg *argume
     TypeTemplDep *result;
     TemplParam *parameter;
     TemplArg *argument;
+#if VERSION < VERSION_GC_1_3
     unsigned char dependent;
+#endif
     if (!templateClass->templ_parent || templateClass->inst_parent) {
         argument = arguments;
         parameter = templateClass->templ__params;
         for (;;) {
             if (!argument) {
                 if (parameter)
-                    CError_FATAL(806);
+                    CError_FATAL(ASSERT_LINE(806, 988));
                 return NULL;
             }
             if (!parameter || (unsigned char)argument->pid.type != (unsigned char)parameter->pid.type)
-                CError_FATAL(809);
+                CError_FATAL(ASSERT_LINE(809, 991));
+#if VERSION >= VERSION_GC_1_3
+            switch (argument->pid.type) {
+                case TPT_TYPE:
+                    if (CTemplTool_IsTemplateArgumentDependentType(argument->data.typeparam.type))
+                        goto done;
+                    break;
+                case TPT_NONTYPE:
+                    if (CTemplTool_IsTemplateArgumentDependentExpression(argument->data.paramdecl.expr))
+                        goto done;
+                    break;
+                case TPT_TEMPLATE:
+                    if (argument->data.ttargtype->type != TYPECLASS &&
+                        CTemplTool_IsTemplateArgumentDependentType(argument->data.ttargtype))
+                        goto done;
+                    break;
+                default:
+                    CError_FATAL(1008);
+                    goto done;
+            }
+#else
             if (argument->pid.type) {
                 dependent = CTemplTool_IsTemplateArgumentDependentType(argument->data.typeparam.type);
             } else {
@@ -627,10 +849,12 @@ Type *CTemplTool_IsDependentTemplate(TemplClass *templateClass, TemplArg *argume
             }
             if (dependent)
                 break;
+#endif
             argument = argument->next;
             parameter = parameter->next;
         }
     }
+done:
     if (cscope_current->theclass == (TypeClass *)templateClass &&
         CTemplTool_IsSameTemplate(templateClass->templ__params, arguments))
         return (Type *)templateClass;
@@ -639,8 +863,6 @@ Type *CTemplTool_IsDependentTemplate(TemplClass *templateClass, TemplArg *argume
     result->u.templ.args = arguments;
     return (Type *)result;
 }
-
-#define NV(n) ((ENode *)(n))
 
 Boolean CTemplTool_EqualExprTypes(ENode *left, ENode *right)
 {
@@ -664,6 +886,11 @@ Boolean CTemplTool_EqualExprTypes(ENode *left, ENode *right)
             return leftObject == rightObject;
         }
 
+#if VERSION >= VERSION_GC_1_3
+        case EMEMBER:
+            return left->data.emember->list == right->data.emember->list;
+#endif
+
         case ETEMPLDEP:
             if (left->data.templdep.subtype != right->data.templdep.subtype)
                 return 0;
@@ -672,6 +899,9 @@ Boolean CTemplTool_EqualExprTypes(ENode *left, ENode *right)
                     return left->data.templdep.u.pid.nindex == right->data.templdep.u.pid.nindex &&
                            left->data.templdep.u.pid.index == right->data.templdep.u.pid.index;
                 case TDE_SIZEOF:
+#if VERSION >= VERSION_GC_1_3
+                case TDE_ALIGNOF:
+#endif
                     return iscpp_typeequal(left->data.templdep.u.typeexpr.type, right->data.templdep.u.typeexpr.type);
                 case TDE_CAST:
                     return iscpp_typeequal(left->data.templdep.u.cast.type, right->data.templdep.u.cast.type) != 0 &&
@@ -682,8 +912,12 @@ Boolean CTemplTool_EqualExprTypes(ENode *left, ENode *right)
                            left->data.templdep.u.qual.name == right->data.templdep.u.qual.name;
                 case TDE_OBJ:
                     return left->data.templdep.u.obj == right->data.templdep.u.obj;
+#if VERSION >= VERSION_GC_1_3
+                case TDE_ADDRESS_OF:
+                    return CTemplTool_EqualExprTypes(left->data.templdep.u.monadic, right->data.templdep.u.monadic);
+#endif
                 default:
-                    CError_FATAL(890);
+                    CError_FATAL(ASSERT_LINE(890, 1086));
             }
 
         case EMUL:
@@ -702,6 +936,12 @@ Boolean CTemplTool_EqualExprTypes(ENode *left, ENode *right)
         case EAND:
         case EXOR:
         case EOR:
+#if VERSION >= VERSION_GC_1_3
+        case ELAND:
+        case ELOR:
+        case EROTL:
+        case EROTR:
+#endif
             return CTemplTool_EqualExprTypes(left->data.diadic.left, right->data.diadic.left) &&
                    CTemplTool_EqualExprTypes(left->data.diadic.right, right->data.diadic.right);
 
@@ -714,10 +954,17 @@ Boolean CTemplTool_EqualExprTypes(ENode *left, ENode *right)
             return CTemplTool_EqualExprTypes(left->data.cond.cond, right->data.cond.cond) &&
                    CTemplTool_EqualExprTypes(left->data.cond.expr1, right->data.cond.expr1) &&
                    CTemplTool_EqualExprTypes(left->data.cond.expr2, right->data.cond.expr2);
+#if VERSION >= VERSION_GC_1_3
+        default:
+            CError_FATAL(1122);
+            return 0;
+    }
+#else
     }
 
     CError_FATAL(922);
     return 0;
+#endif
 }
 
 ENode *CTempl_MakeTemplDepExpr(ENode *left, UInt8 kind, ENode *right)
@@ -764,6 +1011,31 @@ void CTemplTool_CheckTemplArgType(Type *type)
 
 UInt8 CTemplTool_EqualArgs(TemplArg *left, TemplArg *right)
 {
+#if VERSION >= VERSION_GC_1_3
+    while (left != NULL) {
+        if (right == NULL || left->pid.type != right->pid.type)
+            return 0;
+        switch (left->pid.type) {
+            case TPT_TYPE:
+                if (!iscpp_typeequal(left->data.typeparam.type, right->data.typeparam.type) ||
+                    left->data.typeparam.qual != right->data.typeparam.qual)
+                    return 0;
+                break;
+            case TPT_NONTYPE:
+                if (!CTemplTool_EqualExprTypes(left->data.paramdecl.expr, right->data.paramdecl.expr))
+                    return 0;
+                break;
+            case TPT_TEMPLATE:
+                if (!iscpp_typeequal(left->data.ttargtype, right->data.ttargtype))
+                    return 0;
+                break;
+            default:
+                CError_FATAL(1215);
+        }
+        left = left->next;
+        right = right->next;
+    }
+#else
     SInt16 namesEqual;
     UInt8 argumentsEqual;
     if (left != NULL) {
@@ -789,6 +1061,7 @@ UInt8 CTemplTool_EqualArgs(TemplArg *left, TemplArg *right)
             right = right->next;
         } while (left != NULL);
     }
+#endif
     if (right != NULL) {
         return '\0';
     }
@@ -808,11 +1081,7 @@ TemplArg *CTemplTool_MakeGlobalTemplArgCopy(TemplArg *p)
             res = cur = (TemplArg *)galloc(sizeof(TemplArg));
         }
         *cur = *p;
-#if VERSION >= VERSION_GC_1_3
-        if (cur->pid.type == 1 && cur->data.paramdecl.expr != NULL)
-#else
-        if (cur->pid.type == 0 && cur->data.paramdecl.expr != NULL)
-#endif
+        if (cur->pid.type == NONTYPE_PARAM_KIND && cur->data.paramdecl.expr != NULL)
             cur->data.paramdecl.expr = fn_00513040(cur->data.paramdecl.expr, 1);
         p = p->next;
     }
@@ -842,11 +1111,7 @@ Boolean CTemplTool_TemplDepTypeCompare(TypeTemplDep *a, TypeTemplDep *b)
             return iscpp_typeequal(a->u.bitfield.type, b->u.bitfield.type) &&
                    CTemplTool_EqualExprTypes(a->u.bitfield.size, b->u.bitfield.size);
         default:
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(1286);
-#else
-            CError_FATAL(1079);
-#endif
+            CError_FATAL(ASSERT_LINE(1079, 1286));
             return 0;
     }
 }
@@ -854,9 +1119,26 @@ Boolean CTemplTool_TemplDepTypeCompare(TypeTemplDep *a, TypeTemplDep *b)
 Type *CTemplTool_DeduceArgDepType(TemplArg *record, TypeTemplDep *key, unsigned int qualifiers,
                                   unsigned int *resultQualifiers)
 {
+#if VERSION >= VERSION_GC_1_3
+    TemplArg *arg;
+#else
     UInt16 index;
+#endif
     *resultQualifiers = qualifiers;
-    if (key->type == TYPETEMPLATE && key->dtype == 0) {
+    if (key->type == TYPETEMPLATE && key->dtype == TEMPLDEP_ARGUMENT) {
+#if VERSION >= VERSION_GC_1_3
+        arg = record;
+        for (;;) {
+            if (arg == NULL)
+                return NULL;
+            if (arg->pid.index == key->u.pid.index && arg->pid.nindex == key->u.pid.nindex)
+                break;
+            arg = arg->next;
+        }
+        CError_ASSERT(1314, arg->pid.type == TPT_TYPE);
+        *resultQualifiers |= arg->data.typeparam.qual;
+        return arg->data.typeparam.type;
+#else
         do {
             if (record == NULL) {
                 CError_FATAL(1103);
@@ -868,66 +1150,159 @@ Type *CTemplTool_DeduceArgDepType(TemplArg *record, TypeTemplDep *key, unsigned 
         }
         *resultQualifiers |= record->data.typeparam.qual;
         return record->data.typeparam.type;
+#endif
     }
+#if VERSION >= VERSION_GC_1_3
+    return NULL;
+#else
     CError_ReportError(190U);
     return (Type *)&stsignedint;
+#endif
 }
 
-TemplClassInst *fn_00517270(TypeClass *current, TemplClassInst *limit, TemplClassInst *target)
+TemplClassInst *fn_00517270(TypeClass *current, TemplClass *limit, TemplClassInst *target)
 {
     int depth;
     TemplClassInst *match;
     TypeClass *ancestors[32];
     TemplClassInst *record;
 
-    depth = 0;
     ancestors[0] = current;
+    depth = 0;
     while (1) {
         if (32 <= depth) {
-            CError_FATAL(1134);
+            CError_FATAL(ASSERT_LINE(1134, 1338));
         }
         record = (TemplClassInst *)current;
         current = (TypeClass *)record->parent;
         if (current == NULL) {
-            CError_FATAL(1135);
+            CError_FATAL(ASSERT_LINE(1135, 1339));
         }
         if (current == &limit->theclass)
             break;
         record = (TemplClassInst *)current;
         if (record->inst_args != NULL) {
-            CError_FATAL(1137);
+            CError_FATAL(ASSERT_LINE(1137, 1341));
         }
         depth = depth + 1;
         ancestors[depth] = current;
     }
-    do {
+    for (;;) {
         record = (TemplClassInst *)ancestors[depth];
-        match = ((TemplClass *)record)->instances;
+        match = TEMPL_CLASS(record)->instances;
         depth = depth - 1;
         while (1) {
             if (match == NULL) {
-                CError_FATAL(1146);
+                CError_FATAL(ASSERT_LINE(1146, 1350));
             }
             if (match->parent == target)
                 break;
             match = match->next;
         }
         target = match;
+#if VERSION >= VERSION_GC_1_3
+        if (depth < 0)
+            break;
+#endif
         if ((match->theclass.flags & (CLASS_COMPLETED | CLASS_IS_TEMPL_INST)) == 0x800) {
             CTemplateClass_InstantiateClass(&match->theclass);
         }
-    } while (0 <= depth);
+#if VERSION < VERSION_GC_1_3
+        if (depth < 0)
+            break;
+#endif
+    }
     return match;
 }
 
+#if VERSION >= VERSION_GC_1_3
+static TemplClassInst *find_nested_class(TemplClass *templ, TemplClassInst *inst, TemplClass *target)
+{
+    TemplClass *scan;
+
+    for (;;) {
+        for (scan = target->templ_parent; scan != NULL; scan = scan->templ_parent) {
+            if (scan == templ)
+                return fn_00517270(&target->theclass, templ, inst);
+        }
+        templ = templ->templ_parent;
+        if (templ == NULL)
+            break;
+        inst = inst->parent;
+        if (inst == NULL)
+            CError_FATAL(1377);
+    }
+    return NULL;
+}
+#endif
+
 TemplClassInst *find_corresponding_instance_class(TypeDeduce *list, TypeClass *targetClass)
+#if VERSION >= VERSION_GC_1_3
+{
+    TemplClass *scanTemplate;
+    TemplClass *templ;
+    TemplClassInst *scanInstance;
+    TemplClassInst *inst;
+
+    templ = list->tmclass;
+    if (templ == NULL)
+        CError_FATAL(1393);
+
+    inst = list->inst;
+    if (inst == NULL) {
+        if (templ->templ_parent == NULL || templ->inst_parent == NULL)
+            return (TemplClassInst *)targetClass;
+        templ = templ->templ_parent;
+        inst = list->tmclass->inst_parent;
+    }
+
+    scanTemplate = templ;
+    scanInstance = inst;
+    for (;;) {
+        if (&scanTemplate->theclass == targetClass)
+            return scanInstance;
+        if (scanTemplate->templ_parent == NULL && scanTemplate->pspec_owner != NULL)
+            scanTemplate = scanTemplate->pspec_owner;
+        scanTemplate = scanTemplate->templ_parent;
+        if (scanTemplate == NULL)
+            break;
+        scanInstance = scanInstance->parent;
+        if (scanInstance == NULL)
+            CError_FATAL(1416);
+    }
+
+    if (templ->flags & TEMPLCLASS_FLAGS_2) {
+        scanTemplate = TEMPL_CLASS(templ->theclass.nspace->theclass);
+        if (!(scanTemplate->theclass.flags & CLASS_IS_TEMPL))
+            CError_FATAL(1422);
+        scanInstance = inst;
+        for (;;) {
+            if (&scanTemplate->theclass == targetClass)
+                return scanInstance;
+            scanTemplate = scanTemplate->templ_parent;
+            if (scanTemplate == NULL)
+                break;
+            scanInstance = scanInstance->parent;
+            if (scanInstance == NULL)
+                CError_FATAL(1430);
+        }
+    }
+
+    if (TEMPL_CLASS(targetClass)->templ__params == NULL &&
+        (scanInstance = find_nested_class(templ, inst, TEMPL_CLASS(targetClass))) != NULL)
+        return scanInstance;
+
+    CError_FATAL(1477);
+    return NULL;
+}
+#else
 {
     TemplClassInst *cur;
     TemplClassInst *curq;
     TemplClassInst *p;
     TemplClassInst *q;
 
-    if ((p = ((TemplClassInst *)list->tmclass)) == NULL)
+    if ((p = TEMPL_CLASS_INST(list->tmclass)) == NULL)
         CError_FATAL(1170);
     if ((q = (list->inst)) == NULL) {
         if (!(p->parent != NULL && p->templ != NULL))
@@ -963,7 +1338,7 @@ TemplClassInst *find_corresponding_instance_class(TypeDeduce *list, TypeClass *t
         cur = cur->parent;
         while (cur != NULL) {
             if (cur == p)
-                return fn_00517270(targetClass, p, q);
+                return fn_00517270(targetClass, (TemplClass *)p, q);
             if (cur->inst_args != NULL)
                 break;
             cur = cur->parent;
@@ -972,6 +1347,7 @@ TemplClassInst *find_corresponding_instance_class(TypeDeduce *list, TypeClass *t
     CError_FATAL(1225);
     return NULL;
 }
+#endif
 
 ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
 {
@@ -1014,7 +1390,8 @@ ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
                     for (record = ctx->args; record != NULL; record = record->next) {
                         if (record->pid.index == node->data.templdep.u.pid.index &&
                             record->pid.nindex == node->data.templdep.u.pid.nindex) {
-                            CError_ASSERT(1310, record->pid.type == 0 && record->data.typeparam.type != NULL);
+                            CError_ASSERT(ASSERT_LINE(1310, 1562), record->pid.type == NONTYPE_PARAM_KIND &&
+                                                                       record->data.typeparam.type != NULL);
                             return CloneRecNode(record);
                         }
                     }
@@ -1022,18 +1399,37 @@ ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
                         for (outerRecord = group->inst_args; outerRecord != NULL; outerRecord = outerRecord->next) {
                             if (outerRecord->pid.index == node->data.templdep.u.pid.index &&
                                 outerRecord->pid.nindex == node->data.templdep.u.pid.nindex) {
-                                CError_ASSERT(1323,
-                                              outerRecord->pid.type == 0 && outerRecord->data.typeparam.type != NULL);
+                                CError_ASSERT(ASSERT_LINE(1323, 1575), outerRecord->pid.type == NONTYPE_PARAM_KIND &&
+                                                                           outerRecord->data.typeparam.type != NULL);
                                 return CloneRecNode(outerRecord);
                             }
                         }
                     }
-                    CError_FATAL(1330);
+                    CError_FATAL(ASSERT_LINE(1330, 1582));
                 case TDE_SIZEOF:
                     qualifiers = 0;
                     type = CTemplTool_DeduceTypeCopy(ctx, node->data.templdep.u.typeexpr.type, &qualifiers);
                     CDecl_CompleteType(type);
+#if VERSION >= VERSION_GC_1_3
+                    if (CTemplTool_IsTemplateArgumentDependentType(type)) {
+                        result = CloneNode(node);
+                        result->data.templdep.u.typeexpr.type = type;
+                        return result;
+                    }
+#endif
                     return intconstnode(CABI_GetSizeTType(), type->size);
+#if VERSION >= VERSION_GC_1_3
+                case TDE_ALIGNOF:
+                    qualifiers = 0;
+                    type = CTemplTool_DeduceTypeCopy(ctx, node->data.templdep.u.typeexpr.type, &qualifiers);
+                    CDecl_CompleteType(type);
+                    if (CTemplTool_IsTemplateArgumentDependentType(type)) {
+                        result = CloneNode(node);
+                        result->data.templdep.u.typeexpr.type = type;
+                        return result;
+                    }
+                    return intconstnode(CABI_GetSizeTType(), CMach_GetTypeAlign(type));
+#endif
                 case TDE_CAST:
                     qualifiers = node->data.templdep.u.cast.qual;
                     type = CTemplTool_DeduceTypeCopy(ctx, node->data.templdep.u.cast.type, &qualifiers);
@@ -1074,11 +1470,11 @@ ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
                     resolvedObject =
                         find_corresponding_instance_class(ctx, node->data.templdep.u.obj->nspace->theclass);
                     if (resolvedObject == NULL || resolvedObject->theclass.type != TYPECLASS) {
-                        CError_FATAL(1379);
+                        CError_FATAL(ASSERT_LINE(1379, 1651));
                     }
                     entry = CScope_GetLocalObject(resolvedObject->theclass.nspace, node->data.templdep.u.obj->name);
                     if (entry == NULL) {
-                        CError_FATAL(1382);
+                        CError_FATAL(ASSERT_LINE(1382, 1654));
                     }
                     memclrw(&expression, sizeof(expression));
                     expression.object = (ObjBase *)entry->object;
@@ -1088,8 +1484,13 @@ ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
                     result = CTemplTool_DeduceExpr(ctx, node->data.templdep.u.sourceref.expr);
                     CError_SetWrittenEntry(&savedScope);
                     return result;
+#if VERSION >= VERSION_GC_1_3
+                case TDE_ADDRESS_OF:
+                    result = CTemplTool_DeduceExpr(ctx, node->data.templdep.u.monadic);
+                    return getnodeaddress(result, 1);
+#endif
                 default:
-                    CError_FATAL(1394);
+                    CError_FATAL(ASSERT_LINE(1394, 1671));
             }
         case EFUNCCALL:
             function = CExpr_PointerGeneration(CTemplTool_DeduceExpr(ctx, node->data.funccall.funcref));
@@ -1130,6 +1531,10 @@ ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
         case EOR:
         case ELAND:
         case ELOR:
+#if VERSION >= VERSION_GC_1_3
+        case EROTL:
+        case EROTR:
+#endif
             return CExpr_NewDyadicNode(CTemplTool_DeduceExpr(ctx, node->data.diadic.left), node->type,
                                        CTemplTool_DeduceExpr(ctx, node->data.diadic.right));
         case ECOND:
@@ -1137,11 +1542,32 @@ ENode *CTemplTool_DeduceExpr(TypeDeduce *ctx, ENode *node)
                                         CTemplTool_DeduceExpr(ctx, node->data.cond.expr1),
                                         CTemplTool_DeduceExpr(ctx, node->data.cond.expr2));
         default:
-            CError_FATAL(1448);
+            CError_FATAL(ASSERT_LINE(1448, 1727));
         case EINTCONST:
             return CloneNode(node);
     }
 }
+
+#if VERSION >= VERSION_GC_1_3
+ENode *CTemplTool_DeduceDefaultArg(Object *function, ENode *expression)
+{
+    TypeDeduce deduce;
+
+    memclrw(&deduce, sizeof(deduce));
+    CError_ASSERT(1747, function->type->type == TYPEFUNC);
+
+    if (function->u.func.inst != NULL)
+        deduce.args = function->u.func.inst->args;
+
+    if ((TYPE_FUNC(function->type)->flags & FUNC_METHOD) &&
+        (TYPE_METHOD(function->type)->theclass->flags & CLASS_IS_TEMPL_INST)) {
+        deduce.inst = (TemplClassInst *)TYPE_METHOD(function->type)->theclass;
+        deduce.tmclass = deduce.inst->templ;
+    }
+
+    return CTemplTool_DeduceExpr(&deduce, expression);
+}
+#endif
 
 TemplClass *fn_00516b50(TemplateLookupContext *context, TemplClass *record)
 {
@@ -1153,7 +1579,7 @@ TemplClass *fn_00516b50(TemplateLookupContext *context, TemplClass *record)
         return record;
     }
     if (((owner = context->owner) == NULL) || ((scope = context->currentClass) == NULL)) {
-        CError_FATAL(1472);
+        CError_FATAL(ASSERT_LINE(1472, 1776));
     }
     for (;;) {
         if (record->templ_parent == owner) {
@@ -1170,18 +1596,23 @@ TemplClass *fn_00516b50(TemplateLookupContext *context, TemplClass *record)
         }
         scope = scope->templ_parent;
         if (scope == NULL) {
-            CError_FATAL(1486);
+            CError_FATAL(ASSERT_LINE(1486, 1790));
         }
     }
     return record;
 }
 
-void fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
+Type *fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
 {
     TemplArg *source;
     TemplArg *head;
     TemplArg *tail;
     TemplParam *parameter;
+    TemplArg *argument;
+    Type *type;
+#if VERSION >= VERSION_GC_1_3
+    UInt32 qual;
+#endif
 
     if (function->templ_parent != NULL)
         function = fn_00516b50(context, function);
@@ -1189,6 +1620,81 @@ void fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
     head = NULL;
     parameter = function->templ__params;
 
+#if VERSION >= VERSION_GC_1_3
+    while (source != NULL) {
+        if (head != NULL) {
+            tail->next = (TemplArg *)galloc(sizeof(TemplArg));
+            tail = tail->next;
+        } else {
+            tail = (TemplArg *)galloc(sizeof(TemplArg));
+            head = tail;
+        }
+        *tail = *source;
+        if (parameter == NULL || parameter->pid.type != tail->pid.type) {
+            CError_ReportError(ERR_TEMPLATE_ARGUMENT_LIST_MISMATCH);
+            return (Type *)&stvoid;
+        }
+        tail->pid = parameter->pid;
+        parameter = parameter->next;
+        switch (tail->pid.type) {
+            case TPT_TYPE:
+                tail->data.typeparam.type = CTemplTool_DeduceTypeCopy((TypeDeduce *)context, tail->data.typeparam.type,
+                                                                      &tail->data.typeparam.qual);
+                break;
+            case TPT_NONTYPE:
+                if (tail->data.paramdecl.expr == NULL) {
+                    CError_FATAL(1873);
+                } else if (IsTemplDep(tail->data.paramdecl.expr)) {
+                    tail->data.paramdecl.expr =
+                        CExpr_GeneratePointerAndRewriteConst(CTemplTool_DeduceExpr(context, tail->data.paramdecl.expr));
+                    tail->data.paramdecl.expr = fn_00513040(tail->data.paramdecl.expr, 1);
+                }
+                break;
+            case TPT_TEMPLATE:
+                qual = 0;
+                tail->data.ttargtype = CTemplTool_DeduceTypeCopy((TypeDeduce *)context, tail->data.ttargtype, &qual);
+                break;
+            default:
+                CError_FATAL(1891);
+        }
+        source = source->next;
+    }
+
+    for (argument = head; argument != NULL; argument = argument->next) {
+        switch (argument->pid.type) {
+            case TPT_TYPE:
+                if (CTemplTool_IsTemplateArgumentDependentType(argument->data.typeparam.type))
+                    break;
+                continue;
+            case TPT_NONTYPE:
+                if (IsTemplDep(argument->data.paramdecl.expr))
+                    break;
+                switch (argument->data.paramdecl.expr->type) {
+                    case EINTCONST:
+                    case EOBJLIST:
+                    case EMEMBER:
+                        break;
+                    case EOBJREF:
+                        if (TEMPL_ARG_HAS_INTERNAL_LINKAGE(argument->data.paramdecl.expr->data.objref))
+                            CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
+                        break;
+                    default:
+                        CError_ReportError(ERR_ILLEGAL_NON_TYPE_TEMPLATE_ARGUMENT);
+                        argument->data.paramdecl.expr = nullnode();
+                        break;
+                }
+                continue;
+            case TPT_TEMPLATE:
+                if (argument->data.ttargtype->type != TYPECLASS &&
+                    CTemplTool_IsTemplateArgumentDependentType(argument->data.ttargtype))
+                    break;
+                continue;
+            default:
+                CError_FATAL(1937);
+        }
+        break;
+    }
+#else
     if (source != NULL) {
         do {
             if (head != NULL) {
@@ -1199,14 +1705,14 @@ void fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
                 head = tail;
             }
             *tail = *source;
-            CError_ASSERT(1553, parameter != 0 && parameter->pid.type == tail->pid.type);
+            CError_ASSERT(ASSERT_LINE(1553, 1891), parameter != 0 && parameter->pid.type == tail->pid.type);
             tail->pid = parameter->pid;
             parameter = parameter->next;
             if (tail->pid.type != 0) {
                 tail->data.typeparam.type = CTemplTool_DeduceTypeCopy((TypeDeduce *)context, tail->data.typeparam.type,
                                                                       (UInt32 *)&tail->data.typeparam.qual);
             } else if (tail->data.paramdecl.expr == NULL) {
-                CError_FATAL(1566);
+                CError_FATAL(ASSERT_LINE(1566, 1937));
             } else if (IsTemplDep(tail->data.paramdecl.expr)) {
                 tail->data.paramdecl.expr =
                     CExpr_GeneratePointerAndRewriteConst(CTemplTool_DeduceExpr(context, tail->data.paramdecl.expr));
@@ -1216,45 +1722,40 @@ void fn_00516930(void *context, TemplClass *function, TemplArg *arguments)
         } while (source != NULL);
     }
 
-    {
-        TemplArg *argument = head;
-        while (argument != NULL) {
-            if (argument->pid.type != 0) {
-                if (CTemplTool_IsTemplateArgumentDependentType(argument->data.typeparam.type))
+    argument = head;
+    while (argument != NULL) {
+        if (argument->pid.type != 0) {
+            if (CTemplTool_IsTemplateArgumentDependentType(argument->data.typeparam.type))
+                break;
+        } else {
+            if (IsTemplDep(argument->data.paramdecl.expr))
+                break;
+            switch (argument->data.paramdecl.expr->type) {
+                case EOBJREF:
+                    if (TEMPL_ARG_HAS_INTERNAL_LINKAGE(argument->data.paramdecl.expr->data.objref))
+                        CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
                     break;
-            } else {
-                if (IsTemplDep(argument->data.paramdecl.expr))
+                case EINTCONST:
+                case EOBJLIST:
                     break;
-                switch (argument->data.paramdecl.expr->type) {
-                    case EOBJREF:
-#if VERSION >= VERSION_GC_1_3
-                        if (CParser_HasInternalLinkage2(argument->data.paramdecl.expr->data.objref))
-#else
-                        if (CParser_HasInternalLinkage(argument->data.paramdecl.expr->data.objref))
-#endif
-                            CError_ReportError(ERR_TEMPLATE_NON_TYPE_ARGUMENT_OBJECTS_SHALL);
-                        break;
-                    case EINTCONST:
-                    case EOBJLIST:
-                        break;
-                    default:
-                        CError_ReportError(ERR_ILLEGAL_NON_TYPE_TEMPLATE_ARGUMENT);
-                        argument->data.paramdecl.expr = nullnode();
-                }
+                default:
+                    CError_ReportError(ERR_ILLEGAL_NON_TYPE_TEMPLATE_ARGUMENT);
+                    argument->data.paramdecl.expr = nullnode();
             }
-            argument = argument->next;
         }
-        if (argument != NULL) {
-            TypeTemplDep *result = CDecl_NewTemplDepType(2);
-            result->u.templ.templ = function;
-            result->u.templ.args = head;
-            return;
-        }
+        argument = argument->next;
+    }
+#endif
+    if (argument != NULL) {
+        TypeTemplDep *result = CDecl_NewTemplDepType(2);
+        result->u.templ.templ = function;
+        result->u.templ.args = head;
+        return (Type *)result;
     }
 
-    if (CTemplTool_IsDependentTemplate(function, head) != NULL)
-        return;
-    CTemplateClass_GetInstance(function, head, NULL);
+    if ((type = CTemplTool_IsDependentTemplate(function, head)) != NULL)
+        return type;
+    return (Type *)CTemplateClass_GetInstance(function, head, NULL);
 }
 
 TemplArg *find_template_argument(struct TypeDeduce *context, struct TemplParamID pid)
@@ -1265,9 +1766,9 @@ TemplArg *find_template_argument(struct TypeDeduce *context, struct TemplParamID
 
     if ((entry = find(context->args, pid)))
         return entry;
-    CError_ASSERT(1678, (originalClass = context->tmclass) != 0);
+    CError_ASSERT(ASSERT_LINE(1678, 2008), (originalClass = context->tmclass) != 0);
     if (!(currentClass = (TemplClass *)context->inst)) {
-        CError_ASSERT(1681, !(originalClass->templ_parent == 0 || originalClass->inst_parent == 0));
+        CError_ASSERT(ASSERT_LINE(1681, 2011), !(originalClass->templ_parent == 0 || originalClass->inst_parent == 0));
         originalClass = context->tmclass;
         currentClass = (TemplClass *)originalClass->inst_parent;
     }
@@ -1275,7 +1776,7 @@ TemplArg *find_template_argument(struct TypeDeduce *context, struct TemplParamID
         if ((entry = find((TemplArg *)currentClass->templ__params, pid)))
             return entry;
         if (!(currentClass = currentClass->templ_parent))
-            CError_FATAL(1692);
+            CError_FATAL(ASSERT_LINE(1692, 2022));
     }
 }
 
@@ -1283,7 +1784,11 @@ Type *make_bitfield_type(TypeDeduce *ctx, Type *ty, ENode *node, UInt32 *out)
 {
     UInt32 n;
     SInt16 bits;
+#if VERSION >= VERSION_GC_1_3
+    SInt16 width;
+#else
     SInt32 width;
+#endif
     TypeBitfield *tb;
 
     if (CTemplTool_IsTemplateArgumentDependentType(ty)) {
@@ -1304,6 +1809,11 @@ Type *make_bitfield_type(TypeDeduce *ctx, Type *ty, ENode *node, UInt32 *out)
         case 4:
             bits = 32;
             break;
+#if VERSION >= VERSION_GC_1_3
+        case 8:
+            bits = 64;
+            break;
+#endif
         default:
             CError_ReportError(ERR_ILLEGAL_BITFIELD_DECLARATION);
             return ty;
@@ -1331,17 +1841,16 @@ Type *make_bitfield_type(TypeDeduce *ctx, Type *ty, ENode *node, UInt32 *out)
 
 Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
 {
-    UInt32 resolutionData = 0;
     Type *type;
-    Type *result;
-    TypeTemplDep *copy;
+    UInt32 resolutionData;
     TemplArg *item;
-    TemplClass *resolvedClass;
+
+    resolutionData = 0;
 
     if (ctx->processingClassTypes != 0) {
-        resolvedClass = CTemplTool_GetSelfRefTemplate(arg);
-        if (resolvedClass != NULL && resolvedClass == ctx->tmclass)
-            return (Type *)resolvedClass;
+        type = (Type *)CTemplTool_GetSelfRefTemplate(arg);
+        if (type != NULL && type == (Type *)ctx->tmclass)
+            return type;
         switch (arg->dtype) {
             case 0:
                 return (Type *)arg;
@@ -1350,21 +1859,23 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                 if (type == (Type *)arg->u.qual.type)
                     return (Type *)arg;
                 if (type->type != TYPECLASS) {
-                    CError_ASSERT(1826, type->type == TYPETEMPLATE);
+                    TypeTemplDep *copy;
+                    CError_ASSERT(ASSERT_LINE(1826, 2157), type->type == TYPETEMPLATE);
                     copy = galloc(sizeof(*copy));
                     *copy = *arg;
                     copy->u.qual.type = (TypeTemplDep *)type;
                     return (Type *)copy;
                 }
+#if VERSION < VERSION_GC_1_3
                 CError_ASSERT(1832, type == (Type *)ctx->tmclass);
-                result = CScope_GetType(TYPE_CLASS(type)->nspace, arg->u.qual.name, out);
-                if (result != NULL)
-                    return result;
+#endif
+                if ((type = CScope_GetType(TYPE_CLASS(type)->nspace, arg->u.qual.name, out)) != NULL)
+                    return type;
                 CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS_MEMBER, arg->u.qual.name->name);
                 return (Type *)arg;
             case 2:
                 for (item = arg->u.templ.args; item != NULL; item = item->next) {
-                    if (item->pid.type > 0)
+                    if (IS_TYPE_PARAM(item->pid.type))
                         item->data.typeparam.type = CTemplTool_DeduceTypeCopy(ctx, item->data.typeparam.type,
                                                                               (UInt32 *)&item->data.typeparam.qual);
                 }
@@ -1376,7 +1887,7 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                 arg->u.qualtempl.type =
                     (TypeTemplDep *)resolve_templ_dep_type(ctx, arg->u.qualtempl.type, &resolutionData);
                 for (item = arg->u.qualtempl.args; item != NULL; item = item->next) {
-                    if (item->pid.type > 0)
+                    if (IS_TYPE_PARAM(item->pid.type))
                         item->data.typeparam.type = CTemplTool_DeduceTypeCopy(ctx, item->data.typeparam.type,
                                                                               (UInt32 *)&item->data.typeparam.qual);
                 }
@@ -1391,20 +1902,27 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                 if (ctx->processingArgument != 0 && arg->u.pid.nindex == ctx->nindex)
                     return (Type *)arg;
                 item = find_template_argument(ctx, arg->u.pid);
-                CError_ASSERT(1887, item->pid.type != 0);
+#if VERSION >= VERSION_GC_1_3
+                if (item->pid.type == TPT_TEMPLATE) {
+                    CError_ASSERT(2222, item->data.typeparam.type->type == TYPECLASS &&
+                                            (TYPE_CLASS(item->data.typeparam.type)->flags & CLASS_IS_TEMPL));
+                    *out = item->data.typeparam.qual;
+                    return item->data.typeparam.type;
+                }
+#endif
+                CError_ASSERT(ASSERT_LINE(1887, 2226), IS_TYPE_PARAM(item->pid.type));
                 *out = item->data.typeparam.qual;
                 return item->data.typeparam.type;
             case 1:
                 type = CTemplTool_DeduceTypeCopy(ctx, (Type *)arg->u.qual.type, &resolutionData);
                 if (type->type == TYPECLASS) {
                     CDecl_CompleteType(type);
-                    result = CScope_GetType(TYPE_CLASS(type)->nspace, arg->u.qual.name, out);
-                    if (result != NULL)
-                        return result;
+                    if ((type = CScope_GetType(TYPE_CLASS(type)->nspace, arg->u.qual.name, out)) != NULL)
+                        return type;
                     CError_ReportError(ERR_NOT_STRUCT_UNION_CLASS_MEMBER, arg->u.qual.name->name);
                 } else {
                     if ((ctx->processingArgument != 0 || ctx->inst == NULL) && type->type == TYPETEMPLATE) {
-                        copy = galloc(sizeof(*copy));
+                        TypeTemplDep *copy = galloc(sizeof(*copy));
                         *copy = *arg;
                         copy->u.qual.type = (TypeTemplDep *)type;
                         return (Type *)copy;
@@ -1413,16 +1931,19 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                 }
                 return (Type *)&stsignedint;
             case 2:
-                fn_00516930(ctx, arg->u.templ.templ, arg->u.templ.args);
-                return;
+                return fn_00516930(ctx, arg->u.templ.templ, arg->u.templ.args);
             case 3: {
                 ENode *sizeExpression = arg->u.array.index;
                 Type *base = arg->u.array.type;
                 ENode *resolvedSize;
 
                 if (CTemplTool_IsTemplateArgumentDependentType(base)) {
+#if VERSION >= VERSION_GC_1_3
+                    base = CTemplTool_DeduceTypeCopy(ctx, base, out);
+#else
                     UInt32 baseResolutionData = 0;
                     base = CTemplTool_DeduceTypeCopy(ctx, base, &baseResolutionData);
+#endif
                 }
                 resolvedSize = CTemplTool_DeduceExpr(ctx, sizeExpression);
                 if (resolvedSize->type == EINTCONST) {
@@ -1441,20 +1962,17 @@ Type *resolve_templ_dep_type(TypeDeduce *ctx, TypeTemplDep *arg, UInt32 *out)
                 return base;
             }
             case 4:
-                resolvedClass =
-                    (TemplClass *)CTemplTool_DeduceTypeCopy(ctx, (Type *)arg->u.qualtempl.type, &resolutionData);
-                if (resolvedClass->theclass.type != TYPECLASS ||
-                    (resolvedClass->theclass.flags & CLASS_IS_TEMPL) == 0) {
+                type = CTemplTool_DeduceTypeCopy(ctx, (Type *)arg->u.qualtempl.type, &resolutionData);
+                if (type->type != TYPECLASS || (TYPE_CLASS(type)->flags & CLASS_IS_TEMPL) == 0) {
                     CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
                     return (Type *)&stsignedint;
                 }
-                fn_00516930(ctx, resolvedClass, arg->u.qualtempl.args);
-                return;
+                return fn_00516930(ctx, TEMPL_CLASS(type), arg->u.qualtempl.args);
             case 5:
                 return make_bitfield_type(ctx, arg->u.bitfield.type, arg->u.bitfield.size, out);
         }
     }
-    CError_FATAL(1936);
+    CError_FATAL(ASSERT_LINE(1936, 2275));
     return NULL;
 }
 
@@ -1467,7 +1985,7 @@ Type *resolve_templ_dep_pointer_target(TypeDeduce *context, Type *typeArg, UInt3
     UInt32 targetQualifiers;
 
     originalQualifiers = *qualifiers;
-    if ((type->type == TYPEPOINTER) && (((TypePointer *)type)->target->type == TYPETEMPLATE)) {
+    if ((type->type == TYPEPOINTER) && (TYPE_POINTER(type)->target->type == TYPETEMPLATE)) {
         TypeTemplDep *dependentType;
         targetQualifiers = 0;
         dependentType = (TypeTemplDep *)((TypePointer *)type)->target;
@@ -1478,7 +1996,14 @@ Type *resolve_templ_dep_pointer_target(TypeDeduce *context, Type *typeArg, UInt3
             pointerType->target = (Type *)galloc(sizeof(*pointerType));
             *(TypePointer *)pointerType->target = *(TypePointer *)resolvedType;
             *qualifiers = targetQualifiers & 3;
-            ((TypePointer *)pointerType->target)->qual |= originalQualifiers & 3;
+            TYPE_POINTER(pointerType->target)->qual |= originalQualifiers & 3;
+#if VERSION >= VERSION_GC_1_3
+        } else if (resolvedType->type == TYPEMEMBERPOINTER) {
+            pointerType->target = (Type *)galloc(sizeof(TypeMemberPointer));
+            *TYPE_MEMBER_POINTER(pointerType->target) = *TYPE_MEMBER_POINTER(resolvedType);
+            *qualifiers = targetQualifiers & 3;
+            TYPE_MEMBER_POINTER(pointerType->target)->qual |= originalQualifiers & 3;
+#endif
         } else {
             pointerType->target = resolvedType;
             *qualifiers = (originalQualifiers | targetQualifiers) & 3;
@@ -1494,11 +2019,7 @@ static void CTemplateTools_SetFirstArgName(TypeMemberFunc *f)
     FuncArg *a;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(538, (a = f->args) != NULL);
-#else
-        CError_ASSERT(410, (a = f->args) != NULL);
-#endif
+        CError_ASSERT(ASSERT_LINE(410, 538), (a = f->args) != NULL);
         if (a->name == NULL)
             a->name = this_arg_name;
     }
@@ -1509,18 +2030,10 @@ static FuncArg *CTemplateTools_FirstArg(TypeMemberFunc *f)
     FuncArg *a = f->args;
 
     if ((f->flags & FUNC_METHOD) && !f->is_static) {
-#if VERSION >= VERSION_GC_1_3
-        CError_ASSERT(502, a != NULL);
-#else
-        CError_ASSERT(374, a != NULL);
-#endif
+        CError_ASSERT(ASSERT_LINE(374, 502), a != NULL);
         a = a->next;
         if ((f->flags & FUNC_IS_CTOR) && (f->theclass->flags & CLASS_HAS_VBASES)) {
-#if VERSION >= VERSION_GC_1_3
-            CError_ASSERT(507, a != NULL);
-#else
-            CError_ASSERT(379, a != NULL);
-#endif
+            CError_ASSERT(ASSERT_LINE(379, 507), a != NULL);
             a = a->next;
         }
     }
@@ -1551,8 +2064,10 @@ static Boolean IsTemplDep(ENode *e)
 FuncArg *CTemplTool_DeduceArgCopy(TypeDeduce *ctx, FuncArg *args)
 {
     FuncArg *newlist;
+#if VERSION < VERSION_GC_1_3
     Boolean isDependentExpression;
     ENode *expression;
+#endif
     FuncArg *tail;
 
     if (args == &oldstyle || args == &elipsis)
@@ -1572,6 +2087,9 @@ FuncArg *CTemplTool_DeduceArgCopy(TypeDeduce *ctx, FuncArg *args)
         }
         *tail = *args;
         tail->type = resolve_templ_dep_pointer_target(ctx, tail->type, &tail->qual);
+#if VERSION >= VERSION_GC_1_3
+        CDecl_CheckObjectType(tail->type);
+#else
         if (ctx->processingClassTypes == 0 && (copts.experimental == 0 || ctx->processingArgument == 0)) {
             expression = tail->dexpr;
             if (expression == NULL)
@@ -1583,6 +2101,7 @@ FuncArg *CTemplTool_DeduceArgCopy(TypeDeduce *ctx, FuncArg *args)
                 tail->dexpr = fn_00513040(tail->dexpr, 1);
             }
         }
+#endif
         args = args->next;
     }
     return newlist;
@@ -1609,130 +2128,169 @@ ExceptSpecList *copy_resolved_except_spec_list(void *ctx, ExceptSpecList *n)
     return c;
 }
 
-Type *CTemplTool_DeduceTypeCopy(TypeDeduce *ctx, Type *type, UInt32 *qual)
+Type *CTemplTool_DeduceTypeCopy(TypeDeduce *ctx, Type *type, UInt32 *resultQual)
 {
-    UInt32 functionQual;
+    TemplClassInst *inst;
+    Type *deduced;
+    UInt32 qual2;
+    UInt32 qual;
+
     switch ((SInt8)type->type) {
-        case TYPETEMPLATE: {
-            UInt32 templateQual = 0;
-            TypeTemplDep *dependentType = (TypeTemplDep *)type;
-            Type *result = resolve_templ_dep_type(ctx, dependentType, &templateQual);
-            if ((*qual & (Q_CONST | Q_VOLATILE)) != 0 && result->type == TYPEPOINTER) {
-                TypePointer *qualifiedType = (TypePointer *)galloc(sizeof(TypePointer));
-                *qualifiedType = *(TypePointer *)result;
-                qualifiedType->qual |= *qual & (Q_CONST | Q_VOLATILE);
-                *qual &= ~(Q_CONST | Q_VOLATILE);
-                result = (Type *)qualifiedType;
+        case TYPETEMPLATE:
+            qual = 0;
+            deduced = resolve_templ_dep_type(ctx, (TypeTemplDep *)type, &qual);
+            if (*resultQual & (Q_CONST | Q_VOLATILE)) {
+                if (IS_TYPE_POINTER_ONLY(deduced)) {
+                    TypePointer *newPtr = galloc(sizeof(TypePointer));
+                    *newPtr = *TYPE_POINTER(deduced);
+                    newPtr->qual |= *resultQual & (Q_CONST | Q_VOLATILE);
+                    *resultQual &= ~(Q_CONST | Q_VOLATILE);
+                    deduced = (Type *)newPtr;
+#if VERSION >= VERSION_GC_1_3
+                } else if (deduced->type == TYPEMEMBERPOINTER) {
+                    TypeMemberPointer *newPtr = galloc(sizeof(TypeMemberPointer));
+                    *newPtr = *TYPE_MEMBER_POINTER(deduced);
+                    newPtr->qual |= *resultQual & (Q_CONST | Q_VOLATILE);
+                    *resultQual &= ~(Q_CONST | Q_VOLATILE);
+                    deduced = (Type *)newPtr;
+#endif
+                }
             }
-            *qual |= templateQual;
-            return result;
-        }
+            *resultQual |= qual;
+            return deduced;
+
         case TYPEVOID:
         case TYPEINT:
         case TYPEFLOAT:
         case TYPESTRUCT:
             return type;
-        case TYPEENUM: {
-            TemplClassInst *theclass;
-            if (((TypeEnum *)type)->nspace->theclass != NULL &&
-                (((TypeEnum *)type)->nspace->theclass->flags & Q_VIRTUAL) != 0 && ctx->processingClassTypes == 0) {
-                CError_ASSERT(2103, ((TypeEnum *)type)->enumname);
-                theclass = find_corresponding_instance_class(ctx, ((TypeEnum *)type)->nspace->theclass);
-                CError_ASSERT(2105, theclass != NULL && theclass->theclass.type == TYPECLASS);
-                type = CScope_GetLocalTagType(theclass->theclass.nspace, ((TypeEnum *)type)->enumname);
-                CError_ASSERT(2108, type != NULL);
+
+        case TYPEENUM:
+            if (TYPE_ENUM(type)->nspace->theclass && (TYPE_ENUM(type)->nspace->theclass->flags & CLASS_IS_TEMPL) &&
+                !ctx->processingClassTypes) {
+                CError_ASSERT(ASSERT_LINE(2103, 2471), TYPE_ENUM(type)->enumname);
+                inst = find_corresponding_instance_class(ctx, TYPE_ENUM(type)->nspace->theclass);
+                CError_ASSERT(ASSERT_LINE(2105, 2473), inst && inst->theclass.type == TYPECLASS);
+#if VERSION >= VERSION_GC_1_3
+                CDecl_CompleteType((Type *)inst);
+#endif
+                type = CScope_GetLocalTagType(inst->theclass.nspace, TYPE_ENUM(type)->enumname);
+                CError_ASSERT(ASSERT_LINE(2108, 2477), type);
                 return type;
             }
             return type;
-        }
-        case TYPECLASS: {
-            if (ctx->processingClassTypes == 0) {
-                if ((((TypeClass *)type)->flags & Q_VIRTUAL) != 0) {
-                    TemplClassInst *resolvedClass = find_corresponding_instance_class(ctx, (TypeClass *)type);
-                    return (Type *)resolvedClass;
-                }
-                if (((TypeClass *)type)->nspace->theclass != NULL &&
-                    (((TypeClass *)type)->nspace->theclass->flags & Q_VIRTUAL) != 0) {
-                    Type *result;
-                    CError_ASSERT(2123, ctx->inst);
-                    CError_ASSERT(2124, ((TypeClass *)type)->classname);
-                    result = CScope_GetLocalTagType(TYPE_CLASS(ctx->inst)->nspace, ((TypeClass *)type)->classname);
-                    CError_ASSERT(2127, result != NULL);
-                    return result;
+
+        case TYPECLASS:
+            if (!ctx->processingClassTypes) {
+                if (TYPE_CLASS(type)->flags & CLASS_IS_TEMPL)
+                    return (Type *)find_corresponding_instance_class(ctx, TYPE_CLASS(type));
+
+                if (TYPE_CLASS(type)->nspace->theclass &&
+                    (TYPE_CLASS(type)->nspace->theclass->flags & CLASS_IS_TEMPL)) {
+                    CError_ASSERT(ASSERT_LINE(2123, 2492), ctx->inst);
+                    CError_ASSERT(ASSERT_LINE(2124, 2493), TYPE_CLASS(type)->classname);
+                    type = CScope_GetLocalTagType(ctx->inst->theclass.nspace, TYPE_CLASS(type)->classname);
+                    CError_ASSERT(ASSERT_LINE(2127, 2496), type);
+                    return type;
                 }
             }
             return type;
-        }
+
         case TYPEARRAY: {
-            TypePointer *array = (TypePointer *)galloc(sizeof(TypePointer));
-            *array = *(TypePointer *)type;
-            array->target = CTemplTool_DeduceTypeCopy(ctx, ((TypePointer *)type)->target, qual);
+#if VERSION >= VERSION_GC_1_3
+            SInt32 elements;
+
+            elements = TPTR_TARGET(type)->size;
+            if (elements > 0)
+                elements = type->size / elements;
+#endif
+
+            deduced = galloc(sizeof(TypePointer));
+            *TYPE_POINTER(deduced) = *TYPE_POINTER(type);
+            TPTR_TARGET(deduced) = CTemplTool_DeduceTypeCopy(ctx, TPTR_TARGET(type), resultQual);
+
             do {
-                type = ((TypePointer *)type)->target;
+                type = TPTR_TARGET(type);
             } while (type->type == TYPEARRAY);
+
             if (type->type == TYPETEMPLATE) {
-                CDecl_CompleteType(array->target);
-                array->size = array->target->size * array->size;
+                CDecl_CompleteType(TPTR_TARGET(deduced));
+#if VERSION >= VERSION_GC_1_3
+                deduced->size = TPTR_TARGET(deduced)->size * elements;
+#else
+                deduced->size = TPTR_TARGET(deduced)->size * deduced->size;
+#endif
             }
-            return (Type *)array;
+            return deduced;
         }
-        case TYPEPOINTER: {
-            TypePointer *newPointer = (TypePointer *)galloc(sizeof(TypePointer));
-            *newPointer = *(TypePointer *)type;
-            newPointer->target = CTemplTool_DeduceTypeCopy(ctx, ((TypePointer *)type)->target, qual);
-            return (Type *)newPointer;
-        }
-        case TYPEBITFIELD: {
-            TypePointer *bitfield = (TypePointer *)galloc(sizeof(TypePointer));
-            *bitfield = *(TypePointer *)type;
-            bitfield->target = CTemplTool_DeduceTypeCopy(ctx, ((TypePointer *)type)->target, qual);
-            return (Type *)bitfield;
-        }
-        case TYPEMEMBERPOINTER: {
-            TypeMemberPointer *memberPointer = (TypeMemberPointer *)galloc(sizeof(TypeMemberPointer));
-            TypeMemberPointer *original = (TypeMemberPointer *)type;
-            *memberPointer = *original;
-            memberPointer->ty1 = CTemplTool_DeduceTypeCopy(ctx, original->ty1, qual);
-            memberPointer->ty2 = CTemplTool_DeduceTypeCopy(ctx, original->ty2, qual);
-            if (memberPointer->ty2->type != TYPECLASS && ctx->processingClassTypes == 0 &&
-                ctx->processingArgument == 0 && REPORTS_DEPENDENT_DIAGNOSTICS(ctx)) {
+
+        case TYPEPOINTER:
+            deduced = galloc(sizeof(TypePointer));
+            *TYPE_POINTER(deduced) = *TYPE_POINTER(type);
+            TPTR_TARGET(deduced) = CTemplTool_DeduceTypeCopy(ctx, TPTR_TARGET(type), resultQual);
+            return deduced;
+
+        case TYPEBITFIELD:
+            deduced = galloc(sizeof(TypeBitfield));
+            *TYPE_BITFIELD(deduced) = *TYPE_BITFIELD(type);
+            TYPE_BITFIELD(deduced)->bitfieldtype =
+                CTemplTool_DeduceTypeCopy(ctx, TYPE_BITFIELD(type)->bitfieldtype, resultQual);
+            return deduced;
+
+        case TYPEMEMBERPOINTER:
+            deduced = galloc(sizeof(TypeMemberPointer));
+            *TYPE_MEMBER_POINTER(deduced) = *TYPE_MEMBER_POINTER(type);
+            TYPE_MEMBER_POINTER(deduced)->ty1 =
+                CTemplTool_DeduceTypeCopy(ctx, TYPE_MEMBER_POINTER(type)->ty1, resultQual);
+#if VERSION >= VERSION_GC_1_3
+            qual2 = 0;
+            TYPE_MEMBER_POINTER(deduced)->ty2 = CTemplTool_DeduceTypeCopy(ctx, TYPE_MEMBER_POINTER(type)->ty2, &qual2);
+#else
+            TYPE_MEMBER_POINTER(deduced)->ty2 =
+                CTemplTool_DeduceTypeCopy(ctx, TYPE_MEMBER_POINTER(type)->ty2, resultQual);
+#endif
+            if (TYPE_MEMBER_POINTER(deduced)->ty2->type != TYPECLASS && !ctx->processingClassTypes &&
+                !ctx->processingArgument && REPORTS_DEPENDENT_DIAGNOSTICS(ctx)) {
                 CError_ReportError(ERR_ILLEGAL_TEMPLATE_ARGUMENTS);
-                return memberPointer->ty1;
+                return TYPE_MEMBER_POINTER(deduced)->ty1;
             }
-            return (Type *)memberPointer;
-        }
-        case TYPEFUNC: {
-            TypeFunc *function;
-            if (((TypeFunc *)type)->flags & FUNC_METHOD) {
-                TypeMemberFunc *method;
-                Type *methodClass;
-                Type *resolvedMethodClass;
-                functionQual = 0;
-                method = (TypeMemberFunc *)galloc(sizeof(TypeMemberFunc));
-                *method = *(TypeMemberFunc *)type;
-                method->funcid = 0;
-                methodClass = (Type *)((TypeMemberFunc *)type)->theclass;
-                resolvedMethodClass = resolve_templ_dep_pointer_target(ctx, methodClass, &functionQual);
-                method->theclass = (TypeClass *)resolvedMethodClass;
-                CError_ASSERT(2179, method->theclass->type == TYPECLASS);
-                function = (TypeFunc *)method;
+            return deduced;
+
+        case TYPEFUNC:
+            if (TYPE_FUNC(type)->flags & FUNC_METHOD) {
+                qual2 = 0;
+                deduced = galloc(sizeof(TypeMemberFunc));
+                *TYPE_METHOD(deduced) = *TYPE_METHOD(type);
+                TYPE_METHOD(deduced)->funcid = 0;
+                TYPE_METHOD(deduced)->theclass =
+                    TYPE_CLASS(resolve_templ_dep_pointer_target(ctx, (Type *)TYPE_METHOD(type)->theclass, &qual2));
+                CError_ASSERT(ASSERT_LINE(2179, 2556), TYPE_METHOD(deduced)->theclass->type == TYPECLASS);
             } else {
-                function = (TypeFunc *)galloc(sizeof(TypeFunc));
-                *function = *(TypeFunc *)type;
+                deduced = galloc(sizeof(TypeFunc));
+                *TYPE_FUNC(deduced) = *TYPE_FUNC(type);
             }
-            function->flags &= ~0x400;
-            functionQual = ((TypeFunc *)type)->qual;
-            function->functype = resolve_templ_dep_pointer_target(ctx, ((TypeFunc *)type)->functype, &functionQual);
-            function->qual = functionQual;
-            function->args = CTemplTool_DeduceArgCopy(ctx, ((TypeFunc *)type)->args);
-            if (((TypeFunc *)type)->exspecs != NULL) {
-                function->exspecs = copy_resolved_except_spec_list(ctx, ((TypeFunc *)type)->exspecs);
-            }
-            fn_00504240(function);
-            return (Type *)function;
-        }
+
+            TYPE_FUNC(deduced)->flags &= ~FUNC_IS_TEMPL;
+
+            qual2 = TYPE_FUNC(type)->qual;
+            TYPE_FUNC(deduced)->functype = resolve_templ_dep_pointer_target(ctx, TYPE_FUNC(type)->functype, &qual2);
+            TYPE_FUNC(deduced)->qual = qual2;
+
+            TYPE_FUNC(deduced)->args = CTemplTool_DeduceArgCopy(ctx, TYPE_FUNC(type)->args);
+            if (TYPE_FUNC(type)->exspecs)
+                TYPE_FUNC(deduced)->exspecs = copy_resolved_except_spec_list(ctx, TYPE_FUNC(type)->exspecs);
+
+            fn_00504240(TYPE_FUNC(deduced));
+            return deduced;
+
+#if VERSION >= VERSION_GC_1_3
+        case TYPETEMPLDEPEXPR:
+            CError_ReportError(190);
+            return (Type *)&stvoid;
+#endif
+
         default:
-            CError_FATAL(2199);
+            CError_FATAL(ASSERT_LINE(2199, 2580));
             return NULL;
     }
 }

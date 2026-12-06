@@ -160,7 +160,7 @@ extern void DWARF_ReplaceTrailingLongWordLong(unsigned int firstValue, unsigned 
 extern void emit_compile_unit(struct ObjGenSection *file, UInt8 flag);
 extern SInt32 emit_entry_header(SInt16 value);
 extern struct DWInfo *find_or_create_dwinfo(struct Type *type);
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_2_7
 extern DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 qual, Boolean declarationOnly, struct BE_SymNode *symbol);
 #else
 extern DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 qual, Boolean declarationOnly);

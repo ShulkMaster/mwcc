@@ -10,12 +10,18 @@
 struct MachineInfo machine604 = {
     4,
     1,
+#if VERSION >= VERSION_GC_1_3
+    0,
+#endif
     (SInt32 (*)(void *))get_size_rec_latency,
     fn_0052eb60,
     (SInt32 (*)(void *))can_issue_instruction,
     (void (*)(void *))assign_instruction_to_execution_unit,
     advance_instruction_stages_and_retire,
     (SInt32 (*)(void *))get_opcode_table_value,
+#if VERSION >= VERSION_GC_1_3
+    default_uses_vpermute_unit,
+#endif
 };
 
 static MachineOpcodeInfo machineOpcodeInfo604[466] = {

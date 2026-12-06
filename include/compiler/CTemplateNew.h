@@ -30,26 +30,38 @@ extern void CTemplateNew_CompileObject(struct TemplClass *templateClass, TemplCl
                                        TemplateMember *source, Object *object, Boolean reset);
 extern Boolean CTemplateNew_InstantiateFunction(TemplateFunction *definition, TemplFuncInstance *specialization,
                                                 Boolean report);
+#if VERSION >= VERSION_GC_1_3
+extern void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass, AccessType access);
+#else
 extern void CTemplateNew_ParseTemplateDeclaration(TypeClass *templateClass);
+#endif
 extern void parse_explicit_template_specialization(void);
 extern void parse_explicit_template_instantiation(void);
+#if VERSION >= VERSION_GC_1_3
+extern void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *params, TypeClass *tclass,
+                                                SInt32 *startOffset, AccessType access, Boolean isSpecialization);
+#else
 extern void parse_function_template_declaration(TemplateScopeState *stack, TemplParam *params, TypeClass *tclass,
                                                 SInt32 *startOffset);
+#endif
 extern void parse_template_member_definition(void *context, TypeClass *template_info, DeclInfo *declaration,
                                              SInt32 *position);
+#if VERSION >= VERSION_GC_1_3
+extern unsigned char instantiate_members(TemplClassInst *state, Boolean force);
+#else
 extern unsigned char instantiate_members(struct TemplClass *templ, TemplClassInst *state, char force);
+#endif
 extern void CTemplateNew_ParseFuncDef(Object *object, TemplClassInst *context, TypeClass *tclass);
 extern Boolean CTemplateNew_InstantiateInlineTemplateObject(Object *obj);
 extern UInt8 CTemplateNew_LinkTemplateScope(DeclInfo *context, TypeTemplDep *request, NameSpace **destination);
 extern TemplParam *parse_template_parameter_list(NameSpace *parserState, unsigned char mode);
-extern TemplParam *parse_template_parameter(NameSpace *owner, TemplParam *value, short memberValue, char memberByte);
+extern TemplParam *parse_template_parameter(NameSpace *owner, TemplParam *value, short memberValue, UInt8 memberByte);
 extern void fn_004f0000(void);
 extern void CTemplateNew_Reset(void);
 extern ENode *parse_non_type_template_argument(Type *targetType, unsigned int qualifiers);
 extern Type *fn_004ef5d0(struct TemplClass *record);
 extern struct TemplArg *CTemplateNew_ParseTemplateArguments(struct TemplParam *arg, char flag);
 extern void skip_balanced_angle_tokens(void);
-extern SInt32 source_line;
 extern char template_recordbrowseinfo;
 extern TemplArg *parse_template_arguments(struct TemplClass **classType, TemplArg **result);
 #if VERSION >= VERSION_GC_1_3
