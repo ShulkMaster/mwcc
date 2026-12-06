@@ -1253,6 +1253,31 @@ void fn_005130b0(ENode *node, Boolean flag)
 ENode *fn_00513040(ENode *expr, UInt8 mode)
 {
     evalMode = mode;
+#if VERSION >= VERSION_GC_1_3
+    switch (mode) {
+        case 0:
+        case 4:
+            memo_list = NULL;
+            alloc_state = 0;
+            expr = fn_00513240(expr);
+            break;
+        case 3:
+            alloc_state = 0;
+            expr = fn_00513240(expr);
+            break;
+        case 1:
+            memo_list = NULL;
+            alloc_state = 1;
+            expr = fn_00513240(expr);
+            break;
+        case 2:
+            memo_list = NULL;
+            alloc_state = 1;
+            expr = fn_00513240(expr);
+            fn_005130b0(expr, 0);
+            break;
+    }
+#else
     memo_list = NULL;
     switch (mode) {
         case 0:
@@ -1270,6 +1295,7 @@ ENode *fn_00513040(ENode *expr, UInt8 mode)
             expr = fn_00513240(expr);
             fn_005130b0(expr, 0);
     }
+#endif
     return expr;
 }
 
@@ -1692,9 +1718,8 @@ ENode *inline_expression(ENode *node)
             break;
 
         case EMEMBER:
-            node = ((ENodeList *)node->data.monadic)->node;
-            if (node != NULL)
-                node = inline_expression(node);
+            if (((ENodeList *)node->data.monadic)->node)
+                node = inline_expression(((ENodeList *)node->data.monadic)->node);
             else
                 node = nullnode();
             break;
@@ -1752,7 +1777,7 @@ Object *CInline_GetObjectByIndex(UInt32 index, char useTable)
             index = (index & 0x7fffffffu) - 1;
             if ((unsigned char)useTable != 0) {
                 if (data_0058245a[index].var == NULL)
-                    CError_FATAL(2085);
+                    CError_FATAL(ASSERT_LINE(2085, 2761));
                 return data_0058245a[index].var;
             } else {
                 node = arguments;
@@ -1762,13 +1787,13 @@ Object *CInline_GetObjectByIndex(UInt32 index, char useTable)
                     node = node->next;
                     index--;
                 }
-                CError_FATAL(2089);
+                CError_FATAL(ASSERT_LINE(2089, 2765));
             }
         } else {
             index--;
             if ((unsigned char)useTable != 0) {
                 if (data_00582456[index] == NULL)
-                    CError_FATAL(2096);
+                    CError_FATAL(ASSERT_LINE(2096, 2772));
                 return data_00582456[index];
             } else {
                 localNode = locals;
@@ -1778,7 +1803,7 @@ Object *CInline_GetObjectByIndex(UInt32 index, char useTable)
                     localNode = localNode->next;
                     index--;
                 }
-                CError_FATAL(2100);
+                CError_FATAL(ASSERT_LINE(2100, 2776));
             }
         }
     }
@@ -3627,7 +3652,6 @@ PendingFunction *generate_guarded_initializers(PendingFunction *pending)
     CLabel *label;
     Object *group;
     Statement *statement;
-    ENode *initializer;
     Object *function;
     HashNameNode *groupName;
 
@@ -3643,12 +3667,8 @@ PendingFunction *generate_guarded_initializers(PendingFunction *pending)
     label = newlabel();
     statement->label = label;
     do {
-        statement = CFunc_AppendStatement(4);
-        initializer = (ENode *)pending->func;
-        evalMode = 0;
-        memo_list = NULL;
-        alloc_state = 0;
-        statement->expr = fn_00513240(initializer);
+        statement = CFunc_AppendStatement(ST_EXPRESSION);
+        statement->expr = fn_00513040((ENode *)pending->func, 0);
         pending = pending->next;
     } while (pending && pending->cls == group);
     lastStatement = CFunc_AppendStatement(4);
@@ -3688,13 +3708,8 @@ void CInline_GeneratePendingFunctionBody(void)
             (pending->cls->nspace->theclass->flags & CLASS_IS_TEMPL_INST) != 0) {
             pending = generate_guarded_initializers(pending);
         } else {
-            ENode *expression;
-            statement = CFunc_AppendStatement(4);
-            expression = (ENode *)pending->func;
-            evalMode = 0;
-            memo_list = NULL;
-            alloc_state = 0;
-            statement->expr = fn_00513240(expression);
+            statement = CFunc_AppendStatement(ST_EXPRESSION);
+            statement->expr = fn_00513040((ENode *)pending->func, 0);
             pending = pending->next;
         }
     }

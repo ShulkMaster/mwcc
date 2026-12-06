@@ -20262,39 +20262,46 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_005551f0",
+    "name": "CABI_MakeDefaultDestructor",
     "address": "0x005551f0",
-    "size": 219
+    "size": 219,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_005552d0",
+    "name": "CABI_TransDestructor",
     "address": "0x005552d0",
-    "size": 1101
+    "size": 1101,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00555720",
+    "name": "build_base_destruction_statements",
     "address": "0x00555720",
-    "size": 454
+    "size": 454,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_005558f0",
+    "name": "destroy_nonvirtual_bases",
     "address": "0x005558f0",
-    "size": 248
+    "size": 248,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_005559f0",
+    "name": "destroy_members",
     "address": "0x005559f0",
-    "size": 749
+    "size": 749,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00555ce0",
+    "name": "CABI_MakeDefaultConstructor",
     "address": "0x00555ce0",
-    "size": 716
+    "size": 716,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00555fb0",
+    "name": "CABI_GenClassFunction",
     "address": "0x00555fb0",
-    "size": 261
+    "size": 261,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "fn_005560c0",
@@ -20302,9 +20309,10 @@
     "size": 4541
   },
   {
-    "name": "fn_00557280",
+    "name": "CABI_ClassInitLoopCallBack",
     "address": "0x00557280",
-    "size": 228
+    "size": 228,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "fn_0050bf30",
@@ -20313,9 +20321,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00557450",
+    "name": "CABI_GenerateClassFunction",
     "address": "0x00557450",
-    "size": 258
+    "size": 258,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "fn_00557560",
@@ -20334,9 +20343,10 @@
     "size": 616
   },
   {
-    "name": "fn_00558690",
+    "name": "assign_vbase_ctor_offsets",
     "address": "0x00558690",
-    "size": 603
+    "size": 603,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_GetCtorOffsetOffset",
@@ -20351,39 +20361,46 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00558ac0",
+    "name": "find_shortest_virtual_base_offset_path",
     "address": "0x00558ac0",
-    "size": 190
+    "size": 190,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00558b80",
+    "name": "build_vbase_ptr_initializers",
     "address": "0x00558b80",
-    "size": 301
+    "size": 301,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00558cb0",
+    "name": "CABI_MakeThisExpr",
     "address": "0x00558cb0",
-    "size": 233
+    "size": 233,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00558da0",
+    "name": "CABI_ThisArg",
     "address": "0x00558da0",
-    "size": 52
+    "size": 52,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00558de0",
+    "name": "CABI_MakeDefaultArgConstructor",
     "address": "0x00558de0",
-    "size": 541
+    "size": 541,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559000",
+    "name": "CABI_LayoutClass",
     "address": "0x00559000",
-    "size": 363
+    "size": 363,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559170",
+    "name": "layout_vtable",
     "address": "0x00559170",
-    "size": 746
+    "size": 746,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "get_vtable_size_without_vbases",
@@ -20392,9 +20409,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559580",
+    "name": "CABI_GetVTableOffset",
     "address": "0x00559580",
-    "size": 3
+    "size": 3,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_AddVTable",
@@ -20409,19 +20427,22 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559650",
+    "name": "layout_class_ivars",
     "address": "0x00559650",
-    "size": 637
+    "size": 637,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_005598d0",
+    "name": "layout_nonvirtual_bases",
     "address": "0x005598d0",
-    "size": 152
+    "size": 152,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559970",
+    "name": "CABI_ReverseBitField",
     "address": "0x00559970",
-    "size": 85
+    "size": 85,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_ComputeAlignmentPadding",
@@ -20430,14 +20451,16 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559a00",
+    "name": "CABI_GetPtrDiffTType",
     "address": "0x00559a00",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559a10",
+    "name": "CABI_GetSizeTType",
     "address": "0x00559a10",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_GetStructResultArgumentIndex",
@@ -20451,9 +20474,10 @@
     "size": 317
   },
   {
-    "name": "fn_00559b70",
+    "name": "generate_guarded_initializers",
     "address": "0x00559b70",
-    "size": 228
+    "size": 228,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_00559c60",
@@ -20524,9 +20548,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055a840",
+    "name": "CInline_AddSpecialization",
     "address": "0x0055a840",
-    "size": 97
+    "size": 97,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "CInline_AddFunctionPrecNode",
@@ -20568,9 +20593,10 @@
     "size": 230
   },
   {
-    "name": "fn_0055c390",
+    "name": "CInline_GetStatementIndex",
     "address": "0x0055c390",
-    "size": 48
+    "size": 48,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0055c3c0",
@@ -20650,9 +20676,10 @@
     "size": 470
   },
   {
-    "name": "fn_0055e020",
+    "name": "inline_expression",
     "address": "0x0055e020",
-    "size": 438
+    "size": 438,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0055e1e0",
@@ -20700,14 +20727,16 @@
     "size": 427
   },
   {
-    "name": "fn_0055f150",
+    "name": "fn_00513040",
     "address": "0x0055f150",
-    "size": 144
+    "size": 144,
+    "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_0055f1e0",
+    "name": "fn_005130b0",
     "address": "0x0055f1e0",
-    "size": 375
+    "size": 375,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_0055f360",

@@ -21387,9 +21387,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_00559d50",
+    "name": "CABI_ClassInitLoopCallBack",
     "address": "0x00559d50",
-    "size": 228
+    "size": 228,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "fn_0050bf30",
@@ -21440,9 +21441,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055b590",
+    "name": "find_shortest_virtual_base_offset_path",
     "address": "0x0055b590",
-    "size": 190
+    "size": 190,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "build_vbase_ptr_initializers",
@@ -21451,14 +21453,16 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055b780",
+    "name": "CABI_MakeThisExpr",
     "address": "0x0055b780",
-    "size": 233
+    "size": 233,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055b870",
+    "name": "CABI_ThisArg",
     "address": "0x0055b870",
-    "size": 52
+    "size": 52,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_MakeDefaultArgConstructor",
@@ -21467,9 +21471,10 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055bad0",
+    "name": "CABI_LayoutClass",
     "address": "0x0055bad0",
-    "size": 363
+    "size": 363,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "layout_vtable",
@@ -21508,14 +21513,16 @@
     "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c3a0",
+    "name": "layout_nonvirtual_bases",
     "address": "0x0055c3a0",
-    "size": 152
+    "size": 152,
+    "source": "src/frontend/CABI.c"
   },
   {
-    "name": "fn_0055c440",
+    "name": "CABI_ReverseBitField",
     "address": "0x0055c440",
-    "size": 85
+    "size": 85,
+    "source": "src/frontend/CABI.c"
   },
   {
     "name": "CABI_ComputeAlignmentPadding",
@@ -21820,9 +21827,10 @@
     "source": "src/frontend/CInline.c"
   },
   {
-    "name": "fn_00561bc0",
+    "name": "fn_00513040",
     "address": "0x00561bc0",
-    "size": 144
+    "size": 144,
+    "source": "src/frontend/CInline.c"
   },
   {
     "name": "fn_005130b0",

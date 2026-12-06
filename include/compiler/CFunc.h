@@ -145,6 +145,10 @@ extern ENode *(*data_0058757c)(Type *, UInt8);
 extern CLabel *findlabel(void);
 extern void CheckCLabels(void);
 extern Statement *CFunc_InsertAfterStatement(int type, Statement *after);
+#if VERSION >= VERSION_GC_1_3
+extern Statement *CFunc_GenerateLoop(Statement *stmt, Type *type, ENode *lowerBound, ENode *upperBound,
+                                     ENode *increment1, ENode *increment2, ENode *(*callback)(ENode *, ENode *));
+#endif
 extern Statement *CFunc_AppendStatement(int kind);
 extern CLabel *newlabel(void);
 extern FuncArg *parameter_type_list(DeclInfo *state);
