@@ -2,6 +2,7 @@
 #define COMPILER_IROPTIMIZER_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -59,7 +60,11 @@ extern SInt32 data_00587e50;
 extern struct List12 *temporary_list;
 extern SInt32 data_00587f08;
 extern struct IROLinear *linear_head;
+#if VERSION >= VERSION_GC_1_3
+extern Boolean data_0058800c;
+#else
 extern SInt32 data_0058800c;
+#endif
 extern SInt32 data_005880c8;
 extern struct Statement *statement_insertion_point;
 extern SInt32 data_00588244;

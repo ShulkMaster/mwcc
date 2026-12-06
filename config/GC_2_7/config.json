@@ -117,7 +117,8 @@
     "src/frontend/CPrepTokenizer.c",
     "src/frontend/CObjC.c",
     "src/driver/cc-eabi-ppc-mw.c",
-    "src/backend/SpillCode.c"
+    "src/backend/SpillCode.c",
+    "src/optimizer/IroLoop.c"
   ],
   "sources": {
     "src/driver/StringExtras.c": {

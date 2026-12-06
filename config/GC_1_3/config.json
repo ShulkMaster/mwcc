@@ -155,6 +155,7 @@
     "src/backend/CMachine.c",
     "src/frontend/CPrepTokenizer.c",
     "src/frontend/CInit.c",
-    "src/backend/SpillCode.c"
+    "src/backend/SpillCode.c",
+    "src/optimizer/IroLoop.c"
   ]
 }

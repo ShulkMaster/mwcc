@@ -37,6 +37,7 @@ union PCodeOperandValue {
 #define PCOp_SYSREG 1
 #define PCOp_IMMEDIATEOPERAND 2
 #define PCOp_MEMORYOPERAND 3
+#define PCOp_LABELOPERAND 4
 #define PCOp_PLACEHOLDEROPERAND 6
 #endif
 
@@ -89,10 +90,14 @@ struct PCodeLabelDifference {
 };
 #pragma pack(pop)
 #if VERSION >= VERSION_GC_1_3
+#define PC_OP_IS_LABEL(_op) ((_op)->kind == PCOp_LABELOPERAND)
+#define PC_OP_IS_MEMORY(_op) ((_op)->kind == PCOp_MEMORYOPERAND)
 #define PC_OP_IS_ANY_REGISTER(_op, _rclass) ((_op)->kind == PCOp_REGISTER && (_op)->arg == (_rclass))
 #define PC_OP_REG_EFFECT(_op) ((_op)->data.reg.effect)
 #define PC_OP_ADD_EFFECT(_op, _effect) ((_op)->data.reg.effect |= (_effect))
 #else
+#define PC_OP_IS_LABEL(_op) ((_op)->kind == PCOp_LABEL)
+#define PC_OP_IS_MEMORY(_op) ((_op)->kind == PCOp_MEMORY)
 #define PC_OP_IS_ANY_REGISTER(_op, _rclass) ((_op)->kind == (_rclass))
 #define PC_OP_REG_EFFECT(_op) ((signed char)(_op)->arg)
 #define PC_OP_ADD_EFFECT(_op, _effect) ((_op)->arg |= (_effect))

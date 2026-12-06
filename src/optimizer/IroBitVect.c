@@ -112,7 +112,11 @@ void IroBitVect_SetAllBits(BitVector *array)
     memset(array->bits, 255, array->size * sizeof(unsigned int));
 }
 
+#if VERSION >= VERSION_GC_1_3
+Boolean IroBitVect_ContainsSubset(BitVector *subset, BitVector *superset)
+#else
 int IroBitVect_ContainsSubset(BitVector *subset, BitVector *superset)
+#endif
 {
     unsigned int wordIndex;
 

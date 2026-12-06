@@ -10886,9 +10886,10 @@
     "size": 375
   },
   {
-    "name": "fn_004a6770",
+    "name": "fn_004614f0",
     "address": "0x004a6770",
-    "size": 398
+    "size": 398,
+    "source": "src/optimizer/IroLoop.c"
   },
   {
     "name": "fn_004a6900",
@@ -21832,14 +21833,16 @@
     "source": "src/optimizer/LoopOptimization.c"
   },
   {
-    "name": "fn_00570d40",
+    "name": "COpt_ArrayToRegister",
     "address": "0x00570d40",
-    "size": 1480
+    "size": 1480,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
-    "name": "fn_00571310",
+    "name": "build_array_loopvars",
     "address": "0x00571310",
-    "size": 483
+    "size": 483,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
     "name": "dispatch_counting_loop_transforms",
@@ -21853,9 +21856,10 @@
     "size": 3026
   },
   {
-    "name": "fn_005721b0",
+    "name": "convert_to_count_register_loop",
     "address": "0x005721b0",
-    "size": 269
+    "size": 269,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
     "name": "unlink_loop_body_edge_and_instructions",
@@ -21891,9 +21895,10 @@
     "size": 420
   },
   {
-    "name": "fn_005732f0",
+    "name": "fn_0052b1a0",
     "address": "0x005732f0",
-    "size": 223
+    "size": 223,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
     "name": "fn_005733d0",
@@ -21901,9 +21906,10 @@
     "size": 441
   },
   {
-    "name": "fn_00573590",
+    "name": "mark_registers_used_outside_loop",
     "address": "0x00573590",
-    "size": 517
+    "size": 517,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
     "name": "COpt_ConstantPropagation",

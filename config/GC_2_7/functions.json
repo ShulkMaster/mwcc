@@ -11366,9 +11366,10 @@
     "size": 375
   },
   {
-    "name": "fn_004a7370",
+    "name": "fn_004614f0",
     "address": "0x004a7370",
-    "size": 398
+    "size": 398,
+    "source": "src/optimizer/IroLoop.c"
   },
   {
     "name": "fn_004a7500",
@@ -23043,13 +23044,8 @@
   {
     "name": "fn_0052b1a0",
     "address": "0x00576270",
-    "size": 181,
+    "size": 223,
     "source": "src/optimizer/LoopOptimization.c"
-  },
-  {
-    "name": "fn_00576325",
-    "address": "0x00576325",
-    "size": 42
   },
   {
     "name": "remove_unused_self_addi",
