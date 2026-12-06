@@ -1151,8 +1151,13 @@ static void pclistblock(PCodeBlock *block)
     PCodeInstruction *instr;
     PCodeBlockLink *link;
 
+#if VERSION >= VERSION_GC_1_3
+    fprintf(stdout, ":{%4.4x}::::::::::::::::::::::::::::::::::::::::LOOPWEIGHT=%ld\n", block->flags,
+            block->execution_weight);
+#else
     fprintf(stdout, ":SRC_LINE=%ld:{%4.4x}::::::::::::::::::::::::::::::::::::::::LOOPWEIGHT=%ld\n", block->line,
             block->code_offset, block->execution_weight);
+#endif
     fprintf(stdout, "B%ld: ", block->index);
     fprintf(stdout, "Successors = { ");
     for (link = block->successors; link; link = link->next)
@@ -1165,7 +1170,11 @@ static void pclistblock(PCodeBlock *block)
     fprintf(stdout, "L%ld ", block->labels);
     fprintf(stdout, "}\n\n");
     for (instr = block->instructions; instr; instr = instr->next)
+#if VERSION >= VERSION_GC_1_3
+        fprintf(stdout, "        %-7s%c %s\n", "", ' ', "");
+#else
         fprintf(stdout, "    %.8lX  %.8lX %4ld    %-7s%c %s\n", instr, block, block->line, "", ' ', "");
+#endif
     fprintf(stdout, "............................................................\n");
 }
 

@@ -1073,6 +1073,7 @@ void set_block_line_and_execution_weight(SInt32 value, unsigned int initial_valu
     data_00587ffc = initial_value;
     if (gCurrentBlock->instruction_count == 0)
         block->execution_weight = initial_value;
+#if VERSION < VERSION_GC_1_3
     if (copts.filesyminfo != 0) {
         if (block->instruction_count > 0 && copts.instructionSchedulingMode == 0 &&
             (signed char)copts.deleteDeadInstructions < 3) {
@@ -1083,12 +1084,13 @@ void set_block_line_and_execution_weight(SInt32 value, unsigned int initial_valu
         if (block->line == -1 || block->instruction_count == 0)
             block->line = value;
     }
+#endif
     if (block->instruction_count > 100) {
         new_value = PCode_NewLabel();
         PCodeUtilities_ResolveLabel(new_value);
     }
     if (set_flag != 0)
-        block->flags |= 64U;
+        block->flags |= fPCBlockStatement;
 }
 
 void fn_00436390(ENode *expression)
@@ -1516,7 +1518,9 @@ void CodeGen_Generator(Statement *statements, Object *functionObject, Boolean co
                         CError_FATAL(1860);
                     } else {
                         PCodeUtilities_ResolveLabel(PCode_NewLabel());
+#if VERSION < VERSION_GC_1_3
                         gCurrentBlock->line = statement->sourceoffset;
+#endif
                         InlineAsmPPC_GenerateAsmInstruction(statement);
                     }
                 }

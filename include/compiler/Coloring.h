@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 enum RegisterClass {
     RegClass_Invalid = -1,
     RegClass_SPR = 0,
@@ -29,20 +29,21 @@ enum InterferenceFlags {
     Interference_Coalesced = 0x04,
     Interference_CoalesceTarget = 0x08,
     Interference_SecondOfPair = 0x10,
-    Interference_FirstOfPair = 0x20
+    Interference_FirstOfPair = 0x20,
+    Interference_MultipleDefinitions = 0x40
 };
 #pragma pack(push, 2)
 struct InterferenceNode {
     struct InterferenceNode *next;
     struct Object *object;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     struct PCodeInstruction *definition;
 #endif
     int spill_cost;
     short virtual_register;
     short degree;
     short physical_register;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     unsigned short flags;
 #else
     unsigned char flags;

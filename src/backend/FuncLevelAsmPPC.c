@@ -44,7 +44,7 @@ static inline void append_assembly(ParsedAsmInstruction *q, PCodeBlock *block)
     n->block = block;
     *assembly_list_tail = n;
     assembly_list_tail = &n->next;
-    block->flags |= 0x20;
+    block->flags |= fPCBlockFuncLevelAsm;
 }
 
 void FuncLevelAsmPPC_AllocateLocals(void)
@@ -276,7 +276,9 @@ void FuncLevelAsmPPC_GenerateFunction(Object *func)
                     if ((item.assembly->specialFlags & 1) != 0) {
                         if (item.assembly->opcode == 1) {
                             PCodeUtilities_ResolveLabel(PCode_NewLabel());
+#if VERSION < VERSION_GC_1_3
                             gCurrentBlock->line = node->sourceoffset;
+#endif
                             append_assembly((ParsedAsmInstruction *)node->expr, gCurrentBlock);
                         } else if (item.assembly->opcode == 4) {
                             PCodeUtilities_ResolveLabel(PCode_NewLabel());
@@ -301,7 +303,9 @@ void FuncLevelAsmPPC_GenerateFunction(Object *func)
                         }
                     } else {
                         PCodeUtilities_ResolveLabel(PCode_NewLabel());
+#if VERSION < VERSION_GC_1_3
                         gCurrentBlock->line = node->sourceoffset;
+#endif
                         InlineAsmPPC_GenerateAsmInstruction(node);
                     }
                 }

@@ -14149,9 +14149,10 @@
     "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dcd50",
+    "name": "PCode_SetCodeOffsets",
     "address": "0x004dcd50",
-    "size": 39
+    "size": 39,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "fn_004dcd80",
@@ -14159,24 +14160,28 @@
     "size": 42
   },
   {
-    "name": "fn_004dcdb0",
+    "name": "PCode_InsertInstructionAfter",
     "address": "0x004dcdb0",
-    "size": 55
+    "size": 55,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dcdf0",
+    "name": "PCode_InsertInstructionBefore",
     "address": "0x004dcdf0",
-    "size": 57
+    "size": 57,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dce30",
+    "name": "PCode_UnlinkInstruction",
     "address": "0x004dce30",
-    "size": 64
+    "size": 64,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dce70",
+    "name": "PCode_AppendInstruction",
     "address": "0x004dce70",
-    "size": 65
+    "size": 65,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "PCode_UnlinkBlocksWithoutFlag4",
@@ -14191,9 +14196,10 @@
     "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dcf50",
+    "name": "PCode_AddSuccessor",
     "address": "0x004dcf50",
-    "size": 59
+    "size": 59,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "PCode_ResolveLabel",
@@ -23029,9 +23035,10 @@
     "size": 71
   },
   {
-    "name": "fn_0057b9c0",
+    "name": "SpillCode_IsDeadInstruction",
     "address": "0x0057b9c0",
-    "size": 146
+    "size": 146,
+    "source": "src/backend/LiveVariables.c"
   },
   {
     "name": "SpillCode_InitializeLiveness",
@@ -23057,14 +23064,16 @@
     "size": 85
   },
   {
-    "name": "fn_0057c010",
+    "name": "SpillCode_FindRematerializations",
     "address": "0x0057c010",
-    "size": 244
+    "size": 244,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057c110",
+    "name": "SpillCode_MarkLastUses",
     "address": "0x0057c110",
-    "size": 393
+    "size": 393,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "fn_0057c2a0",

@@ -380,7 +380,9 @@ PCodeBlock *insert_block_after(PCodeBlock *list, int execution_weight)
     block->labels = NULL;
     block->predecessors = block->successors = NULL;
     block->instructions = block->reverse_instructions = NULL;
+#if VERSION < VERSION_GC_1_3
     block->line = -1;
+#endif
     block->instruction_count = 0;
     block->execution_weight = execution_weight;
     block->flags = 0;

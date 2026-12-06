@@ -13694,9 +13694,10 @@
     "size": 260
   },
   {
-    "name": "fn_004db950",
+    "name": "PCode_SetCodeOffsets",
     "address": "0x004db950",
-    "size": 39
+    "size": 39,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "fn_004db980",
@@ -13704,39 +13705,46 @@
     "size": 42
   },
   {
-    "name": "fn_004db9b0",
+    "name": "PCode_InsertInstructionAfter",
     "address": "0x004db9b0",
-    "size": 55
+    "size": 55,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004db9f0",
+    "name": "PCode_InsertInstructionBefore",
     "address": "0x004db9f0",
-    "size": 57
+    "size": 57,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dba30",
+    "name": "PCode_UnlinkInstruction",
     "address": "0x004dba30",
-    "size": 64
+    "size": 64,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dba70",
+    "name": "PCode_AppendInstruction",
     "address": "0x004dba70",
-    "size": 65
+    "size": 65,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dbac0",
+    "name": "PCode_UnlinkBlocksWithoutFlag4",
     "address": "0x004dbac0",
-    "size": 56
+    "size": 56,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dbb00",
+    "name": "PCode_BuildPredecessors",
     "address": "0x004dbb00",
-    "size": 76
+    "size": 76,
+    "source": "src/backend/PCode.c"
   },
   {
-    "name": "fn_004dbb50",
+    "name": "PCode_AddSuccessor",
     "address": "0x004dbb50",
-    "size": 59
+    "size": 59,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "PCode_ResolveLabel",
@@ -13750,9 +13758,10 @@
     "size": 86
   },
   {
-    "name": "fn_004dbc20",
+    "name": "PCode_NewLabel",
     "address": "0x004dbc20",
-    "size": 42
+    "size": 42,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "fn_004dbc50",
@@ -13770,9 +13779,10 @@
     "size": 71
   },
   {
-    "name": "fn_004dbe10",
+    "name": "PCode_ResetBlocks",
     "address": "0x004dbe10",
-    "size": 58
+    "size": 58,
+    "source": "src/backend/PCode.c"
   },
   {
     "name": "TOC_CreateSinitObject",
@@ -14651,9 +14661,10 @@
     "source": "src/backend/PCodeUtilities.c"
   },
   {
-    "name": "fn_004e9500",
+    "name": "PCodeUtilities_ResolveLabel",
     "address": "0x004e9500",
-    "size": 47
+    "size": 47,
+    "source": "src/backend/PCodeUtilities.c"
   },
   {
     "name": "fn_004e9530",
@@ -15278,9 +15289,10 @@
     "size": 693
   },
   {
-    "name": "fn_004fa220",
+    "name": "compact_exception_scope_entries",
     "address": "0x004fa220",
-    "size": 298
+    "size": 298,
+    "source": "src/backend/Exceptions.c"
   },
   {
     "name": "fn_004fa350",
@@ -15582,9 +15594,10 @@
     "size": 504
   },
   {
-    "name": "fn_004ff540",
+    "name": "Peephole_VisitBlocksWithMultipleInstructions",
     "address": "0x004ff540",
-    "size": 38
+    "size": 38,
+    "source": "src/backend/Peephole.c"
   },
   {
     "name": "fn_004ff570",
@@ -21515,9 +21528,10 @@
     "size": 1666
   },
   {
-    "name": "fn_00572fc0",
+    "name": "insert_block_after",
     "address": "0x00572fc0",
-    "size": 261
+    "size": 261,
+    "source": "src/optimizer/LoopOptimization.c"
   },
   {
     "name": "LoopOptimization_AddMissingSuccessorPredecessors",
@@ -21890,24 +21904,28 @@
     "size": 71
   },
   {
-    "name": "fn_00578a00",
+    "name": "SpillCode_IsDeadInstruction",
     "address": "0x00578a00",
-    "size": 146
+    "size": 146,
+    "source": "src/backend/LiveVariables.c"
   },
   {
-    "name": "fn_00578aa0",
+    "name": "SpillCode_InitializeLiveness",
     "address": "0x00578aa0",
-    "size": 784
+    "size": 784,
+    "source": "src/backend/LiveVariables.c"
   },
   {
-    "name": "fn_00578db0",
+    "name": "SpillCode_SolveLiveness",
     "address": "0x00578db0",
-    "size": 289
+    "size": 289,
+    "source": "src/backend/LiveVariables.c"
   },
   {
-    "name": "fn_00578ee0",
+    "name": "SpillCode_BuildLocalLiveness",
     "address": "0x00578ee0",
-    "size": 262
+    "size": 262,
+    "source": "src/backend/LiveVariables.c"
   },
   {
     "name": "fn_00578ff0",
@@ -21915,14 +21933,16 @@
     "size": 85
   },
   {
-    "name": "fn_00579050",
+    "name": "SpillCode_FindRematerializations",
     "address": "0x00579050",
-    "size": 244
+    "size": 244,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_00579150",
+    "name": "SpillCode_MarkLastUses",
     "address": "0x00579150",
-    "size": 393
+    "size": 393,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "fn_005792e0",

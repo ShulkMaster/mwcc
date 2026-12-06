@@ -1806,12 +1806,18 @@ int PCodeAssembly_EmitFunction(Object *object, struct PCodeAssemblyEntry *symbol
         }
     }
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
+#if VERSION < VERSION_GC_1_3
         if (PCodeAssembly_ShouldEmitDebugInfo() && block->line != -1L) {
             fn_00488ee0(block->line, block->code_offset);
         }
+#endif
         instruction = block->instructions;
         offset = block->code_offset;
         while (instruction != NULL) {
+#if VERSION >= VERSION_GC_1_3
+            if (PCodeAssembly_ShouldEmitDebugInfo() && instruction->sourceoffset != -1)
+                fn_00488ee0(instruction->sourceoffset, offset);
+#endif
             *(int *)(*buffer->data + assembly_buffer_offset + offset) =
                 encode_assembly_instruction(instruction, offset, &instructionRelocation);
             if ((instruction->flags & 0x01000000) != 0) {
