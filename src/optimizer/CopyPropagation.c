@@ -17,7 +17,7 @@
 #include "compiler/LoopDetection.h"
 #include "compiler/PCode.h"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define IS_COPY_INSTRUCTION(instruction) is_copy_instruction(instruction)
 #else
 #define IS_COPY_INSTRUCTION(instruction)                                                                               \
@@ -345,7 +345,7 @@ void CopyPropagation_ReplaceRegisterUses(int index)
     gCopyPropagationChanged = 1;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void COpt_CopyPropagation(Object *function, SInt32 mode)
 #else
 void COpt_CopyPropagation(SInt32 mode)

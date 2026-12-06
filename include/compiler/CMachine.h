@@ -41,7 +41,7 @@ extern unsigned char CMach_CalcVectorDiadicBool(unsigned int context, const unio
 extern Boolean CMach_CalcFloatDiadicBool(Type *self, volatile double a, SInt16 op, volatile double b);
 extern Float CMach_CalcFloatMonadic(Type *type, short op, double value);
 extern Float CMach_CalcFloatDiadic(Type *type, Float left, short op, Float right);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem, Boolean convertEndian);
 #else
 extern void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem);

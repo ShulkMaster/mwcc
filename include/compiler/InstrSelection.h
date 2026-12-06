@@ -133,7 +133,7 @@ extern void get_objaccess_cached_value(ENode *node, UInt32 argument2, UInt32 arg
                                        UInt32 argument5);
 extern void (*data_00560648[])(void *, short, short, void *);
 extern struct FunctionCallFrame *function_call_frames;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 enum UsedVirtualRegisterIndex {
     UsedVirtualRegistersSPR = 0,
     UsedVirtualRegistersCRField = 1,

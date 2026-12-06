@@ -23,7 +23,7 @@
         fn_004c4bd0(COptimizer_GetFunctionObject(function)->name, stage);                                              \
     }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define VALUE_NUMBERING(function, mode) ValueNumbering_PerformValueNumbering(function, mode)
 #define COPY_PROPAGATION(function, mode) COpt_CopyPropagation(function, mode)
 #define ADD_PROPAGATION(function) COpt_AddPropagation(function)
@@ -70,7 +70,7 @@ static inline void COptimizer_RunAddPropagation(Object *function)
     LIST_CHANGES_LATE(function, gAddPropagationChanged, "AFTER ADD PROPAGATION");
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static inline void COptimizer_RunPeepholeForward(Object *function, const char *stage)
 {
     if (copts.peephole) {
@@ -165,7 +165,7 @@ void COptimizer_Level4(Object *function)
         if (gStrengthReductionChanged) {
             LIST_STAGE_EARLY(function, "AFTER STRENGTH REDUCTION");
             COPY_PROPAGATION(function, 1);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             gCopyPropagationChanged = 0;
 #endif
             LIST_STAGE_LATE(function, "AFTER STRENGTH REDUCTION");

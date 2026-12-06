@@ -31,7 +31,7 @@ static int Coloring_IsPairedGPRObject(Object *object);
 static void Coloring_BindObjects(ObjectList *item, int reg_class);
 static void Coloring_DecrementNeighbors(InterferenceNode *node);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void Coloring_MarkSpecialRegisters(char reg_class)
 {
     unsigned int reg;

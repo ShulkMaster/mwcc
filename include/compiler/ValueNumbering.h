@@ -67,7 +67,7 @@ struct ValueUpdate {
 };
 #pragma options align = reset
 extern SInt32 fn_0051f790(RegisterValueRecord *a, PCodeInstruction *b);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void ValueNumbering_PerformValueNumbering(Object *function, int options);
 #else
 extern void ValueNumbering_PerformValueNumbering(int options);

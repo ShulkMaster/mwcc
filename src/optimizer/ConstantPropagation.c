@@ -45,7 +45,7 @@ static int GetSync(int index, short *out, short *typeout);
 static int GetConst(int index, short *out);
 static void SetType(PCodeInstruction *p, short t);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void COpt_LoadDeletion(Object *function)
 #else
 void COpt_LoadDeletion(void)
@@ -604,7 +604,7 @@ void COpt_ConstantPropagation(void)
     gConstantPropagationChanged = 0;
     COpt_SetLoopCodeMotionMode(0);
     unique_definitions = galloc(gUsedVirtualRegistersGPR * sizeof(*unique_definitions));
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     float_register_definitions = galloc(gUsedVirtualRegistersFPR * sizeof(*float_register_definitions));
 #endif
     virtual_register_definitions = galloc(gUsedVirtualRegistersVR * sizeof(*virtual_register_definitions));

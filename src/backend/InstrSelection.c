@@ -24,7 +24,7 @@
 
 struct FunctionCallFrame *function_call_frames;
 struct ObjectList *switch_tables;
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
 short gUsedVirtualRegistersFPR;
 SInt16 gUsedVirtualRegistersGPR;
 #endif
