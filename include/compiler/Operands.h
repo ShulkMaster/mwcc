@@ -28,8 +28,8 @@ extern void Operands_EmitGPRMemoryInstruction(SInt16 reg, Operand *node, Type *t
 extern void Operands_EmitTypedGPRMemoryInstruction(short reg, Operand *opnd, Type *type);
 extern void Operands_StoreGPRPair(SInt16 reg, SInt16 regHi, Operand *op, Type *type);
 extern void Operands_MakeIndirect(Operand *op, ENode *e);
-#if VERSION >= VERSION_GC_1_3
 extern void Operands_SetQual(Operand *op, ENode *e);
+#if VERSION >= VERSION_GC_1_3
 extern void symbol_operand(Operand *op, Object *obj);
 #endif
 extern void Operands_ForceFPR(Operand *operand, Type *type, short requestedReg);

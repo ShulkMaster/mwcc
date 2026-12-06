@@ -14,20 +14,12 @@
 #include "compiler/LoadDeletion.h"
 #include "compiler/LoopDetection.h"
 #include "compiler/PCode.h"
-
-#if VERSION >= VERSION_GC_2_7
-#define USED_GPR_COUNT used_virtual_registers[UsedVirtualRegistersGPR]
-#define USED_VR_COUNT used_virtual_registers[UsedVirtualRegistersVR]
-#else
-#define USED_GPR_COUNT gUsedVirtualRegistersGPR
-#define USED_VR_COUNT gUsedVirtualRegistersVR
-#endif
+#include "compiler/Registers.h"
 
 int gLoadDeletionChanged;
 struct CBlockData *data_00587c98;
 int gConstantPropagationChanged;
 
-#define NULL 0
 #define LowMask(lo) ((lo).value.signed_value > 31 ? 0U : 0xffffffffU >> (lo).value.unsigned_value)
 #define HighMask(hi) ((int)(hi).value.unsigned_value + 1 > 31 ? 0U : 0xffffffffU >> ((hi).value.unsigned_value + 1U))
 #define RangeMask(lo, hi)                                                                                              \
@@ -113,8 +105,8 @@ void ConstantPropagation_FindUniqueDefinitions(struct PCodeBlock *state)
         unique_definitions[i] = result;
     }
 
-#if VERSION >= VERSION_GC_2_7
-    for (i = 0; i < used_virtual_registers[UsedVirtualRegistersFPR]; i++) {
+#if VERSION >= VERSION_GC_1_3
+    for (i = 0; i < USED_FPR_COUNT; i++) {
         result = NULL;
         for (def = data_00587f04[i]; def != NULL; def = def->next) {
             reg = def->entry_index;
@@ -543,9 +535,9 @@ static int GetKind2(int index)
 {
     PCodeInstruction *t = unique_definitions[index];
     if (t != NULL && (t->flags & fIsRead)) {
-        if (t->opcode >= 0x19 && t->opcode <= 0x1c)
+        if (t->opcode >= PC_LHZ && t->opcode <= PC_LHZUX)
             return 2;
-        if (t->opcode >= 0x15 && t->opcode <= 0x18)
+        if (t->opcode >= PC_LBZ && t->opcode <= PC_LBZUX)
             return 1;
     }
     return 0;
@@ -556,7 +548,7 @@ static int GetKind(int index)
     PCodeInstruction *t = unique_definitions[index];
     if (t != NULL) {
         if (t->flags & fIsRead) {
-            if (t->opcode >= 29 && t->opcode <= 32)
+            if (t->opcode >= PC_LHA && t->opcode <= PC_LHAUX)
                 return 2;
         } else {
             if (t->opcode == PC_EXTSB)
@@ -603,11 +595,11 @@ void COpt_ConstantPropagation(void)
 
     gConstantPropagationChanged = 0;
     COpt_SetLoopCodeMotionMode(0);
-    unique_definitions = galloc(gUsedVirtualRegistersGPR * sizeof(*unique_definitions));
+    unique_definitions = galloc(USED_GPR_COUNT * sizeof(*unique_definitions));
 #if VERSION >= VERSION_GC_1_3
-    float_register_definitions = galloc(gUsedVirtualRegistersFPR * sizeof(*float_register_definitions));
+    float_register_definitions = galloc(USED_FPR_COUNT * sizeof(*float_register_definitions));
 #endif
-    virtual_register_definitions = galloc(gUsedVirtualRegistersVR * sizeof(*virtual_register_definitions));
+    virtual_register_definitions = galloc(USED_VR_COUNT * sizeof(*virtual_register_definitions));
     do {
         constantPropagationChanged = 0;
         for (i = 0; i < gPCodeBlockCount; i++) {

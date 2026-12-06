@@ -86,6 +86,13 @@ extern short obtain_nonvolatile_register(enum RegisterClass rclass);
 extern void open_temp_registers(void);
 extern void check_temp_registers(void);
 extern void close_temp_registers(void);
+#define USED_GPR_COUNT used_virtual_registers[RegClass_GPR]
+#define USED_FPR_COUNT used_virtual_registers[RegClass_FPR]
+#define USED_VR_COUNT used_virtual_registers[RegClass_VR]
+#else
+#define USED_GPR_COUNT gUsedVirtualRegistersGPR
+#define USED_FPR_COUNT gUsedVirtualRegistersFPR
+#define USED_VR_COUNT gUsedVirtualRegistersVR
 #endif
 extern void Registers_BindVR(Object *obj, short vr);
 extern void Registers_BindFPR(Object *obj, SInt16 regnum);

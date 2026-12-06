@@ -92,6 +92,12 @@ enum {
 #define IS_TYPESTRUCT_VECTOR(ty) ((ty)->stype >= STRUCT_VECTOR_UCHAR && (ty)->stype <= STRUCT_VECTOR_PIXEL)
 #define IS_TYPE_VECTOR(ty) ((ty)->type == TYPESTRUCT && IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
 #define IS_TYPE_NONVECTOR_STRUCT(ty) ((ty)->type == TYPESTRUCT && !IS_TYPESTRUCT_VECTOR(TYPE_STRUCT(ty)))
+#if VERSION >= VERSION_GC_1_3
+#define IS_TYPE_PAIRED_SINGLE(ty) ((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19)
+#define IS_TYPE_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT && !IS_TYPE_PAIRED_SINGLE(ty))
+#else
+#define IS_TYPE_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
+#endif
 enum {
     IT_BOOL,
     IT_CHAR,

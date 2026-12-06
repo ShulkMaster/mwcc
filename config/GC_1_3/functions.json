@@ -21848,9 +21848,10 @@
     "size": 122
   },
   {
-    "name": "fn_00574a90",
+    "name": "ConstantPropagation_FindUniqueDefinitions",
     "address": "0x00574a90",
-    "size": 395
+    "size": 395,
+    "source": "src/optimizer/ConstantPropagation.c"
   },
   {
     "name": "fn_00574c20",
