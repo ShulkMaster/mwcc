@@ -641,17 +641,13 @@ void *galloc(SInt32 size)
     return result;
 }
 
-#if VERSION >= VERSION_GC_2_7
 void *lalloc(SInt32 size)
-#else
-void *lalloc(unsigned int size)
-#endif
 {
     char *allocation;
-    size = (size & ~7U) + 8U;
-    if (data_0057fd84.curfree < (SInt32)size) {
-        HeapMem *pool = &data_0057fd84;
-        select_or_allocate_pool_node(pool, size);
+
+    size = (size & ~7) + 8;
+    if (data_0057fd84.curfree < size) {
+        select_or_allocate_pool_node(&data_0057fd84, size);
     }
     data_0057fd84.curfree -= size;
     allocation = data_0057fd84.curfreep;
@@ -947,7 +943,6 @@ unsigned int CTool_EndianConvertInPlaceWord32Ptr(unsigned int *p)
     return value;
 }
 
-/* The linker stripped the functions that used these literals; they stay in the unit's .data. */
 static void CompilerTools_NameLiterals(const char **literals)
 {
     literals[0] = "operator new";

@@ -56,6 +56,26 @@
 #include <string.h>
 #include "compiler/ENode.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define CHECK_TEMPLATE_CLASS_SCOPE(type) CParser_CheckTemplateClassScope(type, 1)
+#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
+    CExpr_GetClassAccessNode(scope, path, node, object, access, check)
+#define CHECK_BASE_ACCESS(path, access) CClass_CheckBaseAccess(path, NULL, access)
+#else
+#define CHECK_TEMPLATE_CLASS_SCOPE(type) CParser_CheckTemplateClassScope(type)
+#define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
+    CExpr_GetClassAccessNode(scope, path, node, access, check)
+#define CHECK_BASE_ACCESS(path, access) CClass_CheckBaseAccess(path, access)
+#endif
+
+#if VERSION >= VERSION_GC_1_3
+#define CONVERT_SCALAR_OPERAND(expr) CExpr_ConvertToCondition(expr)
+#define CONVERT_CONDITION(expr) CExpr_ConvertToCondition(expr)
+#else
+#define CONVERT_SCALAR_OPERAND(expr) CExpr2_ConvertScalarOperand(expr, 0, 0)
+#define CONVERT_CONDITION(expr) CExpr2_ConvertScalarOperand(expr, 0, 1)
+#endif
+
 char non_type_template_argument_mode;
 
 typedef struct _res res;
@@ -763,9 +783,6 @@ ENode *make_pointer_subtraction(ENode *left, ENode *right)
     return right;
 }
 
-/* View of an ENode whose 8-byte constant payload is a Float: the inline
- * constant stores its double by value at offset 0x0a. */
-
 ENode *CExpr_New_EADD_Node(ENode *left, ENode *right)
 {
     if ((SInt8)left->rtype->type >= TYPEPOINTER)
@@ -1097,12 +1114,7 @@ ENode *scan_explicit_conversion(Type *type, SInt32 qualifiers)
     ENodeList *argument;
     ENode *result;
 
-    if (type->type == TYPECLASS && (TYPE_CLASS(type)->flags & Q_VIRTUAL) != 0 &&
-#if VERSION >= VERSION_GC_2_7
-        CParser_CheckTemplateClassScope(type, 1) == 0)
-#else
-        CParser_CheckTemplateClassScope(type) == 0)
-#endif
+    if (type->type == TYPECLASS && (TYPE_CLASS(type)->flags & Q_VIRTUAL) != 0 && CHECK_TEMPLATE_CLASS_SCOPE(type) == 0)
         type = (Type *)&stsignedint;
 
     if (tk == '(')
@@ -1358,11 +1370,8 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                 }
                 if (nameResult->isambig)
                     CError_ReportError(ERR_AMBIGUOUS_ACCESS_CLASS_STRUCT_UNION_MEMBER);
-                expr = CExpr_GetClassAccessNode(nameResult->basePath, NULL, expr,
-#if VERSION >= VERSION_GC_2_7
-                                       OBJECT(nameResult->object),
-#endif
-                                       nameResult->object->access, 1);
+                expr = GET_CLASS_ACCESS_NODE(nameResult->basePath, NULL, expr, OBJECT(nameResult->object),
+                                             nameResult->object->access, 1);
                 if (!expr)
                     break;
                 tk = CPrepTokenizer_GetNextToken();
@@ -1429,11 +1438,7 @@ ENode *make_scope_parse_result_expr(NameResult *nameResult, ENode *expr, Boolean
                         BClassList *path = NULL;
                         if (member->has_path)
                             path = ((ObjMemberVarPath *)member)->path;
-#if VERSION >= VERSION_GC_2_7
-                        result = CExpr_GetClassAccessNode(baseClass, path, expr, NULL, member->access, 1);
-#else
-                        result = CExpr_GetClassAccessNode(baseClass, path, expr, member->access, 1);
-#endif
+                        result = GET_CLASS_ACCESS_NODE(baseClass, path, expr, NULL, member->access, 1);
                         if (!result)
                             result = nullnode();
                         else
@@ -1763,7 +1768,6 @@ SInt32 fn_004f8a40(Type *type)
                 result = 4;
                 break;
             }
-            /* fallthrough */
         case TYPECLASS:
             result = 0;
             break;
@@ -1962,7 +1966,6 @@ ENode *parse_primary_expression(Boolean expressionMode)
                 memcmp("_var_arg_typeof", data_00587fa0->name, 16) == 0) {
                 return scan_builtin(fn_004f8a40);
             }
-            /* fall through */
         case TK_COMPL:
         case TK_OPERATOR:
         case 0x151:
@@ -2265,7 +2268,6 @@ ENode *parse_postfix_expression(Boolean allowSpecial)
                     expr = makemonadicnode(expr, EINDIRECT);
                     expr->rtype = ((TypePointer *)expr->rtype)->target;
                 }
-                /* fall through */
 
             case '.':
                 left = generate_pointer_then_rewrite_const(expr);
@@ -2502,7 +2504,6 @@ void make_static_method_setconst(ObjectList *objects)
     }
     result = CExpr_NewENode(EOBJLIST);
     result->rtype = matches->object->type;
-    /* This node's object-reference slot holds the matching object list. */
     result->data.overloadCandidates = matches;
 }
 
@@ -2673,11 +2674,7 @@ ENode *CExpr_New_ELOGNOT_Node(ENode *expr)
             expr = forceintegral(node);
             break;
         case TYPEMEMBERPOINTER:
-#if VERSION >= VERSION_GC_1_3
-            expr = CExpr_ConvertToCondition(node);
-#else
-            expr = CExpr2_ConvertScalarOperand(node, 0, 0);
-#endif
+            expr = CONVERT_SCALAR_OPERAND(node);
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -2705,7 +2702,6 @@ ENode *CExpr_New_ELOGNOT_Node(ENode *expr)
 
     return set_comparison_result_type(expr);
 }
-
 
 ENode *CExpr_New_EMONMIN_Node(ENode *ene)
 {
@@ -2975,14 +2971,12 @@ ENode *unary_expression(void)
                 tk = CPrepTokenizer_GetNextToken();
                 return result;
             }
-            /* fall through */
         }
 
         default:
             return parse_postfix_expression(0);
     }
 }
-
 
 ENode *do_castnullcheck(ENode *node, ENode *label)
 {
@@ -3037,11 +3031,7 @@ ENode *PointerToMemberCast(ENode *value, TypeMemberPointer *sourceType, TypeMemb
                 if (reversed != 0) {
                     offset = -offset;
                 }
-                CClass_CheckBaseAccess(path,
-#if VERSION >= VERSION_GC_2_7
-                                       NULL,
-#endif
-                                       ACCESSPUBLIC);
+                CHECK_BASE_ACCESS(path, ACCESSPUBLIC);
                 sourceSize = sourceType->size;
                 if (sourceSize == targetType->size) {
                     break;
@@ -4044,7 +4034,7 @@ ENode *CExpr_New_ENOTEQU_Node(ENode *left, ENode *right)
         left->rtype = CParser_GetBoolType();
     } else if (left->type == EFLOATCONST && right->type == EFLOATCONST) {
         CInt64_SetLong(&left->data.intval, CMach_CalcFloatDiadicBool(left->rtype, left->data.floatval.data.value, 0x169,
-                                                              right->data.floatval.data.value));
+                                                                     right->data.floatval.data.value));
         left->type = EINTCONST;
         left->rtype = CParser_GetBoolType();
     } else {
@@ -4198,11 +4188,7 @@ ENode *CExpr_New_ELAND_Node(ENode *left, ENode *right)
             break;
         case TYPEENUM:
         case TYPEMEMBERPOINTER:
-#if VERSION >= VERSION_GC_1_3
-            left = CExpr_ConvertToCondition(left);
-#else
-            left = CExpr2_ConvertScalarOperand(left, 0, 0);
-#endif
+            left = CONVERT_SCALAR_OPERAND(left);
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -4218,11 +4204,7 @@ ENode *CExpr_New_ELAND_Node(ENode *left, ENode *right)
             break;
         case TYPEENUM:
         case TYPEMEMBERPOINTER:
-#if VERSION >= VERSION_GC_1_3
-            right = CExpr_ConvertToCondition(right);
-#else
-            right = CExpr2_ConvertScalarOperand(right, 0, 0);
-#endif
+            right = CONVERT_SCALAR_OPERAND(right);
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -4306,11 +4288,7 @@ ENode *CExpr_New_ELOR_Node(ENode *left, ENode *right)
             break;
         case TYPEENUM:
         case TYPEMEMBERPOINTER:
-#if VERSION >= VERSION_GC_1_3
-            left = CExpr_ConvertToCondition(left);
-#else
-            left = CExpr2_ConvertScalarOperand(left, 0, 0);
-#endif
+            left = CONVERT_SCALAR_OPERAND(left);
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -4325,11 +4303,7 @@ ENode *CExpr_New_ELOR_Node(ENode *left, ENode *right)
             break;
         case TYPEENUM:
         case TYPEMEMBERPOINTER:
-#if VERSION >= VERSION_GC_1_3
-            right = CExpr_ConvertToCondition(right);
-#else
-            right = CExpr2_ConvertScalarOperand(right, 0, 0);
-#endif
+            right = CONVERT_SCALAR_OPERAND(right);
             break;
         default:
             CError_ReportError(ERR_ILLEGAL_OPERAND);
@@ -4698,11 +4672,7 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
     ENode *trueOperand;
     ENode *falseOperand;
 
-#if VERSION >= VERSION_GC_1_3
-    condition = CExpr_ConvertToCondition(normalize(condition));
-#else
-    condition = CExpr2_ConvertScalarOperand(normalize(condition), 0, 1);
-#endif
+    condition = CONVERT_CONDITION(normalize(condition));
     trueExpr = normalize(trueExpr);
     falseExpr = normalize(falseExpr);
 
@@ -4938,11 +4908,7 @@ ENode *conditional_expression(void)
     cv = CExpr_RewriteConst(pointer_generation(cond));
     cond = cv;
     if (cv->rtype->type != TYPETEMPLDEPEXPR) {
-#if VERSION >= VERSION_GC_1_3
-        cond = CExpr_ConvertToCondition(cv);
-#else
-        cond = CExpr2_ConvertScalarOperand(cv, 0, 1);
-#endif
+        cond = CONVERT_CONDITION(cv);
         if (cond->rtype->type != TYPEINT && cond->rtype->type != TYPEFLOAT && cond->rtype->type != TYPEPOINTER) {
             CError_ReportError(ERR_ILLEGAL_OPERAND);
             return nullnode();
@@ -5688,9 +5654,6 @@ static Boolean CExpr_QualMismatch(SInt32 from, SInt32 to)
     return result;
 }
 
-/* The null test reads nspace through a cast, so its address differs from
- * et->nspace and IRO does not CSE the two: cmp [et+6],0 then a reload. */
-
 static Boolean IsZero(CInt64 *v)
 {
     return v->hi == 0 && v->lo == 0;
@@ -5703,17 +5666,16 @@ static ENode *generate_pointer_then_rewrite_const(ENode *value)
 
 static ENode *callable_expression(ENode *e)
 {
-    switch (*(UInt8 *)e) {
-        case 4: {
+    switch (e->type) {
+        case EINDIRECT:
             switch ((SInt8)e->rtype->type) {
                 case TYPEARRAY:
-                    ((ENode *)e->data.monadic)->rtype = (Type *)CDecl_NewPointerType(((TypePointer *)e->rtype)->target);
-                    return (ENode *)e->data.monadic;
+                    e->data.monadic->rtype = CDecl_NewPointerType(TYPE_POINTER(e->rtype)->target);
+                    return e->data.monadic;
                 case TYPEFUNC:
-                    return (ENode *)e->data.monadic;
+                    return e->data.monadic;
             }
             break;
-        }
     }
     return e;
 }
@@ -5877,4 +5839,3 @@ static void expect(SInt16 tok, SInt16 err)
         CError_ReportError(e);
     }
 }
-

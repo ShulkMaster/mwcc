@@ -27,6 +27,17 @@
 #include <string.h>
 #include <stdio.h>
 
+#if VERSION >= VERSION_GC_1_3
+#define CONVERT_CONDITION(dst, expr) dst = CExpr_ConvertToCondition(expr)
+#else
+#define CONVERT_CONDITION(dst, expr)                                                                                   \
+    do {                                                                                                               \
+        dst = CExpr2_ConvertScalarOperand(expr, 0, 1);                                                                 \
+        if (dst->rtype->type != TYPEINT && dst->rtype->type != TYPEFLOAT && dst->rtype->type != TYPEPOINTER)           \
+            CError_ReportError(ERR_ILLEGAL_OPERAND);                                                                   \
+    } while (0)
+#endif
+
 SInt32 curstmtvalue;
 struct HashNameNode *blank_argument_name;
 ENode *(*data_0058757c)(Type *, UInt8);
@@ -149,7 +160,6 @@ static inline Boolean CFunc_ScopeContains(ExceptionAction *from, ExceptionAction
     return 0;
 }
 
-/* A jump from STMT to DEST that enters the scope of an object with a destructor is warned about. */
 static inline void CFunc_CheckJump(Statement *stmt, Statement *dest)
 {
     ExceptionAction *to = dest->dobjstack;
@@ -165,7 +175,6 @@ static inline void CFunc_CheckJump(Statement *stmt, Statement *dest)
     }
 }
 
-/* Whether leaving STMT for DEST, whose scopes differ, ends the scope of an object that needs cleaning up. */
 static inline Boolean CFunc_NeedsCleanup(Statement *stmt, Statement *dest)
 {
     ExceptionAction *from, *p;
@@ -192,7 +201,6 @@ static inline Boolean CFunc_AnyCleanup(ExceptionAction *p)
     return 0;
 }
 
-/* The innermost action of STMT's stack that lies just inside one of TO's. */
 static inline ExceptionAction *CFunc_CommonScope(Statement *stmt, ExceptionAction *to)
 {
     ExceptionAction *p;
@@ -226,10 +234,10 @@ static inline Statement *CFunc_EmitAllCleanups(Statement *stmt, ExceptionAction 
     return stmt;
 }
 
-static inline Statement *CFunc_0047b880_inline1(char type, Statement *after)
+static inline Statement *CFunc_InsertStatement(char type, Statement *after)
 {
     Statement *stmt;
-    stmt = (Statement *)lalloc(26);
+    stmt = lalloc(sizeof(Statement));
     stmt->next = after->next;
     after->next = stmt;
     stmt->type = type;
@@ -238,86 +246,6 @@ static inline Statement *CFunc_0047b880_inline1(char type, Statement *after)
     stmt->sourceoffset = after->sourceoffset;
     stmt->dobjstack = after->dobjstack;
     return stmt;
-}
-
-static inline void FindStatementReference(Statement *statement, ExceptionAction **candidate, ExceptionAction **match)
-{
-    while (*candidate != NULL) {
-        *match = statement->dobjstack;
-        if (*match != NULL) {
-            do {
-                if ((*match)->next == *candidate) {
-                    return;
-                }
-                *match = (*match)->next;
-            } while (*match != NULL);
-        }
-        *candidate = (*candidate)->next;
-    }
-    *match = NULL;
-}
-
-static inline char CFunc_0047b9a0_inline1(Statement *a1)
-{
-    ExceptionAction *v12;
-    ExceptionAction *v12s;
-    v12 = (v12s = a1->dobjstack);
-    if (v12s != NULL) {
-        do {
-            if (CExcept_ActionNeedsDestruction(v12) != 0) {
-                return (char)1;
-            }
-            if ((int)v12 == 0) {
-                break;
-            }
-            v12 = v12->next;
-        } while ((int)v12 != 0);
-    }
-    return (char)0;
-}
-
-static inline int CFunc_0047b9a0_inline2(Statement *a0, Statement *a1)
-{
-    int p7;
-    int p5;
-    for (p7 = (int)a1->dobjstack; p7 != 0; p7 = *(int *)p7) {
-        for (p5 = (int)a0->dobjstack; p5 != 0; p5 = *(int *)p5) {
-            if (*(int *)p5 == p7) {
-                return p5;
-            }
-        }
-    }
-    return 0;
-}
-
-static inline Statement *CFunc_0047b9a0_inline3(ExceptionAction *node, Statement *carry, ExceptionAction *stop)
-{
-    ExceptionAction *p;
-    if (node != NULL) {
-        p = node;
-        do {
-            carry = CExcept_ActionCleanup(p, carry);
-            if (p == stop) {
-                break;
-            }
-            p = p->next;
-        } while (p != NULL);
-    }
-    return carry;
-}
-
-static inline Statement *CFunc_InsertStatement(Statement *statement)
-{
-    Statement *inserted;
-    inserted = (Statement *)lalloc(sizeof(Statement));
-    inserted->next = statement->next;
-    statement->next = inserted;
-    inserted->type = ST_EXPRESSION;
-    inserted->value = statement->value;
-    inserted->flags = 0;
-    inserted->sourceoffset = statement->sourceoffset;
-    inserted->dobjstack = statement->dobjstack;
-    return inserted;
 }
 
 static inline FuncArg *fn_0047c620_inline1(long v7, int v0)
@@ -708,7 +636,6 @@ Statement *CFunc_AppendStatement(int kind)
     return stmt;
 }
 
-/* A new statement of kind TYPE after AFTER, at its source position and with its exception actions. */
 Statement *CFunc_InsertAfterStatement(int type, Statement *after)
 {
     Statement *stmt;
@@ -1049,7 +976,6 @@ void CFunc_WarnUnused(void)
     }
 }
 
-/* reference prototype (types may differ here): extern void CFunc_CodeCleanup(Statement *stmt); */
 void CFunc_CodeCleanup(Statement *stmt)
 {
     if ((cscope_currentclass != NULL) && (cscope_currentclass->sominfo != NULL)) {
@@ -1061,59 +987,31 @@ void CFunc_CodeCleanup(Statement *stmt)
 
 void fn_0047b9a0(Statement *statement, Statement *expression)
 {
-    ExceptionAction *targetScope;
     Object *temporary;
-    ExceptionAction *scope;
-    char needsCleanup;
-    int originalScope;
-    ExceptionAction *currentScope;
-    char needsTemporary;
     Statement *inserted;
     Statement *direct;
-    ExceptionAction *savedScope;
     Type *value;
 
-    if ((currentScope = statement->dobjstack) != (targetScope = expression->dobjstack)) {
-        originalScope = (int)currentScope, scope = targetScope;
-        while (scope != NULL) {
-            if ((int)scope == originalScope)
-                goto sharedScope;
-            scope = scope->next;
-        }
-        while (currentScope != NULL && currentScope != targetScope) {
-            if (CExcept_ActionNeedsDestruction(currentScope) != 0) {
-                needsCleanup = 1;
-                goto scopeChecked;
-            }
-            currentScope = currentScope->next;
-        }
-    sharedScope:
-        needsCleanup = 0;
-    scopeChecked:
-        if (needsCleanup != 0) {
-            scope = (ExceptionAction *)CFunc_0047b9a0_inline2(statement, expression);
-            savedScope = statement->dobjstack;
-            statement = CFunc_0047b9a0_inline3(savedScope, statement, scope);
-        }
-    }
-    needsTemporary = CFunc_0047b9a0_inline1(expression);
-    if (needsTemporary != 0) {
+    if (statement->dobjstack != expression->dobjstack && CFunc_NeedsCleanup(statement, expression))
+        statement =
+            CFunc_EmitCleanups(statement, statement->dobjstack, CFunc_CommonScope(statement, expression->dobjstack));
+    if (CFunc_AnyCleanup(expression->dobjstack)) {
         if (CMach_GetFunctionResultClass((TypeFunc *)cscope_currentfunc->type) != 1) {
             value = expression->expr->rtype;
             temporary = CParser_NewLocalDataObject(NULL, 1);
             temporary->name = (HashNameNode *)CParser_GetUniqueName();
             temporary->type = value;
             CFunc_SetupLocalVarInfo(temporary);
-            inserted = CFunc_InsertStatement(statement);
+            inserted = CFunc_InsertStatement(ST_EXPRESSION, statement);
             inserted->expr = makediadicnode(create_objectnode(temporary), expression->expr, 30);
             inserted->sourceoffset = expression->sourceoffset;
-            CFunc_0047b9a0_inline3(expression->dobjstack, inserted, NULL);
+            CFunc_EmitAllCleanups(inserted, expression->dobjstack);
             expression->expr = create_objectnode(temporary);
         } else {
-            direct = CFunc_InsertStatement(statement);
+            direct = CFunc_InsertStatement(ST_EXPRESSION, statement);
             direct->expr = expression->expr;
             direct->sourceoffset = expression->sourceoffset;
-            CFunc_0047b9a0_inline3(expression->dobjstack, direct, NULL);
+            CFunc_EmitAllCleanups(direct, expression->dobjstack);
             expression->expr = nullnode();
         }
     }
@@ -1121,10 +1019,7 @@ void fn_0047b9a0(Statement *statement, Statement *expression)
 
 Statement *insert_conditional_goto_cleanup(Statement *statement)
 {
-    ExceptionAction *reference;
-    ExceptionAction *candidate;
     Statement *tail;
-    ExceptionAction *match;
     Statement *target;
     Statement *jump;
     CLabel *data;
@@ -1137,20 +1032,11 @@ Statement *insert_conditional_goto_cleanup(Statement *statement)
     data = (CLabel *)lalloc(sizeof(*data));
     memclrw(data, sizeof(*data));
     data->name = data->uniquename = CParser_GetUniqueName();
-    candidate = statement->label->stmt->dobjstack;
-    FindStatementReference(statement, &candidate, &match);
-    tail = statement;
-    reference = statement->dobjstack;
-    while (reference != NULL) {
-        tail = CExcept_ActionCleanup(reference, tail);
-        if (reference == match) {
-            break;
-        }
-        reference = reference->next;
-    }
-    jump = CFunc_0047b880_inline1(ST_GOTO, tail);
+    tail = CFunc_EmitCleanups(statement, statement->dobjstack,
+                              CFunc_CommonScope(statement, statement->label->stmt->dobjstack));
+    jump = CFunc_InsertStatement(ST_GOTO, tail);
     jump->label = statement->label;
-    target = CFunc_0047b880_inline1(ST_LABEL, jump);
+    target = CFunc_InsertStatement(ST_LABEL, jump);
     target->label = data;
     data->stmt = target;
     statement->label = data;
@@ -1158,8 +1044,6 @@ Statement *insert_conditional_goto_cleanup(Statement *statement)
     return target;
 }
 
-/* C++: a jump into the scope of an object with a destructor is warned about; with exceptions on, the destructor
-   calls are inserted where control leaves such a scope (falling through, jumping out or returning). */
 void CFunc_DestructorCleanup(Statement *first)
 {
     SwitchCase *c;
@@ -1794,7 +1678,6 @@ void check_function_result_automatic_variable(ENode *e)
             case EOBJREF:
                 if (e->data.objref->datatype != DLOCAL)
                     break;
-                /* fall through */
             case ETEMP:
                 CError_Warning(ERR_FUNCTION_RESULT_POINTER_REFERENCE_AUTOMATIC_VARIABLE);
                 break;
@@ -2037,14 +1920,7 @@ void parse_statement(StatementContext *context)
                     conditionExpr = s_expression();
                     CExpr_CheckUnwantedAssignment(conditionExpr);
                 }
-#if VERSION >= VERSION_GC_1_3
-                testExpr = CExpr_ConvertToCondition(conditionExpr);
-#else
-                testExpr = CExpr2_ConvertScalarOperand(conditionExpr, 0, 1);
-                if (testExpr->rtype->type != TYPEINT && testExpr->rtype->type != TYPEFLOAT &&
-                    testExpr->rtype->type != TYPEPOINTER)
-                    CError_ReportError(ERR_ILLEGAL_OPERAND);
-#endif
+                CONVERT_CONDITION(testExpr, conditionExpr);
                 if (tk == ';')
                     CError_ResetErrorSkip();
                 else
@@ -2152,13 +2028,7 @@ void parse_statement(StatementContext *context)
                 CError_ReportErrorAndUpdateToken(ERR_LPAREN_EXPECTED);
             else
                 tk = CPrepTokenizer_GetNextToken();
-#if VERSION >= VERSION_GC_1_3
-            expr = CExpr_ConvertToCondition(s_expression());
-#else
-            expr = CExpr2_ConvertScalarOperand(s_expression(), 0, 1);
-            if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
-                CError_ReportError(ERR_ILLEGAL_OPERAND);
-#endif
+            CONVERT_CONDITION(expr, s_expression());
             CExpr_CheckUnwantedAssignment(expr);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
@@ -2197,13 +2067,7 @@ void parse_statement(StatementContext *context)
                 whileScope = NULL;
                 CExpr_CheckUnwantedAssignment(conditionExpr);
             }
-#if VERSION >= VERSION_GC_1_3
-            expr = CExpr_ConvertToCondition(conditionExpr);
-#else
-            expr = CExpr2_ConvertScalarOperand(conditionExpr, 0, 1);
-            if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
-                CError_ReportError(ERR_ILLEGAL_OPERAND);
-#endif
+            CONVERT_CONDITION(expr, conditionExpr);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else {
@@ -2271,13 +2135,7 @@ void parse_statement(StatementContext *context)
                 ifScope = NULL;
                 CExpr_CheckUnwantedAssignment(conditionExpr);
             }
-#if VERSION >= VERSION_GC_1_3
-            expr = CExpr_ConvertToCondition(conditionExpr);
-#else
-            expr = CExpr2_ConvertScalarOperand(conditionExpr, 0, 1);
-            if (expr->rtype->type != TYPEINT && expr->rtype->type != TYPEFLOAT && expr->rtype->type != TYPEPOINTER)
-                CError_ReportError(ERR_ILLEGAL_OPERAND);
-#endif
+            CONVERT_CONDITION(expr, conditionExpr);
             CondJump(expr, endLabel = continueLabel = NewLabel(), 0, 0);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
@@ -2393,7 +2251,6 @@ void parse_statement(StatementContext *context)
                 return;
             }
             tk = TK_IDENTIFIER;
-            /* fallthrough */
         default:
             if (copts.cplusplus && isdeclaration(1, 0, 0, 0)) {
                 parse_declarations(0, 0, 0, 1);
@@ -2417,7 +2274,7 @@ static void CondJump(ENode *expr, CLabel *truelabel, char a, char b)
 {
     CLabel *label = NewLabel();
     generate_conditional_jump(expr, truelabel, label, a, b);
-    label->stmt = (Statement *)AppendStmt(2); /* AppendStmt statement view */
+    label->stmt = (Statement *)AppendStmt(2);
     ((Statement *)label->stmt)->label = label;
 }
 
@@ -2616,8 +2473,6 @@ void CFunc_SetupNewFuncArgs(Object *func, FuncArg *args)
     }
 }
 
-/* Builds a list of parameter Objects from a FuncArg
- * chain; each Object also gets a VarInfo. */
 ObjectList *create_arg_object_list(FuncArg *arg)
 {
     ObjectList *res = NULL;
@@ -2836,9 +2691,6 @@ void CFunc_Gen(Statement *context, Object *object, unsigned int options)
         CClass_DefineCovariantFuncs(object, &buf);
     }
 }
-
-/* A linked list of member initializer records: next, a discriminator byte at
- * 0x04 (2) and the member variable pointer at 0x0a. */
 
 void fn_00476e70(TypeClass *theclass, struct CtorChain *inits)
 {
