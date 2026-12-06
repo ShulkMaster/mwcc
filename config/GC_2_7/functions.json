@@ -11849,14 +11849,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004ba0b0",
+    "name": "has_indirect_class_objref",
     "address": "0x004ba0b0",
-    "size": 35
+    "size": 35,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004ba0e0",
+    "name": "has_class_objref",
     "address": "0x004ba0e0",
-    "size": 582
+    "size": 582,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "make_funccall_with_dexprs",

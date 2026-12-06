@@ -76,7 +76,6 @@ static Type *data_00580754;
 static ENode *MakeMonadic(ENode *inner);
 static ENode *MakeDiadic(ENode *left, ENode *right);
 static ENode *mkTemp(Type *t);
-static ENode *mkInd(ENode *src);
 static ENode *make_intconst(Type *type, SInt32 value);
 static ENode *make_diadic(ENode *left, ENode *right, UInt8 ty);
 static ENode *make_monadic(ENode *inner, UInt8 ty);
@@ -385,13 +384,6 @@ static inline ENode *CExpr_IntegralPromotion(ENode *expr)
     }
     expr->rtype = (Type *)&stsignedint;
     return expr;
-}
-
-static inline CInt64 convert_integer_constant(Type *type, Type *oldtype, CInt64 value)
-{
-    if (type == (Type *)&stbool)
-        return CMach_CalcIntDiadic(oldtype, value, 0x169, cint64_zero);
-    return CMach_CalcIntDiadic(type, value, 0x2b, cint64_zero);
 }
 
 /* Recursive expression-tree walker. */
@@ -926,34 +918,19 @@ ENode *CExpr_GetETEMPCopy(ENode *expr)
     tempCopy = (ENode *)lalloc(sizeof(ENode));
     *tempCopy = *temp;
 
-    target = mkInd(tempCopy);
+    target = makemonadicnode(tempCopy, EINDIRECT);
 #if VERSION >= VERSION_GC_2_7
     target->rtype = TYPE_POINTER(target->rtype)->target;
 #else
     target->rtype = expr->rtype;
 #endif
 
-    assignment = (ENode *)lalloc(sizeof(ENode));
-    assignment->type = EASS;
-    assignment->rtype = target->rtype;
-    assignment->data.diadic.left = target;
-    assignment->data.diadic.right = expr;
-    if (target->cost != expr->cost) {
-        assignment->cost = expr->cost;
-        if (target->cost > assignment->cost)
-            assignment->cost = target->cost;
-    } else {
-        assignment->cost = expr->cost + 1;
-        if (assignment->cost > 200)
-            assignment->cost = 200;
-    }
-    assignment->flags = (UInt16)((target->flags | expr->flags) & 3);
-
+    assignment = makediadicnode(target, expr, EASS);
     assignment->data.diadic.right = (ENode *)lalloc(sizeof(ENode));
     *assignment->data.diadic.right = *expr;
     *expr = *assignment;
 
-    result = mkInd(temp);
+    result = makemonadicnode(temp, EINDIRECT);
     result->rtype = expr->rtype;
 
     return result;
@@ -969,19 +946,6 @@ static ENode *mkTemp(Type *t)
     n->data.temp.type = t;
     n->data.temp.uniqueid = CParser_GetUniqueID();
     n->data.temp.needs_dtor = 0;
-    return n;
-}
-
-static ENode *mkInd(ENode *src)
-{
-    ENode *n = (ENode *)lalloc(sizeof(ENode));
-    n->type = EINDIRECT;
-    n->cost = src->cost;
-    if (n->cost == 0)
-        n->cost = 1;
-    n->flags = (UInt16)(src->flags & 3);
-    n->rtype = src->rtype;
-    n->data.diadic.left = src;
     return n;
 }
 
@@ -1045,7 +1009,7 @@ ENode *promote(ENode *expr, Type *type)
             expr->type = EFLOATCONST;
             expr->data.floatval = CMach_CalcFloatConvertFromInt(expr->rtype, expr->data.intval);
         } else {
-            expr->data.intval = convert_integer_constant(type, expr->rtype, expr->data.intval);
+            expr->data.intval = CExpr_IntConstConvert(type, expr->rtype, expr->data.intval);
         }
         expr->rtype = type;
         return expr;
@@ -2718,8 +2682,8 @@ Object *CExpr_ConversionIteratorNext(ConversionIterator *ctx)
                         if ((candidateType = candidate->type)->type != TYPEFUNC ||
                             !(TYPE_FUNC(candidate->type)->flags & FUNC_CONVERSION))
                             continue;
-                        returnType = TYPE_FUNC(foundType)->functype;
                         candidateReturnType = TYPE_FUNC(candidateType)->functype;
+                        returnType = TYPE_FUNC(foundType)->functype;
                         if (returnType->type == TYPEPOINTER && (TYPE_POINTER(returnType)->qual & Q_REFERENCE))
                             returnType = TYPE_POINTER(returnType)->target;
                         if (candidateReturnType->type == TYPEPOINTER &&
@@ -4348,12 +4312,10 @@ rightDone:
 
 char try_class_conversion_to_kind(ENode *expr, short kind, BinaryOperatorResult *result)
 {
-    int matchKind;
     Object *other;
     Type *conversionType;
     Object *conversion;
     Type *type;
-    TypeClass *theclass;
     ConversionIterator search;
 
     if ((type = expr->rtype)->type != TYPECLASS)
@@ -4364,21 +4326,13 @@ char try_class_conversion_to_kind(ENode *expr, short kind, BinaryOperatorResult 
     else if (kind + 0 == 5)
         kind = 1;
 
-    theclass = (TypeClass *)type;
-    memclrw(&search, sizeof(search));
-    if ((theclass->flags & CLASS_IS_CONVERTIBLE) != 0) {
-        search.myconiter.tclass = theclass;
-        search.coniter = &search.myconiter;
-        build_convertible_bases_tree(search.coniter);
-        CScope_InitObjectIterator(&search.objiter, theclass->nspace);
-    }
+    begin_conversion_search(&search, type);
     while ((conversion = CExpr_ConversionIteratorNext(&search)) != NULL) {
-        matchKind = kind;
         conversionType = ((TypeMemberFunc *)conversion->type)->functype;
-        if (CExpr2_kind(conversionType, matchKind) != 0) {
+        if (CExpr2_kind(conversionType, kind) != 0) {
             other = CExpr_ConversionIteratorNext(&search);
             while (other != NULL) {
-                if (CExpr2_kind(((TypeMemberFunc *)other->type)->functype, (int)kind) != 0)
+                if (CExpr2_kind(((TypeMemberFunc *)other->type)->functype, kind) != 0)
                     CError_ReportError(ERR_AMBIGUOUS_ACCESS_OVERLOADED_FUNCTION);
                 other = CExpr_ConversionIteratorNext(&search);
             }
@@ -4498,7 +4452,11 @@ Boolean select_operator_operand_types(Type *leftType, Type *rightType, SInt16 op
             goto arithmetic_conversion;
 
         default:
+#if VERSION >= VERSION_GC_2_7
+            CError_FATAL(4132);
+#else
             CError_FATAL(3948);
+#endif
             return 0;
     }
 }
@@ -4819,8 +4777,8 @@ Boolean CExpr_CheckOperator(short token, ENode *left, ENode *right, BinaryOperat
 #if VERSION >= VERSION_GC_2_7
 static inline Boolean CExpr2_IsTemplateFunction(ObjBase *base)
 {
-    Boolean found = 0;
-    Boolean isFunction = (base->otype == OT_OBJECT && ((Object *)base)->type->type == TYPEFUNC);
+    int found = 0;
+    int isFunction = base->otype == OT_OBJECT && ((Object *)base)->type->type == TYPEFUNC;
 
     if (isFunction && (TYPE_FUNC(((Object *)base)->type)->flags & FUNC_IS_TEMPL) != 0)
         found = 1;
