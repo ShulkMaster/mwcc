@@ -15012,9 +15012,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e6800",
+    "name": "CParser_ParseTypeOf",
     "address": "0x004e6800",
-    "size": 208
+    "size": 208,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_ParseAttribute",

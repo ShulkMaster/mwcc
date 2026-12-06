@@ -8787,9 +8787,10 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00463010",
+    "name": "CError_FunctionCallError",
     "address": "0x00463010",
-    "size": 1375
+    "size": 1375,
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "CError_ReportErrorAndUpdateToken",
@@ -8882,9 +8883,10 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00464e00",
+    "name": "append_type",
     "address": "0x00464e00",
-    "size": 4645
+    "size": 4645,
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "append_function_args",
@@ -8905,9 +8907,10 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00466990",
+    "name": "append_namespace_qualification",
     "address": "0x00466990",
-    "size": 408
+    "size": 408,
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "append_ctstate_list",
@@ -8922,9 +8925,10 @@
     "source": "src/frontend/CError.c"
   },
   {
-    "name": "fn_00466d10",
+    "name": "append_targ_expr",
     "address": "0x00466d10",
-    "size": 573
+    "size": 573,
+    "source": "src/frontend/CError.c"
   },
   {
     "name": "append_qualifiers",
@@ -14238,14 +14242,16 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e2e30",
+    "name": "CParser_CallBackAction",
     "address": "0x004e2e30",
-    "size": 75
+    "size": 75,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e2e80",
+    "name": "CParser_NewClassAction",
     "address": "0x004e2e80",
-    "size": 29
+    "size": 29,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_NewCallBackAction",
@@ -14289,14 +14295,16 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e3320",
+    "name": "CParser_RegisterNonGlobalClass",
     "address": "0x004e3320",
-    "size": 29
+    "size": 29,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e3340",
+    "name": "CParser_GetDeclSpecs",
     "address": "0x004e3340",
-    "size": 3861
+    "size": 3861,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_CheckTemplateClassScope",
@@ -14317,14 +14325,16 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e50e0",
+    "name": "CParser_ParseTypeOf",
     "address": "0x004e50e0",
-    "size": 208
+    "size": 208,
+    "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e51b0",
+    "name": "CParser_ParseAttribute",
     "address": "0x004e51b0",
-    "size": 1452
+    "size": 1452,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "CParser_ParseAttributeFunctionSummary",
@@ -14521,9 +14531,10 @@
     "source": "src/frontend/CParser.c"
   },
   {
-    "name": "fn_004e6e20",
+    "name": "is_typesame",
     "address": "0x004e6e20",
-    "size": 457
+    "size": 457,
+    "source": "src/frontend/CParser.c"
   },
   {
     "name": "fn_004e6ff0",

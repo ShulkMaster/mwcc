@@ -211,11 +211,11 @@ extern void fn_0048c290(void);
 extern void CParser_GetDeclSpecs(DeclInfo *state, Boolean allowObject);
 #if VERSION >= VERSION_GC_1_3
 extern Type *CParser_ParseTypeID(UInt32 *qual, Boolean *flag);
-extern unsigned char CParser_CheckTemplateClassScope(Type *type, Boolean reportError);
-#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type, reportError)
+extern unsigned char CParser_CheckTemplateClassScope(TemplClass *tmclass, Boolean reportError);
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(TEMPL_CLASS(type), reportError)
 #else
-extern unsigned char CParser_CheckTemplateClassScope(Type *type);
-#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(type)
+extern unsigned char CParser_CheckTemplateClassScope(TemplClass *tmclass);
+#define CHECK_TEMPLATE_CLASS_SCOPE(type, reportError) CParser_CheckTemplateClassScope(TEMPL_CLASS(type))
 #endif
 extern int parse_dtype_specifiers(DeclInfo *state);
 extern void CParser_ParseDeclSpec(DeclInfo *st, int arg2);

@@ -352,6 +352,7 @@
   "_BE_elf_CreateSectionRec": "0x004db050",
   "_BE_elf_CreateSectionWithRelocations": "0x004db090",
   "_BE_elf_FreeSectionBuffers": "0x004dad20",
+  "_BE_elf_SetDeclSection": "0x004dadf0",
   "_BE_elf_SetRelocationValue": "0x004da230",
   "_BE_symbol_ResetSymbolTail": "0x004d0990",
   "_BitVectors_CopyAndCheckChanged": "0x0057ad60",

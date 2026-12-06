@@ -114,6 +114,13 @@ static void CError_BufferAppendChar(StrBuf *eb, char ch)
     }
 }
 
+static void CError_GetErrorString(char *buf, int code)
+{
+    if (code < 100 || code >= CERROR_STR_MAX)
+        CError_FATAL(ASSERT_LINE(138, 142));
+    COS_GetString(buf, 10000, code - 99);
+}
+
 static void CError_BufferInit(StrBuf *eb, char *buf, SInt32 bufSize)
 {
     eb->start = eb->cursor = buf;
@@ -305,19 +312,24 @@ void append_ctstate_list(StrBuf *buf, TemplArg *node)
 
 void append_namespace_qualification(StrBuf *buf, NameSpace *ns)
 {
+#if VERSION >= VERSION_GC_1_3
+    TemplArg *args;
+#endif
+
     for (; ns; ns = ns->parent) {
         if (ns->name) {
             append_namespace_qualification(buf, ns->parent);
             if (ns->theclass) {
                 CError_BufferAppendString(buf, ns->theclass->classname->name);
-                if (ns->theclass->flags & CLASS_IS_TEMPL_INST)
-#if VERSION >= VERSION_GC_2_7
-                    append_ctstate_list(buf, !((TemplClassInst *)ns->theclass)->oargs
-                                                 ? ((TemplClassInst *)ns->theclass)->inst_args
-                                                 : ((TemplClassInst *)ns->theclass)->oargs);
+                if (ns->theclass->flags & CLASS_IS_TEMPL_INST) {
+#if VERSION >= VERSION_GC_1_3
+                    if ((args = TEMPL_CLASS_INST(ns->theclass)->oargs) == NULL)
+                        args = TEMPL_CLASS_INST(ns->theclass)->inst_args;
+                    append_ctstate_list(buf, args);
 #else
-                    append_ctstate_list(buf, ((TemplClassInst *)ns->theclass)->inst_args);
+                    append_ctstate_list(buf, TEMPL_CLASS_INST(ns->theclass)->inst_args);
 #endif
+                }
             } else
                 CError_BufferAppendString(buf, ns->name->name);
             CError_BufferAppendString(buf, "::");
@@ -325,8 +337,6 @@ void append_namespace_qualification(StrBuf *buf, NameSpace *ns)
         }
     }
 }
-
-#pragma inline_depth(4)
 
 void append_pointer_declarator(StrBuf *buf, Type *type)
 {
@@ -512,6 +522,11 @@ void append_type(StrBuf *buf, Type *type, UInt32 qualifiers)
                 case IT_LONGDOUBLE:
                     CError_BufferAppendString(buf, "long double");
                     return;
+#if VERSION >= VERSION_GC_1_3
+                case IT_19:
+                    CError_BufferAppendString(buf, "__vec2x32float__");
+                    return;
+#endif
                 default:
                     CompilerGetCString(5, integralError);
                     sprintf(error_message_buffer, integralError, "CError.c", ASSERT_LINE(557, 584));
@@ -595,8 +610,10 @@ void append_type(StrBuf *buf, Type *type, UInt32 qualifiers)
                     case TYPEFUNC:
                         if ((TYPE_FUNC(baseType)->flags & FUNC_PASCAL) != 0)
                             CError_BufferAppendString(buf, "pascal ");
+#if VERSION < VERSION_GC_1_3
                         if ((TYPE_FUNC(baseType)->flags & 0x1000000) != 0)
                             CError_BufferAppendString(buf, "__mpwc ");
+#endif
                         append_type(buf, TYPE_FUNC(baseType)->functype, 0);
                         CError_BufferAppendString(buf, " (");
                         append_pointer_declarator(buf, type);
@@ -624,8 +641,10 @@ void append_type(StrBuf *buf, Type *type, UInt32 qualifiers)
                 case TYPEFUNC:
                     if ((TYPE_FUNC(type)->flags & FUNC_PASCAL) != 0)
                         CError_BufferAppendString(buf, "pascal ");
+#if VERSION < VERSION_GC_1_3
                     if ((TYPE_FUNC(type)->flags & 0x1000000) != 0)
                         CError_BufferAppendString(buf, "__mpwc ");
+#endif
                     append_qualifiers(buf, qualifiers);
                     append_type(buf, TYPE_FUNC(type)->functype, 0);
                     CError_BufferAppendChar(buf, ' ');
@@ -689,7 +708,7 @@ char *CError_GetTypeString(Type *type, int qualifiers, char useAlternateAllocato
     return (char *)strcpy(text, ctx.start);
 }
 
-void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *type)
+void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, TypeFunc *tfunc)
 {
     char *n;
     Boolean done;
@@ -708,9 +727,9 @@ void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *
     if (!done) {
         n = CMangler_GetOperator(name);
         if (n == NULL) {
-            if (type != NULL && (TYPE_FUNC(type)->flags & FUNC_CONVERSION) != 0) {
+            if (tfunc != NULL && (tfunc->flags & FUNC_CONVERSION) != 0) {
                 CError_BufferAppendString(buf, "operator ");
-                append_type(buf, TYPE_FUNC(type)->functype, TYPE_FUNC(type)->qual);
+                append_type(buf, tfunc->functype, tfunc->qual);
             } else {
                 CError_BufferAppendString(buf, name->name);
             }
@@ -722,28 +741,26 @@ void append_function_name(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *
 
 #if VERSION >= VERSION_GC_1_3
 void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TemplArg *templargs,
-                                         Type *type)
+                                         TypeFunc *tfunc)
 #else
-void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, Type *type)
+void append_qualified_function_signature(StrBuf *buf, NameSpace *ns, HashNameNode *name, TypeFunc *tfunc)
 #endif
 {
-    TypeMemberFunc *funcType;
 #if VERSION >= VERSION_GC_1_3
     while (ns->is_templ && ns->parent)
         ns = ns->parent;
 #endif
     append_namespace_qualification(buf, ns);
-    append_function_name(buf, ns, name, type);
+    append_function_name(buf, ns, name, tfunc);
 #if VERSION >= VERSION_GC_1_3
     append_ctstate_list(buf, templargs);
 #endif
-    if (type) {
+    if (tfunc) {
 #if VERSION >= VERSION_GC_1_3
-        if (!templargs && (TYPE_FUNC(type)->flags & FUNC_IS_TEMPL))
+        if (!templargs && (tfunc->flags & FUNC_IS_TEMPL))
             CError_BufferAppendString(buf, "<...>");
 #endif
-        funcType = TYPE_METHOD(type);
-        append_function_args(buf, funcType, 0);
+        append_function_args(buf, TYPE_METHOD(tfunc), 0);
     } else
         CError_BufferAppendString(buf, "()");
 }
@@ -753,7 +770,7 @@ void append_object_name(StrBuf *sb, Object *obj)
 #if VERSION >= VERSION_GC_1_3
     if (obj->type->type == TYPEFUNC) {
         append_qualified_function_signature(sb, obj->nspace, obj->name,
-                                            obj->u.func.inst ? obj->u.func.inst->args : NULL, obj->type);
+                                            obj->u.func.inst ? obj->u.func.inst->args : NULL, TYPE_FUNC(obj->type));
     } else {
         append_namespace_qualification(sb, obj->nspace);
         CError_BufferAppendString(sb, obj->name->name);
@@ -780,7 +797,7 @@ void append_object_name(StrBuf *sb, Object *obj)
             sb->avail -= n;
         }
     } else {
-        append_qualified_function_signature(sb, obj->nspace, obj->name, obj->type);
+        append_qualified_function_signature(sb, obj->nspace, obj->name, TYPE_FUNC(obj->type));
     }
 #endif
 }
@@ -833,7 +850,7 @@ char *CError_GetQualifiedName(NameSpace *nameSpace, HashNameNode *name)
     return strcpy(newdata, sb.start);
 }
 
-char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name, Type *x)
+char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name, TypeFunc *tfunc)
 {
     StrBuf s;
     char buf[256];
@@ -843,9 +860,9 @@ char *CError_BuildNameSpaceNameTypeString(NameSpace *nspace, HashNameNode *name,
     s.avail = 255;
     s.size = s.avail;
 #if VERSION >= VERSION_GC_1_3
-    append_qualified_function_signature(&s, nspace, name, NULL, x);
+    append_qualified_function_signature(&s, nspace, name, NULL, tfunc);
 #else
-    append_qualified_function_signature(&s, nspace, name, x);
+    append_qualified_function_signature(&s, nspace, name, tfunc);
 #endif
     CError_BufferTerminate(&s);
     p = (char *)lalloc(s.size + 1);
@@ -1126,18 +1143,15 @@ void CError_FunctionCallError(short errorCode, ObjectList *objects, ENodeList *a
     StrBuf message;
     char messageBuffer[256];
     char *cursor;
-    int diagnosticCode;
     ENodeList *argument;
 
     if (trychain != NULL)
         longjmp(trychain->jmpbuf, 1);
 
-    if ((diagnosticCode = errorCode) < 100 || diagnosticCode >= CERROR_STR_MAX)
-        CError_FATAL(ASSERT_LINE(138, 142));
-    COS_GetString(error_message_buffer, 10000, diagnosticCode - 99);
+    CError_GetErrorString(error_message_buffer, errorCode);
 
     CError_BufferInit(&message, messageBuffer, sizeof(messageBuffer));
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     while (objects != NULL && objects->object->otype != OT_OBJECT)
         objects = objects->next;
     CError_ASSERT(1268, objects != NULL);
@@ -1150,7 +1164,7 @@ void CError_FunctionCallError(short errorCode, ObjectList *objects, ENodeList *a
             case '*':
                 if (objects->object->type->type == TYPEFUNC) {
                     append_function_name(&message, objects->object->nspace, objects->object->name,
-                                         objects->object->type);
+                                         TYPE_FUNC(objects->object->type));
                     if ((TYPE_METHOD(objects->object->type)->flags & FUNC_METHOD) != 0 &&
                         (TYPE_METHOD(objects->object->type)->flags & FUNC_IS_CTOR) != 0 &&
                         (TYPE_CLASS(TYPE_METHOD(objects->object->type)->theclass)->flags & CLASS_HAS_VBASES) != 0 &&
@@ -1185,8 +1199,7 @@ void CError_FunctionCallError(short errorCode, ObjectList *objects, ENodeList *a
         }
     }
     append_instantiation_stack(&message);
-    diagnosticCode += 10000;
-    report_diagnostic(diagnosticCode, message.start, 0, 0);
+    report_diagnostic(10000 + errorCode, message.start, 0, 0);
 }
 
 void CError_OverloadedFunctionError(Object *name, struct ObjectList *names)
