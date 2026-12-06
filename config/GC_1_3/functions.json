@@ -16850,14 +16850,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00518060",
+    "name": "append_objtype_image",
     "address": "0x00518060",
-    "size": 292
+    "size": 292,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00518190",
+    "name": "write_objtype",
     "address": "0x00518190",
-    "size": 292
+    "size": 292,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_enum_const",
@@ -16872,9 +16874,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00518640",
+    "name": "serialize_reference_type_entries",
     "address": "0x00518640",
-    "size": 185
+    "size": 185,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_prec_recs",
@@ -16949,9 +16952,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051a440",
+    "name": "write_templ_func_instances",
     "address": "0x0051a440",
-    "size": 577
+    "size": 577,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "append_saved_prep_tokens",

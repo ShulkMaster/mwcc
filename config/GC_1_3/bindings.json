@@ -542,6 +542,7 @@
   "_InlineAsmPPC_ClassifyIdentifier": "0x004adae0",
   "_InlineAsmPPC_ParseDirective": "0x004ad150",
   "_InlineAsmPPC_ParseDirectiveIdentifier": "0x004ad130",
+  "_InlineAsm_GetObjectByIndex": "0x0052dc20",
   "_InlineAsm_LongJump": "0x0052f050",
   "_InlineAsm_labelref": "0x005e73e8",
   "_Intrinsics_InitRegistrations": "0x004c35e0",

@@ -88,6 +88,7 @@
   "_CodeGen_ExpandSpecialMacro": "0x0042ebe0",
   "_CodeGen_ParseDeclspecSection": "0x00432490",
   "_ConstantPropagation_PropagateConstantsInBlock": "0x005767d0",
+  "_InlineAsm_GetObjectByIndex": "0x0052f660",
   "_InlineAsm_labelref": "0x005ef3a0",
   "_Intrinsics_IsRegisteredObject": "0x004c4730",
   "_Intrinsics_MakeAltivecCall": "0x004cdde0",

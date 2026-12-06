@@ -322,6 +322,9 @@ extern Object *CParser_ParseObject(void);
 extern Boolean CParser_ReInitRuntimeObjects(Boolean flag);
 extern Object *CParser_NewRTFunc(Type *returnType, HashNameNode *name, char mangleName, int argumentCount, ...);
 extern struct Object *data_005870d8;
+#if VERSION >= VERSION_GC_1_3
+extern struct Object *clear_func;
+#endif
 extern struct Object *destructor_aware_call_rtfunc;
 extern struct Object *data_005875a0;
 extern struct Object *data_00587654;
