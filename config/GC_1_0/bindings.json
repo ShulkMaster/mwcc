@@ -1997,8 +1997,6 @@
   "_qualtest": "0x00501ff0",
   "_range_int32_max": "0x00526320",
   "_read_escaped_character": "0x004afc60",
-  "_read_precompiled_header_data": "0x004b9e70",
-  "_read_precompiled_header_data_at_offset": "0x004b9e70",
   "_record_var_part_use": "0x004432c0",
   "_register_definition_heads": "0x00557ef0",
   "_register_peephole_rules": "0x004a60e0",

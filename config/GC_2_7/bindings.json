@@ -1081,8 +1081,6 @@
   "_alloc_g_link": "0x00404300",
   "_alloc_g_unlink": "0x00404340",
   "_alloc_state": "0x005e3b64",
-  "_append_alignment_padding": "0x0051f3e0",
-  "_append_data_and_count_size": "0x0051f3b0",
   "_append_file_to_overlay@16": "0x0041a2f0",
   "_arg_index": "0x005dd34c",
   "_argument_space": "0x005ef2dc",

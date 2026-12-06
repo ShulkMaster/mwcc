@@ -74,14 +74,6 @@ static SInt16 local_name_counter;
 static struct CleanNode *data_00580890;
 #pragma options align = reset
 
-static FuncArg *FindNameLink(FuncArg *list, HashNameNode *name);
-static void CondJump(ENode *expr, CLabel *truelabel, char a, char b);
-static CLabel *FindLabel(void);
-static unsigned char IsLabel(void);
-static CLabel *NewLabel(void);
-static void *NewScope(void);
-static void CFunc_InitVariableInfo(Object *obj);
-
 inline void RestoreBlock(void *block)
 {
     cscope_current = ((struct DeclBlock *)block)->parent_nspace;
@@ -188,17 +180,17 @@ static inline Statement *CFunc_InsertStatement(char type, Statement *after)
     return stmt;
 }
 
-static inline FuncArg *fn_0047c620_inline1(long v7, int v0)
+static inline FuncArg *fn_0047c620_inline1(long nameValue, int argsValue)
 {
-    int v8;
-    FuncArg *v9;
-    v8 = v7;
-    v9 = (FuncArg *)v0;
-    while ((int)v9 != 0) {
-        if ((HashNameNode *)v8 == v9->name) {
-            return v9;
+    int name;
+    FuncArg *arg;
+    name = nameValue;
+    arg = (FuncArg *)argsValue;
+    while ((int)arg != 0) {
+        if ((HashNameNode *)name == arg->name) {
+            return arg;
         }
-        v9 = v9->next;
+        arg = arg->next;
     }
     return NULL;
 }
@@ -206,13 +198,11 @@ static inline FuncArg *fn_0047c620_inline1(long v7, int v0)
 struct DeclBlock *CFunc_NewDeclBlock(void)
 {
     DeclBlock *node;
-    DeclBlock *tail;
-    struct NameSpace *obj;
+    NameSpace *nspace;
 
     node = (DeclBlock *)lalloc(0xe);
     if (data_00580870 != NULL) {
-        tail = saved_global_values_tail;
-        tail->next = node;
+        saved_global_values_tail->next = node;
         saved_global_values_tail = node;
     } else {
         saved_global_values_tail = data_00580870 = node;
@@ -220,9 +210,9 @@ struct DeclBlock *CFunc_NewDeclBlock(void)
     node->index = data_00580878++;
     node->parent_nspace = cscope_current;
     node->dobjstack = cexcept_dobjstack;
-    obj = CScope_NewListNameSpace(NULL, 0);
-    obj->parent = cscope_current;
-    cscope_current = obj;
+    nspace = CScope_NewListNameSpace(NULL, 0);
+    nspace->parent = cscope_current;
+    cscope_current = nspace;
     return node;
 }
 
@@ -273,6 +263,16 @@ void fn_0047ca70(Type **pt)
     if (!CDecl_CheckObjectType(*pt)) {
         *pt = (Type *)&stsignedint;
     }
+}
+
+static FuncArg *FindNameLink(FuncArg *list, HashNameNode *name)
+{
+    FuncArg *p;
+
+    for (p = list; p != NULL; p = p->next)
+        if (name == p->name)
+            return p;
+    return NULL;
 }
 
 void parse_old_style_parameter_names(DeclInfo *scope)
@@ -659,16 +659,6 @@ ENode *create_temp_node2(Type *type)
     return result;
 }
 
-static FuncArg *FindNameLink(FuncArg *list, HashNameNode *name)
-{
-    FuncArg *p;
-
-    for (p = list; p != NULL; p = p->next)
-        if (name == p->name)
-            return p;
-    return NULL;
-}
-
 ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list)
 {
     ENode *right;
@@ -980,9 +970,9 @@ Statement *insert_conditional_goto_cleanup(Statement *statement)
     data->name = data->uniquename = CParser_GetUniqueName();
     tail = CFunc_EmitCleanups(statement, statement->dobjstack,
                               CFunc_CommonScope(statement, statement->label->stmt->dobjstack));
-    jump = CFunc_InsertStatement(ST_GOTO, tail);
+    jump = CFunc_InsertAfterStatement(ST_GOTO, tail);
     jump->label = statement->label;
-    target = CFunc_InsertStatement(ST_LABEL, jump);
+    target = CFunc_InsertAfterStatement(ST_LABEL, jump);
     target->label = data;
     data->stmt = target;
     statement->label = data;
@@ -1592,6 +1582,45 @@ void check_function_result_automatic_variable(ENode *e)
     }
 }
 
+static CLabel *NewLabel(void)
+{
+    CLabel *label = (CLabel *)lalloc(0x14);
+    memclrw(label, 0x14);
+    label->uniquename = CParser_GetUniqueName();
+    label->name = label->uniquename;
+    return label;
+}
+
+static void CondJump(ENode *expr, CLabel *truelabel, char a, char b)
+{
+    CLabel *label = NewLabel();
+    generate_conditional_jump(expr, truelabel, label, a, b);
+    label->stmt = (Statement *)CFunc_AppendStatement(2);
+    ((Statement *)label->stmt)->label = label;
+}
+
+static CLabel *FindLabel(void)
+{
+    CLabel *label;
+    for (label = Labels; label; label = label->next)
+        if ((HashNameNode *)data_00587fa0 == label->name)
+            return label;
+    return NULL;
+}
+
+static unsigned char IsLabel(void)
+{
+    HashNameNode *id;
+    short save;
+    short t;
+    id = data_00587fa0;
+    save = token_value_kind_or_string_length;
+    t = CPrepTokenizer_GetNextTokenAndRestorePosition();
+    data_00587fa0 = id;
+    token_value_kind_or_string_length = save;
+    return t == 0x3a;
+}
+
 void parse_statement(StatementContext *context)
 {
     DeclBlock *ifScope;
@@ -1684,7 +1713,7 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !copts.ARMscoping && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = NewScope();
+                newScope = CFunc_NewDeclBlock();
                 switchScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
@@ -1790,7 +1819,7 @@ void parse_statement(StatementContext *context)
                     CExpr_CheckUnusedExpression(expr);
                 } else {
                     if (!copts.ARMscoping)
-                        forScope = NewScope();
+                        forScope = CFunc_NewDeclBlock();
                     expr = parse_declarations(0, 1, 1, 0);
                     if (forScope && CScope_IsEmptyNameSpace(cscope_current)) {
                         RestoreBlock(forScope);
@@ -1811,7 +1840,7 @@ void parse_statement(StatementContext *context)
             if (tk != ';') {
                 if (copts.cplusplus && !copts.ARMscoping && isdeclaration(1, 0, 0, 0x3d)) {
                     if (!forScope)
-                        forScope = NewScope();
+                        forScope = CFunc_NewDeclBlock();
                     conditionExpr = parse_declarations(0, 1, 0, 0);
                     if (CScope_IsEmptyNameSpace(cscope_current)) {
                         RestoreBlock(forScope);
@@ -1871,7 +1900,7 @@ void parse_statement(StatementContext *context)
             bodyContext.loopContinue = continueLabel;
             bodyContext.loopBreak = breakLabel;
             if (tk != '{') {
-                bodyScope = NewScope();
+                bodyScope = CFunc_NewDeclBlock();
                 CFunc_CompoundStatement(&bodyContext);
                 RestoreBlock(bodyScope);
             } else
@@ -1956,7 +1985,7 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !copts.ARMscoping && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = NewScope();
+                newScope = CFunc_NewDeclBlock();
                 whileScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
@@ -2024,7 +2053,7 @@ void parse_statement(StatementContext *context)
             else
                 tk = CPrepTokenizer_GetNextToken();
             if (copts.cplusplus && !copts.ARMscoping && isdeclaration(1, 0, 0, 0x3d)) {
-                newScope = NewScope();
+                newScope = CFunc_NewDeclBlock();
                 ifScope = newScope;
                 conditionExpr = parse_declarations(0, 1, 0, 0);
                 if (CScope_IsEmptyNameSpace(cscope_current)) {
@@ -2171,48 +2200,9 @@ void parse_statement(StatementContext *context)
         CError_ReportErrorAndUpdateToken(ERR_SEMICOLON_EXPECTED);
 }
 
-static void CondJump(ENode *expr, CLabel *truelabel, char a, char b)
-{
-    CLabel *label = NewLabel();
-    generate_conditional_jump(expr, truelabel, label, a, b);
-    label->stmt = (Statement *)CFunc_AppendStatement(2);
-    ((Statement *)label->stmt)->label = label;
-}
-
-static CLabel *FindLabel(void)
-{
-    CLabel *label;
-    for (label = Labels; label; label = label->next)
-        if ((HashNameNode *)data_00587fa0 == label->name)
-            return label;
-    return NULL;
-}
-
-static unsigned char IsLabel(void)
-{
-    HashNameNode *id;
-    short save;
-    short t;
-    id = data_00587fa0;
-    save = token_value_kind_or_string_length;
-    t = CPrepTokenizer_GetNextTokenAndRestorePosition();
-    data_00587fa0 = id;
-    token_value_kind_or_string_length = save;
-    return t == 0x3a;
-}
-
-static CLabel *NewLabel(void)
-{
-    CLabel *label = (CLabel *)lalloc(0x14);
-    memclrw(label, 0x14);
-    label->uniquename = CParser_GetUniqueName();
-    label->name = label->uniquename;
-    return label;
-}
-
 void CFunc_CompoundStatement(struct StatementContext *context)
 {
-    struct NameSpaceLookupList *scope = NewScope();
+    DeclBlock *scope = CFunc_NewDeclBlock();
 
     if (tk == '{') {
         tk = CPrepTokenizer_GetNextToken();
@@ -2230,23 +2220,10 @@ void CFunc_CompoundStatement(struct StatementContext *context)
     RestoreBlock(scope);
 }
 
-static void *NewScope(void)
+static void CFunc_InitVariableInfo(Object *obj)
 {
-    struct DeclBlock *s = lalloc(0xe);
-    NameSpace *ns;
-    if (data_00580870) {
-        saved_global_values_tail->next = s;
-        saved_global_values_tail = s;
-    } else {
-        saved_global_values_tail = data_00580870 = s;
-    }
-    s->index = data_00580878++;
-    s->parent_nspace = cscope_current;
-    s->dobjstack = cexcept_dobjstack;
-    ns = CScope_NewListNameSpace(NULL, 0);
-    ns->parent = (NameSpace *)cscope_current;
-    cscope_current = ns;
-    return s;
+    obj->u.var.info = CPrep_AllocateVarInfo();
+    obj->u.var.info->func = cscope_currentfunc;
 }
 
 void create_local_object_copy(Object *func, TypeIntegral *type, Type *type2, Boolean flag)
@@ -2289,12 +2266,6 @@ void create_local_object_copy(Object *func, TypeIntegral *type, Type *type2, Boo
     if ((Type *)type != type2)
         expr = promote(expr, type2);
     stmt->expr = makediadicnode(create_objectnode(newfunc), expr, EASS);
-}
-
-static void CFunc_InitVariableInfo(Object *obj)
-{
-    obj->u.var.info = CPrep_AllocateVarInfo();
-    obj->u.var.info->func = cscope_currentfunc;
 }
 
 void CFunc_SetupNewFuncArgs(Object *func, FuncArg *args)
