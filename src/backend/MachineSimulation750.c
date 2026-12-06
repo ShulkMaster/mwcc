@@ -112,11 +112,9 @@ static inline void record_opt_arg(PCodeInstruction *p)
 int fn_0052f330(PCodeInstruction *instruction)
 {
     int count;
-    unsigned int flags;
 
-    flags = instruction->flags;
     count = data_00576f28[instruction->opcode].latency;
-    if ((flags & PCodeInstruction_CloneExtraOperandExcluded) != 0) {
+    if ((PCODE_FLAG_SET_F(instruction) & fRecordBit) != 0) {
         count += 2;
     }
     if ((instruction->opcode == PC_LMW) || (instruction->opcode == PC_STMW)) {
@@ -180,8 +178,8 @@ int fn_0052f120(struct PCodeInstruction *instruction)
             return 0;
     } else if ((&data_00582e70)[kind].instr != NULL)
         return 0;
-    if ((instruction->flags & PCodeInstruction_ImplicitDefinition) != 0 && (other = data_00582e90.instr) != NULL &&
-        (other->flags & PCodeInstruction_ImplicitDefinition) != 0)
+    if ((instruction->flags & fIsWrite) != 0 && (other = data_00582e90.instr) != NULL &&
+        (other->flags & fIsWrite) != 0)
         return 0;
     return 1;
 }

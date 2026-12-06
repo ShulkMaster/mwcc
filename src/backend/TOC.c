@@ -420,7 +420,7 @@ void replace_vector_constant_with_objectref(ENode *node)
     MWVector128 *newValue;
     DeclInfo objectInfo;
     newValue = (MWVector128 *)galloc(sizeof(*newValue));
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     CMach_InitVectorMem(node->rtype, node->data.vector128val, newValue, 1);
 #else
     CMach_InitVectorMem(node->rtype, node->data.vector128val, newValue);

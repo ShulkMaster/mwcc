@@ -106,7 +106,7 @@ int get_instruction_cost(PCodeInstruction *instruction)
 {
     int cost = data_00578e50[instruction->opcode].latency;
 
-    if (instruction->flags & fRecordBit) {
+    if (PCODE_FLAG_SET_F(instruction) & fRecordBit) {
         cost += 2;
     }
     if (instruction->opcode == PC_LMW || instruction->opcode == PC_STMW) {

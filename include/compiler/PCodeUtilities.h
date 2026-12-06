@@ -7,6 +7,7 @@
 extern "C" {
 #endif
 
+extern int branch_count_volatiles(void);
 extern PCodeInstruction *PCodeUtilities_MakeInstructionWithObject(short opcode, short operand, Object *object,
                                                                   short flags, char appendToBlock);
 extern void PCodeUtilities_EmitAddress(short resultReg, short baseReg, struct Object *object, short offset);

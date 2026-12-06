@@ -31,7 +31,7 @@ static int Coloring_IsPairedGPRObject(Object *object);
 static void Coloring_BindObjects(ObjectList *item, int reg_class);
 static void Coloring_DecrementNeighbors(InterferenceNode *node);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void Coloring_MarkSpecialRegisters(char reg_class)
 {
     unsigned int reg;
@@ -471,7 +471,11 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersVR > 0x20) {
+#if VERSION >= VERSION_GC_1_3
+        SpillCode_BuildInterference(function);
+#else
         SpillCode_BuildInterference(function, 9, gUsedVirtualRegistersVR);
+#endif
         Coloring_SetupVRs();
         spill = 0;
         if (Coloring_SelectColors(9, Coloring_SimplifyGraph(9, Registers_AvailableVRs(), gUsedVirtualRegistersVR)) == 0)
@@ -494,7 +498,11 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersGPR > 0x20) {
+#if VERSION >= VERSION_GC_1_3
+        SpillCode_BuildInterference(function);
+#else
         SpillCode_BuildInterference(function, 0, gUsedVirtualRegistersGPR);
+#endif
         Coloring_SetupGPRs();
         spill = 0;
         if (Coloring_SelectColors(0, Coloring_SimplifyGraph(0, Registers_AvailableGPRs(), gUsedVirtualRegistersGPR)) ==
@@ -516,7 +524,11 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersFPR > 0x20) {
+#if VERSION >= VERSION_GC_1_3
+        SpillCode_BuildInterference(function);
+#else
         SpillCode_BuildInterference(function, 1, gUsedVirtualRegistersFPR);
+#endif
         Coloring_SetupFPRs();
         spill = 0;
         if (Coloring_SelectColors(1, Coloring_SimplifyGraph(1, Registers_AvailableFPRs(), gUsedVirtualRegistersFPR)) ==
@@ -617,7 +629,11 @@ static void Coloring_RunClass(Object *function, int reg_class, int register_coun
 
     retry = 1;
     while (retry && register_count > 32) {
+#if VERSION >= VERSION_GC_1_3
+        SpillCode_BuildInterference(function);
+#else
         SpillCode_BuildInterference(function, reg_class, register_count);
+#endif
         setup_class();
         retry = 0;
         graph = Coloring_SimplifyGraph(reg_class, available_registers(), register_count);

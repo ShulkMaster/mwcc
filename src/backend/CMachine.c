@@ -645,7 +645,7 @@ void CMach_InitIntMem(Type *type, CInt64 val, void *mem)
     }
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem, Boolean convertEndian)
 #else
 void CMach_InitVectorMem(Type *type, MWVector128 val, void *mem)

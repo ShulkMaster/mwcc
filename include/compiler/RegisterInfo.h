@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern short last_exception_register[RegClassMax];
 extern short first_fe_temporary_register[RegClassMax];
 extern short _FP_;

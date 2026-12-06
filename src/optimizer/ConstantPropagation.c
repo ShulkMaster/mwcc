@@ -45,7 +45,7 @@ static int GetSync(int index, short *out, short *typeout);
 static int GetConst(int index, short *out);
 static void SetType(PCodeInstruction *p, short t);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void COpt_LoadDeletion(Object *function)
 #else
 void COpt_LoadDeletion(void)
@@ -217,7 +217,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                 }
                 break;
             case PC_RLWINM:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     if (instruction->operandData.operands[2].value.signed_value == 0 &&
                         instruction->operandData.operands[4].value.signed_value == 0x1f) {
                         if (GetConst(instruction->operandData.operands[1].value.reg, &constant) &&
@@ -237,7 +237,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                                 (kind == 1 && instruction->operandData.operands[3].value.signed_value <= 0x18)) {
                                 instruction->opcode = PC_MR;
                                 instruction->operand_count = 2;
-                                instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                                instruction->flags |= fIsMove;
                                 constantPropagationChanged = gConstantPropagationChanged = 1;
                             } else if (GetMask(instruction->operandData.operands[1].value.reg, &knownMask)) {
                                 rangeMask = RangeMask(instruction->operandData.operands[3],
@@ -245,7 +245,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                                 if ((knownMask & rangeMask) == knownMask) {
                                     instruction->opcode = PC_MR;
                                     instruction->operand_count = 2;
-                                    instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                                    instruction->flags |= fIsMove;
                                     constantPropagationChanged = gConstantPropagationChanged = 1;
                                 }
                             }
@@ -254,7 +254,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                 }
                 break;
             case PC_EXTSH:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     if (GetConst(instruction->operandData.operands[1].value.reg, &constant)) {
                         SetType(instruction, PC_LI);
                         instruction->operand_count = 2;
@@ -265,13 +265,13 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                     } else if ((unsigned)(GetKind(instruction->operandData.operands[1].value.reg) - 1) <= 1) {
                         instruction->opcode = PC_MR;
                         instruction->operand_count = 2;
-                        instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                        instruction->flags |= fIsMove;
                         constantPropagationChanged = gConstantPropagationChanged = 1;
                     }
                 }
                 break;
             case PC_EXTSB:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     if (GetConst(instruction->operandData.operands[1].value.reg, &constant) && constant >= -0x80 &&
                         constant <= 0x7f) {
                         SetType(instruction, PC_LI);
@@ -283,13 +283,13 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                     } else if (GetKind(instruction->operandData.operands[1].value.reg) == 1) {
                         instruction->opcode = PC_MR;
                         instruction->operand_count = 2;
-                        instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                        instruction->flags |= fIsMove;
                         constantPropagationChanged = gConstantPropagationChanged = 1;
                     }
                 }
                 break;
             case PC_ADDI:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     immediate = instruction->operandData.operands[2].value.signed_value;
                     if (GetConst(instruction->operandData.operands[1].value.reg, &constant)) {
                         if (immediate + constant == (short)(immediate + constant)) {
@@ -304,11 +304,11 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                 }
                 break;
             case PC_ADD:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     if (GetConst(instruction->operandData.operands[2].value.reg, &constant)) {
                         if (constant == 0) {
                             instruction->opcode = PC_MR;
-                            instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                            instruction->flags |= fIsMove;
                             instruction->operand_count = 2;
                         } else {
                             instruction->opcode = PC_ADDI;
@@ -333,7 +333,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                             instruction->operandData.operands[1] = instruction->operandData.operands[2];
                             if (constant == 0) {
                                 instruction->opcode = PC_MR;
-                                instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                                instruction->flags |= fIsMove;
                                 instruction->operand_count = 2;
                             } else {
                                 instruction->opcode = PC_ADDI;
@@ -375,7 +375,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                 }
                 break;
             case PC_OR:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     if (GetConst(instruction->operandData.operands[2].value.reg, &constant)) {
                         if (constant != 0) {
                             instruction->opcode = PC_ORI;
@@ -422,7 +422,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                 }
                 break;
             case PC_SUBF:
-                if ((instruction->flags & PCodeInstruction_CloneExtraOperandExcluded) == 0) {
+                if ((instruction->flags & fRecordBit) == 0) {
                     if (GetConst(instruction->operandData.operands[1].value.reg, &constant) &&
                         -constant == (short)-constant) {
                         if (GetConst(instruction->operandData.operands[2].value.reg, &secondConstant) &&
@@ -435,7 +435,7 @@ void ConstantPropagation_PropagateConstantsInBlock(struct PCodeBlock *block)
                         } else {
                             if (constant == 0) {
                                 instruction->opcode = PC_MR;
-                                instruction->flags |= PCodeInstruction_CopySourceExclusion;
+                                instruction->flags |= fIsMove;
                                 instruction->operand_count = 2;
                                 instruction->operandData.operands[1] = instruction->operandData.operands[2];
                             } else {
@@ -604,7 +604,7 @@ void COpt_ConstantPropagation(void)
     gConstantPropagationChanged = 0;
     COpt_SetLoopCodeMotionMode(0);
     unique_definitions = galloc(gUsedVirtualRegistersGPR * sizeof(*unique_definitions));
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     float_register_definitions = galloc(gUsedVirtualRegistersFPR * sizeof(*float_register_definitions));
 #endif
     virtual_register_definitions = galloc(gUsedVirtualRegistersVR * sizeof(*virtual_register_definitions));

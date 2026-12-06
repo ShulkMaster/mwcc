@@ -17,11 +17,11 @@
 #include "compiler/StackFrameEABI.h"
 #include <string.h>
 #include "version.h"
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #include "compiler/RegisterInfo.h"
 #endif
 
-#if VERSION < VERSION_GC_2_7
+#if VERSION < VERSION_GC_1_3
 
 SInt32 gUseVirtualRegisterNumbers_00587f00;
 short gFPRCoalesceLast;

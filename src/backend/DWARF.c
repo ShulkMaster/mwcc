@@ -61,7 +61,7 @@ static SInt32 data_005604ac = -1;
 
 #define DWARF_PRODUCER "MW EABI PPC C-Compiler"
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define GET_TYPE_DWARF_REF(info, qual, declarationOnly, symbol) get_type_dwarf_ref(info, qual, declarationOnly, symbol)
 #else
 #define GET_TYPE_DWARF_REF(info, qual, declarationOnly, symbol) get_type_dwarf_ref(info, qual, declarationOnly)
@@ -604,7 +604,7 @@ UInt16 get_integral_type_code(Type *type)
             return 15U;
         case IT_LONGDOUBLE:
             return 15U;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         case 19:
             return 0xac00U;
 #endif
@@ -794,7 +794,7 @@ DWInfo *find_or_create_dwinfo(Type *type)
     return newRecord;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 a, Boolean b, BE_SymNode *symbol)
 #else
 DwarfRef get_type_dwarf_ref(DWInfo *info, UInt16 a, Boolean b)
@@ -1087,7 +1087,7 @@ void DWARF_ReplaceTrailingLongWordLong(unsigned int firstValue, unsigned int sec
     *(int *)*dwarf_lines->data = savedCount + 10;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 static BE_SymNode *fn_00548810(HashNameNode *name, SInt16 kind, UInt32 tag, SInt32 offset)
 {
     char tagName[64];
@@ -1118,7 +1118,7 @@ static BE_SymNode *fn_00548810(HashNameNode *name, SInt16 kind, UInt32 tag, SInt
 
 void emit_function_type(DwarfFixup **fixups, DWInfo *function)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     BE_SymNode *symbol;
 #endif
     SInt32 offset;
@@ -1178,7 +1178,7 @@ void emit_function_type(DwarfFixup **fixups, DWInfo *function)
 
 void emit_member_pointer_type(DwarfFixup **references, DWInfo *type)
 {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     BE_SymNode *symbol;
 #endif
     TypeMemberPointer *entry;

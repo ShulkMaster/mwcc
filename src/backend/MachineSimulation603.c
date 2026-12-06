@@ -142,7 +142,7 @@ static void RemovePending(PCodeInstruction *instr)
 SInt32 get_adjusted_latency(PCodeInstruction *p)
 {
     SInt32 n = machine_opcode_info[p->opcode].latency;
-    if (p->flags & fRecordBit) {
+    if (PCODE_FLAG_SET_F(p) & fRecordBit) {
         n += 2;
     }
     if (p->opcode == 0x27 || p->opcode == 0x36) {
@@ -181,9 +181,9 @@ int fn_0052dfa0(PCodeInstruction *instruction)
     if ((&data_00582ca0)[machine_opcode_info[instruction->opcode].executionUnit].instr != NULL) {
         return 0;
     }
-    if ((instruction->flags & PCodeInstruction_ImplicitDefinition) != 0) {
+    if ((instruction->flags & fIsWrite) != 0) {
         previousInstruction = data_00582cb8.instr;
-        if (previousInstruction != NULL && (previousInstruction->flags & PCodeInstruction_ImplicitDefinition) != 0) {
+        if (previousInstruction != NULL && (previousInstruction->flags & fIsWrite) != 0) {
             return 0;
         }
     }

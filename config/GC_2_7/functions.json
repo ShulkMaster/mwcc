@@ -22657,10 +22657,9 @@
     "size": 389
   },
   {
-    "name": "SpillCode_MaterializeGraph",
+    "name": "fn_0056f610",
     "address": "0x0056f610",
-    "size": 713,
-    "source": "src/backend/InterferenceGraph.c"
+    "size": 713
   },
   {
     "name": "fn_0056f8d9",
@@ -23419,9 +23418,10 @@
     "source": "src/backend/LiveVariables.c"
   },
   {
-    "name": "fn_0057bfb0",
+    "name": "SpillCode_BuildInterference",
     "address": "0x0057bfb0",
-    "size": 85
+    "size": 85,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "SpillCode_FindRematerializations",
@@ -23436,14 +23436,16 @@
     "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057c2a0",
+    "name": "SpillCode_MaterializeGraph",
     "address": "0x0057c2a0",
-    "size": 522
+    "size": 522,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057c4b0",
+    "name": "SpillCode_CoalesceCopies",
     "address": "0x0057c4b0",
-    "size": 1098
+    "size": 1098,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
     "name": "SpillCode_ConstructInterference",

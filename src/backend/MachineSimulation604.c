@@ -149,7 +149,7 @@ static void ZeroEntries(CompletionEntry *entries, SInt32 n)
 SInt32 get_size_rec_latency(PCodeInstruction *p)
 {
     SInt32 n = machineOpcodeInfo604[p->opcode].latency;
-    if (p->flags & fRecordBit) {
+    if (PCODE_FLAG_SET_F(p) & fRecordBit) {
         n += 2;
     }
     if (p->opcode == 0x27 || p->opcode == 0x36) {

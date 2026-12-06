@@ -34,6 +34,7 @@ union PCodeOperandValue {
 #define PCOp_VR 9
 #if VERSION >= VERSION_GC_1_3
 #define PCOp_REGISTER 0
+#define PCOp_PLACEHOLDEROPERAND 6
 #endif
 
 #pragma pack(push, 2)
@@ -334,255 +335,289 @@ struct PCodeLabelDifference {
 #define PC_MFDCR 233
 #define PC_MTDCR 234
 #define PC_DCBA 235
-#define PC_DSS 236
-#define PC_DSSALL 237
-#define PC_DST 238
-#define PC_DSTT 239
-#define PC_DSTST 240
-#define PC_DSTSTT 241
-#define PC_LVEBX 242
-#define PC_LVEHX 243
-#define PC_LVEWX 244
-#define PC_LVSL 245
-#define PC_LVSR 246
-#define PC_LVX 247
-#define PC_LVXL 248
-#define PC_STVEBX 249
-#define PC_STVEHX 250
-#define PC_STVEWX 251
-#define PC_STVX 252
-#define PC_STVXL 253
-#define PC_MFVSCR 254
-#define PC_MTVSCR 255
-#define PC_VADDCUW 256
-#define PC_VADDFP 257
-#define PC_VADDSBS 258
-#define PC_VADDSHS 259
-#define PC_VADDSWS 260
-#define PC_VADDUBM 261
-#define PC_VADDUBS 262
-#define PC_VADDUHM 263
-#define PC_VADDUHS 264
-#define PC_VADDUWM 265
-#define PC_VADDUWS 266
-#define PC_VAND 267
-#define PC_VANDC 268
-#define PC_VAVGSB 269
-#define PC_VAVGSH 270
-#define PC_VAVGSW 271
-#define PC_VAVGUB 272
-#define PC_VAVGUH 273
-#define PC_VAVGUW 274
-#define PC_VCFSX 275
-#define PC_VCFUX 276
-#define PC_VCMPBFP 277
-#define PC_VCMPEQFP 278
-#define PC_VCMPEQUB 279
-#define PC_VCMPEQUH 280
-#define PC_VCMPEQUW 281
-#define PC_VCMPGEFP 282
-#define PC_VCMPGTFP 283
-#define PC_VCMPGTSB 284
-#define PC_VCMPGTSH 285
-#define PC_VCMPGTSW 286
-#define PC_VCMPGTUB 287
-#define PC_VCMPGTUH 288
-#define PC_VCMPGTUW 289
-#define PC_VCTSXS 290
-#define PC_VCTUXS 291
-#define PC_VEXPTEFP 292
-#define PC_VLOGEFP 293
-#define PC_VMAXFP 294
-#define PC_VMAXSB 295
-#define PC_VMAXSH 296
-#define PC_VMAXSW 297
-#define PC_VMAXUB 298
-#define PC_VMAXUH 299
-#define PC_VMAXUW 300
-#define PC_VMINFP 301
-#define PC_VMINSB 302
-#define PC_VMINSH 303
-#define PC_VMINSW 304
-#define PC_VMINUB 305
-#define PC_VMINUH 306
-#define PC_VMINUW 307
-#define PC_VMRGHB 308
-#define PC_VMRGHH 309
-#define PC_VMRGHW 310
-#define PC_VMRGLB 311
-#define PC_VMRGLH 312
-#define PC_VMRGLW 313
-#define PC_VMULESB 314
-#define PC_VMULESH 315
-#define PC_VMULEUB 316
-#define PC_VMULEUH 317
-#define PC_VMULOSB 318
-#define PC_VMULOSH 319
-#define PC_VMULOUB 320
-#define PC_VMULOUH 321
-#define PC_VNOR 322
-#define PC_VOR 323
-#define PC_VPKPX 324
-#define PC_VPKSHSS 325
-#define PC_VPKSHUS 326
-#define PC_VPKSWSS 327
-#define PC_VPKSWUS 328
-#define PC_VPKUHUM 329
-#define PC_VPKUHUS 330
-#define PC_VPKUWUM 331
-#define PC_VPKUWUS 332
-#define PC_VREFP 333
-#define PC_VRFIM 334
-#define PC_VRFIN 335
-#define PC_VRFIP 336
-#define PC_VRFIZ 337
-#define PC_VRLB 338
-#define PC_VRLH 339
-#define PC_VRLW 340
-#define PC_VRSQRTEFP 341
-#define PC_VSL 342
-#define PC_VSLB 343
-#define PC_VSLH 344
-#define PC_VSLO 345
-#define PC_VSLW 346
-#define PC_VSPLTB 347
-#define PC_VSPLTH 348
-#define PC_VSPLTW 349
-#define PC_VSPLTISB 350
-#define PC_VSPLTISH 351
-#define PC_VSPLTISW 352
-#define PC_VSR 353
-#define PC_VSRAB 354
-#define PC_VSRAH 355
-#define PC_VSRAW 356
-#define PC_VSRB 357
-#define PC_VSRH 358
-#define PC_VSRO 359
-#define PC_VSRW 360
-#define PC_VSUBCUW 361
-#define PC_VSUBFP 362
-#define PC_VSUBSBS 363
-#define PC_VSUBSHS 364
-#define PC_VSUBSWS 365
-#define PC_VSUBUBM 366
-#define PC_VSUBUBS 367
-#define PC_VSUBUHM 368
-#define PC_VSUBUHS 369
-#define PC_VSUBUWM 370
-#define PC_VSUBUWS 371
-#define PC_VSUMSWS 372
-#define PC_VSUM2SWS 373
-#define PC_VSUM4SBS 374
-#define PC_VSUM4SHS 375
-#define PC_VSUM4UBS 376
-#define PC_VUPKHPX 377
-#define PC_VUPKHSB 378
-#define PC_VUPKHSH 379
-#define PC_VUPKLPX 380
-#define PC_VUPKLSB 381
-#define PC_VUPKLSH 382
-#define PC_VXOR 383
-#define PC_VMADDFP 384
-#define PC_VMHADDSHS 385
-#define PC_VMHRADDSHS 386
-#define PC_VMLADDUHM 387
-#define PC_VMSUMMBM 388
-#define PC_VMSUMSHM 389
-#define PC_VMSUMSHS 390
-#define PC_VMSUMUBM 391
-#define PC_VMSUMUHM 392
-#define PC_VMSUMUHS 393
-#define PC_VNMSUBFP 394
-#define PC_VPERM 395
-#define PC_VSEL 396
-#define PC_VSLDOI 397
-#define PC_VMR 398
-#define PC_VMRP 399
-#define PC_PSQ_L 400
-#define PC_PSQ_LU 401
-#define PC_PSQ_LX 402
-#define PC_PSQ_LUX 403
-#define PC_PSQ_ST 404
-#define PC_PSQ_STU 405
-#define PC_PSQ_STX 406
-#define PC_PSQ_STUX 407
-#define PC_DCBZ_L 408
-#define PC_PS_ADD 409
-#define PC_PS_SUB 410
-#define PC_PS_MUL 411
-#define PC_PS_DIV 412
-#define PC_PS_MADD 413
-#define PC_PS_MSUB 414
-#define PC_PS_NMADD 415
-#define PC_PS_NMSUB 416
-#define PC_PS_RES 417
-#define PC_PS_SEL 418
-#define PC_PS_ABS 419
-#define PC_PS_NABS 420
-#define PC_PS_NEG 421
-#define PC_PS_MR 422
-#define PC_PS_RSQRTE 423
-#define PC_PS_CMPU0 424
-#define PC_PS_CMPO0 425
-#define PC_PS_CMPU1 426
-#define PC_PS_CMPO1 427
-#define PC_PS_MERGE00 428
-#define PC_PS_MERGE01 429
-#define PC_PS_MERGE10 430
-#define PC_PS_MERGE11 431
-#define PC_PS_SUM0 432
-#define PC_PS_SUM1 433
-#define PC_PS_MULS0 434
-#define PC_PS_MULS1 435
-#define PC_PS_MADDS0 436
-#define PC_PS_MADDS1 437
-#define PC_SLE 438
-#define PC_SLEQ 439
-#define PC_SLIQ 440
-#define PC_SLLIQ 441
-#define PC_SLLQ 442
-#define PC_SLQ 443
-#define PC_SRAIQ 444
-#define PC_SRAQ 445
-#define PC_SRE 446
-#define PC_SREA 447
-#define PC_SREQ 448
-#define PC_SRIQ 449
-#define PC_SRLIQ 450
-#define PC_SRLQ 451
-#define PC_SRQ 452
-#define PC_MASKG 453
-#define PC_MASKIR 454
-#define PC_LSCBX 455
-#define PC_DIV 456
-#define PC_DIVS 457
-#define PC_DOZ 458
-#define PC_MUL 459
-#define PC_NABS 460
-#define PC_ABS 461
-#define PC_CLCS 462
-#define PC_DOZI 463
-#define PC_RLMI 464
-#define PC_RRIB 465
-#define PC_PENTRY 466
-#define PC_PEXIT 467
+#if VERSION >= VERSION_GC_1_3
+#define PC_ISELGT 236
+#define PC_ISELEQ 237
+#define PC_ISELLT 238
+#define PC_ISEL_COUNT 3
+#else
+#define PC_ISEL_COUNT 0
+#endif
+#define PC_DSS (236 + PC_ISEL_COUNT)
+#define PC_DSSALL (237 + PC_ISEL_COUNT)
+#define PC_DST (238 + PC_ISEL_COUNT)
+#define PC_DSTT (239 + PC_ISEL_COUNT)
+#define PC_DSTST (240 + PC_ISEL_COUNT)
+#define PC_DSTSTT (241 + PC_ISEL_COUNT)
+#define PC_LVEBX (242 + PC_ISEL_COUNT)
+#define PC_LVEHX (243 + PC_ISEL_COUNT)
+#define PC_LVEWX (244 + PC_ISEL_COUNT)
+#define PC_LVSL (245 + PC_ISEL_COUNT)
+#define PC_LVSR (246 + PC_ISEL_COUNT)
+#define PC_LVX (247 + PC_ISEL_COUNT)
+#define PC_LVXL (248 + PC_ISEL_COUNT)
+#define PC_STVEBX (249 + PC_ISEL_COUNT)
+#define PC_STVEHX (250 + PC_ISEL_COUNT)
+#define PC_STVEWX (251 + PC_ISEL_COUNT)
+#define PC_STVX (252 + PC_ISEL_COUNT)
+#define PC_STVXL (253 + PC_ISEL_COUNT)
+#define PC_MFVSCR (254 + PC_ISEL_COUNT)
+#define PC_MTVSCR (255 + PC_ISEL_COUNT)
+#define PC_VADDCUW (256 + PC_ISEL_COUNT)
+#define PC_VADDFP (257 + PC_ISEL_COUNT)
+#define PC_VADDSBS (258 + PC_ISEL_COUNT)
+#define PC_VADDSHS (259 + PC_ISEL_COUNT)
+#define PC_VADDSWS (260 + PC_ISEL_COUNT)
+#define PC_VADDUBM (261 + PC_ISEL_COUNT)
+#define PC_VADDUBS (262 + PC_ISEL_COUNT)
+#define PC_VADDUHM (263 + PC_ISEL_COUNT)
+#define PC_VADDUHS (264 + PC_ISEL_COUNT)
+#define PC_VADDUWM (265 + PC_ISEL_COUNT)
+#define PC_VADDUWS (266 + PC_ISEL_COUNT)
+#define PC_VAND (267 + PC_ISEL_COUNT)
+#define PC_VANDC (268 + PC_ISEL_COUNT)
+#define PC_VAVGSB (269 + PC_ISEL_COUNT)
+#define PC_VAVGSH (270 + PC_ISEL_COUNT)
+#define PC_VAVGSW (271 + PC_ISEL_COUNT)
+#define PC_VAVGUB (272 + PC_ISEL_COUNT)
+#define PC_VAVGUH (273 + PC_ISEL_COUNT)
+#define PC_VAVGUW (274 + PC_ISEL_COUNT)
+#define PC_VCFSX (275 + PC_ISEL_COUNT)
+#define PC_VCFUX (276 + PC_ISEL_COUNT)
+#define PC_VCMPBFP (277 + PC_ISEL_COUNT)
+#define PC_VCMPEQFP (278 + PC_ISEL_COUNT)
+#define PC_VCMPEQUB (279 + PC_ISEL_COUNT)
+#define PC_VCMPEQUH (280 + PC_ISEL_COUNT)
+#define PC_VCMPEQUW (281 + PC_ISEL_COUNT)
+#define PC_VCMPGEFP (282 + PC_ISEL_COUNT)
+#define PC_VCMPGTFP (283 + PC_ISEL_COUNT)
+#define PC_VCMPGTSB (284 + PC_ISEL_COUNT)
+#define PC_VCMPGTSH (285 + PC_ISEL_COUNT)
+#define PC_VCMPGTSW (286 + PC_ISEL_COUNT)
+#define PC_VCMPGTUB (287 + PC_ISEL_COUNT)
+#define PC_VCMPGTUH (288 + PC_ISEL_COUNT)
+#define PC_VCMPGTUW (289 + PC_ISEL_COUNT)
+#define PC_VCTSXS (290 + PC_ISEL_COUNT)
+#define PC_VCTUXS (291 + PC_ISEL_COUNT)
+#define PC_VEXPTEFP (292 + PC_ISEL_COUNT)
+#define PC_VLOGEFP (293 + PC_ISEL_COUNT)
+#define PC_VMAXFP (294 + PC_ISEL_COUNT)
+#define PC_VMAXSB (295 + PC_ISEL_COUNT)
+#define PC_VMAXSH (296 + PC_ISEL_COUNT)
+#define PC_VMAXSW (297 + PC_ISEL_COUNT)
+#define PC_VMAXUB (298 + PC_ISEL_COUNT)
+#define PC_VMAXUH (299 + PC_ISEL_COUNT)
+#define PC_VMAXUW (300 + PC_ISEL_COUNT)
+#define PC_VMINFP (301 + PC_ISEL_COUNT)
+#define PC_VMINSB (302 + PC_ISEL_COUNT)
+#define PC_VMINSH (303 + PC_ISEL_COUNT)
+#define PC_VMINSW (304 + PC_ISEL_COUNT)
+#define PC_VMINUB (305 + PC_ISEL_COUNT)
+#define PC_VMINUH (306 + PC_ISEL_COUNT)
+#define PC_VMINUW (307 + PC_ISEL_COUNT)
+#define PC_VMRGHB (308 + PC_ISEL_COUNT)
+#define PC_VMRGHH (309 + PC_ISEL_COUNT)
+#define PC_VMRGHW (310 + PC_ISEL_COUNT)
+#define PC_VMRGLB (311 + PC_ISEL_COUNT)
+#define PC_VMRGLH (312 + PC_ISEL_COUNT)
+#define PC_VMRGLW (313 + PC_ISEL_COUNT)
+#define PC_VMULESB (314 + PC_ISEL_COUNT)
+#define PC_VMULESH (315 + PC_ISEL_COUNT)
+#define PC_VMULEUB (316 + PC_ISEL_COUNT)
+#define PC_VMULEUH (317 + PC_ISEL_COUNT)
+#define PC_VMULOSB (318 + PC_ISEL_COUNT)
+#define PC_VMULOSH (319 + PC_ISEL_COUNT)
+#define PC_VMULOUB (320 + PC_ISEL_COUNT)
+#define PC_VMULOUH (321 + PC_ISEL_COUNT)
+#define PC_VNOR (322 + PC_ISEL_COUNT)
+#define PC_VOR (323 + PC_ISEL_COUNT)
+#define PC_VPKPX (324 + PC_ISEL_COUNT)
+#define PC_VPKSHSS (325 + PC_ISEL_COUNT)
+#define PC_VPKSHUS (326 + PC_ISEL_COUNT)
+#define PC_VPKSWSS (327 + PC_ISEL_COUNT)
+#define PC_VPKSWUS (328 + PC_ISEL_COUNT)
+#define PC_VPKUHUM (329 + PC_ISEL_COUNT)
+#define PC_VPKUHUS (330 + PC_ISEL_COUNT)
+#define PC_VPKUWUM (331 + PC_ISEL_COUNT)
+#define PC_VPKUWUS (332 + PC_ISEL_COUNT)
+#define PC_VREFP (333 + PC_ISEL_COUNT)
+#define PC_VRFIM (334 + PC_ISEL_COUNT)
+#define PC_VRFIN (335 + PC_ISEL_COUNT)
+#define PC_VRFIP (336 + PC_ISEL_COUNT)
+#define PC_VRFIZ (337 + PC_ISEL_COUNT)
+#define PC_VRLB (338 + PC_ISEL_COUNT)
+#define PC_VRLH (339 + PC_ISEL_COUNT)
+#define PC_VRLW (340 + PC_ISEL_COUNT)
+#define PC_VRSQRTEFP (341 + PC_ISEL_COUNT)
+#define PC_VSL (342 + PC_ISEL_COUNT)
+#define PC_VSLB (343 + PC_ISEL_COUNT)
+#define PC_VSLH (344 + PC_ISEL_COUNT)
+#define PC_VSLO (345 + PC_ISEL_COUNT)
+#define PC_VSLW (346 + PC_ISEL_COUNT)
+#define PC_VSPLTB (347 + PC_ISEL_COUNT)
+#define PC_VSPLTH (348 + PC_ISEL_COUNT)
+#define PC_VSPLTW (349 + PC_ISEL_COUNT)
+#define PC_VSPLTISB (350 + PC_ISEL_COUNT)
+#define PC_VSPLTISH (351 + PC_ISEL_COUNT)
+#define PC_VSPLTISW (352 + PC_ISEL_COUNT)
+#define PC_VSR (353 + PC_ISEL_COUNT)
+#define PC_VSRAB (354 + PC_ISEL_COUNT)
+#define PC_VSRAH (355 + PC_ISEL_COUNT)
+#define PC_VSRAW (356 + PC_ISEL_COUNT)
+#define PC_VSRB (357 + PC_ISEL_COUNT)
+#define PC_VSRH (358 + PC_ISEL_COUNT)
+#define PC_VSRO (359 + PC_ISEL_COUNT)
+#define PC_VSRW (360 + PC_ISEL_COUNT)
+#define PC_VSUBCUW (361 + PC_ISEL_COUNT)
+#define PC_VSUBFP (362 + PC_ISEL_COUNT)
+#define PC_VSUBSBS (363 + PC_ISEL_COUNT)
+#define PC_VSUBSHS (364 + PC_ISEL_COUNT)
+#define PC_VSUBSWS (365 + PC_ISEL_COUNT)
+#define PC_VSUBUBM (366 + PC_ISEL_COUNT)
+#define PC_VSUBUBS (367 + PC_ISEL_COUNT)
+#define PC_VSUBUHM (368 + PC_ISEL_COUNT)
+#define PC_VSUBUHS (369 + PC_ISEL_COUNT)
+#define PC_VSUBUWM (370 + PC_ISEL_COUNT)
+#define PC_VSUBUWS (371 + PC_ISEL_COUNT)
+#define PC_VSUMSWS (372 + PC_ISEL_COUNT)
+#define PC_VSUM2SWS (373 + PC_ISEL_COUNT)
+#define PC_VSUM4SBS (374 + PC_ISEL_COUNT)
+#define PC_VSUM4SHS (375 + PC_ISEL_COUNT)
+#define PC_VSUM4UBS (376 + PC_ISEL_COUNT)
+#define PC_VUPKHPX (377 + PC_ISEL_COUNT)
+#define PC_VUPKHSB (378 + PC_ISEL_COUNT)
+#define PC_VUPKHSH (379 + PC_ISEL_COUNT)
+#define PC_VUPKLPX (380 + PC_ISEL_COUNT)
+#define PC_VUPKLSB (381 + PC_ISEL_COUNT)
+#define PC_VUPKLSH (382 + PC_ISEL_COUNT)
+#define PC_VXOR (383 + PC_ISEL_COUNT)
+#define PC_VMADDFP (384 + PC_ISEL_COUNT)
+#define PC_VMHADDSHS (385 + PC_ISEL_COUNT)
+#define PC_VMHRADDSHS (386 + PC_ISEL_COUNT)
+#define PC_VMLADDUHM (387 + PC_ISEL_COUNT)
+#define PC_VMSUMMBM (388 + PC_ISEL_COUNT)
+#define PC_VMSUMSHM (389 + PC_ISEL_COUNT)
+#define PC_VMSUMSHS (390 + PC_ISEL_COUNT)
+#define PC_VMSUMUBM (391 + PC_ISEL_COUNT)
+#define PC_VMSUMUHM (392 + PC_ISEL_COUNT)
+#define PC_VMSUMUHS (393 + PC_ISEL_COUNT)
+#define PC_VNMSUBFP (394 + PC_ISEL_COUNT)
+#define PC_VPERM (395 + PC_ISEL_COUNT)
+#define PC_VSEL (396 + PC_ISEL_COUNT)
+#define PC_VSLDOI (397 + PC_ISEL_COUNT)
+#define PC_VMR (398 + PC_ISEL_COUNT)
+#define PC_VMRP (399 + PC_ISEL_COUNT)
+#define PC_PSQ_L (400 + PC_ISEL_COUNT)
+#define PC_PSQ_LU (401 + PC_ISEL_COUNT)
+#define PC_PSQ_LX (402 + PC_ISEL_COUNT)
+#define PC_PSQ_LUX (403 + PC_ISEL_COUNT)
+#define PC_PSQ_ST (404 + PC_ISEL_COUNT)
+#define PC_PSQ_STU (405 + PC_ISEL_COUNT)
+#define PC_PSQ_STX (406 + PC_ISEL_COUNT)
+#define PC_PSQ_STUX (407 + PC_ISEL_COUNT)
+#define PC_DCBZ_L (408 + PC_ISEL_COUNT)
+#define PC_PS_ADD (409 + PC_ISEL_COUNT)
+#define PC_PS_SUB (410 + PC_ISEL_COUNT)
+#define PC_PS_MUL (411 + PC_ISEL_COUNT)
+#define PC_PS_DIV (412 + PC_ISEL_COUNT)
+#define PC_PS_MADD (413 + PC_ISEL_COUNT)
+#define PC_PS_MSUB (414 + PC_ISEL_COUNT)
+#define PC_PS_NMADD (415 + PC_ISEL_COUNT)
+#define PC_PS_NMSUB (416 + PC_ISEL_COUNT)
+#define PC_PS_RES (417 + PC_ISEL_COUNT)
+#define PC_PS_SEL (418 + PC_ISEL_COUNT)
+#define PC_PS_ABS (419 + PC_ISEL_COUNT)
+#define PC_PS_NABS (420 + PC_ISEL_COUNT)
+#define PC_PS_NEG (421 + PC_ISEL_COUNT)
+#define PC_PS_MR (422 + PC_ISEL_COUNT)
+#define PC_PS_RSQRTE (423 + PC_ISEL_COUNT)
+#define PC_PS_CMPU0 (424 + PC_ISEL_COUNT)
+#define PC_PS_CMPO0 (425 + PC_ISEL_COUNT)
+#define PC_PS_CMPU1 (426 + PC_ISEL_COUNT)
+#define PC_PS_CMPO1 (427 + PC_ISEL_COUNT)
+#define PC_PS_MERGE00 (428 + PC_ISEL_COUNT)
+#define PC_PS_MERGE01 (429 + PC_ISEL_COUNT)
+#define PC_PS_MERGE10 (430 + PC_ISEL_COUNT)
+#define PC_PS_MERGE11 (431 + PC_ISEL_COUNT)
+#define PC_PS_SUM0 (432 + PC_ISEL_COUNT)
+#define PC_PS_SUM1 (433 + PC_ISEL_COUNT)
+#define PC_PS_MULS0 (434 + PC_ISEL_COUNT)
+#define PC_PS_MULS1 (435 + PC_ISEL_COUNT)
+#define PC_PS_MADDS0 (436 + PC_ISEL_COUNT)
+#define PC_PS_MADDS1 (437 + PC_ISEL_COUNT)
+#define PC_SLE (438 + PC_ISEL_COUNT)
+#define PC_SLEQ (439 + PC_ISEL_COUNT)
+#define PC_SLIQ (440 + PC_ISEL_COUNT)
+#define PC_SLLIQ (441 + PC_ISEL_COUNT)
+#define PC_SLLQ (442 + PC_ISEL_COUNT)
+#define PC_SLQ (443 + PC_ISEL_COUNT)
+#define PC_SRAIQ (444 + PC_ISEL_COUNT)
+#define PC_SRAQ (445 + PC_ISEL_COUNT)
+#define PC_SRE (446 + PC_ISEL_COUNT)
+#define PC_SREA (447 + PC_ISEL_COUNT)
+#define PC_SREQ (448 + PC_ISEL_COUNT)
+#define PC_SRIQ (449 + PC_ISEL_COUNT)
+#define PC_SRLIQ (450 + PC_ISEL_COUNT)
+#define PC_SRLQ (451 + PC_ISEL_COUNT)
+#define PC_SRQ (452 + PC_ISEL_COUNT)
+#define PC_MASKG (453 + PC_ISEL_COUNT)
+#define PC_MASKIR (454 + PC_ISEL_COUNT)
+#define PC_LSCBX (455 + PC_ISEL_COUNT)
+#define PC_DIV (456 + PC_ISEL_COUNT)
+#define PC_DIVS (457 + PC_ISEL_COUNT)
+#define PC_DOZ (458 + PC_ISEL_COUNT)
+#define PC_MUL (459 + PC_ISEL_COUNT)
+#define PC_NABS (460 + PC_ISEL_COUNT)
+#define PC_ABS (461 + PC_ISEL_COUNT)
+#define PC_CLCS (462 + PC_ISEL_COUNT)
+#define PC_DOZI (463 + PC_ISEL_COUNT)
+#define PC_RLMI (464 + PC_ISEL_COUNT)
+#define PC_RRIB (465 + PC_ISEL_COUNT)
+#define PC_PENTRY (466 + PC_ISEL_COUNT)
+#define PC_PEXIT (467 + PC_ISEL_COUNT)
 
+#if VERSION >= VERSION_GC_1_3
+#define fIsBranch 0x1
+#define fIsRead 0x2
+#define fIsWrite 0x4
+#define fIsCall 0x8
+#define fIsMove 0x10
+#define fIsPtrOp 0x20
+#define fIsConst 0x40
+#define fIsVolatile 0x80
+#define fSideEffects 0x100
+#define fOverflow 0x800000
+#define fLink 0x1000000
+#define fUpdatesPtr 0x2000000
+#define fAbsolute 0x10000000
+#define fSetsCarry 0x10000000
+#define fRecordBit 0x20000000
+#else
+#define fIsBranch 0x4
+#define fIsRead 0x8
+#define fIsWrite 0x10
+#define fIsCall 0x20
 #define fIsPtrOp 0x40
+#define fRecordBit 0x80
+#define fSetsCarry 0x100
 #define fSideEffects 0x400
+#define fIsMove 0x800
 #define fLink 0x4000
+#define fUpdatesPtr 0x8000
 #define fIsConst 0x10000
 #define fIsVolatile 0x20000
 #define fAbsolute 0x40000
 #define fOverflow 0x80000
+#endif
+#if VERSION >= VERSION_GC_1_3
+#define PCODE_FLAG_SET_T(_instr) (((_instr)->flags & (fIsBranch | fIsCall)) ? (_instr)->flags : 0)
+#define PCODE_FLAG_SET_F(_instr) (((_instr)->flags & (fIsBranch | fIsCall)) ? 0 : (_instr)->flags)
+#else
+#define PCODE_FLAG_SET_T(_instr) ((_instr)->flags)
+#define PCODE_FLAG_SET_F(_instr) ((_instr)->flags)
+#endif
 #define fCallerSPRelative 0x400000
 #define fIsLive 0x800000
-
-#define fIsBranch 0x4
-#define fIsRead 0x8
-#define fIsWrite 0x10
-#define fRecordBit 0x80
-#define fSetsCarry 0x100
-#define fIsMove 0x800
 
 #pragma pack(push, 2)
 struct PCodeInstruction {

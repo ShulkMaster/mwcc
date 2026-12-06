@@ -65,7 +65,7 @@ struct ObjGenSection {
     struct ObjGenSection *next;
     struct ObjGenSection *nextInGroup;
     UInt8 kind;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     UInt32 flags;
 #else
     UInt8 flags;

@@ -11,7 +11,7 @@
 #include "version.h"
 #include <string.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 enum { STRUCT_VECTOR_FIRST = 4, STRUCT_VECTOR_LAST = 14 };
 short last_exception_register[RegClassMax];
 short first_fe_temporary_register[RegClassMax];

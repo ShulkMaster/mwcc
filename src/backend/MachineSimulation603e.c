@@ -132,7 +132,7 @@ static CompletionEntry instruction_completion_entries[5];
 SInt32 fn_0052e640(PCodeInstruction *p)
 {
     SInt32 n = machineOpcodeInfo[p->opcode].latency;
-    if (p->flags & fRecordBit) {
+    if (PCODE_FLAG_SET_F(p) & fRecordBit) {
         n += 2;
     }
     if (p->opcode == 0x27 || p->opcode == 0x36) {

@@ -429,7 +429,7 @@ void propagate_add_operands(SInt32 index)
     gAddPropagationChanged = 1;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void COpt_AddPropagation(Object *function)
 #else
 void COpt_AddPropagation(void)

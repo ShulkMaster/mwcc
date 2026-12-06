@@ -178,7 +178,7 @@ int get_adjusted_opcode_table_value(PCodeInstruction *record)
     int result;
 
     result = (SInt8)data_00577660[record->opcode].baseLatency;
-    if ((record->flags & fRecordBit) != 0) {
+    if ((PCODE_FLAG_SET_F(record) & fRecordBit) != 0) {
         result = result + 2;
     }
     if ((record->opcode == PC_LMW) || (record->opcode == PC_STMW)) {

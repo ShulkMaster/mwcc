@@ -308,7 +308,7 @@ void unroll_counting_loop(Loop *loop)
         CError_ASSERT(378, (first = loop->body->instructions) != 0);
         CError_ASSERT(380, !((opcode = first->opcode) != 83 && opcode != 85 && opcode != 82 && opcode != 84));
         body = first->next;
-        while (body && !(body->flags & PCodeInstruction_SkipCodeMotion)) {
+        while (body && !(body->flags & fIsBranch)) {
             PCode_AppendInstruction(copies, PCode_CloneInstruction(body));
             body = body->next;
         }
