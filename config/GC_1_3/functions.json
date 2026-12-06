@@ -6215,7 +6215,7 @@
     "size": 236
   },
   {
-    "name": "fn_0042f020",
+    "name": "CodeGen_InsertSpecialMacros",
     "address": "0x0042f020",
     "size": 226
   },
@@ -6443,14 +6443,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00436f30",
+    "name": "parse_else_directive",
     "address": "0x00436f30",
-    "size": 227
+    "size": 227,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00437020",
+    "name": "parse_elif_directive",
     "address": "0x00437020",
-    "size": 195
+    "size": 195,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "parse_ifndef",
@@ -6471,9 +6473,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004378b0",
+    "name": "fn_004392e0",
     "address": "0x004378b0",
-    "size": 217
+    "size": 217,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "evaluate_conditional_expression_value",
@@ -6488,9 +6491,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00437ca0",
+    "name": "evaluate_binary_expression_value",
     "address": "0x00437ca0",
-    "size": 603
+    "size": 603,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "evaluate_unary_expression_value",
@@ -6514,24 +6518,28 @@
     "size": 1969
   },
   {
-    "name": "fn_00439250",
+    "name": "concatenate_and_dispatch_string_tokens",
     "address": "0x00439250",
-    "size": 455
+    "size": 455,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439420",
+    "name": "parse_structalignment",
     "address": "0x00439420",
-    "size": 870
+    "size": 870,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439790",
+    "name": "parse_prep_setting",
     "address": "0x00439790",
-    "size": 330
+    "size": 330,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004398e0",
+    "name": "parse_unroll_pragma",
     "address": "0x004398e0",
-    "size": 330
+    "size": 330,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_00439a30",
@@ -6539,19 +6547,22 @@
     "size": 391
   },
   {
-    "name": "fn_00439bc0",
+    "name": "fn_0043b790",
     "address": "0x00439bc0",
-    "size": 244
+    "size": 244,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439cc0",
+    "name": "parse_align_pragma",
     "address": "0x00439cc0",
-    "size": 629
+    "size": 629,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00439f40",
+    "name": "read_pragma_token",
     "address": "0x00439f40",
-    "size": 214
+    "size": 214,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043a020",
@@ -6570,9 +6581,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043a420",
+    "name": "fn_0043be10",
     "address": "0x0043a420",
-    "size": 233
+    "size": 233,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043a510",
@@ -6597,9 +6609,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043aa20",
+    "name": "CPrep_SaveAndSetOption",
     "address": "0x0043aa20",
-    "size": 92
+    "size": 92,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_ExpectEndLine",
@@ -6635,14 +6648,16 @@
     "size": 1606
   },
   {
-    "name": "fn_0043bce0",
+    "name": "find_identifier_end_after_optional_paren",
     "address": "0x0043bce0",
-    "size": 88
+    "size": 88,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043bd40",
+    "name": "evaluate_pragma_option",
     "address": "0x0043bd40",
-    "size": 502
+    "size": 502,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043bf40",
@@ -6671,19 +6686,22 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043d030",
+    "name": "skip_line_breaks_and_expand_macros",
     "address": "0x0043d030",
-    "size": 649
+    "size": 649,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043d2c0",
+    "name": "fn_0043e8f0",
     "address": "0x0043d2c0",
-    "size": 144
+    "size": 144,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043d350",
+    "name": "CPrep_IncrementCountersAndUpdateTextOffset",
     "address": "0x0043d350",
-    "size": 66
+    "size": 66,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "lookup_available_macro",
@@ -6698,9 +6716,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043d470",
+    "name": "find_macro_for_expansion",
     "address": "0x0043d470",
-    "size": 110
+    "size": 110,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "find_expandable_macro",
@@ -6753,9 +6772,10 @@
     "size": 250
   },
   {
-    "name": "fn_0043dd60",
+    "name": "CPrep_GetFOI",
     "address": "0x0043dd60",
-    "size": 179
+    "size": 179,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "fn_0043de20",
@@ -6797,19 +6817,22 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e4f0",
+    "name": "fn_0043f860",
     "address": "0x0043e4f0",
-    "size": 438
+    "size": 438,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e6b0",
+    "name": "CPrep_ResetBufferedTokenPosition",
     "address": "0x0043e6b0",
-    "size": 20
+    "size": 20,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e6d0",
+    "name": "CPrep_RemoveBufferedTokens",
     "address": "0x0043e6d0",
-    "size": 131
+    "size": 131,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_InsertTokenBuffer",
@@ -6824,14 +6847,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e9a0",
+    "name": "CPrep_SaveFunctionBodyTokens",
     "address": "0x0043e9a0",
-    "size": 680
+    "size": 680,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043ec50",
+    "name": "scan_braced_tokens",
     "address": "0x0043ec50",
-    "size": 606
+    "size": 606,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_SetPosition",
@@ -6840,9 +6865,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043ef10",
+    "name": "CPrep_UngetToken",
     "address": "0x0043ef10",
-    "size": 46
+    "size": 46,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_SetBufferedTokenPosition",
@@ -6885,14 +6911,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043fbd0",
+    "name": "CPrep_RegisterPredefinedMacros",
     "address": "0x0043fbd0",
-    "size": 1131
+    "size": 1131,
+    "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_00440040",
+    "name": "CPrep_InsertSpecialMacro",
     "address": "0x00440040",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "validate_context_signature",
@@ -6980,9 +7008,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_004405b0",
+    "name": "CPrep_CallCompilerCallback",
     "address": "0x004405b0",
-    "size": 51
+    "size": 51,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "call_compiler_callback",

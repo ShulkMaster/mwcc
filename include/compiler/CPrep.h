@@ -545,7 +545,7 @@ struct OptionEntry {
 #pragma options align = mac68k
 struct CPrepFileInfo {
     CWFileSpec textfile;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     HashNameNode *nameNode;
     SInt32 fileModDate;
     SInt32 lineOffset;
@@ -643,7 +643,8 @@ extern Macro *find_macro(void);
 extern void fn_0043f3e0(unsigned int token, char *name);
 extern void fn_004392e0(void);
 extern void fn_0043f1f0(FileOffsetInfo *name);
-extern void CPrep_SaveAndSetOption(unsigned int index, UInt8 value);
+extern void CPrep_SaveAndSetOption(SInt32 index, UInt8 value);
+extern void CPrep_InsertSpecialMacro(Macro *macro, char *name);
 extern void undefine_macro(void);
 extern void fn_0043e8f0(void);
 extern void parse_else_directive(void);

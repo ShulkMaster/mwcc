@@ -44,13 +44,19 @@
 #define CACHED_NAME_NODE(entry) ((entry)->name->nameNode)
 #define CACHED_MOD_DATE(entry) ((entry)->name->fileModDate)
 #define VAR_INFO_SIZE sizeof(VarInfoGC27)
-#define ASSERT_LINE(old, current) (current)
 #else
 #define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective()
 #define CACHED_NAME_NODE(entry) ((entry)->value)
 #define CACHED_MOD_DATE(entry) ((entry)->auxiliaryValue)
 #define VAR_INFO_SIZE sizeof(VarInfo)
-#define ASSERT_LINE(old, current) (old)
+#endif
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, v13, current) (current)
+#elif VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, v13, current) (v13)
+#else
+#define ASSERT_LINE(old, v13, current) (old)
 #endif
 
 MacroStack macro_stack[128];
@@ -111,134 +117,311 @@ static Macro data_0054fe98 PREDEFINED_MACRO(21);
 static Macro data_0054feac PREDEFINED_MACRO(34);
 static Macro data_0054fec0 PREDEFINED_MACRO(33);
 static Macro data_0054fed4 PREDEFINED_MACRO(32);
+#if VERSION >= VERSION_GC_1_3
+static Macro stdc_version_macro;
+static Macro stdc_hosted_macro;
+static Macro ide_target_macro;
+static Macro env_var_macro;
+#endif
+
+#define OPT_OFFSET(name) offsetof(struct CompilerLinkerOptions, name)
+#define OPT_OFFSET_MASK 0x1fff
+#define OPT_FLAG_LIST 0x2000
+#define OPT_FLAG_CODEGEN 0x4000
+#define OPT_FLAG_UPDATE_LIBFUNCS 0x8000
 
 static OptionEntry pragma_options[] = {
-    {"little_endian", 0x4000},
-    {"longlong", 0x77},
-    {"disable_registers", 0x8},
-    {"fp_contract", 0x9},
-    {"cats", 0x13},
-    {"force_cats", 0x14},
-    {"pool_data", 0x1F},
-    {"use_lmw_stmw", 0x22},
-    {"incompatible_return_small_structs", 0x4E},
-    {"create_file_object", 0x4F},
-    {"incompatible_sfpe_double_params", 0x50},
-    {"debug_listing", 0x6},
-    {"rsqrt", 0x51},
-    {"k63d", 0x52},
-    {"3dnow", 0x52},
-    {"cplusplus", 0x5A},
-    {"ecplusplus", 0x5B},
-    {"objective_c", 0x5C},
-    {"objc_strict", 0x5D},
-    {"ARM_conform", 0x5E},
-    {"ARM_scoping", 0x5F},
-    {"require_prototypes", 0x60},
-    {"trigraphs", 0x61},
-    {"only_std_keywords", 0x62},
-    {"enumsalwaysint", 0x63},
-    {"ANSI_strict", 0x64},
-    {"mpwc_relax", 0x65},
-    {"mpwc_newline", 0x66},
-    {"ignore_oldstyle", 0x67},
-    {"cpp_extensions", 0x68},
-    {"pointercast_lvalue", 0x69},
-    {"RTTI", 0x6A},
-    {"delete_exception", 0x6B},
-    {"oldalignment", 0x6D},
-    {"multibyteaware", 0x6F},
-    {"unsigned_char", 0x6E},
-    {"auto_inline", 0x70},
-    {"defer_codegen", 0x71},
-    {"direct_to_som", 0x72},
-    {"SOMCheckEnvironment", 0x73},
-    {"SOMCallOptimization", 0x74},
-    {"bool", 0x75},
-    {"old_enum_mangler", 0x76},
-    {"longlong_enums", 0x78},
-    {"no_tfuncinline", 0x79},
-    {"flat_include", 0x7B},
-    {"syspath_once", 0x7C},
-    {"always_import", 0x7D},
-    {"simple_class_byval", 0x7E},
-    {"wchar_type", 0x7F},
-    {"vbase_ctor_offset", 0x80},
-    {"vbase_abi_v2", 0x81},
-    {"def_inherited", 0x82},
-    {"template_patch", 0x83},
-    {"template_friends", 0x84},
-    {"faster_pch_gen", 0x85},
-    {"array_new_delete", 0x86},
-    {"dollar_identifiers", 0x87},
-    {"def_inline_tfuncs", 0x88},
-    {"arg_dep_lookup", 0x89},
-    {"simple_prepdump", 0x8A},
-    {"line_prepdump", 0x8B},
-    {"fullpath_prepdump", 0x8C},
-    {"old_mtemplparser", 0x8D},
-    {"suppress_init_code", 0x8E},
-    {"reverse_bitfields", 0x8F},
-    {"c9x", 0x90},
-    {"float_constants", 0x91},
-    {"no_static_dtors", 0x92},
-    {"longlong_prepeval", 0x93},
-    {"const_strings", 0x94},
-    {"dumpir", 0x95},
-    {"experimental", 0x96},
-    {"gcc_extensions", 0x97},
-    {"stdc_fp_contract", 0x98},
-    {"stdc_fenv_access", 0x99},
-    {"stdc_cx_limitedr", 0x9A},
-    {"microsoft_exceptions", 0x9B},
-    {"microsoft_RTTI", 0x9B},
-    {"warning_errors", 0x9C},
-    {"extended_errorcheck", 0x9D},
-    {"check_header_flags", 0x9E},
-    {"warn_illpragma", 0x9F},
-    {"warn_emptydecl", 0xA0},
-    {"warn_possunwant", 0xA1},
-    {"warn_unusedvar", 0xA2},
-    {"warn_unusedarg", 0xA3},
-    {"warn_extracomma", 0xA4},
-    {"warn_hidevirtual", 0xA5},
-    {"warn_largeargs", 0xA6},
-    {"warn_implicitconv", 0xA7},
-    {"warn_notinlined", 0xA8},
-    {"warn_structclass", 0xA9},
-    {"warn_padding", 0xAA},
-    {"warn_no_side_effect", 0xAB},
-    {"warn_resultnotused", 0xAC},
-    {"align_array_members", 0xAE},
-    {"dont_reuse_strings", 0xAF},
-    {"pool_strings", 0xB0},
-    {"explicit_zero_data", 0xB1},
-    {"readonly_strings", 0xB2},
-    {"opt_common_subs", 0xC4},
-    {"opt_loop_invariants", 0xC5},
-    {"opt_propagation", 0xC6},
-    {"opt_unroll_loops", 0xCD},
-    {"opt_lifetimes", 0xCB},
-    {"opt_strength_reduction", 0xC8},
-    {"opt_strength_reduction_strict", 0xC9},
-    {"opt_dead_code", 0xCA},
-    {"opt_dead_assignments", 0xC7},
-    {"opt_vectorize_loops", 0xCE},
-    {"exceptions", 0xB3},
-    {"dont_inline", 0xB5},
-    {"always_inline", 0xB6},
-    {"optimize_for_size", 0xC2},
-    {"peephole", 0xB7},
-    {"global_optimizer", 0xB8},
-    {"side_effects", 0xB9},
-    {"profile", 0xBA},
-    {"internal", 0x20BB},
-    {"import", 0x20BC},
-    {"export", 0x20BD},
-    {"lib_export", 0x20BE},
-    {"nosyminline", 0xBF},
-    {"force_active", 0xC0},
-    {"sym", 0xD2},
+#if VERSION >= VERSION_GC_1_3
+    {"little_endian", OPT_FLAG_CODEGEN | OPT_OFFSET(littleendian)},
+    {"longlong", OPT_OFFSET(longlong)},
+    {"disable_registers", OPT_OFFSET(disable_registers)},
+    {"fp_contract", OPT_OFFSET(fp_contract)},
+    {"pool_data", OPT_OFFSET(usedatapool)},
+    {"incompatible_return_small_structs", OPT_OFFSET(incompatible_return_small_structs)},
+    {"create_file_object", OPT_OFFSET(create_file_object)},
+    {"incompatible_sfpe_double_params", OPT_OFFSET(incompatible_sfpe_double_params)},
+    {"ibm_stackframe", OPT_OFFSET(ibm_stackframe)},
+    {"debug_listing", OPT_OFFSET(debug_listing)},
+    {"profile", OPT_OFFSET(profile)},
+    {"optimizewithasm", OPT_OFFSET(fc3)},
+    {"use_lmw_stmw", OPT_OFFSET(use_lmw_stmw)},
+    {"no_register_save_helpers", OPT_OFFSET(no_register_save_helpers)},
+    {"cats", OPT_OFFSET(catssupport)},
+    {"force_cats", OPT_OFFSET(forcecatssupport)},
+    {"gecko_float_typecons", OPT_OFFSET(gecko_float_typecons)},
+#if VERSION >= VERSION_GC_2_7
+    {"disable_vector_frame", OPT_OFFSET(disable_vector_frame)},
+#endif
+    {"ppc_opt_bclr_bcctr", OPT_OFFSET(ppc_opt_bclr_bcctr)},
+    {"misaligned_mem_access", OPT_OFFSET(misaligned_mem_access)},
+    {"switch_tables", OPT_OFFSET(switch_tables)},
+    {"prepare_compress", OPT_OFFSET(prepare_compress)},
+    {"unsafe_global_reg_vars", OPT_OFFSET(unsafe_global_reg_vars)},
+    {"ignore_global_reg_vars", OPT_OFFSET(ignore_global_reg_vars)},
+#if VERSION >= VERSION_GC_2_7
+    {"gprfloatcopy", OPT_OFFSET(gprfloatcopy)},
+    {"old_style_bitfields", OPT_OFFSET(old_style_bitfields)},
+#endif
+    {"asmsemicolcomment", OPT_OFFSET(asmsemicolcomment)},
+    {"asmpoundcomment", OPT_OFFSET(asmpoundcomment)},
+    {"cplusplus", OPT_OFFSET(cplusplus)},
+    {"ecplusplus", OPT_OFFSET(ecplusplus)},
+    {"objective_c", OPT_OFFSET(objective_c)},
+    {"objc_strict", OPT_OFFSET(objc_strict)},
+    {"ARM_conform", OPT_OFFSET(ARM_conform)},
+    {"ARM_scoping", OPT_OFFSET(ARMscoping)},
+    {"require_prototypes", OPT_OFFSET(checkprotos)},
+    {"trigraphs", OPT_OFFSET(trigraphs)},
+    {"only_std_keywords", OPT_OFFSET(onlystdkeywords)},
+    {"enumsalwaysint", OPT_OFFSET(enumsalwaysint)},
+    {"ANSI_strict", OPT_OFFSET(ANSIstrict)},
+    {"mpwc_relax", OPT_OFFSET(mpwc_relax)},
+    {"mpwc_newline", OPT_OFFSET(mpwc_newline)},
+    {"ignore_oldstyle", OPT_OFFSET(ignore_oldstyle)},
+    {"cpp_extensions", OPT_OFFSET(cpp_extensions)},
+    {"pointercast_lvalue", OPT_OFFSET(pointercast_lvalue)},
+    {"RTTI", OPT_OFFSET(RTTI)},
+    {"delete_exception", OPT_OFFSET(delete_exception)},
+    {"oldalignment", OPT_OFFSET(oldalignment)},
+    {"multibyteaware", OPT_OFFSET(multibyteaware)},
+    {"unsigned_char", OPT_OFFSET(unsigned_char)},
+    {"auto_inline", OPT_OFFSET(auto_inline)},
+    {"inline_bottom_up", OPT_OFFSET(inline_bottom_up)},
+    {"defer_codegen", OPT_OFFSET(defer_codegen)},
+    {"direct_to_som", OPT_OFFSET(direct_to_som)},
+    {"SOMCheckEnvironment", OPT_OFFSET(SOMCheckEnvironment)},
+    {"SOMCallOptimization", OPT_OFFSET(SOMCallOptimization)},
+    {"bool", OPT_OFFSET(booltruefalse)},
+    {"old_enum_mangler", OPT_OFFSET(old_enum_mangler)},
+    {"longlong_enums", OPT_OFFSET(longlong_enums)},
+    {"no_tfuncinline", OPT_OFFSET(no_tfuncinline)},
+    {"flat_include", OPT_OFFSET(flat_include)},
+    {"syspath_once", OPT_OFFSET(syspath_once)},
+    {"always_import", OPT_OFFSET(always_import)},
+    {"simple_class_byval", OPT_OFFSET(simple_class_byval)},
+    {"wchar_type", OPT_OFFSET(wchar_type)},
+    {"vbase_ctor_offset", OPT_OFFSET(vbase_ctor_offset)},
+    {"vbase_abi_v2", OPT_OFFSET(vbase_abi_v2)},
+    {"def_inherited", OPT_OFFSET(def_inherited)},
+    {"template_patch", OPT_OFFSET(template_patch)},
+    {"template_friends", OPT_OFFSET(template_friends)},
+    {"faster_pch_gen", OPT_OFFSET(faster_pch_gen)},
+    {"array_new_delete", OPT_OFFSET(array_new_delete)},
+    {"dollar_identifiers", OPT_OFFSET(dollar_identifiers)},
+    {"def_inline_tfuncs", OPT_OFFSET(def_inline_tfuncs)},
+    {"arg_dep_lookup", OPT_OFFSET(arg_dep_lookup)},
+    {"simple_prepdump", OPT_OFFSET(simple_prepdump)},
+    {"line_prepdump", OPT_OFFSET(line_prepdump)},
+    {"fullpath_prepdump", OPT_OFFSET(fullpath_prepdump)},
+    {"old_mtemplparser", OPT_OFFSET(old_mtemplparser)},
+    {"suppress_init_code", OPT_OFFSET(suppress_init_code)},
+    {"reverse_bitfields", OPT_OFFSET(reverse_bitfields)},
+    {"c9x", OPT_OFFSET(c9x)},
+    {"float_constants", OPT_OFFSET(float_constants)},
+    {"no_static_dtors", OPT_OFFSET(no_static_dtors)},
+    {"longlong_prepeval", OPT_OFFSET(longlong_prepeval)},
+    {"const_strings", OPT_OFFSET(const_strings)},
+    {"dumpir", OPT_OFFSET(dumpir)},
+    {"experimental", OPT_OFFSET(experimental)},
+    {"gcc_extensions", OPT_OFFSET(gcc_extensions)},
+    {"stdc_fp_contract", OPT_OFFSET(stdc_fp_contract)},
+    {"stdc_fenv_access", OPT_OFFSET(stdc_fenv_access)},
+    {"stdc_cx_limitedr", OPT_OFFSET(stdc_cx_limitedr)},
+    {"old_argmatch", OPT_OFFSET(old_argmatch)},
+    {"optEH", OPT_OFFSET(optEH)},
+    {"optEH2", OPT_OFFSET(optEH2)},
+    {"new_mangler", OPT_OFFSET(new_mangler)},
+#if VERSION >= VERSION_GC_2_7
+    {"fullpath_file", OPT_OFFSET(fullpath_file)},
+#endif
+    {"microsoft_exceptions", OPT_OFFSET(microsoft_exceptions)},
+    {"microsoft_RTTI", OPT_OFFSET(microsoft_exceptions)},
+#if VERSION >= VERSION_GC_2_7
+    {"stdc_libfuncname_redefined", OPT_FLAG_UPDATE_LIBFUNCS | OPT_OFFSET(stdc_libfuncname_redefined)},
+    {"no-ansi-lib-builtin", OPT_OFFSET(stdc_libfuncname_redefined)},
+#endif
+    {"warning_errors", OPT_OFFSET(warningerrors)},
+    {"extended_errorcheck", OPT_OFFSET(extended_errorcheck)},
+    {"check_header_flags", OPT_OFFSET(check_header_flags)},
+    {"supress_warnings", OPT_OFFSET(supress_warnings)},
+    {"warn_illpragma", OPT_OFFSET(warn_illpragma)},
+    {"warn_emptydecl", OPT_OFFSET(warn_emptydecl)},
+    {"warn_possunwant", OPT_OFFSET(warn_possunwant)},
+    {"warn_unusedvar", OPT_OFFSET(warn_unusedvar)},
+    {"warn_unusedarg", OPT_OFFSET(warn_unusedarg)},
+    {"warn_extracomma", OPT_OFFSET(warn_extracomma)},
+    {"warn_hidevirtual", OPT_OFFSET(warn_hidevirtual)},
+    {"warn_largeargs", OPT_OFFSET(warn_largeargs)},
+    {"warn_implicitconv", OPT_OFFSET(warn_implicitconv)},
+    {"warn_notinlined", OPT_OFFSET(warn_notinlined)},
+    {"warn_structclass", OPT_OFFSET(warn_structclass)},
+    {"warn_padding", OPT_OFFSET(warn_padding)},
+    {"warn_no_side_effect", OPT_OFFSET(warn_no_side_effect)},
+    {"warn_resultnotused", OPT_OFFSET(warn_resultnotused)},
+    {"warn_ptr_int_conv", OPT_OFFSET(warn_ptr_int_conv)},
+#if VERSION >= VERSION_GC_2_7
+    {"warn_uninitializedvar", OPT_OFFSET(warn_uninitializedvar)},
+#endif
+    {"align_array_members", OPT_OFFSET(alignarraymembers)},
+    {"dont_reuse_strings", OPT_OFFSET(dont_reuse_strings)},
+    {"pool_strings", OPT_OFFSET(poolstrings)},
+    {"explicit_zero_data", OPT_OFFSET(explicit_zero_data)},
+    {"readonly_strings", OPT_OFFSET(readonly_strings)},
+    {"opt_common_subs", OPT_OFFSET(commonsubs)},
+    {"opt_loop_invariants", OPT_OFFSET(loopinvariants)},
+    {"opt_propagation", OPT_OFFSET(propagation)},
+    {"opt_unroll_loops", OPT_OFFSET(unrolling)},
+    {"opt_lifetimes", OPT_OFFSET(lifetimes)},
+    {"opt_strength_reduction", OPT_OFFSET(strengthreduction)},
+    {"opt_strength_reduction_strict", OPT_OFFSET(strengthreductionstrict)},
+    {"opt_dead_code", OPT_OFFSET(deadcode)},
+    {"opt_dead_assignments", OPT_OFFSET(deadstore)},
+    {"opt_vectorize_loops", OPT_OFFSET(vectorizeloops)},
+    {"opt_pointer_analysis", OPT_OFFSET(opt_pointer_analysis)},
+    {"exceptions", OPT_OFFSET(exceptions)},
+    {"dont_inline", OPT_OFFSET(dontinline)},
+    {"always_inline", OPT_OFFSET(alwaysinline)},
+    {"optimize_for_size", OPT_OFFSET(optimizesize)},
+    {"peephole", OPT_OFFSET(peephole)},
+    {"global_optimizer", OPT_OFFSET(globaloptimizer)},
+    {"side_effects", OPT_OFFSET(sideeffects)},
+    {"internal", OPT_FLAG_LIST | OPT_OFFSET(cfm_internal)},
+    {"import", OPT_FLAG_LIST | OPT_OFFSET(cfm_import)},
+    {"export", OPT_FLAG_LIST | OPT_OFFSET(cfm_export)},
+    {"lib_export", OPT_FLAG_LIST | OPT_OFFSET(cfm_lib_export)},
+    {"nosyminline", OPT_OFFSET(nosyminline)},
+    {"force_active", OPT_OFFSET(force_active)},
+    {"block_assign", OPT_OFFSET(block_assign)},
+    {"has8bytebitfields", OPT_OFFSET(has8bytebitfields)},
+    {"sym", OPT_OFFSET(filesyminfo)},
+#else
+    {"little_endian", OPT_FLAG_CODEGEN | OPT_OFFSET(littleendian)},
+    {"longlong", OPT_OFFSET(longlong)},
+    {"disable_registers", OPT_OFFSET(disable_registers)},
+    {"fp_contract", OPT_OFFSET(fp_contract)},
+    {"cats", OPT_OFFSET(catssupport)},
+    {"force_cats", OPT_OFFSET(forcecatssupport)},
+    {"pool_data", OPT_OFFSET(usedatapool)},
+    {"use_lmw_stmw", OPT_OFFSET(use_lmw_stmw)},
+    {"incompatible_return_small_structs", OPT_OFFSET(incompatible_return_small_structs)},
+    {"create_file_object", OPT_OFFSET(create_file_object)},
+    {"incompatible_sfpe_double_params", OPT_OFFSET(incompatible_sfpe_double_params)},
+    {"debug_listing", OPT_OFFSET(debug_listing)},
+    {"rsqrt", OPT_OFFSET(rsqrt)},
+    {"k63d", OPT_OFFSET(k63d)},
+    {"3dnow", OPT_OFFSET(k63d)},
+    {"cplusplus", OPT_OFFSET(cplusplus)},
+    {"ecplusplus", OPT_OFFSET(ecplusplus)},
+    {"objective_c", OPT_OFFSET(objective_c)},
+    {"objc_strict", OPT_OFFSET(objc_strict)},
+    {"ARM_conform", OPT_OFFSET(ARM_conform)},
+    {"ARM_scoping", OPT_OFFSET(ARMscoping)},
+    {"require_prototypes", OPT_OFFSET(checkprotos)},
+    {"trigraphs", OPT_OFFSET(trigraphs)},
+    {"only_std_keywords", OPT_OFFSET(onlystdkeywords)},
+    {"enumsalwaysint", OPT_OFFSET(enumsalwaysint)},
+    {"ANSI_strict", OPT_OFFSET(ANSIstrict)},
+    {"mpwc_relax", OPT_OFFSET(mpwc_relax)},
+    {"mpwc_newline", OPT_OFFSET(mpwc_newline)},
+    {"ignore_oldstyle", OPT_OFFSET(ignore_oldstyle)},
+    {"cpp_extensions", OPT_OFFSET(cpp_extensions)},
+    {"pointercast_lvalue", OPT_OFFSET(pointercast_lvalue)},
+    {"RTTI", OPT_OFFSET(RTTI)},
+    {"delete_exception", OPT_OFFSET(delete_exception)},
+    {"oldalignment", OPT_OFFSET(oldalignment)},
+    {"multibyteaware", OPT_OFFSET(multibyteaware)},
+    {"unsigned_char", OPT_OFFSET(unsigned_char)},
+    {"auto_inline", OPT_OFFSET(auto_inline)},
+    {"defer_codegen", OPT_OFFSET(defer_codegen)},
+    {"direct_to_som", OPT_OFFSET(direct_to_som)},
+    {"SOMCheckEnvironment", OPT_OFFSET(SOMCheckEnvironment)},
+    {"SOMCallOptimization", OPT_OFFSET(SOMCallOptimization)},
+    {"bool", OPT_OFFSET(booltruefalse)},
+    {"old_enum_mangler", OPT_OFFSET(old_enum_mangler)},
+    {"longlong_enums", OPT_OFFSET(longlong_enums)},
+    {"no_tfuncinline", OPT_OFFSET(no_tfuncinline)},
+    {"flat_include", OPT_OFFSET(flat_include)},
+    {"syspath_once", OPT_OFFSET(syspath_once)},
+    {"always_import", OPT_OFFSET(always_import)},
+    {"simple_class_byval", OPT_OFFSET(simple_class_byval)},
+    {"wchar_type", OPT_OFFSET(wchar_type)},
+    {"vbase_ctor_offset", OPT_OFFSET(vbase_ctor_offset)},
+    {"vbase_abi_v2", OPT_OFFSET(vbase_abi_v2)},
+    {"def_inherited", OPT_OFFSET(def_inherited)},
+    {"template_patch", OPT_OFFSET(template_patch)},
+    {"template_friends", OPT_OFFSET(template_friends)},
+    {"faster_pch_gen", OPT_OFFSET(faster_pch_gen)},
+    {"array_new_delete", OPT_OFFSET(array_new_delete)},
+    {"dollar_identifiers", OPT_OFFSET(dollar_identifiers)},
+    {"def_inline_tfuncs", OPT_OFFSET(def_inline_tfuncs)},
+    {"arg_dep_lookup", OPT_OFFSET(arg_dep_lookup)},
+    {"simple_prepdump", OPT_OFFSET(simple_prepdump)},
+    {"line_prepdump", OPT_OFFSET(line_prepdump)},
+    {"fullpath_prepdump", OPT_OFFSET(fullpath_prepdump)},
+    {"old_mtemplparser", OPT_OFFSET(old_mtemplparser)},
+    {"suppress_init_code", OPT_OFFSET(suppress_init_code)},
+    {"reverse_bitfields", OPT_OFFSET(reverse_bitfields)},
+    {"c9x", OPT_OFFSET(c9x)},
+    {"float_constants", OPT_OFFSET(float_constants)},
+    {"no_static_dtors", OPT_OFFSET(no_static_dtors)},
+    {"longlong_prepeval", OPT_OFFSET(longlong_prepeval)},
+    {"const_strings", OPT_OFFSET(const_strings)},
+    {"dumpir", OPT_OFFSET(dumpir)},
+    {"experimental", OPT_OFFSET(experimental)},
+    {"gcc_extensions", OPT_OFFSET(gcc_extensions)},
+    {"stdc_fp_contract", OPT_OFFSET(stdc_fp_contract)},
+    {"stdc_fenv_access", OPT_OFFSET(stdc_fenv_access)},
+    {"stdc_cx_limitedr", OPT_OFFSET(stdc_cx_limitedr)},
+    {"microsoft_exceptions", OPT_OFFSET(microsoft_EH)},
+    {"microsoft_RTTI", OPT_OFFSET(microsoft_EH)},
+    {"warning_errors", OPT_OFFSET(warningerrors)},
+    {"extended_errorcheck", OPT_OFFSET(extended_errorcheck)},
+    {"check_header_flags", OPT_OFFSET(check_header_flags)},
+    {"warn_illpragma", OPT_OFFSET(warn_illpragma)},
+    {"warn_emptydecl", OPT_OFFSET(warn_emptydecl)},
+    {"warn_possunwant", OPT_OFFSET(warn_possunwant)},
+    {"warn_unusedvar", OPT_OFFSET(warn_unusedvar)},
+    {"warn_unusedarg", OPT_OFFSET(warn_unusedarg)},
+    {"warn_extracomma", OPT_OFFSET(warn_extracomma)},
+    {"warn_hidevirtual", OPT_OFFSET(warn_hidevirtual)},
+    {"warn_largeargs", OPT_OFFSET(warn_largeargs)},
+    {"warn_implicitconv", OPT_OFFSET(warn_implicitconv)},
+    {"warn_notinlined", OPT_OFFSET(warn_notinlined)},
+    {"warn_structclass", OPT_OFFSET(warn_structclass)},
+    {"warn_padding", OPT_OFFSET(warn_padding)},
+    {"warn_no_side_effect", OPT_OFFSET(warn_no_side_effect)},
+    {"warn_resultnotused", OPT_OFFSET(warn_resultnotused)},
+    {"align_array_members", OPT_OFFSET(alignarraymembers)},
+    {"dont_reuse_strings", OPT_OFFSET(dont_reuse_strings)},
+    {"pool_strings", OPT_OFFSET(poolstrings)},
+    {"explicit_zero_data", OPT_OFFSET(explicit_zero_data)},
+    {"readonly_strings", OPT_OFFSET(readonly_strings)},
+    {"opt_common_subs", OPT_OFFSET(commonsubs)},
+    {"opt_loop_invariants", OPT_OFFSET(loopinvariants)},
+    {"opt_propagation", OPT_OFFSET(propagation)},
+    {"opt_unroll_loops", OPT_OFFSET(unrolling)},
+    {"opt_lifetimes", OPT_OFFSET(lifetimes)},
+    {"opt_strength_reduction", OPT_OFFSET(strengthreduction)},
+    {"opt_strength_reduction_strict", OPT_OFFSET(strengthreductionstrict)},
+    {"opt_dead_code", OPT_OFFSET(deadcode)},
+    {"opt_dead_assignments", OPT_OFFSET(deadstore)},
+    {"opt_vectorize_loops", OPT_OFFSET(vectorizeloops)},
+    {"exceptions", OPT_OFFSET(exceptions)},
+    {"dont_inline", OPT_OFFSET(dontinline)},
+    {"always_inline", OPT_OFFSET(alwaysinline)},
+    {"optimize_for_size", OPT_OFFSET(optimizesize)},
+    {"peephole", OPT_OFFSET(peephole)},
+    {"global_optimizer", OPT_OFFSET(globaloptimizer)},
+    {"side_effects", OPT_OFFSET(sideeffects)},
+    {"profile", OPT_OFFSET(profile)},
+    {"internal", OPT_FLAG_LIST | OPT_OFFSET(cfm_internal)},
+    {"import", OPT_FLAG_LIST | OPT_OFFSET(cfm_import)},
+    {"export", OPT_FLAG_LIST | OPT_OFFSET(cfm_export)},
+    {"lib_export", OPT_FLAG_LIST | OPT_OFFSET(cfm_lib_export)},
+    {"nosyminline", OPT_OFFSET(nosyminline)},
+    {"force_active", OPT_OFFSET(force_active)},
+    {"sym", OPT_OFFSET(filesyminfo)},
+#endif
     {NULL, 0x0},
 };
 
@@ -423,7 +606,7 @@ static inline void restorePrepSetting(void)
 {
     struct IROOptNode *node = saved_options;
     while (node != NULL) {
-        if (node->flag != 0 && node->code == offsetof(struct CompilerLinkerOptions, fd1)) {
+        if (node->flag != 0 && node->code == OPT_OFFSET(fd1)) {
             copts.fd1 = node->value;
             node->flag = 0;
             return;
@@ -437,7 +620,7 @@ static inline void ApplyUnrollOption(void)
 {
     IROOptNode *option = saved_options;
     while (option != NULL) {
-        if (option->flag != 0 && option->code == offsetof(struct CompilerLinkerOptions, unrollOption)) {
+        if (option->flag != 0 && option->code == OPT_OFFSET(unrollOption)) {
             copts.unrollOption = option->value;
             option->flag = 0;
             return;
@@ -451,7 +634,7 @@ static inline void CPrep_RestoreOptimizationLevel(void)
 {
     IROOptNode *p = saved_options;
     while (p != NULL) {
-        if (p->flag != 0 && p->code == offsetof(struct CompilerLinkerOptions, deleteDeadInstructions)) {
+        if (p->flag != 0 && p->code == OPT_OFFSET(deleteDeadInstructions)) {
             copts.deleteDeadInstructions = p->value;
             p->flag = 0;
             return;
@@ -475,11 +658,6 @@ static inline void CPrep_0043bf00_inline1(unsigned int v1)
     }
     ((UInt8 *)&copts)[(int)v1] = ((UInt8 *)data_0057fcea)[v1];
     return;
-}
-
-static inline UInt8 *CPrep_OptionAddress(unsigned int index)
-{
-    return (UInt8 *)&copts + index;
 }
 
 static inline Macro **macro_bucket_link(HashNameNode *name)
@@ -545,6 +723,8 @@ static inline CPrepCU *CPrep_CurrentCompilationUnit(void)
     return (CPrepCU *)cprep_cu;
 }
 
+#pragma sym reset
+
 #pragma auto_inline off
 HashNameNode *fn_00441850(CWFileSpec *file, SInt32 *fileModDate)
 {
@@ -553,6 +733,8 @@ HashNameNode *fn_00441850(CWFileSpec *file, SInt32 *fileModDate)
     return GetHashNameNode(fileName);
 }
 #pragma auto_inline reset
+
+#pragma sym off
 
 int CPrep_AppendStringBounded(char *dst, char *src, int size)
 {
@@ -608,6 +790,8 @@ unsigned int __stdcall call_compiler_callback(CWPluginPrivateContext *object_id,
 }
 #pragma auto_inline reset
 
+#pragma sym reset
+
 #pragma auto_inline off
 SInt32 __stdcall CPrep_CallCompilerCallback(void *objectId, SInt32 argument)
 {
@@ -620,6 +804,8 @@ SInt32 __stdcall CPrep_CallCompilerCallback(void *objectId, SInt32 argument)
     return object->compilerCallbacks->callback(object, argument);
 }
 #pragma auto_inline reset
+
+#pragma sym off
 
 unsigned int __stdcall CPrep_CallCompilerCallbackWithValue(CWPluginPrivateContext *object_id, unsigned int argument,
                                                            long *value)
@@ -847,8 +1033,41 @@ CWPluginPrivateContext *validate_context_signature(CWPluginPrivateContext *recor
 
 #pragma auto_inline reset
 
+#pragma sym reset
+
+#if VERSION >= VERSION_GC_1_3
+void CPrep_InsertSpecialMacro(Macro *macro, char *name)
+{
+    macro->name = GetHashNameNode(name);
+    macro->flag = 1;
+    macro->next = macro_buckets[macro->name->hashval];
+    macro_buckets[macro->name->hashval] = macro;
+    macro->isExpanding = 0;
+}
+#endif
+
+#pragma sym off
+
 void __stdcall CPrep_RegisterPredefinedMacros(void)
 {
+#if VERSION >= VERSION_GC_1_3
+    CPrep_InsertSpecialMacro(&data_0054fd08, "__LINE__");
+    CPrep_InsertSpecialMacro(&data_0054fd1c, "__FILE__");
+    CPrep_InsertSpecialMacro(&data_0054fd30, "__DATE__");
+    CPrep_InsertSpecialMacro(&data_0054fd44, "__TIME__");
+    CPrep_InsertSpecialMacro(&data_0054fd58, "__STDC__");
+    CPrep_InsertSpecialMacro(&stdc_version_macro, "__STDC_VERSION__");
+    CPrep_InsertSpecialMacro(&stdc_hosted_macro, "__STDC_HOSTED__");
+    CPrep_InsertSpecialMacro(&data_0054fd6c, "__CASM__");
+    CPrep_InsertSpecialMacro(&cplusplus_predefined_macro, "__cplusplus");
+    CPrep_InsertSpecialMacro(&data_0054fdf8, "__MWERKS__");
+    CPrep_InsertSpecialMacro(&data_0054fe84, "__SOM_ENABLED__");
+    CPrep_InsertSpecialMacro(&data_0054feac, "__embedded_cplusplus");
+    CPrep_InsertSpecialMacro(&data_0054fe5c, "__option");
+    CPrep_InsertSpecialMacro(&ide_target_macro, "__ide_target");
+    CPrep_InsertSpecialMacro(&env_var_macro, "__env_var");
+    CodeGen_InsertSpecialMacros();
+#else
     const char *optionalName;
 
     REGN("__FILE__", data_0054fd1c);
@@ -879,6 +1098,7 @@ void __stdcall CPrep_RegisterPredefinedMacros(void)
         REGN((char *)optionalName, optionalNameMacro);
     }
     REGN("__PPC_EABI__", data_0054fe98);
+#endif
 }
 
 unsigned int *CPrep_RemoveFlaggedMacros(void)
@@ -1182,7 +1402,7 @@ void CPrep_UngetToken(void)
     remainingBufferedTokenCount++;
     bufferedTokenPosition--;
     if (bufferedTokenPosition < buffered_tokens)
-        CError_FATAL(ASSERT_LINE(1237, 909));
+        CError_FATAL(ASSERT_LINE(1237, 901, 909));
 }
 
 void CPrep_SetPosition(SInt32 *position)
@@ -1192,20 +1412,81 @@ void CPrep_SetPosition(SInt32 *position)
     tk = CPrepTokenizer_GetNextToken();
 }
 
-int scan_braced_tokens(void (*callback)(TStreamElement *), int tokenCount)
+int scan_braced_tokens(void (*callback)(TStreamElement *), int count)
 {
-    int count = tokenCount + 1;
-    int braceDepth = 1;
-    short token;
     TStreamElement record;
+    int braceDepth;
+#if VERSION >= VERSION_GC_1_3
+    char savedPoundComment;
+    char savedCPlusPlus;
+    char startToken;
+    char endToken;
+    int level;
+#endif
+    short token;
+
+#if VERSION >= VERSION_GC_1_3
+    savedPoundComment = copts.asmpoundcomment;
+    savedCPlusPlus = copts.cplusplus;
+    level = 0;
+#endif
+    braceDepth = 1;
+    count++;
 
     for (;;) {
         count++;
-        token = CPrepTokenizer_GetNextToken();
-        switch (token) {
+        switch ((token = CPrepTokenizer_GetNextToken())) {
             case 0:
                 return 0;
-            case -3:
+#if VERSION >= VERSION_GC_1_3
+            case TK_ASM:
+                data_0058852a = 1;
+                count++;
+                token = CPrepTokenizer_GetNextToken();
+                if (token == TK_VOLATILE || (token == TK_IDENTIFIER && !strcmp(data_00587fa0->name, "__volatile__"))) {
+                    count++;
+                    token = CPrepTokenizer_GetNextToken();
+                }
+                if (!token)
+                    return 0;
+                if (token == TK_EOL) {
+                    token = CPrepTokenizer_GetNextToken();
+                    count++;
+                }
+                if (token == '(') {
+                    startToken = '(';
+                    endToken = ')';
+                } else if (token == '{') {
+                    startToken = '{';
+                    endToken = '}';
+                    braceDepth++;
+                }
+                level = 1;
+                data_005884fd = 1;
+                count++;
+                token = CPrepTokenizer_GetNextToken();
+                if (token == '"') {
+                    copts.cplusplus = 0;
+                    copts.asmpoundcomment = 1;
+                    break;
+                }
+                if (token)
+                    break;
+                return 0;
+            case '(':
+                if (startToken == token)
+                    level++;
+                break;
+            case ')':
+                if (level && endToken == token && !--level) {
+                    data_0058852a = 0;
+                    data_005884fd = 0;
+                    copts.cplusplus = savedCPlusPlus;
+                    copts.asmpoundcomment = savedPoundComment;
+                }
+                break;
+#endif
+            case TK_IDENTIFIER:
                 if (callback != NULL) {
                     record = bufferedTokenPosition[-1];
                     callback(&record);
@@ -1215,10 +1496,21 @@ int scan_braced_tokens(void (*callback)(TStreamElement *), int tokenCount)
                 break;
             case '{':
                 braceDepth++;
+#if VERSION >= VERSION_GC_1_3
+                if (startToken == token)
+                    level++;
+#endif
                 break;
             case '}':
-                braceDepth--;
-                if (braceDepth <= 0)
+#if VERSION >= VERSION_GC_1_3
+                if (level && endToken == token && !--level) {
+                    data_0058852a = 0;
+                    data_005884fd = 0;
+                    copts.cplusplus = savedCPlusPlus;
+                    copts.asmpoundcomment = savedPoundComment;
+                }
+#endif
+                if (--braceDepth <= 0)
                     return count;
                 break;
         }
@@ -1238,11 +1530,11 @@ void CPrep_SaveFunctionBodyTokens(TokenStream *result, void (*tokenCallback)(TSt
     Boolean hasHandlers;
 
     firstTokenIndex = bufferedTokenPosition - buffered_tokens - 1;
-    tokenCount = 0;
-    bodyStart = 0;
     hasHandlers = FALSE;
     result->tokens = 0;
     result->firsttoken = NULL;
+    tokenCount = 0;
+    bodyStart = 0;
     savedMode = data_0058850d;
     data_0058850d = 1;
     switch (tk) {
@@ -1435,8 +1727,8 @@ int fn_0043f860(char *p)
     short c;
 
     if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || *p == '_') {
-        p++;
         len = 1;
+        p++;
         for (;;) {
             c = *p++;
             if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')
@@ -1781,13 +2073,25 @@ void CPrep_GetFOI(FileOffsetInfo *location, TStreamElement *record)
         if (buffered_tokens < bufferedTokenPosition) {
             location->file = bufferedTokenPosition[-1].tokenfile;
             location->tokenline = bufferedTokenPosition[-1].tokenline;
+#if VERSION >= VERSION_GC_1_3
+            location->tokenoffset = bufferedTokenPosition[-1].tokenoffset;
+#endif
         } else {
-            location->file = (CPrepFileInfo *)data_0057f94a[current_file_index];
+            location->file = data_0057f94a[current_file_index];
             location->tokenline = data_00587ef0;
+#if VERSION >= VERSION_GC_1_3
+            if (macro_expansion_depth)
+                location->tokenoffset = macro_stack[0].pos - data_0057f94a[current_file_index]->textbuffer;
+            else
+                location->tokenoffset = (char *)currentTextPosition - data_0057f94a[current_file_index]->textbuffer;
+#endif
         }
     } else {
         location->file = record->tokenfile;
         location->tokenline = record->tokenline;
+#if VERSION >= VERSION_GC_1_3
+        location->tokenoffset = record->tokenoffset;
+#endif
     }
     location->is_inline = 0;
 }
@@ -2062,6 +2366,7 @@ Macro *find_expandable_macro(UInt8 *text)
 
 Macro *find_macro_for_expansion(UInt8 *p)
 {
+    char character;
     HashNameNode *key = data_00587fa0;
     Macro *node = macro_buckets[key->hashval];
 
@@ -2072,9 +2377,9 @@ Macro *find_macro_for_expansion(UInt8 *p)
                 return NULL;
             }
             if (node->nargs != 0) {
-                while (*p == ' ' || ((char)*p >= '\t' && (char)*p <= '\f'))
+                while ((character = *p) == ' ' || (character >= '\t' && character <= '\f'))
                     p++;
-                if (*p != '(')
+                if (character != '(')
                     return NULL;
             }
             return node;
@@ -2619,9 +2924,9 @@ Boolean evaluate_pragma_option(void)
     } else {
         for (option = pragma_options; option->name != NULL; option++) {
             if (strcmp(data_00587fa0->name, option->name) == 0) {
-                offset = option->flags & 0x1fff;
+                offset = option->flags & OPT_OFFSET_MASK;
                 result = ((UInt8 *)&copts)[offset];
-                if (offset == offsetof(struct CompilerLinkerOptions, booltruefalse) && copts.cplusplus == 0)
+                if (offset == OPT_OFFSET(booltruefalse) && copts.cplusplus == 0)
                     result = 0;
                 goto option_found;
             }
@@ -2653,7 +2958,7 @@ UInt8 *find_identifier_end_after_optional_paren(UInt8 *text)
             ++text;
         } while ((parenSpace = *text) == ' ' || (9 <= parenSpace && parenSpace <= 12));
     }
-    if (((char)*text >= 'a' && (char)*text <= 'z') || ((char)*text >= 'A' && (char)*text <= 'Z') || *text == '_') {
+    if (((space = *text) >= 'a' && space <= 'z') || (space >= 'A' && space <= 'Z') || space == '_') {
         return CPrepTokenizer_ScanIdentifier(text);
     }
     return NULL;
@@ -3365,26 +3670,28 @@ SInt16 CPrep_ExpectEndLine(char suppressDiagnostic)
     return 0;
 }
 
-void CPrep_SaveAndSetOption(unsigned int index, UInt8 value)
+void CPrep_SaveAndSetOption(SInt32 index, UInt8 value)
 {
-    IROOptNode *entry = saved_options;
-    for (;;) {
+    IROOptNode *entry;
+    IROOptNode *new_entry;
+
+    entry = saved_options;
+    do {
         if (!entry || (entry->flag && entry->code == index)) {
-            IROOptNode *new_entry = (IROOptNode *)galloc(sizeof(*new_entry));
+            new_entry = (IROOptNode *)galloc(sizeof(IROOptNode));
             new_entry->next = saved_options;
-            saved_options = new_entry;
-            entry = new_entry;
+            saved_options = entry = new_entry;
             break;
         }
         if (!entry->flag)
             break;
         entry = entry->next;
-    }
+    } while (1);
 
-    entry->value = *CPrep_OptionAddress(index);
+    entry->value = ((UInt8 *)&copts)[index];
     entry->code = index;
     entry->flag = 1;
-    *CPrep_OptionAddress(index) = value;
+    ((UInt8 *)&copts)[index] = value;
 }
 
 void CPrep_RestoreOption(int optionOffset)
@@ -3457,8 +3764,8 @@ void parse_pragma_option(int directive)
 {
     unsigned int option;
     int flags;
-    char allowSpecial = (directive & 0x2000) != 0;
-    option = directive & 0x1fff;
+    char allowSpecial = (directive & OPT_FLAG_LIST) != 0;
+    option = directive & OPT_OFFSET_MASK;
 
     if (CPrep_ScanMacroExpandedChar() != 0 && CPrepTokenizer_ScanToken() == -3) {
         if (memcmp(data_00587fa0->name, "on", 3) == 0) {
@@ -3480,16 +3787,16 @@ void parse_pragma_option(int directive)
                 return;
             }
             macrocheck = 1;
-            if (option == offsetof(struct CompilerLinkerOptions, cfm_internal))
+            if (option == OPT_OFFSET(cfm_internal))
                 flags = 16;
-            else if (option == offsetof(struct CompilerLinkerOptions, cfm_import))
+            else if (option == OPT_OFFSET(cfm_import))
                 flags = 32;
-            else if (option == offsetof(struct CompilerLinkerOptions, cfm_export))
+            else if (option == OPT_OFFSET(cfm_export))
                 flags = 64;
-            else if (option == offsetof(struct CompilerLinkerOptions, cfm_lib_export))
+            else if (option == OPT_OFFSET(cfm_lib_export))
                 flags = 96;
             else
-                CError_FATAL(ASSERT_LINE(3833, 3677));
+                CError_FATAL(ASSERT_LINE(3833, 3611, 3677));
             apply_pragma_object_flags(flags);
             return;
         }
@@ -3497,6 +3804,8 @@ void parse_pragma_option(int directive)
     if (copts.warn_illpragma != 0)
         CPrep_Warning(ERR_ILLEGAL_PRAGMA);
 }
+
+#pragma sym reset
 
 void fn_0043be10(void)
 {
@@ -3543,6 +3852,8 @@ void fn_0043be10(void)
         data_005884fd = saved;
     }
 }
+
+#pragma sym off
 
 void parse_inline_limit(void)
 {
@@ -3622,7 +3933,7 @@ void parse_align_pragma(void)
         CPrepTokenizer_ScanToken() == 0x3d && CPrep_ScanMacroExpandedChar() && CPrepTokenizer_ScanToken() == -3) {
         if (memcmp(data_00587fa0->name, "reset", 6) == 0) {
             for (option = saved_options; option; option = option->next) {
-                if (option->flag && option->code == offsetof(struct CompilerLinkerOptions, structalignment)) {
+                if (option->flag && option->code == OPT_OFFSET(structalignment)) {
                     copts.structalignment = option->value;
                     option->flag = 0;
                     goto done;
@@ -3630,15 +3941,15 @@ void parse_align_pragma(void)
             }
             copts.structalignment = data_0057fcea->structalignment;
         } else if (memcmp(data_00587fa0->name, "native", 7) == 0) {
-            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 2);
+            CPrep_SaveAndSetOption(OPT_OFFSET(structalignment), 2);
         } else if (memcmp(data_00587fa0->name, "mac68k", 7) == 0) {
-            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 0);
+            CPrep_SaveAndSetOption(OPT_OFFSET(structalignment), 0);
         } else if (memcmp(data_00587fa0->name, "mac68k4byte", 12) == 0) {
-            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 1);
+            CPrep_SaveAndSetOption(OPT_OFFSET(structalignment), 1);
         } else if (memcmp(data_00587fa0->name, "power", 6) == 0) {
-            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 2);
+            CPrep_SaveAndSetOption(OPT_OFFSET(structalignment), 2);
         } else if (memcmp(data_00587fa0->name, "packed", 7) == 0) {
-            CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, structalignment), 8);
+            CPrep_SaveAndSetOption(OPT_OFFSET(structalignment), 8);
         } else {
             goto invalid;
         }
@@ -3665,6 +3976,8 @@ done:
         CPrepTokenizer_SkipToEndOfLine();
     }
 }
+
+#pragma sym reset
 
 void fn_0043b790(void)
 {
@@ -3710,6 +4023,8 @@ void fn_0043b790(void)
     }
 }
 
+#pragma sym off
+
 void parse_optimization_level_pragma(void)
 {
     Boolean saved;
@@ -3720,7 +4035,7 @@ void parse_optimization_level_pragma(void)
         if (n == -1) {
             SInt32 v = intconst_lo;
             if (v >= 0 && v <= 4) {
-                CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, deleteDeadInstructions), v);
+                CPrep_SaveAndSetOption(OPT_OFFSET(deleteDeadInstructions), v);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
@@ -3767,7 +4082,7 @@ void parse_unroll_pragma(void)
         if (token == -1) {
             SInt32 value = intconst_lo;
             if (value >= 0 && value <= 0x7f) {
-                CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, unrollOption), value);
+                CPrep_SaveAndSetOption(OPT_OFFSET(unrollOption), value);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
@@ -3814,7 +4129,7 @@ void parse_prep_setting(void)
         if (token == -1) {
             SInt32 value = intconst_lo;
             if (value >= 0 && value <= 0x7f) {
-                CPrep_SaveAndSetOption(offsetof(struct CompilerLinkerOptions, fd1), value);
+                CPrep_SaveAndSetOption(OPT_OFFSET(fd1), value);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
                 return;
@@ -3970,8 +4285,8 @@ void concatenate_and_dispatch_string_tokens(void)
         if (CPrep_ScanMacroExpandedChar() != 0) {
             saved_depth = macro_expansion_depth;
             end = buffer;
-            macrocheck = 1;
             buffer[0] = 0;
+            macrocheck = 1;
             token = CPrepTokenizer_ScanToken();
             macrocheck = 0;
             if (token == -4) {
@@ -4171,10 +4486,10 @@ void parse_pragma(void)
             for (option = pragma_options; option->name != NULL; option++) {
                 if (strcmp(PN, option->name) != 0)
                     continue;
-                if ((option->flags & 0x4000) != 0)
+                if ((option->flags & OPT_FLAG_CODEGEN) != 0)
                     continue;
                 parse_pragma_option(option->flags);
-                if (option->flags & 0x8000)
+                if (option->flags & OPT_FLAG_UPDATE_LIBFUNCS)
                     fn_004a9c70();
                 goto done;
             }
@@ -4615,6 +4930,8 @@ static void CPrep_Error_439930(int line)
     data_005884fd = save;
 }
 
+#pragma sym reset
+
 struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand, SInt16 precedenceLimit)
 {
     union {
@@ -4651,10 +4968,17 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
 
         for (;;) {
             if (data_0057fd6c == ')' || CPrep_ScanMacroExpandedChar() == 0) {
+#if VERSION >= VERSION_GC_1_3
+                if (rightOperand.prepValue.isUnsigned) {
+                    leftOperand.prepValue.isUnsigned = 1;
+                }
+                type = CPrep_IntegerExpressionType(&leftOperand.prepValue);
+#else
                 if (leftOperand.prepValue.isUnsigned) {
                     rightOperand.prepValue.isUnsigned = 1;
                 }
                 type = CPrep_IntegerExpressionType(&rightOperand.prepValue);
+#endif
                 leftOperand.prepValue.value =
                     CMach_CalcIntDiadic(type, leftOperand.prepValue.value, operation, rightOperand.prepValue.value);
                 return leftOperand.nameRef;
@@ -4671,10 +4995,17 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
             }
 
             if (precedence >= rightPrecedence) {
+#if VERSION >= VERSION_GC_1_3
+                if (rightOperand.prepValue.isUnsigned) {
+                    leftOperand.prepValue.isUnsigned = 1;
+                }
+                type = CPrep_IntegerExpressionType(&leftOperand.prepValue);
+#else
                 if (leftOperand.prepValue.isUnsigned) {
                     rightOperand.prepValue.isUnsigned = 1;
                 }
                 type = CPrep_IntegerExpressionType(&rightOperand.prepValue);
+#endif
                 leftOperand.prepValue.value =
                     CMach_CalcIntDiadic(type, leftOperand.prepValue.value, operation, rightOperand.prepValue.value);
                 if (GetPrec(rightPrecedence) > precedenceLimit) {
@@ -4687,6 +5018,8 @@ struct CNameRef evaluate_binary_expression_value(struct CNameRef *initialOperand
         }
     }
 }
+
+#pragma sym off
 
 #pragma auto_inline off
 Boolean is_zero_name_ref(CNameRef *value)
@@ -4793,13 +5126,16 @@ static Boolean CNameRef_IsNull(CNameRef *p)
 
 void fn_004392e0(void)
 {
-    CNameRef savedState;
+    union {
+        CPrepValue value;
+        CNameRef ref;
+    } result;
     Boolean savedFlag;
 
     macrocheck = 1;
     data_00588470 = 0;
     data_0057f9de = 1;
-    savedState = evaluate_conditional_expression_value();
+    result.ref = evaluate_conditional_expression_value();
     if (data_0057fd6c != 0) {
         savedFlag = data_005884fd;
         data_005884fd = 0;
@@ -4822,8 +5158,7 @@ void fn_004392e0(void)
         data_005884fd = savedFlag;
         CPrepTokenizer_SkipToEndOfLine();
     }
-    token_integer.hi = savedState.a;
-    intconst_lo = savedState.b;
+    token_integer = result.value.value;
 }
 
 void parse_if_directive(void)
@@ -4986,7 +5321,7 @@ void parse_elif_directive(void)
                 skip_inactive_if_blocks();
                 return;
             default:
-                CError_FATAL(ASSERT_LINE(5696, 5787));
+                CError_FATAL(ASSERT_LINE(5696, 5701, 5787));
         }
     }
 }
@@ -5029,7 +5364,7 @@ void parse_else_directive(void)
             data_0057f6c8[if_depth - 1].state = 4;
             return;
         default:
-            CError_FATAL(ASSERT_LINE(5734, 5825));
+            CError_FATAL(ASSERT_LINE(5734, 5739, 5825));
             return;
     }
 }
@@ -5197,6 +5532,8 @@ static void CPrep_Error(SInt16 code)
     data_005884fd = save;
 }
 
+#pragma sym reset
+
 void CPrep_ParseDirective(void)
 {
     SInt16 ch;
@@ -5298,8 +5635,6 @@ void CPrep_ParseDirective(void)
     macrocheck = 1;
     return;
 }
-
-#pragma sym reset
 
 SInt32 CPrep_GetCurrentTextOffset(void)
 {

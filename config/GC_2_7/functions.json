@@ -6387,7 +6387,7 @@
     "size": 360
   },
   {
-    "name": "fn_0042ed50",
+    "name": "CodeGen_InsertSpecialMacros",
     "address": "0x0042ed50",
     "size": 269
   },
@@ -7094,25 +7094,16 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043e900",
+    "name": "CPrep_SaveFunctionBodyTokens",
     "address": "0x0043e900",
-    "size": 164
-  },
-  {
-    "name": "scan_braced_tokens",
-    "address": "0x0043e9a4",
-    "size": 254,
+    "size": 680,
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043eaa2",
-    "address": "0x0043eaa2",
-    "size": 262
-  },
-  {
-    "name": "fn_0043ebb0",
+    "name": "scan_braced_tokens",
     "address": "0x0043ebb0",
-    "size": 606
+    "size": 606,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "CPrep_SetPosition",
@@ -7175,9 +7166,10 @@
     "source": "src/frontend/CPrep.c"
   },
   {
-    "name": "fn_0043ffa0",
+    "name": "CPrep_InsertSpecialMacro",
     "address": "0x0043ffa0",
-    "size": 62
+    "size": 62,
+    "source": "src/frontend/CPrep.c"
   },
   {
     "name": "validate_context_signature",
