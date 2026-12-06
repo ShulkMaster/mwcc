@@ -22,6 +22,20 @@
 #include "compiler/TOC.h"
 #include <stdlib.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, v13, current) (current)
+#elif VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, v13, current) (v13)
+#else
+#define ASSERT_LINE(old, v13, current) (old)
+#endif
+#if VERSION >= VERSION_GC_1_3
+#define IS_SCALAR_FLOAT(ty)                                                                                            \
+    ((ty)->type == TYPEFLOAT && !((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19))
+#else
+#define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
+#endif
+
 struct FunctionCallFrame *function_call_frames;
 struct ObjectList *switch_tables;
 #if VERSION < VERSION_GC_1_3
@@ -456,8 +470,12 @@ void generate_postinc_postdec(ENode *expr, SInt32 outputReg, SInt32 outputRegHi,
             result->reg = reg;
             PCodeUtilities_EmitInstruction(PC_FMR, result->reg, variableReg);
             one = float_one;
+#if VERSION >= VERSION_GC_1_3
+            Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type, &one);
+#else
             Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type,
                                                     TOC_GetFloatObject(type, &one));
+#endif
             if (expr->type == EPOSTINC)
                 PCodeUtilities_EmitInstruction(type->size == 4 ? PC_FADDS : PC_FADD, variableReg, variableReg,
                                                constantReg);
@@ -474,8 +492,12 @@ void generate_postinc_postdec(ENode *expr, SInt32 outputReg, SInt32 outputRegHi,
             result->reg = gUsedVirtualRegistersFPR++;
             PCodeUtilities_EmitInstruction(PC_FMR, result->reg, value.reg);
             one = float_one;
+#if VERSION >= VERSION_GC_1_3
+            Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type, &one);
+#else
             Operands_EmitOpcodeWithObjectBaseOffset(constantReg = gUsedVirtualRegistersFPR++, type,
                                                     TOC_GetFloatObject(type, &one));
+#endif
             updatedReg = gUsedVirtualRegistersFPR++;
             if (expr->type == EPOSTINC)
                 PCodeUtilities_EmitInstruction(type->size == 4 ? PC_FADDS : PC_FADD, updatedReg, value.reg,
@@ -1418,44 +1440,51 @@ void generate_left_shift(ENode *expr, short outputReg, short outputRegHi, Operan
     }
 }
 
+static void shift_right_immediate(ENode *expr, Type *type, short shift, short outputReg, Operand *output)
+{
+    Operand op;
+    int reg;
+
+    memclrw(&op, sizeof(Operand));
+    data_00560648[expr->type](expr, 0, 0, &op);
+    if (op.kind)
+        Operands_ForceGPR(&op, (Type *)expr->rtype, 0);
+    reg = outputReg ? outputReg : gUsedVirtualRegistersGPR++;
+    shift &= 31;
+    if (is_unsigned(type))
+#if VERSION >= VERSION_GC_1_3
+        PCodeUtilities_EmitInstruction(PC_RLWINM, reg, op.reg, (32 - shift) & 31, 32 - type->size * 8 + shift, 31);
+#else
+        PCodeUtilities_EmitInstruction(PC_RLWINM, reg, op.reg, 32 - shift, 32 - type->size * 8 + shift, 31);
+#endif
+    else
+        PCodeUtilities_EmitInstruction(PC_SRAWI, reg, op.reg, shift);
+    output->kind = OpndType_GPR;
+    output->reg = reg;
+}
+
 void select_right_shift(ENode *expr, short outputReg, short outputRegHi, Operand *output)
 {
     Type *type;
     ENode *left;
     ENode *right;
-    Operand op;
-    short shift;
-    int reg;
 
     left = expr->data.diadic.left;
     right = expr->data.diadic.right;
     type = expr->rtype;
 
-    if (copts.operandsDebug && type->type == TYPEFLOAT) {
-        CError_FATAL(1403);
+    if (copts.operandsDebug && IS_SCALAR_FLOAT(type)) {
+        CError_FATAL(ASSERT_LINE(1403, 1530, 1535));
         return;
     }
     if ((type->type == TYPEINT || type->type == TYPEENUM) && type->size == 8) {
         generate_gpr_pair_shift(expr, outputReg, outputRegHi, output);
         return;
     }
-    if (right->type == EINTCONST) {
-        shift = right->data.intval.lo;
-        memclrw(&op, sizeof(Operand));
-        data_00560648[left->type](left, 0, 0, &op);
-        if (op.kind)
-            Operands_ForceGPR(&op, (Type *)left->rtype, 0);
-        reg = outputReg ? outputReg : gUsedVirtualRegistersGPR++;
-        shift &= 31;
-        if (is_unsigned(type))
-            PCodeUtilities_EmitInstruction(PC_RLWINM, reg, op.reg, 32 - shift, 32 - type->size * 8 + shift, 31);
-        else
-            PCodeUtilities_EmitInstruction(PC_SRAWI, reg, op.reg, shift);
-        output->kind = OpndType_GPR;
-        output->reg = reg;
-    } else {
+    if (right->type == EINTCONST)
+        shift_right_immediate(left, type, right->data.intval.lo, outputReg, output);
+    else
         InstrSelection_EmitBinaryGPRInstruction(is_unsigned(type) ? 0x6b : 0x6d, left, right, outputReg, output);
-    }
 }
 
 void emit_bitwise_and(ENode *node, SInt16 outputReg, SInt16 outputRegHi, Operand *output)
@@ -3201,9 +3230,8 @@ int is_contiguous_mask(unsigned int mask, short *firstBit, short *lastBit)
     int last;
     int bit;
 
-    last = -1;
+    first = last = -1;
     bit = 31;
-    first = -1;
     do {
         if (mask & 1) {
             if (first != -1) {

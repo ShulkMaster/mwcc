@@ -29,10 +29,17 @@ struct Operand {
     short reg;
     short regHi;
     short secondary_reg;
+#if VERSION >= VERSION_GC_1_3
+    int displacement;
+    int immediate;
+    struct Object *object;
+    unsigned int flags;
+#else
     short displacement;
     unsigned int flags;
     int immediate;
     struct Object *object;
+#endif
 };
 #pragma pack(pop)
 struct ConstInfo2 {

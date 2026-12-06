@@ -26,6 +26,8 @@ extern void asm_used_register(enum RegisterClass rclass, short reg);
 extern void retain_register(Object *obj, enum RegisterClass rclass, short reg);
 extern void retain_GPR_pair(Object *obj, short reg, short regHi);
 extern int is_register_object(Object *obj);
+extern short fn_004d1140(Object *obj);
+extern SInt32 fn_004d0190(Object *obj);
 extern int GetABIFirstNonVolatile(enum RegisterClass rclass);
 extern char GetRegisterClassName(enum RegisterClass rclass);
 extern void setup_diagnostic_reg_strings(void);

@@ -8208,10 +8208,9 @@
     "size": 389
   },
   {
-    "name": "emit_fpr_comparison",
+    "name": "fn_00447a60",
     "address": "0x00447a60",
-    "size": 389,
-    "source": "src/backend/InstrSelection.c"
+    "size": 389
   },
   {
     "name": "emit_gpr_pair_multiply",
@@ -8249,10 +8248,9 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "InstrSelection_EmitUnaryGPRInstruction",
+    "name": "fn_00448970",
     "address": "0x00448970",
-    "size": 315,
-    "source": "src/backend/InstrSelection.c"
+    "size": 315
   },
   {
     "name": "fn_004b37b0",
@@ -8267,9 +8265,10 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_00448f90",
+    "name": "emit_fpr_comparison",
     "address": "0x00448f90",
-    "size": 381
+    "size": 381,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_00449110",
@@ -8299,21 +8298,21 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_0044bda0",
+    "name": "get_function_type_operand",
     "address": "0x0044bda0",
-    "size": 52
-  },
-  {
-    "name": "generate_comparison_branch",
-    "address": "0x0044bde0",
-    "size": 420,
-    "source": "src/backend/CodeGen.c"
+    "size": 52,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "emit_conditional_funccall",
-    "address": "0x0044bf90",
-    "size": 780,
+    "address": "0x0044bde0",
+    "size": 420,
     "source": "src/backend/InstrSelection.c"
+  },
+  {
+    "name": "fn_0044bf90",
+    "address": "0x0044bf90",
+    "size": 780
   },
   {
     "name": "fn_0044c2a0",
@@ -8332,9 +8331,10 @@
     "size": 143
   },
   {
-    "name": "fn_0044c6b0",
+    "name": "emit_binary_fpr_instruction",
     "address": "0x0044c6b0",
-    "size": 309
+    "size": 309,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044c7f0",
@@ -8357,9 +8357,10 @@
     "size": 372
   },
   {
-    "name": "fn_0044cd50",
+    "name": "InstrSelection_EmitUnaryGPRInstruction",
     "address": "0x0044cd50",
-    "size": 143
+    "size": 143,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044cde0",
@@ -8547,10 +8548,9 @@
     "source": "src/backend/Intrinsics.c"
   },
   {
-    "name": "Operands_ConvertSignedIntegerToFloat",
+    "name": "fn_00453e10",
     "address": "0x00453e10",
-    "size": 916,
-    "source": "src/backend/Operands.c"
+    "size": 916
   },
   {
     "name": "generate_postinc_postdec",
@@ -13106,10 +13106,9 @@
     "size": 478
   },
   {
-    "name": "StructMoves_PrepareOperandForOffset",
+    "name": "fn_004cdfc0",
     "address": "0x004cdfc0",
-    "size": 215,
-    "source": "src/optimizer/StructMoves.c"
+    "size": 215
   },
   {
     "name": "emit_record_form_condition",
@@ -14679,10 +14678,9 @@
     "source": "src/backend/DWARF.c"
   },
   {
-    "name": "DWARF_AddVar",
+    "name": "TOC_GetFloatObject",
     "address": "0x004e0580",
-    "size": 348,
-    "source": "src/backend/DWARF.c"
+    "size": 348
   },
   {
     "name": "fn_0049f230",
@@ -14718,10 +14716,9 @@
     "source": "src/backend/TOC.c"
   },
   {
-    "name": "Operands_EmitTypedGPRMemoryInstruction",
+    "name": "fn_004e0c70",
     "address": "0x004e0c70",
-    "size": 516,
-    "source": "src/backend/Operands.c"
+    "size": 516
   },
   {
     "name": "fn_004e0e80",
@@ -14729,19 +14726,22 @@
     "size": 1339
   },
   {
-    "name": "fn_004e13c0",
+    "name": "Operands_EmitAddress",
     "address": "0x004e13c0",
-    "size": 148
+    "size": 148,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1460",
+    "name": "Operands_InsertBitField",
     "address": "0x004e1460",
-    "size": 147
+    "size": 147,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1500",
+    "name": "Operands_ExtractBitfield",
     "address": "0x004e1500",
-    "size": 281
+    "size": 281,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "Operands_MoveToNewGPR",
@@ -14750,9 +14750,10 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1680",
+    "name": "Operands_ConvertFloatToInteger",
     "address": "0x004e1680",
-    "size": 185
+    "size": 185,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "Operands_ConvertIntegerToFloat",
@@ -14761,18 +14762,19 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "InstrSelection_EmitUnaryFPRInstruction",
+    "name": "Operands_ConvertSignedIntegerToFloat",
     "address": "0x004e1880",
     "size": 352,
-    "source": "src/backend/InstrSelection.c"
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e19e0",
+    "name": "Operands_EmitOpcodeWithObjectBaseOffset",
     "address": "0x004e19e0",
-    "size": 105
+    "size": 105,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "Operands_ExtractBitfield",
+    "name": "extend64",
     "address": "0x004e1a50",
     "size": 183,
     "source": "src/backend/Operands.c"
@@ -14784,44 +14786,49 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1d00",
+    "name": "last_matches_rlwinm_or_exts",
     "address": "0x004e1d00",
-    "size": 138
-  },
-  {
-    "name": "fn_004e1d90",
-    "address": "0x004e1d90",
-    "size": 134
+    "size": 138,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "Operands_EmitSTVX",
+    "address": "0x004e1d90",
+    "size": 134,
+    "source": "src/backend/Operands.c"
+  },
+  {
+    "name": "Operands_EmitGPRMemoryInstruction",
     "address": "0x004e1e20",
     "size": 213,
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1f00",
+    "name": "Operands_StoreGPRPair",
     "address": "0x004e1f00",
-    "size": 328
+    "size": 328,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e2050",
+    "name": "Operands_EmitTypedGPRMemoryInstruction",
     "address": "0x004e2050",
-    "size": 382
+    "size": 382,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e21d0",
+    "name": "Operands_StorePairedSingle",
     "address": "0x004e21d0",
-    "size": 184
+    "size": 184,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "Operands_EmitAddress",
+    "name": "Operands_ForceVR",
     "address": "0x004e2290",
     "size": 367,
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "Operands_EmitGPRMemoryInstruction",
+    "name": "Operands_ForceFPR",
     "address": "0x004e2400",
     "size": 372,
     "source": "src/backend/Operands.c"
@@ -14857,14 +14864,16 @@
     "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e3ac0",
+    "name": "symbol_operand",
     "address": "0x004e3ac0",
-    "size": 27
+    "size": 27,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e3ae0",
+    "name": "Operands_SetQual",
     "address": "0x004e3ae0",
-    "size": 145
+    "size": 145,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "fn_004e3b80",
@@ -17257,10 +17266,9 @@
     "size": 119
   },
   {
-    "name": "emit_opcode_with_base_offset",
+    "name": "fn_0050fc30",
     "address": "0x0050fc30",
-    "size": 848,
-    "source": "src/backend/PCodeUtilities.c"
+    "size": 848
   },
   {
     "name": "fn_0050ff80",

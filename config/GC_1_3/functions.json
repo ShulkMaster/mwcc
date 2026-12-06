@@ -7894,9 +7894,10 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_00448980",
+    "name": "is_contiguous_mask",
     "address": "0x00448980",
-    "size": 119
+    "size": 119,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_00448a00",
@@ -7909,14 +7910,16 @@
     "size": 804
   },
   {
-    "name": "fn_00448e70",
+    "name": "emit_gpr_comparison",
     "address": "0x00448e70",
-    "size": 429
+    "size": 429,
+    "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_00449020",
+    "name": "emit_fpr_comparison",
     "address": "0x00449020",
-    "size": 381
+    "size": 381,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_004491a0",
@@ -7944,14 +7947,16 @@
     "size": 432
   },
   {
-    "name": "fn_0044b5c0",
+    "name": "get_function_type_operand",
     "address": "0x0044b5c0",
-    "size": 52
+    "size": 52,
+    "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "fn_0044b600",
+    "name": "emit_conditional_funccall",
     "address": "0x0044b600",
-    "size": 420
+    "size": 420,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044b7b0",
@@ -7974,9 +7979,10 @@
     "size": 143
   },
   {
-    "name": "fn_0044bed0",
+    "name": "emit_binary_fpr_instruction",
     "address": "0x0044bed0",
-    "size": 309
+    "size": 309,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044c010",
@@ -7999,9 +8005,10 @@
     "size": 257
   },
   {
-    "name": "fn_0044c500",
+    "name": "InstrSelection_EmitUnaryGPRInstruction",
     "address": "0x0044c500",
-    "size": 143
+    "size": 143,
+    "source": "src/backend/InstrSelection.c"
   },
   {
     "name": "fn_0044c590",
@@ -14031,129 +14038,154 @@
     "size": 1339
   },
   {
-    "name": "fn_004dfb50",
+    "name": "Operands_EmitAddress",
     "address": "0x004dfb50",
-    "size": 148
+    "size": 148,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004dfbf0",
+    "name": "Operands_InsertBitField",
     "address": "0x004dfbf0",
-    "size": 147
+    "size": 147,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004dfc90",
+    "name": "Operands_ExtractBitfield",
     "address": "0x004dfc90",
-    "size": 281
+    "size": 281,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004dfdb0",
+    "name": "Operands_MoveToNewGPR",
     "address": "0x004dfdb0",
-    "size": 91
+    "size": 91,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004dfe10",
+    "name": "Operands_ConvertFloatToInteger",
     "address": "0x004dfe10",
-    "size": 185
+    "size": 185,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004dfed0",
+    "name": "Operands_ConvertIntegerToFloat",
     "address": "0x004dfed0",
-    "size": 320
+    "size": 320,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0010",
+    "name": "Operands_ConvertSignedIntegerToFloat",
     "address": "0x004e0010",
-    "size": 352
+    "size": 352,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0170",
+    "name": "Operands_EmitOpcodeWithObjectBaseOffset",
     "address": "0x004e0170",
-    "size": 105
+    "size": 105,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e01e0",
+    "name": "extend64",
     "address": "0x004e01e0",
-    "size": 183
+    "size": 183,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e02a0",
+    "name": "Operands_ExtendGPR",
     "address": "0x004e02a0",
-    "size": 496
+    "size": 496,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0490",
+    "name": "last_matches_rlwinm_or_exts",
     "address": "0x004e0490",
-    "size": 138
+    "size": 138,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0520",
+    "name": "Operands_EmitSTVX",
     "address": "0x004e0520",
-    "size": 134
+    "size": 134,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e05b0",
+    "name": "Operands_EmitGPRMemoryInstruction",
     "address": "0x004e05b0",
-    "size": 213
+    "size": 213,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0690",
+    "name": "Operands_StoreGPRPair",
     "address": "0x004e0690",
-    "size": 328
+    "size": 328,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e07e0",
+    "name": "Operands_EmitTypedGPRMemoryInstruction",
     "address": "0x004e07e0",
-    "size": 382
+    "size": 382,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0960",
+    "name": "Operands_StorePairedSingle",
     "address": "0x004e0960",
-    "size": 184
+    "size": 184,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0a20",
+    "name": "Operands_ForceVR",
     "address": "0x004e0a20",
-    "size": 367
+    "size": 367,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0b90",
+    "name": "Operands_ForceFPR",
     "address": "0x004e0b90",
-    "size": 372
+    "size": 372,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e0d10",
+    "name": "Operands_ForceGPRPair",
     "address": "0x004e0d10",
-    "size": 1283
+    "size": 1283,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1220",
+    "name": "Operands_ForceGPR",
     "address": "0x004e1220",
-    "size": 1067
+    "size": 1067,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1650",
+    "name": "Operands_Normalize",
     "address": "0x004e1650",
-    "size": 553
+    "size": 553,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1880",
+    "name": "Operands_Add",
     "address": "0x004e1880",
-    "size": 1814
+    "size": 1814,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e1fa0",
+    "name": "Operands_MakeIndirect",
     "address": "0x004e1fa0",
-    "size": 1012
+    "size": 1012,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e23a0",
+    "name": "symbol_operand",
     "address": "0x004e23a0",
-    "size": 27
+    "size": 27,
+    "source": "src/backend/Operands.c"
   },
   {
-    "name": "fn_004e23c0",
+    "name": "Operands_SetQual",
     "address": "0x004e23c0",
-    "size": 145
+    "size": 145,
+    "source": "src/backend/Operands.c"
   },
   {
     "name": "fn_004e2460",

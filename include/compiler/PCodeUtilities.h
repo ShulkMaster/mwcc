@@ -2,6 +2,7 @@
 #define COMPILER_PCODEUTILITIES_H
 
 #include "compiler/common.h"
+#include "version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +31,10 @@ extern void PCodeUtilities_EmitLoadImmediate(SInt16 destination, SInt32 value);
 extern void PCodeUtilities_LoadImmediate(SInt16 target, SInt32 value);
 extern void fn_004a1cb0(int first, int second, int third);
 extern void emit_opcode_with_base_offset(short opcode, short dest_reg, short base_reg, Object *obj, SInt32 offset);
+#if VERSION >= VERSION_GC_1_3
+extern void branch_subroutine(Object *obj, short add_nop, UInt32 *used_regs);
+extern void fn_004ea390(short dest_reg, short base_reg, Object *obj, SInt32 offset, int w, int gqr, char rc);
+#endif
 extern struct Statement *gCurrentStatement;
 extern struct PCodeBlock *gCurrentBlock;
 
