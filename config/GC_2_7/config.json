@@ -119,7 +119,8 @@
     "src/frontend/CObjC.c",
     "src/driver/cc-eabi-ppc-mw.c",
     "src/backend/SpillCode.c",
-    "src/optimizer/IroLoop.c"
+    "src/optimizer/IroLoop.c",
+    "src/frontend/CTemplateNew.c"
   ],
   "sources": {
     "src/driver/StringExtras.c": {

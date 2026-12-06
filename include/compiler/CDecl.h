@@ -124,7 +124,11 @@ extern void CDecl_AddFriend(TypeClass *typeClass, Object *object, TypeClass *typ
 extern void CDecl_UnpackDeclInfo(DeclInfo *dst, PackedDeclInfo *src);
 extern unsigned char CDecl_PackDeclInfo(PackedDeclInfo *destination, DeclInfo *source);
 extern Boolean check_qualified_identifier_or_operator(TypeClass *tclass, AccessType access);
+#if VERSION >= VERSION_GC_1_3
+extern TypeMemberFunc *CDecl_MakeTypeMemberFunc(TypeFunc *type, TypeClass *theclass, Boolean is_static);
+#else
 extern TypeMemberFunc *CDecl_MakeTypeMemberFunc(TypeFunc *type, TypeClass *theclass, Boolean is_static, Boolean arg);
+#endif
 extern void scan_inline_definition(Object *object, TypeClass *classType);
 extern int parse_struct_members(TypeStruct *obj, Boolean block);
 extern void scanenum(DeclInfo *result);

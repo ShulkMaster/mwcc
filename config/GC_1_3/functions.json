@@ -18553,39 +18553,46 @@
     "size": 24
   },
   {
-    "name": "fn_0052f070",
+    "name": "CTemplateNew_InstantiateInlineTemplateObject",
     "address": "0x0052f070",
-    "size": 162
+    "size": 162,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052f120",
+    "name": "CTemplateNew_InstantiatePendingTemplates",
     "address": "0x0052f120",
-    "size": 227
+    "size": 227,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052f210",
+    "name": "instantiate_members",
     "address": "0x0052f210",
-    "size": 375
+    "size": 375,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052f390",
+    "name": "CTemplateNew_CompileObject",
     "address": "0x0052f390",
-    "size": 451
+    "size": 451,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052f560",
+    "name": "CTemplateNew_InstantiateFunction",
     "address": "0x0052f560",
-    "size": 553
+    "size": 553,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052f790",
+    "name": "CTemplateNew_ParseFuncDef",
     "address": "0x0052f790",
-    "size": 220
+    "size": 220,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052f870",
+    "name": "CTemplateNew_ParseTemplateDeclaration",
     "address": "0x0052f870",
-    "size": 700
+    "size": 700,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "fn_0052fb30",
@@ -18593,34 +18600,40 @@
     "size": 410
   },
   {
-    "name": "fn_0052fcd0",
+    "name": "parse_explicit_template_instantiation",
     "address": "0x0052fcd0",
-    "size": 480
+    "size": 480,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_0052feb0",
+    "name": "parse_function_template_declaration",
     "address": "0x0052feb0",
-    "size": 3032
+    "size": 3032,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00530a90",
+    "name": "parse_template_function_body",
     "address": "0x00530a90",
-    "size": 285
+    "size": 285,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00530bb0",
+    "name": "declare_template_function",
     "address": "0x00530bb0",
-    "size": 249
+    "size": 249,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00530cb0",
+    "name": "parse_template_member_definition",
     "address": "0x00530cb0",
-    "size": 767
+    "size": 767,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00530fb0",
+    "name": "CTemplateNew_LinkTemplateScope",
     "address": "0x00530fb0",
-    "size": 101
+    "size": 101,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "fn_004ef5d0",
@@ -18639,29 +18652,34 @@
     "size": 1039
   },
   {
-    "name": "fn_005314f0",
+    "name": "CTemplateNew_ParseTemplateArguments",
     "address": "0x005314f0",
-    "size": 545
+    "size": 545,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00531720",
+    "name": "parse_template_parameter_list",
     "address": "0x00531720",
-    "size": 158
+    "size": 158,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_005317c0",
+    "name": "parse_template_parameter",
     "address": "0x005317c0",
-    "size": 869
+    "size": 869,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00531b30",
+    "name": "parse_template_template_argument",
     "address": "0x00531b30",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00531c00",
+    "name": "parse_non_type_template_argument",
     "address": "0x00531c00",
-    "size": 256
+    "size": 256,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "skip_balanced_angle_tokens",
@@ -21228,9 +21246,10 @@
     "size": 216
   },
   {
-    "name": "fn_005640a0",
+    "name": "fn_00514380",
     "address": "0x005640a0",
-    "size": 588
+    "size": 588,
+    "source": "src/frontend/CTemplateFunc.c"
   },
   {
     "name": "fn_005642f0",
@@ -21238,9 +21257,10 @@
     "size": 956
   },
   {
-    "name": "fn_005646b0",
+    "name": "fn_00514970",
     "address": "0x005646b0",
-    "size": 314
+    "size": 314,
+    "source": "src/frontend/CTemplateFunc.c"
   },
   {
     "name": "fn_005647f0",
@@ -21288,14 +21308,16 @@
     "size": 379
   },
   {
-    "name": "fn_00565690",
+    "name": "CTemplateFunc_GetArgumentParameterIndex",
     "address": "0x00565690",
-    "size": 53
+    "size": 53,
+    "source": "src/frontend/CTemplateFunc.c"
   },
   {
-    "name": "fn_005656d0",
+    "name": "select_unique_undominated_match",
     "address": "0x005656d0",
-    "size": 328
+    "size": 328,
+    "source": "src/frontend/CTemplateFunc.c"
   },
   {
     "name": "fn_00565820",

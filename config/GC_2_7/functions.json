@@ -19474,9 +19474,10 @@
     "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_005311d0",
+    "name": "CTemplateNew_ParseFuncDef",
     "address": "0x005311d0",
-    "size": 220
+    "size": 220,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "CTemplateNew_ParseTemplateDeclaration",
@@ -19485,34 +19486,34 @@
     "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00531570",
+    "name": "parse_explicit_template_specialization",
     "address": "0x00531570",
-    "size": 335
+    "size": 410,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_005316bf",
-    "address": "0x005316bf",
-    "size": 75
-  },
-  {
-    "name": "fn_00531710",
+    "name": "parse_explicit_template_instantiation",
     "address": "0x00531710",
-    "size": 480
+    "size": 480,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_005318f0",
+    "name": "parse_function_template_declaration",
     "address": "0x005318f0",
-    "size": 3032
+    "size": 3032,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_005324d0",
+    "name": "parse_template_function_body",
     "address": "0x005324d0",
-    "size": 285
+    "size": 285,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_005325f0",
+    "name": "declare_template_function",
     "address": "0x005325f0",
-    "size": 249
+    "size": 249,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "parse_template_member_definition",
@@ -19546,28 +19547,26 @@
   {
     "name": "CTemplateNew_ParseTemplateArguments",
     "address": "0x00532f30",
-    "size": 112
+    "size": 545,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00532fa0",
-    "address": "0x00532fa0",
-    "size": 433
-  },
-  {
-    "name": "fn_00533160",
+    "name": "parse_template_parameter_list",
     "address": "0x00533160",
-    "size": 158
+    "size": 158,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "parse_explicit_template_instantiation",
+    "name": "parse_template_parameter",
     "address": "0x00533200",
     "size": 869,
     "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00533570",
+    "name": "parse_template_template_argument",
     "address": "0x00533570",
-    "size": 193
+    "size": 193,
+    "source": "src/frontend/CTemplateNew.c"
   },
   {
     "name": "parse_non_type_template_argument",
@@ -19761,9 +19760,10 @@
     "source": "src/frontend/CDecl.c"
   },
   {
-    "name": "fn_00536c70",
+    "name": "CDecl_MakeTypeMemberFunc",
     "address": "0x00536c70",
-    "size": 225
+    "size": 225,
+    "source": "src/frontend/CDecl.c"
   },
   {
     "name": "scan_inline_definition",
@@ -22217,9 +22217,10 @@
     "source": "src/frontend/CTemplateFunc.c"
   },
   {
-    "name": "fn_00567120",
+    "name": "fn_00514970",
     "address": "0x00567120",
-    "size": 314
+    "size": 314,
+    "source": "src/frontend/CTemplateFunc.c"
   },
   {
     "name": "fn_00567260",
@@ -22275,9 +22276,10 @@
     "source": "src/frontend/CTemplateFunc.c"
   },
   {
-    "name": "fn_00568140",
+    "name": "select_unique_undominated_match",
     "address": "0x00568140",
-    "size": 328
+    "size": 328,
+    "source": "src/frontend/CTemplateFunc.c"
   },
   {
     "name": "fn_00568290",

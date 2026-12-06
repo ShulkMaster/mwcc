@@ -4024,7 +4024,11 @@ void scan_inline_definition(Object *object, TypeClass *classType)
     }
 }
 
+#if VERSION >= VERSION_GC_1_3
+TypeMemberFunc *CDecl_MakeTypeMemberFunc(TypeFunc *type, TypeClass *theclass, Boolean is_static)
+#else
 TypeMemberFunc *CDecl_MakeTypeMemberFunc(TypeFunc *type, TypeClass *theclass, Boolean is_static, Boolean arg)
+#endif
 {
     TypeMemberFunc *member;
     member = galloc(40U);
@@ -4035,6 +4039,10 @@ TypeMemberFunc *CDecl_MakeTypeMemberFunc(TypeFunc *type, TypeClass *theclass, Bo
     member->flags |= FUNC_METHOD;
     if ((unsigned char)is_static == 0U)
         ADD_THIS_POINTER_ARGUMENT(TYPE_FUNC(member), theclass, arg);
+#if VERSION >= VERSION_GC_1_3
+    if ((is_static || (type->flags & (FUNC_IS_CTOR | FUNC_IS_DTOR))) && (type->flags & (FUNC_CONST | FUNC_VOLATILE)))
+        CError_ReportError(384);
+#endif
     return member;
 }
 

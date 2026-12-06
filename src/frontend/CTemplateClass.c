@@ -807,8 +807,7 @@ struct TemplateClassMatch *remove_less_specialized_matches(struct TemplateClassM
                 table[j] = NULL;
         }
     }
-    list = NULL;
-    for (i = 0; i < count; i++) {
+    for (i = 0, list = NULL; i < count; i++) {
         if (table[i] != NULL) {
             if (list == NULL)
                 list = table[i];
