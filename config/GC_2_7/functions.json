@@ -18527,14 +18527,16 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052c2e0",
+    "name": "CClass_CombineClassAccessQualifiers",
     "address": "0x0052c2e0",
-    "size": 171
+    "size": 171,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052c390",
+    "name": "copy_pointer_array_type",
     "address": "0x0052c390",
-    "size": 463
+    "size": 463,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_CheckEnumAccess",
@@ -18609,9 +18611,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052cc80",
+    "name": "CClass_ClassDefaultFuncAction",
     "address": "0x0052cc80",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_CheckOverrides",
@@ -18704,19 +18707,22 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052dd20",
+    "name": "CClass_OverridesBaseMember",
     "address": "0x0052dd20",
-    "size": 131
+    "size": 131,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_VirtualBaseVTableOffset",
     "address": "0x0052ddb0",
-    "size": 58
+    "size": 58,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_VirtualBaseOffset",
     "address": "0x0052ddf0",
-    "size": 58
+    "size": 58,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_ClassDominates",
@@ -18731,17 +18737,19 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052dfd0",
+    "name": "CClass_DirectBasePointerCast",
     "address": "0x0052dfd0",
-    "size": 179
+    "size": 179,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e090",
+    "name": "CClass_ClassPointerCast",
     "address": "0x0052e090",
-    "size": 242
+    "size": 242,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "CClass_AdjustBasePointer",
+    "name": "CClass_AccessPathCast",
     "address": "0x0052e190",
     "size": 294,
     "source": "src/frontend/CClass.c"
@@ -18755,7 +18763,8 @@
   {
     "name": "CClass_IsBaseClass",
     "address": "0x0052e300",
-    "size": 127
+    "size": 127,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_GetBasePath",
@@ -18800,19 +18809,22 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e850",
+    "name": "CClass_IsTrivialCopyAssignClass",
     "address": "0x0052e850",
-    "size": 220
+    "size": 220,
+    "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052e930",
+    "name": "CClass_IsTrivialCopyClass",
     "address": "0x0052e930",
-    "size": 208
+    "size": 208,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_IsPODClass",
     "address": "0x0052ea00",
-    "size": 283
+    "size": 283,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_IsDestructor",
@@ -18845,9 +18857,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052ec30",
+    "name": "CClass_CopyConstructor",
     "address": "0x0052ec30",
-    "size": 195
+    "size": 195,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_AssignmentOperator",
@@ -18863,7 +18876,8 @@
   {
     "name": "CClass_DummyDefaultConstructor",
     "address": "0x0052efe0",
-    "size": 480
+    "size": 480,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "CClass_DefaultConstructor",
@@ -18878,9 +18892,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052f390",
+    "name": "CClass_GetOverrideKind",
     "address": "0x0052f390",
-    "size": 461
+    "size": 461,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "get_or_create_thunk_object",
@@ -18895,9 +18910,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052f650",
+    "name": "CClass_Init",
     "address": "0x0052f650",
-    "size": 11
+    "size": 11,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "fn_0052f660",

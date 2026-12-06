@@ -69,6 +69,9 @@ struct VirtualFunctionEntry {
 extern ENode *CClass_AccessMember(ENode *node, Type *type, UInt32 quals, int value);
 extern void narrow_bitfield_type(Type **type, int *displacement);
 extern Type *copy_pointer_array_type(Type *type);
+#if VERSION >= VERSION_GC_1_3
+extern Type *CClass_CombineClassAccessQualifiers(Type *type, UInt32 qual1, UInt32 qual2, UInt32 *outflags);
+#endif
 extern void CClass_CheckStaticAccess(BClassList *type, TypeClass *owner, UInt8 access);
 extern BClassList *deduplicate_and_select_base_path_suffix(BClassList *p, TypeClass *base);
 extern Boolean check_base_path_access(BClassList *cl, UInt8 acc);
@@ -92,8 +95,24 @@ extern unsigned char CClass_OverridesBaseMember(TypeClass *theclass, HashNameNod
 extern Boolean CClass_ClassDominates(TypeClass *cls, TypeClass *base);
 extern int CClass_GetPathOffset(BClassList *cl);
 extern ENode *CClass_DirectBasePointerCast(ENode *expr, TypeClass *theclass, TypeClass *base);
-extern ENode *CClass_ClassPointerCast(ENode *expr, TypeClass *sourceClass, TypeClass *targetClass,
-                                      Boolean convertIndirect, Boolean errorflag);
+#if VERSION >= VERSION_GC_1_3
+extern ENode *CClass_ClassPointerCast(ENode *expr, TypeClass *a, TypeClass *b, Boolean typconflag,
+                                      Boolean ambigerrorflag, Boolean pathcheckflag);
+extern ENode *CClass_AccessPathCast(BClassList *path, ENode *expr, Boolean reverse);
+#define CLASS_POINTER_CAST(expr, a, b, typconflag, ambigerrorflag, pathcheckflag) \
+    CClass_ClassPointerCast(expr, a, b, typconflag, ambigerrorflag, pathcheckflag)
+#define CLASS_IS_BASE_CLASS(a, b, pathcheckflag, ambigerrorflag) \
+    CClass_IsBaseClass(a, b, NULL, pathcheckflag, ambigerrorflag)
+#define CLASS_RESET_BASE_PATH()
+#else
+extern ENode *CClass_ClassPointerCast(ENode *expr, TypeClass *a, TypeClass *b, Boolean typconflag,
+                                      Boolean ambigerrorflag);
+#define CLASS_POINTER_CAST(expr, a, b, typconflag, ambigerrorflag, pathcheckflag) \
+    CClass_ClassPointerCast(expr, a, b, typconflag, ambigerrorflag)
+#define CLASS_IS_BASE_CLASS(a, b, pathcheckflag, ambigerrorflag) \
+    CClass_FindBasePath(a, b, pathcheckflag, ambigerrorflag)
+#define CLASS_RESET_BASE_PATH() fn_004eb810()
+#endif
 extern ENode *CClass_AdjustBasePointer(ENode *expr, SInt16 count, Boolean reverse);
 extern TypeClass *CClass_GetQualifiedClass(void);
 extern BClassList *CClass_GetBasePath(TypeClass *type, TypeClass *target, SInt16 *flags, Boolean *status);
@@ -111,9 +130,9 @@ extern Object *create_root_class_layout(TypeClass *type);
 extern void build_class_layout(TypeClass *type);
 extern Object *CClass_CheckPures(TypeClass *type);
 extern UInt8 CClass_FindBasePath(TypeClass *sourceClass, TypeClass *targetClass, char option1, char option2);
-#if VERSION >= VERSION_GC_2_7
-extern Boolean CClass_IsBaseClass(TypeClass *sourceClass, TypeClass *targetClass, short *founddepth,
-                                  Boolean pathcheckflag, Boolean ambigerrorflag);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CClass_IsBaseClass(TypeClass *a, TypeClass *b, SInt16 *founddepth, Boolean pathcheckflag,
+                                  Boolean ambigerrorflag);
 #endif
 extern void CClass_CheckEnumAccess(BClassList *bases, ObjBase *object);
 extern void CClass_CheckObjectAccess(BClassList *bases, Object *reference);
@@ -129,7 +148,11 @@ extern BClassList *CClass_AppendPath(BClassList *list, BClassList *tail);
 extern BClassList *CClass_GetPathCopy(BClassList *list, Boolean global);
 extern void fn_004ebae0(TypeClass *type);
 extern Boolean CClass_ReferenceArgument(TypeClass *cls);
+#if VERSION >= VERSION_GC_1_3
 extern Boolean CClass_IsPODClass(TypeClass *tclass);
+extern Boolean CClass_IsTrivialCopyClass(TypeClass *tclass);
+extern Boolean CClass_IsTrivialCopyAssignClass(TypeClass *tclass);
+#endif
 extern Boolean CClass_IsDestructor(Object *obj);
 extern Boolean CClass_IsConstructor(Object *obj);
 extern Object *CClass_Destructor(TypeClass *cls);
@@ -139,7 +162,7 @@ extern void select_layout_member_overrides(OverrideClass *node);
 extern Object *CClass_CopyConstructor(TypeClass *cls);
 extern Object *CClass_AssignmentOperator(TypeClass *theclass);
 extern Object *CClass_DefaultConstructor(TypeClass *cls);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Object *CClass_DummyDefaultConstructor(TypeClass *cls);
 #endif
 extern Boolean CClass_IsEmpty(register TypeClass *type);

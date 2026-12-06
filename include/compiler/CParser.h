@@ -296,6 +296,9 @@ extern UInt8 CParserIsVolatileExpr(ENode *node);
 extern Boolean CParserIsConstExpr(ENode *expr);
 extern Boolean is_const_object(Object *object);
 extern UInt8 CParser_IsConst(Type *type, unsigned int qual);
+#if VERSION >= VERSION_GC_1_3
+extern Boolean CParser_IsMoreCVQualified(UInt32 qual1, UInt32 qual2);
+#endif
 extern unsigned int CParser_GetTypeQualifiers(Type *type, unsigned int qual);
 extern Type *CParser_RemoveTopMostQualifiers(Type *type, UInt32 *qual);
 extern SInt32 CParser_GetOperator(UInt8 kind);

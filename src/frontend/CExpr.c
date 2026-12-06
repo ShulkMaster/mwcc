@@ -3298,8 +3298,8 @@ ENode *do_typecast(ENode *expr, Type *type, UInt32 qual)
             TypeClass *from;
             if ((from = TYPE_CLASS(TYPE_POINTER(expr->rtype)->target))->type == TYPECLASS &&
                 (to = TYPE_CLASS(TYPE_POINTER(type)->target))->type == TYPECLASS) {
-                fn_004eb810();
-                result = CClass_ClassPointerCast(expr, from, to, 1, 1);
+                CLASS_RESET_BASE_PATH();
+                result = CLASS_POINTER_CAST(expr, from, to, 1, 1, 0);
                 if (result != expr) {
                     if (result->type != ETYPCON || result->data.monadic != expr)
                         result = (ENode *)PreserveEvaluation(expr, &result);
@@ -3484,12 +3484,12 @@ ENode *member_pointer_expression(void)
             return expr;
         }
         if (expr->rtype != TYPE_MEMBER_POINTER(right->rtype)->ty2) {
-            fn_004eb810();
-            if (CClass_FindBasePath(TYPE_CLASS(expr->rtype), TYPE_CLASS(TYPE_MEMBER_POINTER(right->rtype)->ty2), 1,
-                                    1) != 0) {
+            CLASS_RESET_BASE_PATH();
+            if (CLASS_IS_BASE_CLASS(TYPE_CLASS(expr->rtype), TYPE_CLASS(TYPE_MEMBER_POINTER(right->rtype)->ty2), 1,
+                                    1)) {
                 type = right->rtype;
-                expr->data.diadic.left = CClass_ClassPointerCast(expr->data.diadic.left, TYPE_CLASS(expr->rtype),
-                                                                 TYPE_CLASS(TYPE_MEMBER_POINTER(type)->ty2), 0, 1);
+                expr->data.diadic.left = CLASS_POINTER_CAST(expr->data.diadic.left, TYPE_CLASS(expr->rtype),
+                                                            TYPE_CLASS(TYPE_MEMBER_POINTER(type)->ty2), 0, 1, 1);
                 expr->rtype = TYPE_MEMBER_POINTER(right->rtype)->ty2;
             } else {
                 CError_ReportError(ERR_ILLEGAL_TYPE);
@@ -3695,19 +3695,19 @@ ENode *make_pointer_comparison(UInt8 op, ENode *left, ENode *right)
         if (leftTarget->type == TYPECLASS && rightTarget->type == TYPECLASS) {
             if (leftTarget != rightTarget) {
                 if (leftTarget == TPTR_TARGET(leftType)) {
-                    fn_004eb810();
-                    if (CClass_FindBasePath((TypeClass *)leftTarget, (TypeClass *)rightTarget, 0, 1)) {
-                        fn_004eb810();
+                    CLASS_RESET_BASE_PATH();
+                    if (CLASS_IS_BASE_CLASS((TypeClass *)leftTarget, (TypeClass *)rightTarget, 0, 1)) {
+                        CLASS_RESET_BASE_PATH();
                         converted =
-                            CClass_ClassPointerCast(left, TYPE_CLASS(leftTarget), TYPE_CLASS(rightTarget), 0, 1);
+                            CLASS_POINTER_CAST(left, TYPE_CLASS(leftTarget), TYPE_CLASS(rightTarget), 0, 1, 1);
                         if (converted != left && !(converted->type == ETYPCON && converted->data.diadic.left == left) &&
                             !isnotzero(left))
                             converted = CExpr_WrapPrecomp(left, converted);
                         left = converted;
-                    } else if (CClass_FindBasePath((TypeClass *)rightTarget, (TypeClass *)leftTarget, 0, 1)) {
-                        fn_004eb810();
+                    } else if (CLASS_IS_BASE_CLASS((TypeClass *)rightTarget, (TypeClass *)leftTarget, 0, 1)) {
+                        CLASS_RESET_BASE_PATH();
                         converted =
-                            CClass_ClassPointerCast(right, TYPE_CLASS(rightTarget), TYPE_CLASS(leftTarget), 0, 1);
+                            CLASS_POINTER_CAST(right, TYPE_CLASS(rightTarget), TYPE_CLASS(leftTarget), 0, 1, 1);
                         if (converted != right &&
                             !(converted->type == ETYPCON && converted->data.diadic.left == right) && !isnotzero(right))
                             converted = CExpr_WrapPrecomp(right, converted);
@@ -4832,16 +4832,16 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
                         ENode *convertedTrue;
                         ENode *falseCopy;
                         ENode *convertedFalse;
-                        fn_004eb810();
-                        if (CClass_FindBasePath(TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)),
+                        CLASS_RESET_BASE_PATH();
+                        if (CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)),
                                                 TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)), 0, 1)) {
                             TypeClass *targetClass;
                             targetClass = TYPE_CLASS(TPTR_TARGET(falseExpr->rtype));
                             convertedTrue = (ENode *)TPTR_TARGET(trueExpr->rtype);
                             trueOperand = trueExpr;
-                            fn_004eb810();
+                            CLASS_RESET_BASE_PATH();
                             convertedTrue =
-                                CClass_ClassPointerCast(trueOperand, (TypeClass *)convertedTrue, targetClass, 0, 1);
+                                CLASS_POINTER_CAST(trueOperand, (TypeClass *)convertedTrue, targetClass, 0, 1, 1);
                             if (convertedTrue != trueOperand &&
                                 !(convertedTrue->type == ETYPCON && convertedTrue->data.monadic == trueOperand) &&
                                 !isnotzero(trueOperand)) {
@@ -4858,15 +4858,15 @@ ENode *CExpr_New_ECOND_Node(ENode *condition, ENode *trueExpr, ENode *falseExpr)
                             }
                             trueExpr = convertedTrue;
                             convertedTrue->rtype = falseExpr->rtype;
-                        } else if (CClass_FindBasePath(TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)),
+                        } else if (CLASS_IS_BASE_CLASS(TYPE_CLASS(TPTR_TARGET(falseExpr->rtype)),
                                                        TYPE_CLASS(TPTR_TARGET(trueExpr->rtype)), 0, 1)) {
                             TypeClass *sourceClass;
                             convertedFalse = (ENode *)TPTR_TARGET(trueExpr->rtype);
                             sourceClass = TYPE_CLASS(TPTR_TARGET(falseExpr->rtype));
                             falseOperand = falseExpr;
-                            fn_004eb810();
+                            CLASS_RESET_BASE_PATH();
                             convertedFalse =
-                                CClass_ClassPointerCast(falseOperand, sourceClass, (TypeClass *)convertedFalse, 0, 1);
+                                CLASS_POINTER_CAST(falseOperand, sourceClass, (TypeClass *)convertedFalse, 0, 1, 1);
                             if (convertedFalse != falseOperand &&
                                 !(convertedFalse->type == ETYPCON && convertedFalse->data.monadic == falseOperand) &&
                                 !isnotzero(falseOperand)) {
