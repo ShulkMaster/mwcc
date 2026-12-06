@@ -18787,7 +18787,7 @@
     "size": 208
   },
   {
-    "name": "fn_0052ea00",
+    "name": "CClass_IsPODClass",
     "address": "0x0052ea00",
     "size": 283
   },
@@ -20610,20 +20610,28 @@
     "source": "src/frontend/CObjC.c"
   },
   {
+    "name": "CObjC_ParseIdentifierList",
+    "address": "0x00553470",
+    "size": 84,
+    "source": "src/frontend/CObjC.c"
+  },
+  {
     "name": "CObjC_ParseProtocol",
     "address": "0x005534d0",
     "size": 424,
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00553680",
+    "name": "fn_00505cb0",
     "address": "0x00553680",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00553690",
+    "name": "fn_00505cc0",
     "address": "0x00553690",
-    "size": 6
+    "size": 6,
+    "source": "src/frontend/CObjC.c"
   },
   {
     "name": "parse_class_interface_or_implementation",
@@ -20662,9 +20670,10 @@
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_005546e0",
+    "name": "create_protocol_method_list",
     "address": "0x005546e0",
-    "size": 471
+    "size": 471,
+    "source": "src/frontend/CObjC.c"
   },
   {
     "name": "create_protocol_list",
@@ -20679,9 +20688,10 @@
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00554c70",
+    "name": "create_ivar_list",
     "address": "0x00554c70",
-    "size": 456
+    "size": 456,
+    "source": "src/frontend/CObjC.c"
   },
   {
     "name": "fn_005074f0",
@@ -20744,9 +20754,10 @@
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00555e90",
+    "name": "get_method_ftype",
     "address": "0x00555e90",
-    "size": 604
+    "size": 604,
+    "source": "src/frontend/CObjC.c"
   },
   {
     "name": "fn_00508810",
@@ -20785,14 +20796,16 @@
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00556cd0",
+    "name": "CObjC_IsIdOrSelType",
     "address": "0x00556cd0",
-    "size": 261
+    "size": 261,
+    "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00556de0",
+    "name": "CObjC_GetIdType",
     "address": "0x00556de0",
-    "size": 127
+    "size": 127,
+    "source": "src/frontend/CObjC.c"
   },
   {
     "name": "CObjCModern_GenerateSymbolTableAndModule",
@@ -20843,9 +20856,10 @@
     "source": "src/frontend/CObjC.c"
   },
   {
-    "name": "fn_00557790",
+    "name": "fn_00509df0",
     "address": "0x00557790",
-    "size": 1
+    "size": 1,
+    "source": "src/frontend/CObjC.c"
   },
   {
     "name": "CObjCModern_ResetGlobals",

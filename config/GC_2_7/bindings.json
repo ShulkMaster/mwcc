@@ -612,7 +612,6 @@
   "_Files_Write@12": "0x00414ea0",
   "_FindLabel": "0x004f5c00",
   "_GetF8": "0x00436460",
-  "_GetSelType": "0x00556de0",
   "_IRO_LoopScratchVector_005880dc": "0x005eea8c",
   "_InitBuffer": "0x0050dae0",
   "_InitLookup": "0x004bbbe0",
@@ -621,8 +620,6 @@
   "_InstrSelection_EmitMask": "0x004cf980",
   "_Intrinsics_IsMonadicObjrefTypeFuncFlag200Set": "0x004cfda0",
   "_IsAnonymousName": "0x004e9190",
-  "_IsIdType": "0x00555e90",
-  "_IsIdType_504fb0": "0x00556cd0",
   "_IsSameType": "0x00565a20",
   "_IsTemplDep": "0x005655c0",
   "_IsZero": "0x00437b60",
@@ -1365,7 +1362,6 @@
   "_get_file_identifier_info@8": "0x00414d60",
   "_get_file_info@16": "0x00424890",
   "_get_file_output_path@12": "0x00428200",
-  "_get_method_ftype": "0x005563a0",
   "_get_object_file_spec@12": "0x00428270",
   "_get_opcode_descriptor@8": "0x0041ec10",
   "_get_overlay_group_info@12": "0x00425280",
@@ -1982,5 +1978,6 @@
   "_fn_00493ea0": "0x004d3aa0",
   "_set_shared_data@4": "0x0040c0b0",
   "_get_data_pointer@4": "0x0040c0a0",
-  "_scan_b_keyword": "0x004d3ca0"
+  "_scan_b_keyword": "0x004d3ca0",
+  "_unnamed_name": "0x005eeba0"
 }

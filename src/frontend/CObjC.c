@@ -20,9 +20,16 @@
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"
 #include "driver/COSToolsCLT.h"
+#include "version.h"
 
 #include <string.h>
 #include <stdio.h>
+
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
 
 struct HashEntry **selector_hash;
 struct TypeClass *data_00587140;
@@ -52,7 +59,7 @@ UInt8 data_00588507;
                     break;                                                                                             \
                 matchedParameter = matchedParameter->next;                                                             \
                 if (matchedParameter == 0)                                                                             \
-                    CError_FATAL(2998);                                                                                \
+                    CError_FATAL(ASSERT_LINE(2998, 3004));                                                             \
             }                                                                                                          \
         }                                                                                                              \
         while (extra != 0) {                                                                                           \
@@ -292,7 +299,7 @@ static inline Boolean IsSelType(Type *ty)
         return 0;
     t = TPTR_TARGET(ty);
     sel = (struct Type *)(SInt32)GetSelTypeWrapper(1);
-    CError_ASSERT(844, sel->type == TYPEPOINTER);
+    CError_ASSERT(ASSERT_LINE(844, 847), sel->type == TYPEPOINTER);
     return t == TPTR_TARGET((Type *)sel);
 }
 
@@ -305,24 +312,6 @@ static inline void CopyItem(MethRec *n, MethRec *e)
     n->isvararg = e->isvararg;
     n->isinst = e->isinst;
     n->defined = 0;
-}
-
-static inline CRec *FindNamedRec(void *obj, CRec *list)
-{
-    for (; list != NULL; list = list->next) {
-        if (list->name == (HashNameNode *)obj)
-            break;
-    }
-    return list;
-}
-
-static inline ObjectList *FindObject(void *obj, ObjectList *list)
-{
-    for (; list != NULL; list = list->next) {
-        if (list->object == (Object *)obj)
-            break;
-    }
-    return list;
 }
 
 static inline TypeClass *find_objc_class(HashNameNode *name)
@@ -387,8 +376,6 @@ static inline Boolean ObjCMethodTypesEqual(Type *type, Type *other)
         return 1;
     return iscpp_typeequal(type, other);
 }
-
-/* "id" */
 
 static inline Type *find_named_pointer_type(char *name, Boolean required)
 {
@@ -470,8 +457,6 @@ static inline Type *find_id_type(Boolean required)
     }
     return NULL;
 }
-
-/* Data of the original file that none of its linked code uses. */
 
 static inline HashEntry *FindHashNode(HashNameNode *name)
 {
@@ -779,7 +764,6 @@ Object *CObjCModern_GetOrCreateFunctionObject(char *identifier, char *identifier
     return newObject;
 }
 
-/* The linker stripped the function that used these literals; they stay in the unit's .data. */
 static void CObjC_StrippedLiterals(const char **literals)
 {
     literals[0] = "L_OBJC_CLASS_REFERENCES_%ld";
@@ -934,7 +918,6 @@ TypeClass *find_or_create_objc_class(HashNameNode *name)
         }
         return classType;
     } else {
-        /* The legacy allocation includes a trailing word beyond ObjCInfo. */
         ObjCInfo *info = (ObjCInfo *)galloc(sizeof(*info) + sizeof(UInt16));
         Object *metaclassObject;
         Object *classObject;
@@ -988,16 +971,29 @@ void CObjC_ConvertKeywordToIdentifier(void)
     }
 }
 
-/* State shared by the Objective-C type parsing helpers. Unused portions
-   remain opaque; value0c and flag45 have no known symbolic names. */
+static inline void parse_type_name(Type **type, UInt32 *qual)
+{
+    DeclInfo declaration;
+
+    tk = CPrepTokenizer_GetNextToken();
+    memclrw(&declaration, sizeof(declaration));
+    CParser_GetDeclSpecs(&declaration, 0);
+    scandeclarator(&declaration);
+    if (tk != ')')
+        CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
+    else
+        tk = CPrepTokenizer_GetNextToken();
+    if (declaration.name != NULL)
+        CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+    *type = declaration.parserOption ? CObjC_GetIdType(1) : declaration.thetype;
+    *qual = declaration.qual;
+}
 
 MethRec *parse_method_declaration(char useGlobalAllocation)
 {
     MethRec *method;
     ObjCParameterNode *argument;
     ObjCParameterNode **argumentLink;
-    DeclInfo returnType;
-    DeclInfo argumentType;
     Boolean firstArgument;
 
     if (useGlobalAllocation) {
@@ -1015,22 +1011,11 @@ MethRec *parse_method_declaration(char useGlobalAllocation)
             method->isinst = 0;
             break;
         default:
-            CError_Internal(CERROR_FILE, 0x3cd);
+            CError_FATAL(ASSERT_LINE(973, 976));
     }
     tk = CPrepTokenizer_GetNextToken();
     if (tk == '(') {
-        tk = CPrepTokenizer_GetNextToken();
-        memclrw(&returnType, sizeof(returnType));
-        CParser_GetDeclSpecs(&returnType, 0);
-        scandeclarator(&returnType);
-        if (tk != ')')
-            CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
-        else
-            tk = CPrepTokenizer_GetNextToken();
-        if (returnType.name != NULL)
-            CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-        method->rtype = returnType.parserOption ? CObjC_GetIdType(1) : returnType.thetype;
-        method->rqual = returnType.qual;
+        parse_type_name(&method->rtype, &method->rqual);
         CError_ReportIllegalFlags(method->rqual & ~(Q_CV | Q_BYCOPY | Q_BYREF | Q_ONEWAY));
     } else {
         method->rtype = get_id_type(1);
@@ -1064,18 +1049,7 @@ MethRec *parse_method_declaration(char useGlobalAllocation)
         }
         tk = CPrepTokenizer_GetNextToken();
         if (tk == '(') {
-            tk = CPrepTokenizer_GetNextToken();
-            memclrw(&argumentType, sizeof(argumentType));
-            CParser_GetDeclSpecs(&argumentType, 0);
-            scandeclarator(&argumentType);
-            if (tk != ')')
-                CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
-            else
-                tk = CPrepTokenizer_GetNextToken();
-            if (argumentType.name != NULL)
-                CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-            argument->type = argumentType.parserOption ? CObjC_GetIdType(1) : argumentType.thetype;
-            argument->qual = argumentType.qual;
+            parse_type_name(&argument->type, &argument->qual);
             if (argument->type->type == TYPEARRAY)
                 argument->type = CDecl_NewPointerType(TYPE_POINTER(argument->type)->target);
             CError_ReportIllegalFlags(argument->qual & ~(Q_CV | Q_IN | Q_OUT | Q_INOUT | Q_BYCOPY | Q_BYREF));
@@ -1126,16 +1100,16 @@ MethRec *fn_00508940(MethRec *methods, MethRec *method, char check_types, char a
     Type *argument_type;
     for (candidate = methods; candidate != NULL; candidate = candidate->next) {
         if (method->isinst == candidate->isinst) {
-            candidate_selector = candidate->args;
-            candidate_argument = candidate_selector;
             argument_selector = method->args;
-            argument = argument_selector;
+            candidate_selector = candidate->args;
             for (;;) {
                 if (argument_selector == NULL || candidate_selector == NULL) {
                     if (argument_selector != NULL || candidate_selector != NULL) {
                         break;
                     }
                     if (check_types != 0) {
+                        argument = method->args;
+                        candidate_argument = candidate->args;
                         for (;;) {
                             if (argument == NULL || argument->qual != candidate_argument->qual) {
                                 break;
@@ -1228,8 +1202,13 @@ TypeFunc *get_method_ftype(MethRec *spec)
         f->type = TYPEFUNC;
         f->functype = spec->rtype;
         f->qual = spec->rqual;
+#if VERSION >= VERSION_GC_2_7
+        f->flags = 0x4000;
+        CDecl_SetFuncFlags(f, 1);
+#else
         f->flags = 0x8000;
         fn_00504240(f);
+#endif
         NewFirstArg(f);
         ObjC_NewArg(f, GetHashNameNode("_cmd"), GetSelType(1), 0);
         for (a = (ObjCParameterNode *)spec->args; a != NULL; a = a->next) {
@@ -1263,8 +1242,11 @@ ObjectList *parse_protocol_list(void)
             CError_ReportError(ERR_IDENTIFIER_EXPECTED);
             break;
         }
-        if ((protocol = FindNamedRec(data_00587fa0, data_00588064)) != NULL) {
-            entry = FindObject(protocol, result);
+        if ((protocol = FindRec(data_00587fa0)) != NULL) {
+            for (entry = result; entry != NULL; entry = entry->next) {
+                if (entry->object == (Object *)protocol)
+                    break;
+            }
             if (entry == NULL) {
                 entry = (ObjectList *)galloc(sizeof(ObjectList));
                 entry->next = result;
@@ -1356,8 +1338,7 @@ Type *CObjC_ParseIdType(void)
 
 Type *CObjC_ParseProtocolList(Type *type)
 {
-    if ((UInt16)tk != 60U)
-        CError_Internal(CERROR_FILE, 1530U);
+    CError_ASSERT(ASSERT_LINE(1530, 1526), tk == '<');
     parse_protocol_list();
     return type;
 }
@@ -1447,14 +1428,13 @@ void parse_category(TypeClass *owner)
     owner->objcinfo->vars = category;
 }
 
-/* Objective-C method parameter list entry. */
-/* Objective-C method list entry. */
-
 void parse_method_definition(TypeClass *object, CRec *kind, MethRec **methods)
 {
     DeclInfo declaration;
     FuncArg *argument;
+#if VERSION < VERSION_GC_2_7
     FuncArg *arguments;
+#endif
     FuncArg *parameter;
     MethRec *method;
     MethRec *parsedMethod;
@@ -1471,9 +1451,9 @@ void parse_method_definition(TypeClass *object, CRec *kind, MethRec **methods)
     }
     method = fn_00508940(*methods, parsedMethod, 1, 1);
     if (method == NULL) {
+        method = parsedMethod;
         parsedMethod->next = *methods;
         *methods = parsedMethod;
-        method = parsedMethod;
         CObjCModern_RegisterMethodSelector(parsedMethod);
     }
     if (method->defined != 0) {
@@ -1496,9 +1476,13 @@ void parse_method_definition(TypeClass *object, CRec *kind, MethRec **methods)
         copts.cplusplus = savedCPlusPlus;
     }
     function = method->function;
-    CError_ASSERT(1631, function->type->type == TYPEFUNC);
+    CError_ASSERT(ASSERT_LINE(1631, 1627), function->type->type == TYPEFUNC);
+#if VERSION >= VERSION_GC_2_7
+    if ((argument = ((TypeFunc *)function->type)->args) != NULL) {
+#else
     argument = arguments = ((TypeFunc *)function->type)->args;
     if (arguments != NULL) {
+#endif
         argument->type = (Type *)CDecl_NewPointerType((Type *)object);
         if ((parameter = argument->next) != NULL && (parameter = parameter->next) != NULL) {
             for (sourceParameter = parsedMethod->args; sourceParameter != NULL && parameter != NULL;
@@ -1525,7 +1509,11 @@ void encode_class(TypeClass *cls, Boolean flag)
 {
     ObjMemberVar *iv;
 
+#if VERSION >= VERSION_GC_2_7
+    if (CClass_IsPODClass(cls)) {
+#else
     if (!(cls->flags & 0x4000)) {
+#endif
         AppendGListByte(&data_00583548, cls->mode == 1 ? 0x28 : 0x7b);
         if (data_00588507 != 0)
             AppendGListByte(&data_00583548, 0x3f);
@@ -1651,7 +1639,7 @@ void fn_005074f0(Type *type, UInt32 qual, Boolean flag)
                         AppendGListByte(&data_00583548, 'D');
                         return;
                     default:
-                        CError_FATAL(1838);
+                        CError_FATAL(ASSERT_LINE(1838, 1841));
                 }
             case TYPEENUM:
                 type = TYPE_ENUM(type)->enumtype;
@@ -1721,7 +1709,7 @@ void fn_005074f0(Type *type, UInt32 qual, Boolean flag)
                 AppendGListByte(&data_00583548, '?');
                 return;
             default:
-                CError_FATAL(1889);
+                CError_FATAL(ASSERT_LINE(1889, 1892));
                 return;
         }
     }
@@ -1744,8 +1732,7 @@ Object *create_ivar_list(TypeClass *cls)
     Type *ivarType;
     UInt32 ivarQualifiers;
 
-    count = 0;
-    for (scan = cls->ivars; scan != NULL; scan = scan->next)
+    for (scan = cls->ivars, count = 0; scan != NULL; scan = scan->next)
         count++;
 
     if (count != 0) {
@@ -1811,10 +1798,8 @@ Object *create_method_list_object(TypeClass *owner, CRec *category, MethRec *met
     NameSpace *savedContext;
     UInt8 savedState;
 
-    count = 0;
-    for (method = methods; method != NULL; method = method->next) {
-        SInt8 isInstanceMethod = method->isinst;
-        if (methodKind == isInstanceMethod)
+    for (method = methods, count = 0; method != NULL; method = method->next) {
+        if (methodKind == (SInt8)method->isinst)
             count++;
     }
     if (count != 0) {
@@ -1827,15 +1812,14 @@ Object *create_method_list_object(TypeClass *owner, CRec *category, MethRec *met
         CScope_AddObject(object->nspace, object->name, (ObjBase *)object);
         result = object;
         object->sclass = TK_STATIC;
-        relocations = NULL;
         object->section = qualifiers;
+        relocations = NULL;
         methodList->count = CTool_EndianConvertWord32(count);
         method = methods;
         entry = methodList->methods;
         if (methods != NULL) {
             do {
-                SInt8 isInstanceMethod = method->isinst;
-                if (methodKind == isInstanceMethod) {
+                if (methodKind == (SInt8)method->isinst) {
                     relocation = lalloc(sizeof(OLinkList));
                     relocation->next = relocations;
                     relocations = relocation;
@@ -1903,28 +1887,18 @@ Object *create_protocol_list(ObjectList *entries, char *name)
     ObjectList *scan;
     OLinkList *relocations;
     int size;
-    int offset;
-    int lastIndex;
-    int entriesSize;
     OLinkList *relocation;
-    char *slot;
-    ObjectList *entry;
     Object *object;
     int index;
     struct ObjCProtocolList *descriptor;
     Object *result;
 
-    scan = entries;
-    count = 0;
-    while (scan) {
-        scan = scan->next;
+    for (scan = entries, count = 0; scan != NULL; scan = scan->next)
         count++;
-    }
 
     if (count) {
-        lastIndex = count - 1;
-        entriesSize = lastIndex * sizeof(descriptor->protocols[0]);
-        descriptor = (struct ObjCProtocolList *)lalloc(size = entriesSize + sizeof(*descriptor));
+        descriptor = (struct ObjCProtocolList *)lalloc(size = (count - 1) * sizeof(descriptor->protocols[0]) +
+                                                              sizeof(*descriptor));
         memclrw(descriptor, size);
         object = CParser_NewCompilerDefDataObject();
         object->name = CParser_NameConcat("L_OBJC_PROTOCOLS_", name);
@@ -1932,25 +1906,16 @@ Object *create_protocol_list(ObjectList *entries, char *name)
         CScope_AddObject(object->nspace, object->name, (ObjBase *)object);
         result = object;
         object->sclass = TK_STATIC;
-        relocations = NULL;
         object->section = 18;
+        relocations = NULL;
         descriptor->count = CTool_EndianConvertWord32(count);
-        entry = entries;
-        index = 0;
-        if (entry) {
-            slot = (char *)descriptor;
-            do {
-                relocation = (OLinkList *)lalloc(sizeof(*relocation));
-                relocation->next = relocations;
-                relocations = relocation;
-                relocation->obj = CObjC_GetProtocolInfo((CRec *)entry->object);
-                offset = (slot + 8) - (char *)descriptor;
-                slot += sizeof(descriptor->protocols[0]);
-                relocation->offset = offset;
-                relocation->addend = 0;
-                entry = entry->next;
-                index++;
-            } while (entry);
+        for (scan = entries, index = 0; scan != NULL; scan = scan->next, index++) {
+            relocation = (OLinkList *)lalloc(sizeof(*relocation));
+            relocation->next = relocations;
+            relocations = relocation;
+            relocation->obj = CObjC_GetProtocolInfo((CRec *)scan->object);
+            relocation->offset = (char *)&descriptor->protocols[index] - (char *)descriptor;
+            relocation->addend = 0;
         }
         CInit_DeclareData(object, descriptor, relocations, object->type->size);
     } else {
@@ -2109,7 +2074,7 @@ Object *CObjC_GetProtocolInfo(CRec *protocol)
                 if (!info->type->size)
                     info->type = CDecl_NewStructType(0x14, 4);
                 else
-                    CError_FATAL(2259);
+                    CError_FATAL(ASSERT_LINE(2259, 2262));
             }
             CInit_DeclareData(info, data, refs, info->type->size);
             info->type = (Type *)protocolClass;
@@ -2150,17 +2115,17 @@ void emit_classobject_and_metaclassobject(TypeClass *cls)
     }
     relocation = (OLinkList *)lalloc(0x10);
     relocation->next = relocations;
+    relocations = relocation;
     relocation->obj = metaclassObject;
     relocation->offset = 0;
     relocation->addend = 0;
-    relocations = relocation;
     buffer[2] = CTool_EndianConvertWord32(0);
     relocation = (OLinkList *)lalloc(0x10);
     relocation->next = relocations;
+    relocations = relocation;
     relocation->obj = className;
     relocation->offset = 8;
     relocation->addend = 0;
-    relocations = relocation;
     buffer[3] = CTool_EndianConvertWord32(0);
     buffer[4] = CTool_EndianConvertWord32(2);
     buffer[5] = CTool_EndianConvertWord32(0x28);
@@ -2181,21 +2146,21 @@ void emit_classobject_and_metaclassobject(TypeClass *cls)
     if (protocols != NULL) {
         relocation = (OLinkList *)lalloc(0x10);
         relocation->next = relocations;
+        relocations = relocation;
         relocation->obj = protocols;
         relocation->offset = 0x24;
         relocation->addend = 0;
-        relocations = relocation;
     }
-    CError_ASSERT(2364, metaclassObject->type->size == 0x28);
+    CError_ASSERT(ASSERT_LINE(2364, 2367), metaclassObject->type->size == 0x28);
     CInit_DeclareData(metaclassObject, buffer, relocations, metaclassObject->type->size);
 
     buffer[0] = CTool_EndianConvertWord32(0);
     relocation = (OLinkList *)lalloc(0x10);
     relocation->next = NULL;
+    relocations = relocation;
     relocation->obj = metaclassObject;
     relocation->offset = 0;
     relocation->addend = 0;
-    relocations = relocation;
     buffer[1] = CTool_EndianConvertWord32(0);
     if (cls->bases != NULL) {
         relocation = (OLinkList *)lalloc(0x10);
@@ -2208,10 +2173,10 @@ void emit_classobject_and_metaclassobject(TypeClass *cls)
     buffer[2] = CTool_EndianConvertWord32(0);
     relocation = (OLinkList *)lalloc(0x10);
     relocation->next = relocations;
+    relocations = relocation;
     relocation->obj = className;
     relocation->offset = 8;
     relocation->addend = 0;
-    relocations = relocation;
     buffer[3] = CTool_EndianConvertWord32(0);
     buffer[4] = CTool_EndianConvertWord32(1);
     buffer[5] = CTool_EndianConvertWord32(cls->size);
@@ -2241,12 +2206,12 @@ void emit_classobject_and_metaclassobject(TypeClass *cls)
     if (protocols != NULL) {
         relocation = (OLinkList *)lalloc(0x10);
         relocation->next = relocations;
+        relocations = relocation;
         relocation->obj = protocols;
         relocation->offset = 0x24;
         relocation->addend = 0;
-        relocations = relocation;
     }
-    CError_ASSERT(2434, classObject->type->size == 0x28);
+    CError_ASSERT(ASSERT_LINE(2434, 2437), classObject->type->size == 0x28);
     CInit_DeclareData(classObject, buffer, relocations, classObject->type->size);
 }
 
@@ -2375,7 +2340,7 @@ void parse_category_methods_and_check_defined(TypeClass *theclass)
 
 void parse_ivars(TypeClass *classType, char checkExisting)
 {
-    char access;
+    UInt8 access;
     ObjMemberVar *member;
     ObjMemberVar *newMember;
     ObjMemberVar *existing;
@@ -2384,9 +2349,8 @@ void parse_ivars(TypeClass *classType, char checkExisting)
     ObjMemberVar *members;
 
     tk = CPrepTokenizer_GetNextToken();
-    members = NULL;
     access = 2;
-    for (;; tk = CPrepTokenizer_GetNextToken()) {
+    for (members = NULL;; tk = CPrepTokenizer_GetNextToken()) {
         if (tk == '}') {
             tk = CPrepTokenizer_GetNextToken();
             break;
@@ -2401,72 +2365,61 @@ void parse_ivars(TypeClass *classType, char checkExisting)
             case TK_AT_PUBLIC:
                 access = 0;
                 continue;
-            default:
-                memclrw(&declaration, sizeof(declaration));
-                CParser_GetDeclSpecs(&declaration.declinfo, 0);
-                if (declaration.declinfo.storageclass != 0 || declaration.declinfo.hasParameterNames != 0) {
+        }
+        memclrw(&declaration, sizeof(declaration));
+        CParser_GetDeclSpecs(&declaration.declinfo, 0);
+        if (declaration.declinfo.storageclass != 0 || declaration.declinfo.hasParameterNames != 0) {
+            CError_ReportError(ERR_ILLEGAL_STRUCT_UNION_ENUM_CLASS_DEFINITION);
+            return;
+        }
+        if (tk != ';') {
+            for (;;) {
+                CDecl_ScanStructDeclarator(&declaration);
+                if (CDecl_CheckObjectType(declaration.declinfo2.thetype) == 0) {
                     CError_ReportError(ERR_ILLEGAL_STRUCT_UNION_ENUM_CLASS_DEFINITION);
-                    return;
+                    declaration.valid = 0;
                 }
-                if (tk != ';') {
-                    for (;;) {
-                        CDecl_ScanStructDeclarator(&declaration);
-                        if (CDecl_CheckObjectType(declaration.declinfo2.thetype) == 0) {
-                            CError_ReportError(ERR_ILLEGAL_STRUCT_UNION_ENUM_CLASS_DEFINITION);
-                            declaration.valid = 0;
-                        }
-                        if (declaration.declinfo2.operator_token != 0) {
-                            CError_ReportError(ERR_ILLEGAL_STRUCT_UNION_ENUM_CLASS_DEFINITION);
-                            declaration.valid = 0;
-                        }
-                        if (declaration.declinfo.missingTypeSpecifier != 0) {
-                            CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
-                        }
-                        if (declaration.valid != 0) {
-                            member = members;
-                            while (member != NULL) {
-                                if (member->name == declaration.declinfo2.name) {
-                                    break;
-                                }
-                                member = member->next;
-                            }
-                            if (member != NULL || declaration.declinfo2.name == unnamed_name) {
-                                CError_ReportError(ERR_STRUCT_UNION_CLASS_MEMBER_REDEFINED,
-                                                   declaration.declinfo2.name->name);
-                            } else {
-                                newMember = (ObjMemberVar *)galloc(sizeof(ObjMemberVar));
-                                memclrw(newMember, sizeof(*newMember));
-                                newMember->otype = OT_MEMBERVAR;
-                                newMember->access = access;
-                                newMember->type = declaration.declinfo2.thetype;
-                                newMember->name = declaration.declinfo2.name;
-                                newMember->qual = declaration.declinfo2.qual;
-                                if ((member = members) != NULL) {
-                                    while (member->next != NULL) {
-                                        member = member->next;
-                                    }
-                                    member->next = newMember;
-                                } else {
-                                    members = newMember;
-                                }
-                                if (checkExisting == 0) {
-                                    CScope_AddObject(classType->nspace, newMember->name, (ObjBase *)newMember);
-                                }
-                            }
-                        }
-                        if (tk != ',') {
+                if (declaration.declinfo2.operator_token != 0) {
+                    CError_ReportError(ERR_ILLEGAL_STRUCT_UNION_ENUM_CLASS_DEFINITION);
+                    declaration.valid = 0;
+                }
+                if (declaration.declinfo.missingTypeSpecifier != 0)
+                    CError_ReportError(ERR_DECLARATION_SYNTAX_ERROR);
+                if (declaration.valid != 0) {
+                    for (member = members; member != NULL; member = member->next) {
+                        if (member->name == declaration.declinfo2.name)
                             break;
+                    }
+                    if (member != NULL || declaration.declinfo2.name == unnamed_name) {
+                        CError_ReportError(ERR_STRUCT_UNION_CLASS_MEMBER_REDEFINED, declaration.declinfo2.name->name);
+                    } else {
+                        newMember = (ObjMemberVar *)galloc(sizeof(ObjMemberVar));
+                        memclrw(newMember, sizeof(ObjMemberVar));
+                        newMember->otype = OT_MEMBERVAR;
+                        newMember->access = access;
+                        newMember->type = declaration.declinfo2.thetype;
+                        newMember->name = declaration.declinfo2.name;
+                        newMember->qual = declaration.declinfo2.qual;
+                        if ((member = members) != NULL) {
+                            while (member->next != NULL)
+                                member = member->next;
+                            member->next = newMember;
+                        } else {
+                            members = newMember;
                         }
-                        tk = CPrepTokenizer_GetNextToken();
+                        if (checkExisting == 0)
+                            CScope_AddObject(classType->nspace, newMember->name, (ObjBase *)newMember);
                     }
                 }
-                if (tk == ';') {
-                    continue;
-                }
-                CError_ReportError(ERR_SEMICOLON_EXPECTED);
-                break;
+                if (tk != ',')
+                    break;
+                tk = CPrepTokenizer_GetNextToken();
+            }
         }
-        break;
+        if (tk != ';') {
+            CError_ReportError(ERR_SEMICOLON_EXPECTED);
+            break;
+        }
     }
     if (checkExisting != 0) {
         existing = classType->ivars;
@@ -2670,7 +2623,7 @@ void CObjC_ParseProtocol(void)
     if (tk == '<') {
         rec->bases = parse_protocol_list();
         for (base = rec->bases; base != NULL; base = base->next) {
-            protocol = (CRec *)base->object; /* parse_protocol_list stores protocol records in ObjectList. */
+            protocol = (CRec *)base->object;
             for (item = protocol->methods; item != NULL; item = item->next) {
                 if (fn_00508940(rec->methods, item, 1, 1) == NULL) {
                     newItem = (MethRec *)galloc(sizeof(MethRec));
@@ -2698,9 +2651,12 @@ void CObjC_ParseProtocol(void)
                         newItem->next = rec->methods;
                         rec->methods = newItem;
                         (void)CObjCModern_RegisterMethodSelector(newItem);
-                    } else {
+                    }
+#if VERSION < VERSION_GC_2_7
+                    else {
                         CError_ReportError(ERR_METHOD_REDECLARED, newItem);
                     }
+#endif
                 }
                 if (tk != ';') {
                     CError_ReportError(ERR_SEMICOLON_EXPECTED);
@@ -2734,7 +2690,7 @@ void CObjC_ParseIdentifierList(void)
     return;
 }
 
-Boolean match_message_arguments(register MethRec *info, MessageArgument *b, Boolean flag)
+Boolean match_message_arguments(MethRec *info, MessageArgument *b, Boolean flag)
 {
     ObjCParameterNode *p;
     MessageArgument *bb;
@@ -2792,7 +2748,7 @@ ENode *CObjC_MakeMessageSend(ENode *receiver, TypeClass *obj, MessageArgument *a
     if (obj != NULL) {
         currentClass = obj;
         for (;;) {
-            CError_ASSERT(3106, currentClass->objcinfo != 0);
+            CError_ASSERT(ASSERT_LINE(3106, 3112), currentClass->objcinfo != 0);
             for (entry = ((ObjCInfo *)currentClass->objcinfo)->vars; entry != NULL; entry = entry->next) {
                 for (method = entry->methods; method != NULL; method = method->next) {
                     switch (mode) {
@@ -2931,7 +2887,7 @@ ENode *CObjC_MakeMessageSend(ENode *receiver, TypeClass *obj, MessageArgument *a
         call->flags = (UInt16)method->rqual & ENODE_FLAG_QUALS;
         call->data.funccall.funcref = create_objectrefnode(callee);
         call->data.funccall.functype = functionType;
-        CError_ASSERT(3280, call->data.funccall.functype->type == TYPEFUNC);
+        CError_ASSERT(ASSERT_LINE(3280, 3286), call->data.funccall.functype->type == TYPEFUNC);
         firstArg = lalloc(sizeof(ENodeList));
         call->data.funccall.args = firstArg;
         firstArg->node = receiver;
@@ -3106,25 +3062,27 @@ ENode *CObjC_ParseStringConstant(void)
     ENode *result;
     Object *object;
     OLinkList *entries;
-    OLinkList *tail;
     OLinkList *entry;
     UInt32 values[3];
     char name[16];
     tk = CPrepTokenizer_GetNextToken();
     if (tk == TK_STRING) {
         if ((type = fn_00504c90_inline1()) != NULL) {
+            entries = NULL;
             values[0] = CTool_EndianConvertWord32(0);
-            tail = entry = (OLinkList *)lalloc(16);
-            entry->next = NULL;
+            entry = (OLinkList *)lalloc(sizeof(OLinkList));
+            entry->next = entries;
+            entries = entry;
             entry->obj = type->objcinfo->classobject;
             entry->offset = 0;
             entry->addend = 0;
             values[1] = CTool_EndianConvertWord32(0);
-            entries = (OLinkList *)lalloc(16);
-            entries->next = tail;
-            entries->obj = CInit_DeclareString(string_token_data, token_value_kind_or_string_length, 0, 0);
-            entries->offset = 4;
-            entries->addend = 0;
+            entry = (OLinkList *)lalloc(sizeof(OLinkList));
+            entry->next = entries;
+            entries = entry;
+            entry->obj = CInit_DeclareString(string_token_data, token_value_kind_or_string_length, 0, 0);
+            entry->offset = 4;
+            entry->addend = 0;
             values[2] = CTool_EndianConvertWord32(token_value_kind_or_string_length - 1);
             sprintf(name, "%ld", objc_string_constant_count++);
             object = CParser_NewCompilerDefDataObject();

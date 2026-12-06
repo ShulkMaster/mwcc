@@ -123,6 +123,7 @@ extern BClassList *CClass_AppendPath(BClassList *list, BClassList *tail);
 extern BClassList *CClass_GetPathCopy(BClassList *list, Boolean global);
 extern void fn_004ebae0(TypeClass *type);
 extern Boolean CClass_ReferenceArgument(TypeClass *cls);
+extern Boolean CClass_IsPODClass(TypeClass *tclass);
 extern Boolean CClass_IsDestructor(Object *obj);
 extern Boolean CClass_IsConstructor(Object *obj);
 extern Object *CClass_Destructor(TypeClass *cls);

@@ -94,7 +94,7 @@ extern ENode *CObjC_ParseStringConstant(void);
 extern ENode *CObjC_ParseEncodeExpression(void);
 extern ENode *CObjC_MakeMessageSend(ENode *receiver, TypeClass *obj, MessageArgument *arguments, ENodeList *extraArgs,
                                     UInt8 mode, Boolean flag);
-extern Boolean match_message_arguments(register MethRec *info, MessageArgument *b, Boolean flag);
+extern Boolean match_message_arguments(MethRec *info, MessageArgument *b, Boolean flag);
 extern void CObjC_ParseIdentifierList(void);
 extern void CObjC_ParseProtocol(void);
 extern void fn_00505cb0(void);
