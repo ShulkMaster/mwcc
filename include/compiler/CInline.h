@@ -185,6 +185,7 @@ extern struct CPrecNode *pendingInlineWork;
 extern void fn_00514220(void);
 extern UInt32 function_tokenoffset;
 extern SInt32 data_00587184;
+extern void CInline_SerializeStatement(Statement *stmt);
 
 #ifdef __cplusplus
 }

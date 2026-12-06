@@ -185,7 +185,7 @@ extern void emit_flagged_class_offsets(TypeClass *type);
 extern void fn_004e2940(TypeClass *exceptionData);
 extern Boolean CExcept_ActionCompare(ExceptionAction *a, ExceptionAction *b);
 extern void update_statement_dobjstacks(Statement *node);
-extern void lower_newexception(ENode *node, Boolean useExpression);
+extern ENode *lower_newexception(ENode *node, Boolean useExpression);
 extern void CExcept_CompareSpecifications(ExceptSpecList *a, ExceptSpecList *b);
 extern void CExcept_CheckStackRefs(ExceptionAction *node);
 extern void CExcept_RegisterMemberArray(Statement *stmt, Object *object, SInt32 offset, Object *dtor, SInt32 count,
@@ -198,8 +198,6 @@ extern unsigned char fn_004e0ab0(
 #endif
     Statement *node);
 #if VERSION >= VERSION_GC_2_7
-struct UniqueObj;
-extern struct UniqueObj *cexcept_uniqueobjs;
 extern Boolean CExcept_CanThrowException(Object *object, Boolean flag);
 #endif
 extern void CExcept_Setup(void);

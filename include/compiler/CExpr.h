@@ -43,6 +43,7 @@ extern ENode *parse_arithmetic_compound_assignment(ENode *e, char operatorKind, 
 extern ENode *parse_assignment_operator(ENode *expr, UInt8 op, SInt16 arg3);
 extern ENode *conditional_expression(void);
 extern ENode *CExpr_New_ECOND_Node(ENode *a, ENode *b, ENode *c);
+extern ENode *CExpr_GetDefaultArgument(ENode *funcexpr, FuncArg *arg);
 extern ENode *parse_binary_expression(ENode *left, unsigned char precedence, char conditional);
 extern ENode *CExpr_NewDyadicNode(ENode *left, UInt8 op, ENode *right);
 extern ENode *CExpr_New_ELOR_Node(ENode *left, ENode *right);

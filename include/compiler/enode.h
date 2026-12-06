@@ -76,10 +76,10 @@ typedef enum ENodeType {
     ELABEL,
     ESETCONST,
     ENEWEXCEPTION,
-#if VERSION >= VERSION_GC_1_3
-    EUNKNOWN66,
-#endif
     ENEWEXCEPTIONARRAY,
+#if VERSION >= VERSION_GC_1_3
+    EINITTRYCATCH,
+#endif
     EOBJLIST,
     EMEMBER,
     ETEMPLDEP,
@@ -183,6 +183,12 @@ union ENodeUnion {
         Object *pointertemp;
         Object *deletefunc;
     } newexception;
+    struct {
+        ENode *initexpr;
+        ENode *tryexpr;
+        ENode *catchexpr;
+        ENode *result;
+    } itc;
     struct {
         ENode *allocationAssignment;
         ENode *initialization;

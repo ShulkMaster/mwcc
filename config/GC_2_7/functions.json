@@ -17751,14 +17751,16 @@
     "source": "src/frontend/CException.c"
   },
   {
-    "name": "fn_005205a0",
+    "name": "fn_004e1050",
     "address": "0x005205a0",
-    "size": 245
+    "size": 245,
+    "source": "src/frontend/CException.c"
   },
   {
-    "name": "fn_005206a0",
+    "name": "rewrite_expr_temporaries",
     "address": "0x005206a0",
-    "size": 245
+    "size": 245,
+    "source": "src/frontend/CException.c"
   },
   {
     "name": "rewrite_funccall_temporaries",
@@ -17767,9 +17769,10 @@
     "source": "src/frontend/CException.c"
   },
   {
-    "name": "fn_00520bd0",
+    "name": "CExcept_TransInitTryCatch",
     "address": "0x00520bd0",
-    "size": 635
+    "size": 635,
+    "source": "src/frontend/CException.c"
   },
   {
     "name": "lower_newexception",
@@ -17880,9 +17883,10 @@
     "source": "src/frontend/CException.c"
   },
   {
-    "name": "fn_00522810",
+    "name": "CExcept_Magic",
     "address": "0x00522810",
-    "size": 8
+    "size": 8,
+    "source": "src/frontend/CException.c"
   },
   {
     "name": "CExcept_Terminate",
@@ -17921,9 +17925,10 @@
     "source": "src/frontend/CException.c"
   },
   {
-    "name": "fn_00522ac0",
+    "name": "CExcept_ActionCompare",
     "address": "0x00522ac0",
-    "size": 358
+    "size": 358,
+    "source": "src/frontend/CException.c"
   },
   {
     "name": "CExcept_CompareSpecifications",

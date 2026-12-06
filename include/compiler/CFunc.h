@@ -41,6 +41,9 @@ struct Statement {
     struct CLabel *label;
     struct ExceptionAction *dobjstack;
     SInt32 sourceoffset;
+#if VERSION >= VERSION_GC_2_7
+    struct HashNameNode *sourcefilepath;
+#endif
 };
 #pragma options align = reset
 /* A function queued for code generation after the translation unit has been parsed (list head DAT_005876e8,
@@ -131,6 +134,7 @@ extern void InitExpr_Register(ENode *expr, Object *cls);
 extern ENode *append_cleannode_dtors(ENode *left, struct CleanNode *list);
 extern void CFunc_GenerateSingleExprFunc(Object *func, ENode *expr);
 extern UInt32 sourceoffset;
+extern struct HashNameNode *sourcefilepath;
 extern struct Statement *curstmt;
 extern struct CLabel *Labels;
 extern struct ExceptionAction *cexcept_dobjstack;

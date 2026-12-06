@@ -1692,7 +1692,6 @@
   "_undefined_function_objects": "0x005e3af4",
   "_data_0058245e": "0x005e3b54",
   "_data_00582462": "0x005e3b50",
-  "_cexcept_uniqueobjs": "0x005e308e",
   "_data_00581c30": "0x005e308c",
   "_cexcept_magic": "0x005ef2d0",
   "_CExcept_CanThrowException": "0x00522dd0",
@@ -1979,5 +1978,14 @@
   "_set_shared_data@4": "0x0040c0b0",
   "_get_data_pointer@4": "0x0040c0a0",
   "_scan_b_keyword": "0x004d3ca0",
-  "_unnamed_name": "0x005eeba0"
+  "_unnamed_name": "0x005eeba0",
+  "_cached_objects": "0x005e308e",
+  "_CInline_SerializeStatement": "0x0055fee0",
+  "_CPrep_GetFileOffsetInfo2": "0x0043da80",
+  "_sourceoffset": "0x005eeba8",
+  "_sourcefilepath": "0x005ea634",
+  "_data_00587654": "0x005ea654",
+  "_CExpr_GetDefaultArgument": "0x004ba460",
+  "_exception_temp_object_type": "0x005ef1ae",
+  "_throw_func": "0x005ea74c"
 }
