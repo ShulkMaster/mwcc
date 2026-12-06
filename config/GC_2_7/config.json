@@ -83,7 +83,8 @@
     "src/msl/wcstold.c",
     "src/runtime/LongLongx86.c",
     "src/runtime/stackall.c",
-    "src/runtime/ExceptionX86.cpp"
+    "src/runtime/ExceptionX86.cpp",
+    "src/backend/InterferenceGraph.c"
   ],
   "content_literal_sources": [
     "src/frontend/CScope.c",

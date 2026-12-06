@@ -15295,7 +15295,7 @@
     "size": 819
   },
   {
-    "name": "fn_004f6890",
+    "name": "check_dynamic_aligned_frame",
     "address": "0x004f6890",
     "size": 465
   },
@@ -16035,24 +16035,28 @@
     "size": 185
   },
   {
-    "name": "fn_00506cd0",
+    "name": "Coloring_AllocateRegisters",
     "address": "0x00506cd0",
-    "size": 334
+    "size": 334,
+    "source": "src/backend/Coloring.c"
   },
   {
-    "name": "fn_00506e20",
+    "name": "Coloring_CommitAssignments",
     "address": "0x00506e20",
-    "size": 289
+    "size": 289,
+    "source": "src/backend/Coloring.c"
   },
   {
-    "name": "fn_00506f50",
+    "name": "Coloring_SelectColors",
     "address": "0x00506f50",
-    "size": 282
+    "size": 282,
+    "source": "src/backend/Coloring.c"
   },
   {
-    "name": "fn_00507070",
+    "name": "Coloring_SimplifyGraph",
     "address": "0x00507070",
-    "size": 493
+    "size": 493,
+    "source": "src/backend/Coloring.c"
   },
   {
     "name": "Coloring_MarkSpecialRegisters",
@@ -22223,27 +22227,28 @@
     "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_00579ed0",
+    "name": "InterferenceGraph_SpillRegisters",
     "address": "0x00579ed0",
-    "size": 545
+    "size": 545,
+    "source": "src/backend/InterferenceGraph.c"
   },
   {
-    "name": "fn_0057a100",
+    "name": "assign_spill_locations",
     "address": "0x0057a100",
     "size": 310
   },
   {
-    "name": "fn_0057a240",
+    "name": "spillcall",
     "address": "0x0057a240",
     "size": 173
   },
   {
-    "name": "fn_0057a2f0",
+    "name": "spillcopy",
     "address": "0x0057a2f0",
     "size": 253
   },
   {
-    "name": "fn_0057a3f0",
+    "name": "spillinstruction",
     "address": "0x0057a3f0",
     "size": 447
   },
@@ -22258,7 +22263,7 @@
     "size": 767
   },
   {
-    "name": "fn_0057ab40",
+    "name": "estimatespillcosts",
     "address": "0x0057ab40",
     "size": 273
   },

@@ -86,6 +86,7 @@ extern SInt32 gStackFrameSize;
 extern unsigned int data_005880cc;
 extern unsigned long data_00587e40;
 extern void StackFrame_CheckAltivec(void);
+extern void check_dynamic_aligned_frame(void);
 extern void fn_004a9c70(void);
 extern int fn_004a9f70(int value);
 extern unsigned int fn_004a9f90(void);

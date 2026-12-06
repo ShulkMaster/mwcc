@@ -17,24 +17,18 @@
 #include "compiler/PCode.h"
 #include "compiler/PCodeListing.h"
 #include "compiler/PPCError.h"
+#include "compiler/RegisterInfo.h"
 #include "compiler/Registers.h"
 #include "compiler/Scheduler.h"
 #include "compiler/SpillCode.h"
 #include "compiler/StackFrameEABI.h"
-
-#if VERSION >= VERSION_GC_1_3
-#define BUILD_INTERFERENCE(function, reg_class, register_count) SpillCode_BuildInterference(function)
-#else
-#define BUILD_INTERFERENCE(function, reg_class, register_count)                                                        \
-    SpillCode_BuildInterference(function, reg_class, register_count)
-#endif
 
 struct InterferenceNode **gInterferenceGraph;
 
 static short gColoringRegisterCount;
 
 #if VERSION >= VERSION_GC_1_3
-void Coloring_MarkSpecialRegisters(char reg_class)
+void Coloring_MarkSpecialRegisters(enum RegisterClass reg_class)
 {
     unsigned int reg;
     ObjectList *list;
@@ -179,6 +173,232 @@ void Coloring_SetupVRs(void)
 }
 #endif
 
+#if VERSION >= VERSION_GC_1_3
+InterferenceNode *Coloring_SimplifyGraph(void)
+{
+    int availableRegs;
+    InterferenceNode *spilledNodes;
+    InterferenceNode *pushedNodes;
+    InterferenceNode *best;
+    InterferenceNode *node;
+    UInt32 j;
+    UInt32 i;
+    int flag;
+    float bestScore;
+    float score;
+
+    availableRegs = available_registers(coloring_class);
+    pushedNodes = NULL;
+
+    do {
+        spilledNodes = NULL;
+        flag = 0;
+        for (i = n_real_registers[coloring_class]; i < used_virtual_registers[coloring_class]; i++) {
+            node = gInterferenceGraph[i];
+            if (!(node->flags & (Interference_Simplified | Interference_Coalesced))) {
+                if (node->degree < availableRegs) {
+                    for (j = 0; j < node->neighbor_count; j++)
+                        gInterferenceGraph[node->neighbors[j]]->degree--;
+                    node->flags |= Interference_Simplified;
+                    node->next = pushedNodes;
+                    pushedNodes = node;
+                    flag = 1;
+                } else {
+                    node->next = spilledNodes;
+                    spilledNodes = node;
+                }
+            }
+        }
+    } while (flag);
+
+    if (spilledNodes)
+        estimatespillcosts();
+
+    while (spilledNodes) {
+        best = spilledNodes;
+        bestScore = (spilledNodes->virtual_register >= gColoringRegisterCount)
+                        ? 3.40282347e+38f
+                        : ((float)spilledNodes->spill_cost / (float)spilledNodes->degree);
+
+        for (node = spilledNodes->next; node; node = node->next) {
+            score = (node->virtual_register >= gColoringRegisterCount)
+                        ? 3.40282347e+38f
+                        : ((float)node->spill_cost / (float)node->degree);
+            if (score < bestScore) {
+                best = node;
+                bestScore = score;
+            }
+        }
+
+        for (i = 0; i < best->neighbor_count; i++)
+            gInterferenceGraph[best->neighbors[i]]->degree--;
+
+        best->flags |= Interference_Simplified;
+        best->next = pushedNodes;
+        pushedNodes = best;
+
+        do {
+            spilledNodes = NULL;
+            flag = 0;
+            for (i = n_real_registers[coloring_class]; i < used_virtual_registers[coloring_class]; i++) {
+                node = gInterferenceGraph[i];
+                if (!(node->flags & (Interference_Simplified | Interference_Coalesced))) {
+                    if (node->degree < availableRegs) {
+                        for (j = 0; j < node->neighbor_count; j++)
+                            gInterferenceGraph[node->neighbors[j]]->degree--;
+                        node->flags |= Interference_Simplified;
+                        node->next = pushedNodes;
+                        pushedNodes = node;
+                        flag = 1;
+                    } else {
+                        node->next = spilledNodes;
+                        spilledNodes = node;
+                    }
+                }
+            }
+        } while (flag);
+    }
+
+    return pushedNodes;
+}
+
+int Coloring_SelectColors(InterferenceNode *node)
+{
+    UInt32 volatileRegs;
+    int result;
+    InterferenceNode *otherNode;
+    int reg;
+    UInt32 workingMask;
+    int i;
+    short *array;
+
+    result = 1;
+
+    reset_nonvolatile_registers(coloring_class);
+    volatileRegs = volatile_registers(coloring_class);
+
+    while (node) {
+        workingMask = volatileRegs;
+        for (array = node->neighbors, i = 0; i < node->neighbor_count; i++) {
+            otherNode = gInterferenceGraph[*(array++)];
+            if (otherNode->physical_register != -1 && otherNode->physical_register < n_real_registers[coloring_class])
+                workingMask &= ~(1 << otherNode->physical_register);
+        }
+
+        if (workingMask) {
+            for (i = 0; i < n_real_registers[coloring_class]; i++) {
+                if (workingMask & (1 << i)) {
+                    node->physical_register = i;
+                    break;
+                }
+            }
+        } else {
+            reg = obtain_nonvolatile_register(coloring_class);
+            if (reg != -1) {
+                volatileRegs |= 1 << (node->physical_register = reg);
+            } else {
+                if (fn_004d0c40(node->object))
+                    CError_FATAL(278);
+                node->flags |= Interference_Spilled;
+                result = 0;
+            }
+        }
+
+        node = node->next;
+    }
+
+    return result;
+}
+
+void Coloring_CommitAssignments(void)
+{
+    PCodeBlock *block;
+    PCodeInstruction *instr;
+    PCodeArg *op;
+    UInt32 i;
+    InterferenceNode *node;
+    int reg;
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = instr->next) {
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_ANY_REGISTER(op, coloring_class))
+                    op->data.reg.reg = gInterferenceGraph[op->data.reg.reg]->physical_register;
+                op++;
+            }
+
+            if ((instr->flags & fIsMove) && instr->operandData.args[1].arg == coloring_class &&
+                instr->operandData.args[1].data.reg.reg == instr->operandData.args[0].data.reg.reg)
+                PCode_UnlinkInstruction(instr);
+        }
+    }
+
+    for (i = n_real_registers[coloring_class]; i < used_virtual_registers[coloring_class]; i++) {
+        node = gInterferenceGraph[i];
+        if (node->object && !(node->flags & Interference_Spilled)) {
+            if (node->flags & Interference_Coalesced) {
+                reg = node->physical_register;
+                while (reg >= n_real_registers[coloring_class]) {
+                    reg = gInterferenceGraph[reg]->physical_register;
+                    if (reg < 0)
+                        break;
+                }
+                node->physical_register = reg;
+            }
+
+            if (node->flags & Interference_SecondOfPair)
+                Registers_GetInfoGC27(node->object)->regHi = node->physical_register;
+            else
+                Registers_GetInfoGC27(node->object)->reg = node->physical_register;
+        }
+    }
+}
+
+void Coloring_AllocateRegisters(Object *function)
+{
+    enum RegisterClass rclass;
+    int flag;
+
+    for (rclass = 0; rclass < RegClassMax; rclass++) {
+        coloring_class = rclass;
+
+        if (rclass == RegClass_GPR)
+            check_dynamic_aligned_frame();
+        else if (rclass == RegClass_FPR && copts.operandsDebug && used_virtual_registers[RegClass_FPR] > 32)
+            CError_FATAL(375);
+
+        if (used_virtual_registers[rclass] > n_real_registers[rclass]) {
+            save_before_coloring_nonvolatile_registers(rclass);
+            gColoringRegisterCount = used_virtual_registers[rclass];
+            if (!available_registers(rclass)) {
+                PPCError_ReportError(102, register_class_name[rclass]);
+                return;
+            }
+
+            flag = 1;
+            while (flag && used_virtual_registers[rclass] > n_real_registers[rclass]) {
+                SpillCode_BuildInterference(function);
+                Coloring_MarkSpecialRegisters(rclass);
+                flag = 0;
+                if (!Coloring_SelectColors(Coloring_SimplifyGraph()))
+                    flag = 1;
+
+                if (flag)
+                    InterferenceGraph_SpillRegisters();
+                else
+                    Coloring_CommitAssignments();
+                freeoheap();
+            }
+        }
+
+        used_virtual_registers[rclass] = n_real_registers[rclass];
+    }
+
+    coloring = 0;
+}
+#else
 InterferenceNode *Coloring_SimplifyGraph(int allocation, int register_count, int node_count)
 {
     InterferenceNode *remaining;
@@ -416,7 +636,7 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersVR > 0x20) {
-        BUILD_INTERFERENCE(function, 9, gUsedVirtualRegistersVR);
+        SpillCode_BuildInterference(function, 9, gUsedVirtualRegistersVR);
         Coloring_SetupVRs();
         spill = 0;
         if (Coloring_SelectColors(9, Coloring_SimplifyGraph(9, Registers_AvailableVRs(), gUsedVirtualRegistersVR)) == 0)
@@ -439,7 +659,7 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersGPR > 0x20) {
-        BUILD_INTERFERENCE(function, 0, gUsedVirtualRegistersGPR);
+        SpillCode_BuildInterference(function, 0, gUsedVirtualRegistersGPR);
         Coloring_SetupGPRs();
         spill = 0;
         if (Coloring_SelectColors(0, Coloring_SimplifyGraph(0, Registers_AvailableGPRs(), gUsedVirtualRegistersGPR)) ==
@@ -461,7 +681,7 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersFPR > 0x20) {
-        BUILD_INTERFERENCE(function, 1, gUsedVirtualRegistersFPR);
+        SpillCode_BuildInterference(function, 1, gUsedVirtualRegistersFPR);
         Coloring_SetupFPRs();
         spill = 0;
         if (Coloring_SelectColors(1, Coloring_SimplifyGraph(1, Registers_AvailableFPRs(), gUsedVirtualRegistersFPR)) ==
@@ -475,3 +695,4 @@ void Coloring_AllocateRegisters(Object *function)
     }
     gVirtualRegistersActive = 0;
 }
+#endif

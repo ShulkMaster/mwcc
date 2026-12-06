@@ -118,6 +118,67 @@ static void SC_Interfere(UInt32 a, UInt32 b)
         bitvectorsetbit(((a * a) / 2) + b, gInterferenceBits);
 }
 
+#if VERSION >= VERSION_GC_1_3
+void InterferenceGraph_SpillRegisters(void)
+{
+    PCodeBlock *block;
+    PCodeInstruction *instr;
+    PCodeInstruction *nextInstr;
+    PCodeArg *op;
+    UInt32 i;
+    int flag;
+    PCodeArg *arg;
+    UInt32 j;
+
+    spill_address_register = 0;
+    spill_fpr_address_register = 0;
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = instr->next) {
+            for (j = 0; j < instr->operand_count; j++) {
+                arg = &instr->operandData.args[j];
+                if (PC_OP_IS_ANY_REGISTER(arg, coloring_class) && fn_004344c0(*arg))
+                    gInterferenceGraph[instr->operandData.args[j].data.reg.reg]->flags |=
+                        ((PC_OP_REG_EFFECT(arg) & 0x8000) ? 0x800 : 0) |
+                        ((PC_OP_REG_EFFECT(arg) & 0x4000) ? 0x1000 : 0);
+            }
+        }
+    }
+
+    assign_spill_locations();
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        for (instr = block->instructions; instr; instr = nextInstr) {
+            nextInstr = instr->next;
+            flag = 0;
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_ANY_REGISTER(op, coloring_class) && op->data.reg.reg < last_unused_vreg_before_spilling &&
+                    (gInterferenceGraph[op->data.reg.reg]->flags & Interference_Spilled)) {
+                    flag = 1;
+                    break;
+                }
+                op++;
+            }
+
+            if (flag) {
+                if (coloring_class == RegClass_FPR && spill_fpr_address_register == 0)
+                    spill_fpr_address_register = used_virtual_registers[RegClass_GPR]++;
+                if (coloring_class == RegClass_VR && spill_address_register == 0)
+                    spill_address_register = used_virtual_registers[RegClass_GPR]++;
+
+                if (instr->flags & fIsMove)
+                    spillcopy(block, instr);
+                else if (instr->flags & fIsCall)
+                    spillcall(block, instr);
+                else
+                    spillinstruction(block, instr);
+            }
+        }
+    }
+}
+#else
 void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
 {
     PCodeOperand *destination;
@@ -220,6 +281,7 @@ void InterferenceGraph_SpillRegisters(int reg_class, int register_count)
         block = block->next;
     }
 }
+#endif
 
 static short coalesced_path(short id)
 {
@@ -445,13 +507,10 @@ void SpillCode_CoalesceCopies(void)
 
                     if (!Coalesce_Interferes(path1, path2)) {
                         if (path1 >= n_real_registers[coloring_class] && path2 >= n_real_registers[coloring_class]) {
-                            if (path1 < first_fe_temporary_register[coloring_class])
-                                continue;
-                            if (path1 > last_temporary_register[coloring_class])
-                                continue;
-                            if (path2 < first_fe_temporary_register[coloring_class])
-                                continue;
-                            if (path2 > last_temporary_register[coloring_class])
+                            if (!(path1 >= first_fe_temporary_register[coloring_class] &&
+                                  path1 <= last_temporary_register[coloring_class] &&
+                                  path2 >= first_fe_temporary_register[coloring_class] &&
+                                  path2 <= last_temporary_register[coloring_class]))
                                 continue;
                         }
 

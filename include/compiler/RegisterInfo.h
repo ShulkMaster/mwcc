@@ -40,6 +40,7 @@ extern void open_fe_temp_registers(void);
 extern void set_last_exception_registers(void);
 extern void save_before_coloring_nonvolatile_registers(enum RegisterClass rclass);
 extern void reset_nonvolatile_registers(enum RegisterClass rclass);
+extern int fn_004d0c40(Object *object);
 extern void init_endian(void);
 extern void update_asm_nonvolatile_registers(void);
 #endif
