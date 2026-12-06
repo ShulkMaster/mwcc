@@ -27,7 +27,6 @@
 #define ALLOCATE_LIVENESS(nbits) SpillCode_AllocateLiveness()
 #define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness()
 #define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness()
-#define UNREMOVABLE_INSTRUCTION_FLAGS 0x18d
 #else
 #define IS_SCALAR_FLOAT(ty) ((ty)->type == TYPEFLOAT)
 #define RETURNS_IN_GPR(ty)                                                                                             \
@@ -36,7 +35,6 @@
 #define ALLOCATE_LIVENESS(nbits) SpillCode_AllocateLiveness(nbits)
 #define BUILD_LOCAL_LIVENESS(regClass) SpillCode_BuildLocalLiveness(regClass)
 #define SOLVE_LIVENESS(nbits) SpillCode_SolveLiveness(nbits)
-#define UNREMOVABLE_INSTRUCTION_FLAGS 0x20434
 #endif
 
 struct PCodeLiveness *gPCodeBlockLiveness;
@@ -95,7 +93,7 @@ void SpillCode_SolveLiveness(UInt32 nbits)
 #endif
 {
 #if VERSION >= VERSION_GC_1_3
-    UInt32 nbits;
+    UInt32 nbits = used_virtual_registers[coloring_class];
 #endif
     PCodeBlockLink *successor;
     PCodeLiveness *live;
@@ -110,9 +108,6 @@ void SpillCode_SolveLiveness(UInt32 nbits)
     UInt32 value;
     int word;
 
-#if VERSION >= VERSION_GC_1_3
-    nbits = used_virtual_registers[coloring_class];
-#endif
     nwords = (nbits + 31) >> 5;
     changed = 1;
     while (changed) {
@@ -154,14 +149,11 @@ static void SpillCode_AllocateLiveness(UInt32 nbits)
 #endif
 {
 #if VERSION >= VERSION_GC_1_3
-    UInt32 nbits;
+    UInt32 nbits = used_virtual_registers[coloring_class];
 #endif
     PCodeLiveness *liveness;
     int blockIndex;
 
-#if VERSION >= VERSION_GC_1_3
-    nbits = used_virtual_registers[coloring_class];
-#endif
     gPCodeBlockLiveness = oalloc(gPCodeBlockCount * sizeof(PCodeLiveness));
     for (blockIndex = 0, liveness = gPCodeBlockLiveness; blockIndex < gPCodeBlockCount; blockIndex++, liveness++) {
         bitvectorinitialize(liveness->use = oalloc(((nbits + 31) >> 5) << 2), nbits, 0);
@@ -243,9 +235,9 @@ SInt32 SpillCode_IsDeadInstruction(PCodeInstruction *instruction, SInt16 regClas
     PCodeArg *operand;
     SInt32 remaining;
 
-    if (instruction->flags & UNREMOVABLE_INSTRUCTION_FLAGS)
+    if (instruction->flags & (fIsBranch | fIsWrite | fIsCall | fIsVolatile | fSideEffects))
         return 0;
-    if (instruction->block->flags & 3)
+    if (instruction->block->flags & (fIsProlog | fIsEpilogue))
         return 0;
 
     operand = instruction->operandData.args;

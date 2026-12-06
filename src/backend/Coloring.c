@@ -1,5 +1,6 @@
 #define CERROR_FILE "Coloring.c"
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/Coloring.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -21,15 +22,16 @@
 #include "compiler/SpillCode.h"
 #include "compiler/StackFrameEABI.h"
 
+#if VERSION >= VERSION_GC_1_3
+#define BUILD_INTERFERENCE(function, reg_class, register_count) SpillCode_BuildInterference(function)
+#else
+#define BUILD_INTERFERENCE(function, reg_class, register_count)                                                        \
+    SpillCode_BuildInterference(function, reg_class, register_count)
+#endif
+
 struct InterferenceNode **gInterferenceGraph;
 
 static short gColoringRegisterCount;
-
-static int Coloring_ObjectBelongsToClass(VarInfo *info, int reg_class);
-static int Coloring_IsPairedGPRObject(Object *object);
-
-static void Coloring_BindObjects(ObjectList *item, int reg_class);
-static void Coloring_DecrementNeighbors(InterferenceNode *node);
 
 #if VERSION >= VERSION_GC_1_3
 void Coloring_MarkSpecialRegisters(char reg_class)
@@ -348,63 +350,6 @@ int Coloring_SelectColors(int register_class, InterferenceNode *node)
     return success;
 }
 
-static void Coloring_SetupClass(int reg_class)
-{
-    int reg;
-
-    for (reg = 0; reg < 32; reg++) {
-        gInterferenceGraph[reg]->physical_register = (short)reg;
-    }
-    Coloring_BindObjects(arguments, reg_class);
-    Coloring_BindObjects(locals, reg_class);
-}
-
-static void Coloring_BindObjects(ObjectList *item, int reg_class)
-{
-    while (item != NULL) {
-        Object *object;
-        VarInfo *info;
-        InterferenceNode *node;
-
-        object = item->object;
-        info = Registers_GetInfo(object);
-        if (info->reg != 0 && Coloring_ObjectBelongsToClass(info, reg_class)) {
-            node = gInterferenceGraph[info->reg];
-            node->object = object;
-
-            if (reg_class == RegClass_GPR && Coloring_IsPairedGPRObject(object)) {
-                node->flags |= Interference_FirstOfPair;
-                node = gInterferenceGraph[info->regHi];
-                node->flags |= Interference_SecondOfPair;
-                node->object = object;
-            }
-        }
-        item = item->next;
-    }
-}
-
-static int Coloring_ObjectBelongsToClass(VarInfo *info, int reg_class)
-{
-    if (reg_class == RegClass_VR) {
-        return info->is_vector;
-    }
-    if (reg_class == RegClass_FPR) {
-        return info->is_fpr;
-    }
-    return !info->is_fpr || copts.operandsDebug;
-}
-
-static int Coloring_IsPairedGPRObject(Object *object)
-{
-    Type *type;
-
-    type = object->type;
-    if ((type->type == TYPEINT || type->type == TYPEENUM) && type->size == 8) {
-        return 1;
-    }
-    return copts.operandsDebug && type->type == TYPEFLOAT && type->size != 4;
-}
-
 void Coloring_CommitAssignments(int reg_class, int register_count)
 {
     PCodeBlock *block;
@@ -471,11 +416,7 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersVR > 0x20) {
-#if VERSION >= VERSION_GC_1_3
-        SpillCode_BuildInterference(function);
-#else
-        SpillCode_BuildInterference(function, 9, gUsedVirtualRegistersVR);
-#endif
+        BUILD_INTERFERENCE(function, 9, gUsedVirtualRegistersVR);
         Coloring_SetupVRs();
         spill = 0;
         if (Coloring_SelectColors(9, Coloring_SimplifyGraph(9, Registers_AvailableVRs(), gUsedVirtualRegistersVR)) == 0)
@@ -498,11 +439,7 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersGPR > 0x20) {
-#if VERSION >= VERSION_GC_1_3
-        SpillCode_BuildInterference(function);
-#else
-        SpillCode_BuildInterference(function, 0, gUsedVirtualRegistersGPR);
-#endif
+        BUILD_INTERFERENCE(function, 0, gUsedVirtualRegistersGPR);
         Coloring_SetupGPRs();
         spill = 0;
         if (Coloring_SelectColors(0, Coloring_SimplifyGraph(0, Registers_AvailableGPRs(), gUsedVirtualRegistersGPR)) ==
@@ -524,11 +461,7 @@ void Coloring_AllocateRegisters(Object *function)
     }
     spill = 1;
     while (spill && gUsedVirtualRegistersFPR > 0x20) {
-#if VERSION >= VERSION_GC_1_3
-        SpillCode_BuildInterference(function);
-#else
-        SpillCode_BuildInterference(function, 1, gUsedVirtualRegistersFPR);
-#endif
+        BUILD_INTERFERENCE(function, 1, gUsedVirtualRegistersFPR);
         Coloring_SetupFPRs();
         spill = 0;
         if (Coloring_SelectColors(1, Coloring_SimplifyGraph(1, Registers_AvailableFPRs(), gUsedVirtualRegistersFPR)) ==
@@ -541,110 +474,4 @@ void Coloring_AllocateRegisters(Object *function)
         freeoheap();
     }
     gVirtualRegistersActive = 0;
-}
-
-static short Coloring_ResolveCoalescedColor(short color)
-{
-    while (color >= 32) {
-        color = gInterferenceGraph[color]->physical_register;
-    }
-    return color;
-}
-
-static short Coloring_ClaimColor(int reg_class)
-{
-    if (reg_class == RegClass_GPR) {
-        return Coloring_ClaimGPRColor();
-    }
-    if (reg_class == RegClass_FPR) {
-        return Coloring_ClaimFPRColor();
-    }
-    return Coloring_ClaimVRColor();
-}
-
-static unsigned int Coloring_GetColorMask(int reg_class)
-{
-    if (reg_class == RegClass_GPR) {
-        return Coloring_GPRColorMask();
-    }
-    if (reg_class == RegClass_FPR) {
-        return Coloring_FPRColorMask();
-    }
-    return Coloring_VRColorMask();
-}
-
-static void Coloring_ResetColors(int reg_class)
-{
-    if (reg_class == RegClass_GPR) {
-        Coloring_ResetGPRColors();
-    } else if (reg_class == RegClass_FPR) {
-        Coloring_ResetFPRColors();
-    } else {
-        Coloring_ResetVRColors();
-    }
-}
-
-static int Coloring_SimplifyLowDegree(int available_colors, int register_count, InterferenceNode **stack,
-                                      InterferenceNode **remaining)
-{
-    int changed;
-    int reg;
-
-    changed = 0;
-    *remaining = NULL;
-    for (reg = 32; reg < register_count; reg++) {
-        InterferenceNode *node;
-
-        node = gInterferenceGraph[reg];
-        if ((node->flags & (Interference_Simplified | Interference_Coalesced)) == 0) {
-            if (node->degree < available_colors) {
-                Coloring_DecrementNeighbors(node);
-                node->flags |= Interference_Simplified;
-                node->next = *stack;
-                *stack = node;
-                changed = 1;
-            } else {
-                node->next = *remaining;
-                *remaining = node;
-            }
-        }
-    }
-    return changed;
-}
-
-static void Coloring_DecrementNeighbors(InterferenceNode *node)
-{
-    int index;
-
-    for (index = 0; index < node->neighbor_count; index++) {
-        gInterferenceGraph[node->neighbors[index]]->degree--;
-    }
-}
-
-static void Coloring_RunClass(Object *function, int reg_class, int register_count, int (*available_registers)(void),
-                              void (*setup_class)(void))
-{
-    int retry;
-    InterferenceNode *graph;
-
-    retry = 1;
-    while (retry && register_count > 32) {
-#if VERSION >= VERSION_GC_1_3
-        SpillCode_BuildInterference(function);
-#else
-        SpillCode_BuildInterference(function, reg_class, register_count);
-#endif
-        setup_class();
-        retry = 0;
-        graph = Coloring_SimplifyGraph(reg_class, available_registers(), register_count);
-        if (!Coloring_SelectColors(reg_class, graph)) {
-            retry = 1;
-        }
-        if (retry) {
-            InterferenceGraph_SpillRegisters(reg_class, register_count);
-        } else {
-            Coloring_CommitAssignments(reg_class, register_count);
-        }
-        freeoheap();
-    }
 }

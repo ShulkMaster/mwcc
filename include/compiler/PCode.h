@@ -675,6 +675,10 @@ struct PCodeBlock {
 #endif
 };
 #pragma pack(pop)
+#define fIsProlog 0x1
+#define fIsEpilogue 0x2
+#define fVisited 0x4
+#define fScheduled 0x8
 #if VERSION >= VERSION_GC_1_3
 #define fDeleted 0x20
 #define fPCBlockStatement 0x4000

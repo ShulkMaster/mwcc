@@ -1,5 +1,6 @@
 #define CERROR_FILE "SFPE_PPC_EABI.c"
 #include "compiler/common.h"
+#include "version.h"
 #include "compiler/PCodeAssembly.h"
 #include "compiler/enode.h"
 #include "compiler/objects.h"
@@ -48,26 +49,6 @@ static PCodeInstruction *first_instr(struct PCodeLabel *q)
     for (n = q->target.block; n->instruction_count == 0; n = n->next)
         ;
     return n->instructions;
-}
-
-static inline int PCodeAssembly_ShouldEmitExtraData(void)
-{
-    return copts.emitExtraAssemblyData != 0;
-}
-
-static inline int PCodeAssembly_ShouldOptimizeBranches(void)
-{
-    return copts.peephole != 0;
-}
-
-static inline int PCodeAssembly_ShouldEmitSerializedFormat(void)
-{
-    return copts.catssupport != 0;
-}
-
-static inline int PCodeAssembly_ShouldEmitDebugInfo(void)
-{
-    return copts.filesyminfo != 0;
 }
 
 #define CError_FATAL(line) CError_Internal("PCodeAssembly.c", line)
@@ -1771,18 +1752,18 @@ int PCodeAssembly_EmitFunction(Object *object, struct PCodeAssemblyEntry *symbol
     if (size <= 0) {
         PPCError_ReportError(177, object->name->name);
     }
-    if (PCodeAssembly_ShouldOptimizeBranches()) {
+    if (copts.peephole) {
         size = optimize_branches(size);
     }
     if (size > 32766) {
         expand_out_of_range_conditional_branches();
         size = PCode_SetCodeOffsets();
     }
-    if (PCodeAssembly_ShouldEmitDebugInfo()) {
+    if (copts.filesyminfo) {
         ObjGen_PPC_EABI_SetObjectSectionIndex(object);
     }
     extraSize = 0;
-    if (PCodeAssembly_ShouldEmitExtraData()) {
+    if (copts.emitExtraAssemblyData) {
         extraData = fn_004aabb0(size, COptimizer_GetFunctionObject(object)->name, &extraSize, object);
     }
     if (object->section == 0) {
@@ -1793,7 +1774,7 @@ int PCodeAssembly_EmitFunction(Object *object, struct PCodeAssemblyEntry *symbol
     buffer = ObjGen_PPC_EABI_GetSectionBuffer(output);
     assembly_buffer_offset = buffer->size;
     AppendGListNoData(buffer, size + extraDataSize);
-    if (PCodeAssembly_ShouldEmitDebugInfo()) {
+    if (copts.filesyminfo) {
         DWARF_CreateBlockNode(object, size + extraSize, assembly_buffer_offset, output);
         fn_00488ee0(function_tokenoffset, 0);
     }
@@ -1807,7 +1788,7 @@ int PCodeAssembly_EmitFunction(Object *object, struct PCodeAssemblyEntry *symbol
     }
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
 #if VERSION < VERSION_GC_1_3
-        if (PCodeAssembly_ShouldEmitDebugInfo() && block->line != -1L) {
+        if (copts.filesyminfo && block->line != -1L) {
             fn_00488ee0(block->line, block->code_offset);
         }
 #endif
@@ -1815,7 +1796,7 @@ int PCodeAssembly_EmitFunction(Object *object, struct PCodeAssemblyEntry *symbol
         offset = block->code_offset;
         while (instruction != NULL) {
 #if VERSION >= VERSION_GC_1_3
-            if (PCodeAssembly_ShouldEmitDebugInfo() && instruction->sourceoffset != -1)
+            if (copts.filesyminfo && instruction->sourceoffset != -1)
                 fn_00488ee0(instruction->sourceoffset, offset);
 #endif
             *(int *)(*buffer->data + assembly_buffer_offset + offset) =
@@ -1831,16 +1812,16 @@ int PCodeAssembly_EmitFunction(Object *object, struct PCodeAssemblyEntry *symbol
             offset += 4;
         }
     }
-    if (PCodeAssembly_ShouldEmitSerializedFormat()) {
+    if (copts.catssupport) {
         ObjGen_PPC_EABI_EmitSerializedFormat(object, size);
     }
-    if (PCodeAssembly_ShouldEmitExtraData()) {
+    if (copts.emitExtraAssemblyData) {
         memcpy(*buffer->data + assembly_buffer_offset + size, extraData, extraDataSize);
     }
-    if (PCodeAssembly_ShouldEmitDebugInfo()) {
+    if (copts.filesyminfo) {
         ObjGen_PPC_EABI_RestoreFunctionState();
     }
-    if (PCodeAssembly_ShouldEmitExtraData()) {
+    if (copts.emitExtraAssemblyData) {
         size += extraSize;
         return size;
     }

@@ -20,37 +20,6 @@ static short next_label_number;
 static SInt32 pcodeBlockOrderIndex;
 #pragma options align = reset
 
-enum {
-    OperandKind_GPR = 0,
-    OperandKind_Address = 1,
-    OperandKind_GPRSum = 2,
-    OperandKind_GPRPair = 3,
-    OperandKind_Immediate = 4,
-    OperandKind_FPR = 5,
-    OperandKind_Condition = 7,
-    OperandKind_DirectMemory = 9,
-    OperandKind_IndexedMemory = 10,
-    PCode_LBZ = 0x15,
-    PCode_LBZX = 0x17,
-    PCode_LHZ = 0x19,
-    PCode_LHZX = 0x1b,
-    PCode_LHA = 0x1d,
-    PCode_LHAX = 0x1f,
-    PCode_LWZ = 0x22,
-    PCode_LWZX = 0x24,
-    PCode_ADD = 0x3c,
-    PCode_ADDI = 0x3f,
-    PCode_XORI = 0x5a,
-    PCode_RLWINM = 0x67,
-    PCode_MFCR = 0x82,
-    PCode_LI = 0x89,
-    PCode_LIS = 0x8a,
-    PCode_LFS = 0x8e,
-    PCode_LFSX = 0x90,
-    PCode_LFD = 0x92,
-    PCode_LFDX = 0x94
-};
-
 void PCode_ResetBlocks(void)
 {
     gPCodeBlocks = gCurrentBlock = NULL;
@@ -195,7 +164,7 @@ void PCode_UnlinkBlocksWithoutFlag4(void)
     SpillCode_BuildBlockOrder();
     p = gPCodeBlocks->next;
     while (p != NULL) {
-        if ((p->flags & 4) == 0) {
+        if ((p->flags & fVisited) == 0) {
             p->prev->next = p->next;
             if (p->next != NULL)
                 p->next->prev = p->prev;
@@ -245,7 +214,7 @@ void PCode_UnlinkInstruction(PCodeInstruction *instruction)
     }
     instruction->block = NULL;
     owner->instruction_count--;
-    owner->flags &= 0xfff7;
+    owner->flags &= ~fScheduled;
 }
 
 void PCode_InsertInstructionBefore(PCodeInstruction *h, PCodeInstruction *n)
@@ -263,7 +232,7 @@ void PCode_InsertInstructionBefore(PCodeInstruction *h, PCodeInstruction *n)
 #endif
     n->block = o;
     o->instruction_count++;
-    o->flags &= ~8;
+    o->flags &= ~fScheduled;
 }
 
 void PCode_InsertInstructionAfter(PCodeInstruction *h, PCodeInstruction *n)
@@ -281,7 +250,7 @@ void PCode_InsertInstructionAfter(PCodeInstruction *h, PCodeInstruction *n)
 #endif
     n->block = c;
     c->instruction_count++;
-    c->flags &= 0xfff7;
+    c->flags &= ~fScheduled;
 }
 
 void Operands_AllocateGPR(unsigned int flags)
@@ -316,11 +285,11 @@ void SpillCode_BuildBlockOrder(void)
 #endif
     pcodeBlockOrderIndex = gPCodeBlockCount;
     for (current = gPCodeBlocks; current != NULL; current = current->next) {
-        current->flags &= ~4;
+        current->flags &= ~fVisited;
     }
     stack = oalloc(gPCodeBlockCount * sizeof(*stack));
     depth = 0;
-    gPCodeBlocks->flags |= 4;
+    gPCodeBlocks->flags |= fVisited;
     stack[0].block = gPCodeBlocks;
     stack[0].cursor = gPCodeBlocks->successors;
     depth++;
@@ -328,8 +297,8 @@ void SpillCode_BuildBlockOrder(void)
         if ((link = stack[depth - 1].cursor) != NULL) {
             stack[depth - 1].cursor = link->next;
             successor = link->payload.block;
-            if (!((block = successor)->flags & 4)) {
-                block->flags |= 4;
+            if (!((block = successor)->flags & fVisited)) {
+                block->flags |= fVisited;
                 stack[depth].block = block;
                 stack[depth].cursor = block->successors;
                 depth++;
