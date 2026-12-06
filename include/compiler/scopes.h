@@ -48,7 +48,6 @@ struct NameSpaceName {
 };
 #pragma options align = reset
 extern ObjectList *arguments;
-extern ObjectList *locals;
 
 #ifdef __cplusplus
 }

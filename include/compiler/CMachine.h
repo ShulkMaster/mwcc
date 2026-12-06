@@ -62,10 +62,8 @@ extern void fn_004bf290(DeclInfo *declinfo);
 #endif
 extern void CMach_ReInitRuntimeObjects(void);
 extern Float CMach_FloatReciprocal(Float value);
-#if VERSION >= VERSION_GC_2_7
-extern CInt64 fn_004bfeb0(Type *type, Type *otherType, CInt64 value);
-#elif VERSION >= VERSION_GC_1_3
-extern CInt64 fn_004bece0(Type *type, Type *otherType, CInt64 value);
+#if VERSION >= VERSION_GC_1_3
+extern CInt64 CMach_CalcVec2x32Convert(Type *type, Type *otherType, CInt64 value);
 #endif
 extern Boolean CMach_FloatIsPowerOf2(Float f);
 extern double data_0055fd18;

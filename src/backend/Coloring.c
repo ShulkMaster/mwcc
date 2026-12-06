@@ -6,6 +6,7 @@
 #include "compiler/scopes.h"
 #include "compiler/types.h"
 #include "compiler/CError.h"
+#include "compiler/CFunc.h"
 #include "compiler/CMangler.h"
 #include "compiler/CodeGen.h"
 #include "compiler/CompilerTools.h"

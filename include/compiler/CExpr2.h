@@ -94,8 +94,10 @@ extern ENode *CExpr2_ConvertScalarOperand(ENode *result, Boolean integerOnly, Bo
 extern ENode *CExpr_ConvertToIntegral(ENode *expr);
 extern ENode *CExpr_ConvertToCondition(ENode *expr);
 #define CONVERT_SCALAR_OPERAND(expr) CExpr_ConvertToCondition(expr)
+#define CONVERT_CONDITION(expr) CExpr_ConvertToCondition(expr)
 #else
 #define CONVERT_SCALAR_OPERAND(expr) CExpr2_ConvertScalarOperand(expr, 0, 0)
+#define CONVERT_CONDITION(expr) CExpr2_ConvertScalarOperand(expr, 0, 1)
 #endif
 extern Object *CExpr_ConversionIteratorNext(ConversionIterator *ctx);
 extern void build_convertible_bases_tree(ConIterator *self);

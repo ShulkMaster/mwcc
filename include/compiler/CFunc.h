@@ -131,6 +131,7 @@ extern UInt32 sourceoffset;
 extern struct HashNameNode *sourcefilepath;
 extern struct Statement *curstmt;
 extern struct CLabel *Labels;
+extern ObjectList *locals;
 extern struct ExceptionAction *cexcept_dobjstack;
 extern SInt32 curstmtvalue;
 extern struct HashNameNode *blank_argument_name;

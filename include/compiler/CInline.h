@@ -133,7 +133,6 @@ struct MemoNode {
 };
 #pragma options align = reset
 extern Boolean anyerrors;
-extern ObjectList *locals;
 extern Boolean CInline_DispatchNextDeferredNode(void);
 extern void make_auto_generated_method(Object *func);
 extern void fn_0050ee60(Statement *stmt, Object *func, Boolean flag);

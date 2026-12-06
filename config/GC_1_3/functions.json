@@ -11648,7 +11648,7 @@
     "source": "src/backend/CMachine.c"
   },
   {
-    "name": "fn_004bece0",
+    "name": "CMach_CalcVec2x32Convert",
     "address": "0x004bece0",
     "size": 949
   },

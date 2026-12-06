@@ -984,11 +984,7 @@ CInt64 CExpr_IntConstConvert(Type *type, Type *otherType, CInt64 value)
 #if VERSION >= VERSION_GC_1_3
     if ((type->type == TYPEINT && TYPE_INTEGRAL(type)->integral >= 0x11) ||
         (otherType->type == TYPEINT && TYPE_INTEGRAL(otherType)->integral >= 0x11))
-#if VERSION >= VERSION_GC_2_7
-        return fn_004bfeb0(type, otherType, value);
-#else
-        return fn_004bece0(type, otherType, value);
-#endif
+        return CMach_CalcVec2x32Convert(type, otherType, value);
 #endif
     return CMach_CalcIntDiadic(type, value, 0x2b, cint64_zero);
 }
