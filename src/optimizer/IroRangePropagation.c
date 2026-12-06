@@ -38,7 +38,6 @@
 struct ERangeVar *range_vars;
 struct ERangeVar *first_range_var;
 
-/* The bounds of the integral types. */
 CInt64 signed_char_max = {0, 0x7F};
 CInt64 type_range_minimum = {-1, 0xFFFFFF80};
 CInt64 data_005539c8 = {0, 0xFF};
@@ -57,7 +56,7 @@ CInt64 data_00553a28 = {0, 0xFFFFFFFF};
 static CInt64 lbl_00553A30 = {-1, 0xFFFFFFFF};
 static ERange *NewRange(UInt8 type)
 {
-    ERange *range = (void *)oalloc(sizeof(ERange));
+    ERange *range = oalloc(sizeof(ERange));
     range->type = type;
     return range;
 }
@@ -72,7 +71,7 @@ static ERangeVar *FindVar(Object *key)
 
 static void AddVar(Object *key, ERange *range)
 {
-    ERangeVar *var = (void *)oalloc(sizeof(ERangeVar));
+    ERangeVar *var = oalloc(sizeof(ERangeVar));
     var->object = key;
     var->range = range;
     var->next = range_vars;
@@ -477,14 +476,14 @@ int initialize_linear_range(IROLinear *nd)
                     nd->range = NULL;
                     break;
                 case EINTCONST:
-                    v = (ERange *)oalloc(sizeof(ERange));
+                    v = oalloc(sizeof(ERange));
                     v->type = 0;
                     nd->range = v;
                     nd->range->upper = nd->range->lower = nd->u.node->data.intval;
                     break;
                 case EFLOATCONST:
                 case ESTRINGCONST:
-                    v = (ERange *)oalloc(sizeof(ERange));
+                    v = oalloc(sizeof(ERange));
                     v->type = 0;
                     nd->range = v;
                     break;
@@ -541,7 +540,7 @@ SInt32 IRO_RangePropagateInFNode(void)
                             nd->range = NULL;
                             break;
                         case EINTCONST: {
-                            ERange *r = (ERange *)oalloc(0x12);
+                            ERange *r = oalloc(0x12);
                             r->type = 0;
                             nd->range = r;
                             nd->range->upper = nd->range->lower = nd->u.node->data.intval;
@@ -549,7 +548,7 @@ SInt32 IRO_RangePropagateInFNode(void)
                         }
                         case EFLOATCONST:
                         case ESTRINGCONST: {
-                            ERange *r = (ERange *)oalloc(0x12);
+                            ERange *r = oalloc(0x12);
                             r->type = 0;
                             nd->range = r;
                             break;
@@ -577,7 +576,7 @@ SInt32 IRO_RangePropagateInFNode(void)
                         nd->range = NULL;
                         break;
                     case EINTCONST: {
-                        ERange *r = (ERange *)oalloc(0x12);
+                        ERange *r = oalloc(0x12);
                         r->type = 0;
                         nd->range = r;
                         nd->range->upper = nd->range->lower = nd->u.node->data.intval;
@@ -585,7 +584,7 @@ SInt32 IRO_RangePropagateInFNode(void)
                     }
                     case EFLOATCONST:
                     case ESTRINGCONST: {
-                        ERange *r = (ERange *)oalloc(0x12);
+                        ERange *r = oalloc(0x12);
                         r->type = 0;
                         nd->range = r;
                         break;

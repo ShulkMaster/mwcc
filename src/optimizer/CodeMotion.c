@@ -81,7 +81,7 @@ static void CodeMotion_SetBit(UInt32 *bits, int index)
 
 static void CodeMotion_LinkEntry(CodeMotionEntryLink **head, int entry_index)
 {
-    CodeMotionEntryLink *link = (CodeMotionEntryLink *)oalloc(sizeof(*link));
+    CodeMotionEntryLink *link = oalloc(sizeof(*link));
 
     link->entry_index = entry_index;
     link->next = *head;
@@ -146,20 +146,20 @@ static inline void CMInit(void)
     int count;
     cm_entries = oalloc(data_00587e38 * sizeof(CodeMotionEntry));
     code_motion_entries = oalloc(codeMotionEntryCount * sizeof(CodeMotionEntry));
-    code_motion_register_use_heads = (void *)oalloc(gUsedVirtualRegistersGPR * sizeof(CodeMotionEntryLink *));
-    code_motion_register_definition_heads = (void *)oalloc(gUsedVirtualRegistersGPR * sizeof(CodeMotionEntryLink *));
+    code_motion_register_use_heads = oalloc(gUsedVirtualRegistersGPR * sizeof(CodeMotionEntryLink *));
+    code_motion_register_definition_heads = oalloc(gUsedVirtualRegistersGPR * sizeof(CodeMotionEntryLink *));
     for (count = 0; count < gUsedVirtualRegistersGPR; count++) {
         code_motion_register_use_heads[count] = NULL;
         code_motion_register_definition_heads[count] = NULL;
     }
-    codeMotionUseEntryHeads = (void *)oalloc(gUsedVirtualRegistersFPR * sizeof(CodeMotionEntryLink *));
-    data_00587f04 = (void *)oalloc(gUsedVirtualRegistersFPR * sizeof(CodeMotionEntryLink *));
+    codeMotionUseEntryHeads = oalloc(gUsedVirtualRegistersFPR * sizeof(CodeMotionEntryLink *));
+    data_00587f04 = oalloc(gUsedVirtualRegistersFPR * sizeof(CodeMotionEntryLink *));
     for (count = 0; count < gUsedVirtualRegistersFPR; count++) {
         codeMotionUseEntryHeads[count] = NULL;
         data_00587f04[count] = NULL;
     }
-    register_use_entry_heads = (void *)oalloc(gUsedVirtualRegistersVR * sizeof(CodeMotionEntryLink *));
-    register_definition_heads = (void *)oalloc(gUsedVirtualRegistersVR * sizeof(CodeMotionEntryLink *));
+    register_use_entry_heads = oalloc(gUsedVirtualRegistersVR * sizeof(CodeMotionEntryLink *));
+    register_definition_heads = oalloc(gUsedVirtualRegistersVR * sizeof(CodeMotionEntryLink *));
     for (count = 0; count < gUsedVirtualRegistersVR; count++) {
         register_use_entry_heads[count] = NULL;
         register_definition_heads[count] = NULL;
@@ -858,7 +858,7 @@ PCodeBlockLink *collect_single_successor_memberblocks(Loop *cm, PCodeBlock *cur)
         if (b->successors != NULL && b->successors->next != NULL)
             return NULL;
         {
-            PCodeBlockLink *node = (PCodeBlockLink *)oalloc(8);
+            PCodeBlockLink *node = oalloc(8);
             node->payload.block = b;
             node->next = NULL;
             if (result != NULL)
@@ -1099,7 +1099,7 @@ void move_instructions_to_preheader(Loop *node)
     int definition_index;
     int changed;
 
-    available_definitions = (UInt32 *)oalloc(((codeMotionEntryCount + 0x1f) >> 5) << 2);
+    available_definitions = oalloc(((codeMotionEntryCount + 0x1f) >> 5) << 2);
     do {
         changed = 0;
         for (block_link = node->blocks; block_link != NULL; block_link = block_link->next) {
@@ -1252,7 +1252,7 @@ void COpt_00524b20(Object *object)
         }
     }
 
-    node = (CodeMotionObjectNode *)oalloc(sizeof(CodeMotionObjectNode));
+    node = oalloc(sizeof(CodeMotionObjectNode));
     node->right = NULL;
     node->left = node->right;
     node->object = object;
@@ -1475,7 +1475,7 @@ void build_use_definition_entries(int include_implicit)
                         use_entry->instruction = instruction;
                         use_entry->kind = operand->kind;
                         use_entry->value.reg = operand->value.reg;
-                        link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                        link = oalloc(sizeof(CodeMotionEntryLink));
                         link->entry_index = use_index;
                         if (operand->kind == PCOp_GPR) {
                             link->next = code_motion_register_use_heads[operand->value.reg];
@@ -1494,7 +1494,7 @@ void build_use_definition_entries(int include_implicit)
                         definition_entry->instruction = instruction;
                         definition_entry->kind = operand->kind;
                         definition_entry->value.reg = operand->value.reg;
-                        link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                        link = oalloc(sizeof(CodeMotionEntryLink));
                         link->entry_index = definition_index;
                         if (operand->kind == PCOp_GPR) {
                             link->next = code_motion_register_definition_heads[operand->value.reg];
@@ -1524,7 +1524,7 @@ void build_use_definition_entries(int include_implicit)
                             use_entry->kind = 5;
                             use_entry->is_implicit = 1;
                             use_entry->value.object = object;
-                            link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                            link = oalloc(sizeof(CodeMotionEntryLink));
                             link->entry_index = use_index;
                             use_entry++;
                             link->next = object_node->use_entries;
@@ -1538,7 +1538,7 @@ void build_use_definition_entries(int include_implicit)
                     use_entry->kind = 5;
                     use_entry->is_implicit = 0;
                     use_entry->value.object = object;
-                    link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                    link = oalloc(sizeof(CodeMotionEntryLink));
                     link->entry_index = use_index;
                     found = CodeMotion_FindObjectNode(object);
                     link->next = found->use_entries;
@@ -1553,7 +1553,7 @@ void build_use_definition_entries(int include_implicit)
                             definition_entry->kind = 5;
                             definition_entry->is_implicit = 1;
                             definition_entry->value.object = object;
-                            link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                            link = oalloc(sizeof(CodeMotionEntryLink));
                             link->entry_index = definition_index;
                             definition_entry++;
                             link->next = object_node->definition_entries;
@@ -1567,7 +1567,7 @@ void build_use_definition_entries(int include_implicit)
                     definition_entry->kind = 5;
                     definition_entry->is_implicit = 0;
                     definition_entry->value.object = object;
-                    link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                    link = oalloc(sizeof(CodeMotionEntryLink));
                     link->entry_index = definition_index;
                     found = CodeMotion_FindObjectNode(object);
                     link->next = found->definition_entries;
@@ -1591,7 +1591,7 @@ void build_use_definition_entries(int include_implicit)
                     use_entry->kind = 5;
                     use_entry->is_implicit = 1;
                     use_entry->value.object = object;
-                    link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                    link = oalloc(sizeof(CodeMotionEntryLink));
                     link->entry_index = use_index;
                     use_entry++;
                     link->next = object_node->use_entries;
@@ -1601,7 +1601,7 @@ void build_use_definition_entries(int include_implicit)
                     definition_entry->kind = 5;
                     definition_entry->is_implicit = 1;
                     definition_entry->value.object = object;
-                    link = (CodeMotionEntryLink *)oalloc(sizeof(CodeMotionEntryLink));
+                    link = oalloc(sizeof(CodeMotionEntryLink));
                     link->entry_index = definition_index;
                     definition_entry++;
                     link->next = object_node->definition_entries;
@@ -1868,7 +1868,7 @@ void COpt_SetLoopCodeMotionMode(int mode)
     assign_definition_and_use_starts(mode);
     build_use_definition_entries(mode);
 
-    data_00587fe4 = (struct CodeMotionDataflowState *)oalloc(gPCodeBlockCount * sizeof(struct CodeMotionDataflowState));
+    data_00587fe4 = oalloc(gPCodeBlockCount * sizeof(struct CodeMotionDataflowState));
     state = data_00587fe4;
     for (index = 0; index < gPCodeBlockCount; index++, state++) {
         state->definition_sets[0] = CodeMotion_NewBits(codeMotionEntryCount);

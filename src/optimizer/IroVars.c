@@ -37,7 +37,6 @@ UInt8 data_00588510;
 
 static struct IROLinear *saved_node;
 
-/* Flags of each ENode type. */
 SInt8 monadic_addr_flags_by_nodetype[75] = {1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                             0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0,
                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -67,7 +66,7 @@ static inline int fn_0044a6f0_inline1(VarRecord *a1)
 IROAddrRecord *IroVars_CreateAddrRecord(struct IROLinear *linear)
 {
     IROAddrRecord *record;
-    record = (IROAddrRecord *)oalloc(28U);
+    record = oalloc(28U);
     record->x4 = 0U;
     record->numObjRefs = 0U;
     record->objRefs = 0U;
@@ -217,7 +216,6 @@ void IroVars_VisitExceptionOperands(ExceptionAction *node, void (*visitOperand)(
     }
 }
 
-/* An integer-constant operand of TYPE. */
 IROLinear *IroVars_CreateIntConstant(CInt64 value, Type *type)
 {
     ENode *record;
@@ -259,7 +257,7 @@ VarRecord *fn_0044ba70(Object *object, unsigned int create, unsigned int mode)
         if (info != NULL)
             info->usage = 0;
 
-        entry = (VarRecord *)oalloc(sizeof(VarRecord));
+        entry = oalloc(sizeof(VarRecord));
         entry->object = object;
         iroVarCount = iroVarCount + 1;
         entry->index = iroVarCount;
@@ -290,8 +288,6 @@ VarRecord *fn_0044ba70(Object *object, unsigned int create, unsigned int mode)
     return entry;
 }
 
-/* The object's VarRecord, created (when CREATE is 1) at the end of the variable list; MODE 0 marks it as one that
-   cannot live in a register. */
 void visit_dobjstack_objects(IROLinear *linear)
 {
     ExceptionAction *node;
@@ -425,12 +421,11 @@ void IroVars_BuildNoregisterBitVector(void)
     }
 }
 
-/* Pushes NODE on the term list *HEAD. */
 void IroVars_PrependElmList(IROLinear *node, IROElmList **head)
 {
     IROElmList *entry;
 
-    entry = (IROElmList *)oalloc(sizeof(IROElmList));
+    entry = oalloc(sizeof(IROElmList));
     entry->element = node;
     entry->next = NULL;
     if (*head != NULL) {
@@ -459,7 +454,7 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
     } else if (tree->u.diadic.left->type == EPOSTDEC && tree->u.diadic.left->u.node->type == EINTCONST) {
         collection->numInts += 1;
         leftIntNode = tree->u.diadic.left;
-        leftInt = (IROElmList *)oalloc(sizeof(IROElmList));
+        leftInt = oalloc(sizeof(IROElmList));
         leftInt->element = leftIntNode;
         leftInt->next = NULL;
         if (collection->ints == NULL) {
@@ -471,7 +466,7 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
     } else if (tree->u.diadic.left->type == EPOSTDEC && tree->u.diadic.left->u.node->type == EOBJREF) {
         collection->numObjRefs += 1;
         leftObjRefNode = tree->u.diadic.left;
-        leftObjRef = (IROElmList *)oalloc(sizeof(IROElmList));
+        leftObjRef = oalloc(sizeof(IROElmList));
         leftObjRef->element = leftObjRefNode;
         leftObjRef->next = NULL;
         if (collection->objRefs == NULL) {
@@ -483,7 +478,7 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
     } else {
         collection->numMisc += 1;
         leftMiscNode = tree->u.diadic.left;
-        leftMisc = (IROElmList *)oalloc(sizeof(IROElmList));
+        leftMisc = oalloc(sizeof(IROElmList));
         leftMisc->element = leftMiscNode;
         leftMisc->next = NULL;
         if (collection->misc != NULL) {
@@ -496,7 +491,7 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
     } else if (tree->u.diadic.right->type == EPOSTDEC && tree->u.diadic.right->u.node->type == EINTCONST) {
         collection->numInts += 1;
         rightIntNode = tree->u.diadic.right;
-        rightInt = (IROElmList *)oalloc(sizeof(IROElmList));
+        rightInt = oalloc(sizeof(IROElmList));
         rightInt->element = rightIntNode;
         rightInt->next = NULL;
         if (collection->ints == NULL) {
@@ -508,7 +503,7 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
     } else if (tree->u.diadic.right->type == EPOSTDEC && tree->u.diadic.right->u.node->type == EOBJREF) {
         collection->numObjRefs += 1;
         rightObjRefNode = tree->u.diadic.right;
-        rightObjRef = (IROElmList *)oalloc(sizeof(IROElmList));
+        rightObjRef = oalloc(sizeof(IROElmList));
         rightObjRef->element = rightObjRefNode;
         rightObjRef->next = NULL;
         if (collection->objRefs == NULL) {
@@ -520,7 +515,7 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
     } else {
         collection->numMisc += 1;
         rightMiscNode = tree->u.diadic.right;
-        rightMisc = (IROElmList *)oalloc(sizeof(IROElmList));
+        rightMisc = oalloc(sizeof(IROElmList));
         rightMisc->element = rightMiscNode;
         rightMisc->next = NULL;
         if (collection->misc != NULL) {
@@ -529,9 +524,6 @@ void IroVars_CollectAddrRecordElements(IROLinear *tree, IROAddrRecord *collectio
         collection->misc = rightMisc;
     }
 }
-
-/* IRO node record as used by IroVars.c: byte kind at 0x00, byte op at 0x01,
- * a long at 0x0a, and two child pointers at 0x1a / 0x1e. */
 
 void fn_0044b4e0(IROLinear *node)
 {
@@ -552,7 +544,6 @@ void fn_0044b4e0(IROLinear *node)
     }
 }
 
-/* The variable an assignment (3) or increment (2) writes, through an indirection of its address. */
 VarRecord *IroVars_GetOperandVarRecord(IROLinear *node)
 {
     VarRecord *r;
@@ -929,7 +920,7 @@ int record_var_part_use(IROLinear *source, VarRecord *operand, int offset, Type 
                 break;
             }
             if (range->offset == offset && IroUtil_AreTypesEqual(range->type, type) != 0) {
-                use = (IROElmList *)oalloc(sizeof(*use));
+                use = oalloc(sizeof(*use));
                 use->element = value;
                 use->next = NULL;
                 if (range->uses != NULL) {
@@ -982,7 +973,7 @@ int record_var_part_use(IROLinear *source, VarRecord *operand, int offset, Type 
         if (offset >= 0)
             return 0;
     }
-    newRange = (IROVarPart *)oalloc(sizeof(*newRange));
+    newRange = oalloc(sizeof(*newRange));
     newRange->source = source;
     newRange->flags = 0;
     newRange->var = operand;
@@ -990,7 +981,7 @@ int record_var_part_use(IROLinear *source, VarRecord *operand, int offset, Type 
     newRange->size = type->size;
     newRange->type = type;
     newRange->next = NULL;
-    newRange->uses = (IROElmList *)oalloc(sizeof(*newRange->uses));
+    newRange->uses = oalloc(sizeof(*newRange->uses));
     newRange->uses->element = value;
     newRange->uses->next = NULL;
     if ((type->type == TYPEFLOAT || type->type == TYPEINT || type->type == TYPEPOINTER) && offset != -1) {

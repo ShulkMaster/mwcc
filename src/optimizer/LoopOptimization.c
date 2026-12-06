@@ -48,6 +48,12 @@
 #include "compiler/StrengthReduction.h"
 #include "compiler/Switch.h"
 
+#if VERSION >= VERSION_GC_1_3
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
+
 int gArrayToRegisterEnabled;
 int gArrayToRegisterChanged;
 int gLoopTransformChanged;
@@ -71,8 +77,6 @@ static inline int bit_set(UInt32 *bits, int bit)
     return bits[bit >> 5] & (1 << (bit & 31));
 }
 
-/* After unrolling: each original block whose branch led back to the loop body is unlinked from the body (its label
-   operand is written through CLONE, the last branch cloned, as the original does). */
 static inline void unroll_retarget_branches(Loop *loop, PCodeBlock **orig, SInt32 n, PCodeInstruction *clone,
                                             PCodeBlock **all)
 {
@@ -130,7 +134,7 @@ void mark_registers_used_outside_loop(Loop *state)
     PCodeBlockLink *objectUse;
     SInt32 registerNumber;
 
-    bitvectorinitialize(useMap = (UInt32 *)oalloc(((data_00587e38 + 31) >> 5) << 2), data_00587e38, 0);
+    bitvectorinitialize(useMap = oalloc(((data_00587e38 + 31) >> 5) << 2), data_00587e38, 0);
 
     for (objectUse = state->blocks; objectUse != NULL; objectUse = objectUse->next) {
         SInt32 objectRegister = objectUse->payload.block->index;
@@ -298,7 +302,7 @@ void unroll_counting_loop(Loop *loop)
     if (loop->iterationCount / factor != 1 && loop->bodySize < 4)
         return;
 
-    copies = (PCodeBlock *)oalloc(sizeof(PCodeBlock));
+    copies = oalloc(sizeof(PCodeBlock));
     copies->instructions = copies->reverse_instructions = NULL;
     for (iteration = 0; iteration < factor - 1; ++iteration) {
         CError_ASSERT(378, (first = loop->body->instructions) != 0);
@@ -339,11 +343,7 @@ void LoopOptimization_AddMissingSuccessorPredecessors(PCodeBlock *block)
     successor = block->successors;
     while (successor != NULL) {
         if (successor->payload.block == NULL) {
-#if VERSION >= VERSION_GC_1_3
-            CError_FATAL(496);
-#else
-            CError_FATAL(426);
-#endif
+            CError_FATAL(ASSERT_LINE(426, 496));
         } else {
             predecessor = successor->payload.block->predecessors;
             while (predecessor != NULL) {
@@ -371,7 +371,7 @@ PCodeBlock *insert_block_after(PCodeBlock *list, int execution_weight)
     PCodeBlockLink *edge;
 
     label = PCode_NewLabel();
-    block = (PCodeBlock *)lalloc(sizeof(PCodeBlock));
+    block = lalloc(sizeof(PCodeBlock));
     successor = list->next;
     block->next = successor;
     list->next = block;
@@ -413,19 +413,17 @@ PCodeBlock *insert_block_after(PCodeBlock *list, int execution_weight)
         }
         previous = edge;
     }
-    edge = (PCodeBlockLink *)lalloc(sizeof(PCodeBlockLink));
+    edge = lalloc(sizeof(PCodeBlockLink));
     edge->payload.block = block;
     edge->next = list->successors;
     list->successors = edge;
-    edge = (PCodeBlockLink *)lalloc(sizeof(PCodeBlockLink));
+    edge = lalloc(sizeof(PCodeBlockLink));
     edge->payload.block = block;
     edge->next = successor->predecessors;
     successor->predecessors = edge;
     return block;
 }
 
-/* Unrolls a counting loop whose body is small enough: the body's blocks are copied FACTOR - 1 times (the largest factor
-   up to the limit that divides the trip count), branches retargeted to the copies, and the trip count divided. */
 void unroll_loop_by_factor(Loop *loop)
 {
     int factor;
@@ -458,9 +456,9 @@ void unroll_loop_by_factor(Loop *loop)
     if (loop->bodySize - total - 2 < total || total > 8)
         return;
     k = n * 4;
-    orig = (PCodeBlock **)oalloc(k);
-    copy = (PCodeBlock **)oalloc(k);
-    all = (PCodeBlock **)oalloc(total = factor * k);
+    orig = oalloc(k);
+    copy = oalloc(k);
+    all = oalloc(total = factor * k);
     memclrw(orig, k);
     memclrw(copy, k);
     memclrw(all, total);
@@ -706,14 +704,14 @@ void unroll_ctr_loop(Loop *loop)
     instruction = PCodeUtilities_CreateInstruction(5, 0, 2, remainderEntry->labels);
     PCode_AppendInstruction(setupBlock, instruction);
     PCode_AddSuccessor(setupBlock, remainderEntry->labels);
-    predecessor = (PCodeBlockLink *)lalloc(sizeof(PCodeBlockLink));
+    predecessor = lalloc(sizeof(PCodeBlockLink));
     predecessor->payload.block = setupBlock;
     predecessor->next = remainderEntry->predecessors;
     remainderEntry->predecessors = predecessor;
     instruction = PCodeUtilities_CreateInstruction(0xb, unrolledBody->labels);
     PCode_AppendInstruction(repeatBlock, instruction);
     PCode_AddSuccessor(repeatBlock, unrolledBody->labels);
-    predecessor = (PCodeBlockLink *)lalloc(sizeof(PCodeBlockLink));
+    predecessor = lalloc(sizeof(PCodeBlockLink));
     predecessor->payload.block = repeatBlock;
     predecessor->next = unrolledBody->predecessors;
     unrolledBody->predecessors = predecessor;
@@ -723,7 +721,7 @@ void unroll_ctr_loop(Loop *loop)
     instruction = PCodeUtilities_CreateInstruction(5, 0, 2, exitBlock->labels);
     PCode_AppendInstruction(remainderTest, instruction);
     PCode_AddSuccessor(remainderTest, exitBlock->labels);
-    predecessor = (PCodeBlockLink *)lalloc(sizeof(PCodeBlockLink));
+    predecessor = lalloc(sizeof(PCodeBlockLink));
     predecessor->payload.block = remainderTest;
     predecessor->next = exitBlock->predecessors;
     exitBlock->predecessors = predecessor;
@@ -1239,7 +1237,7 @@ LoopVar *build_array_loopvars(void)
             continue;
         if (count > 8)
             continue;
-        node = (LoopVar *)oalloc(sizeof(LoopVar) + (count - 1) * sizeof(node->values[0]));
+        node = oalloc(sizeof(LoopVar) + (count - 1) * sizeof(node->values[0]));
         node->next = head;
         head = node;
         node->object = list->object;

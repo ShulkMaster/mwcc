@@ -754,7 +754,7 @@ SInt32 group_adjacent_compare_cases(IRONode *first, IRONode *last)
     count = 0;
     for (; node != last; node = node->nextnode)
         count++;
-    recs = (CompareCase *)oalloc(++count * 0x1c);
+    recs = oalloc(++count * 0x1c);
     node = first;
     for (i = 0; i < count; i++) {
         recs[i].state = 0;

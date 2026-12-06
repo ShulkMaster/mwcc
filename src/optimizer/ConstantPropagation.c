@@ -1,4 +1,5 @@
 #define CERROR_FILE "unknown.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/ConstantPropagation.h"
 #include "compiler/enode.h"
@@ -13,6 +14,14 @@
 #include "compiler/LoadDeletion.h"
 #include "compiler/LoopDetection.h"
 #include "compiler/PCode.h"
+
+#if VERSION >= VERSION_GC_2_7
+#define USED_GPR_COUNT used_virtual_registers[UsedVirtualRegistersGPR]
+#define USED_VR_COUNT used_virtual_registers[UsedVirtualRegistersVR]
+#else
+#define USED_GPR_COUNT gUsedVirtualRegistersGPR
+#define USED_VR_COUNT gUsedVirtualRegistersVR
+#endif
 
 int gLoadDeletionChanged;
 struct CBlockData *data_00587c98;
@@ -54,12 +63,12 @@ void COpt_LoadDeletion(void)
     if (data_0058820c > 0) {
         COpt_SetLoopCodeMotionMode(0);
         LoadDeletion_RecordImmediateLoadLiveness();
-        data_00587c98 = (CBlockData *)oalloc(gPCodeBlockCount * sizeof(CBlockData));
+        data_00587c98 = oalloc(gPCodeBlockCount * sizeof(CBlockData));
         blockIndex = 0;
         sets = data_00587c98;
         while (blockIndex < gPCodeBlockCount) {
-            sets->generatedLoads = (UInt32 *)oalloc(((data_0058820c + 31) >> 5) * sizeof(UInt32));
-            secondSet = (UInt32 *)oalloc(((data_0058820c + 31) >> 5) * sizeof(UInt32));
+            sets->generatedLoads = oalloc(((data_0058820c + 31) >> 5) * sizeof(UInt32));
+            secondSet = oalloc(((data_0058820c + 31) >> 5) * sizeof(UInt32));
             blockIndex++;
             sets->killedLoads = secondSet;
             sets++;
@@ -88,11 +97,7 @@ void ConstantPropagation_FindUniqueDefinitions(struct PCodeBlock *state)
     SInt32 reg;
     struct PCodeInstruction *result;
 
-#if VERSION >= VERSION_GC_2_7
-    for (i = 0; i < used_virtual_registers[UsedVirtualRegistersGPR]; i++) {
-#else
-    for (i = 0; i < gUsedVirtualRegistersGPR; i++) {
-#endif
+    for (i = 0; i < USED_GPR_COUNT; i++) {
         result = NULL;
         for (def = code_motion_register_definition_heads[i]; def != NULL; def = def->next) {
             reg = def->entry_index;
@@ -126,11 +131,7 @@ void ConstantPropagation_FindUniqueDefinitions(struct PCodeBlock *state)
     }
 #endif
 
-#if VERSION >= VERSION_GC_2_7
-    for (j = 0; j < used_virtual_registers[UsedVirtualRegistersVR]; j++) {
-#else
-    for (j = 0; j < gUsedVirtualRegistersVR; j++) {
-#endif
+    for (j = 0; j < USED_VR_COUNT; j++) {
         struct PCodeInstruction *vresult;
         SInt32 vreg;
         struct CodeMotionEntryLink *vdef;

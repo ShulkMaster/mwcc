@@ -1,4 +1,5 @@
 #define CERROR_FILE "unknown.c"
+#include "version.h"
 #include "compiler/common.h"
 #include "compiler/IroDump.h"
 #include "compiler/enode.h"
@@ -42,7 +43,6 @@ int INT_005882b8;
 
 static struct _FILE *iro_dump_output;
 
-/* The name of each ENode type. */
 static char *enode_type_names[] = {
     "EPOSTINC",
     "EPOSTDEC",
@@ -121,26 +121,6 @@ static char *enode_type_names[] = {
     "EASSBLK",
     "EVECTOR128CONST",
 };
-
-static inline void dump_separator(void)
-{
-    fprintf(iro_dump_output, "\n");
-}
-
-static inline void *dump_output_handle(void)
-{
-    return iro_dump_output;
-}
-
-static inline void printBitIndex(const char *format, int bitIndex)
-{
-    fprintf(iro_dump_output, (const char *)format, bitIndex);
-}
-
-static inline void printBitSetText(const void *text)
-{
-    fprintf(iro_dump_output, (const char *)text);
-}
 
 void dump_linear_node(IROLinear *node)
 {
@@ -300,7 +280,7 @@ void IroDump_PrintBitSet(char *prefix, BitVector *bitset)
     if (INT_005882b8 == 0)
         return;
 
-    printBitSetText(prefix);
+    fprintf(iro_dump_output, prefix);
     for (bitIndex = 0; bitIndex < bitset->size << 5; ++bitIndex) {
         if (((bitIndex >> 5) < bitset->size) && ((1 << bitIndex & bitset->bits[bitIndex >> 5]) != 0)) {
             if (!inRange) {
@@ -309,18 +289,18 @@ void IroDump_PrintBitSet(char *prefix, BitVector *bitset)
                     fputc(',', output);
                 }
                 firstRange = 0;
-                printBitIndex("%d", bitIndex);
+                fprintf(iro_dump_output, "%d", bitIndex);
                 inRange = 1;
                 rangeStart = bitIndex;
             }
         } else if (inRange) {
             inRange = 0;
             if (bitIndex != rangeStart + 1)
-                printBitIndex("-%d", bitIndex - 1);
+                fprintf(iro_dump_output, "-%d", bitIndex - 1);
         }
     }
     if (inRange && bitIndex != rangeStart + 1)
-        printBitIndex("-%d", bitIndex - 1);
+        fprintf(iro_dump_output, "-%d", bitIndex - 1);
     fprintf(iro_dump_output, "\n");
 }
 
@@ -476,14 +456,14 @@ void IroDump_DumpExpressions(void)
     if (INT_005882b8 == 0)
         return;
 
-    fprintf(dump_output_handle(), "Expressions\n\n");
+    fprintf(iro_dump_output, "Expressions\n\n");
     for (entry = expr_list; entry != NULL; entry = entry->next) {
-        fprintf(dump_output_handle(), "%4d: %d FN:%d CE:%d NS:%d ", entry->index, entry->linear->index,
-                entry->node->index, entry->mayTrap, entry->hasSideEffects);
+        fprintf(iro_dump_output, "%4d: %d FN:%d CE:%d NS:%d ", entry->index, entry->linear->index, entry->node->index,
+                entry->mayTrap, entry->hasSideEffects);
         IroDump_PrintBitSet("Depends: ", entry->depends);
-        dump_separator();
+        fprintf(iro_dump_output, "\n");
     }
-    dump_separator();
+    fprintf(iro_dump_output, "\n");
 }
 
 void IroDump_OpenLog(char *name)

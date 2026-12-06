@@ -48,8 +48,8 @@ void fn_00521950(void)
     PCodeInstruction *inst;
     int n;
 
-    add_propagation_entry_counts = (int *)oalloc(gPCodeBlockCount << 2);
-    add_propagation_block_bit_indices = (int *)oalloc(gPCodeBlockCount << 2);
+    add_propagation_entry_counts = oalloc(gPCodeBlockCount << 2);
+    add_propagation_block_bit_indices = oalloc(gPCodeBlockCount << 2);
     add_propagation_entry_count = 0;
     for (b = gPCodeBlocks; b != (PCodeBlock *)0x0; b = b->next) {
         add_propagation_block_bit_indices[b->index] = add_propagation_entry_count;
@@ -85,8 +85,8 @@ void build_add_propagation_entries(void)
     struct CodeMotionEntry *d;
     struct CodeMotionEntry *us;
 
-    add_propagation_entries = (struct AddPropagationEntry *)oalloc(add_propagation_entry_count << 3);
-    bits = (UInt32 *)oalloc(((data_00587e38 + 0x1f) >> 5) << 2);
+    add_propagation_entries = oalloc(add_propagation_entry_count << 3);
+    bits = oalloc(((data_00587e38 + 0x1f) >> 5) << 2);
     for (block = gPCodeBlocks; block != NULL; block = block->next) {
         if (add_propagation_entry_counts[block->index] != 0) {
             bitvectorcopy(bits, data_00587fe4[block->index].use_sets[3], data_00587e38);
@@ -104,7 +104,7 @@ void build_add_propagation_entries(void)
                         out->list = NULL;
                         for (u = code_motion_register_use_heads[reg]; u != NULL; u = u->next) {
                             if (bits[u->entry_index >> 5] & (1 << (u->entry_index & 0x1f))) {
-                                e = (CodeMotionEntryLink *)oalloc(8);
+                                e = oalloc(8);
                                 e->entry_index = u->entry_index;
                                 e->next = out->list;
                                 out->list = e;
@@ -121,7 +121,7 @@ void build_add_propagation_entries(void)
                         out->list = NULL;
                         for (u = code_motion_register_use_heads[reg]; u != NULL; u = u->next) {
                             if (bits[u->entry_index >> 5] & (1 << (u->entry_index & 0x1f))) {
-                                e = (CodeMotionEntryLink *)oalloc(8);
+                                e = oalloc(8);
                                 e->entry_index = u->entry_index;
                                 e->next = out->list;
                                 out->list = e;

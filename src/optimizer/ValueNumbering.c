@@ -125,7 +125,7 @@ static inline void invalidate(PCodeInstruction *inst)
     RegisterValueState *reg;
     reg = getreg(&inst->operandData.operands[1]);
     if (reg->index < value_index_threshold && next_value_index >= value_index_threshold) {
-        rec = (ValueUpdate *)oalloc(0x1c);
+        rec = oalloc(0x1c);
         rec->next = data_00582c38;
         data_00582c38 = rec;
         rec->descriptor = inst->operandData.operands[1];
@@ -209,7 +209,7 @@ static inline void InsertObjectIndex(ObjectIndexEntry **root, Object *key)
         else
             link = &n->right;
     }
-    n = (ObjectIndexEntry *)oalloc(0x18);
+    n = oalloc(0x18);
     n->right = NULL;
     n->left = n->right;
     n->object = key;
@@ -224,7 +224,7 @@ void fn_0051ffc0(void)
     PCodeInstruction *instruction;
 
     objectIndex = object_indices = NULL;
-    data_00582c44 = (Object *)galloc(sizeof(Object));
+    data_00582c44 = galloc(sizeof(Object));
     memclrw(data_00582c44, sizeof(Object));
     data_00582c44->datatype = 9;
     InsertObjectIndex(&objectIndex, data_00582c44);
@@ -337,7 +337,7 @@ void fn_0051fd70(ValueUpdate *update)
     slot->index = update->value.index;
     if ((slot->value = update->value.value) != NULL) {
         chain = slot->value;
-        newLink = (ValueRegisterOperand *)oalloc(sizeof(*newLink));
+        newLink = oalloc(sizeof(*newLink));
         newLink->operand = *descriptor;
         newLink->next = chain->operands;
         chain->operands = newLink;
@@ -391,7 +391,7 @@ SInt32 invalidate_register_value(PCodeOperand *operand)
             break;
     }
     if (reg->index < value_index_threshold && next_value_index >= value_index_threshold) {
-        snapshot = (ValueUpdate *)oalloc(sizeof(ValueUpdate));
+        snapshot = oalloc(sizeof(ValueUpdate));
         snapshot->next = data_00582c38;
         data_00582c38 = snapshot;
         snapshot->descriptor = *operand;
@@ -480,7 +480,7 @@ void copy_register_value_state(PCodeOperand *source, PCodeOperand *destination)
 
     if (destinationRecord->index < value_index_threshold && next_value_index >= value_index_threshold) {
         ValueUpdate *saved;
-        saved = (ValueUpdate *)oalloc(sizeof(ValueUpdate));
+        saved = oalloc(sizeof(ValueUpdate));
         saved->next = data_00582c38;
         data_00582c38 = saved;
         saved->descriptor = *destination;
@@ -502,7 +502,7 @@ void copy_register_value_state(PCodeOperand *source, PCodeOperand *destination)
     if (destinationRecord->value != NULL) {
         ValueRegisterOperand *entry;
         newOwner = ((volatile RegisterValueState *)destinationRecord)->value;
-        entry = (ValueRegisterOperand *)oalloc(sizeof(ValueRegisterOperand));
+        entry = oalloc(sizeof(ValueRegisterOperand));
         entry->operand = *destination;
         entry->next = newOwner->operands;
         newOwner->operands = entry;
@@ -695,8 +695,8 @@ void create_register_value_record(PCodeInstruction *instruction)
     ValueRegisterOperand *operand;
     int new_index;
     RegisterValueState *state;
-    value = (RegisterValueRecord *)oalloc((sizeof(*value) - sizeof(value->input_indices)) +
-                                          (instruction->operand_count - 1) * sizeof(value->input_indices[0]));
+    value = oalloc((sizeof(*value) - sizeof(value->input_indices)) +
+                   (instruction->operand_count - 1) * sizeof(value->input_indices[0]));
     value->operands = NULL;
     value->instruction = instruction;
     input_index = 1;
@@ -740,7 +740,7 @@ void create_register_value_record(PCodeInstruction *instruction)
     }
     old_index = state->index;
     if ((int)old_index < value_index_threshold && next_value_index >= value_index_threshold) {
-        saved = (RegisterValueSnapshot *)oalloc(sizeof(*saved));
+        saved = oalloc(sizeof(*saved));
         saved->next = data_00582c38;
         data_00582c38 = saved;
         saved->operand = *output;
@@ -760,7 +760,7 @@ void create_register_value_record(PCodeInstruction *instruction)
     new_index = state->index = next_value_index;
     ++next_value_index;
     value->index = new_index;
-    operand = (ValueRegisterOperand *)oalloc(sizeof(*operand));
+    operand = oalloc(sizeof(*operand));
     operand->operand = *output;
     operand->next = value->operands;
     value->operands = operand;
@@ -803,7 +803,7 @@ void value_number_instruction(PCodeInstruction *instruction)
                 break;
         }
         if (state->index < value_index_threshold && next_value_index >= value_index_threshold) {
-            RegisterValueSnapshot *snapshot = (RegisterValueSnapshot *)oalloc(sizeof(RegisterValueSnapshot));
+            RegisterValueSnapshot *snapshot = oalloc(sizeof(RegisterValueSnapshot));
             snapshot->next = data_00582c38;
             data_00582c38 = snapshot;
             snapshot->operand = *destination;
@@ -895,7 +895,7 @@ void assign_object_value_index(PCodeInstruction *entry)
     record = fn_0051efd0_inline1(operand);
     record_index = &record->index;
     if (record->index.index < value_index_threshold && next_value_index >= value_index_threshold) {
-        snapshot = (struct OperandIndexSnapshot *)oalloc(28);
+        snapshot = oalloc(28);
         snapshot->next = data_00582c38;
         data_00582c38 = snapshot;
         snapshot->kind = 5;
@@ -999,7 +999,7 @@ void invalidate_register_values(PCodeInstruction *obj)
                     break;
             }
             if (t->index < value_index_threshold && next_value_index >= value_index_threshold) {
-                ValueUpdate *n = (ValueUpdate *)oalloc(0x1c);
+                ValueUpdate *n = oalloc(0x1c);
                 n->next = data_00582c38;
                 data_00582c38 = n;
                 n->descriptor = *e;
@@ -1052,7 +1052,7 @@ void invalidate_instruction_register_values(PCodeInstruction *instruction)
             }
 
             if (state->index < value_index_threshold && next_value_index >= value_index_threshold) {
-                RegisterValueSnapshot *snapshot = (RegisterValueSnapshot *)oalloc(sizeof(RegisterValueSnapshot));
+                RegisterValueSnapshot *snapshot = oalloc(sizeof(RegisterValueSnapshot));
                 snapshot->next = data_00582c38;
                 data_00582c38 = snapshot;
                 snapshot->operand = *operand;
@@ -1159,7 +1159,7 @@ void value_number_block(PCodeBlock *block)
                         break;
                 }
                 if (reg->index < value_index_threshold && next_value_index >= value_index_threshold) {
-                    spill = (ValueUpdate *)oalloc(sizeof(ValueUpdate));
+                    spill = oalloc(sizeof(ValueUpdate));
                     spill->next = data_00582c38;
                     data_00582c38 = spill;
                     spill->descriptor = inst->operandData.operands[1];

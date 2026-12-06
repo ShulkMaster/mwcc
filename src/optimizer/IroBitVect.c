@@ -6,6 +6,12 @@
 #include "version.h"
 #include <string.h>
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(old, current) (current)
+#else
+#define ASSERT_LINE(old, current) (old)
+#endif
+
 unsigned int IroBitVect_AllocateBitVector(BitVector **vector, unsigned int bitCount)
 {
     bitCount = (bitCount >> 5) + 1U;
@@ -19,11 +25,7 @@ void IroBitVect_ClearBit(UInt32 bit, BitVector *vector)
     if (bit >> 5 < vector->size) {
         vector->bits[bit >> 5] &= ~(1U << (bit & 0x1f));
     } else {
-#if VERSION >= VERSION_GC_2_7
-        CError_FATAL(73);
-#else
-        CError_FATAL(64);
-#endif
+        CError_FATAL(ASSERT_LINE(64, 73));
     }
 }
 

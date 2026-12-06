@@ -16,8 +16,6 @@
 #include "compiler/LoadDeletion.h"
 #include "compiler/LoopDetection.h"
 #include "compiler/PCode.h"
-/* Removed unused two-operand PCodeInstruction view; VectorArraysToRegs_ReplaceArrayUsesWithVMR uses opcode, flags and operand count at these offsets. */
-/* Vector-array uses and the tables used by this pass. */
 
 static int load_index_count;
 static VectorArrayEntry *load_index_entries;
@@ -134,7 +132,7 @@ void fn_0052d8d0(struct AggregateRecord *analysis)
     int block_count;
     load_index_entry_counts = oalloc(gPCodeBlockCount << 2);
     memclrw(load_index_entry_counts, gPCodeBlockCount << 2);
-    allocation = (int *)oalloc(gPCodeBlockCount << 2);
+    allocation = oalloc(gPCodeBlockCount << 2);
     block_entry_start = allocation;
     memclrw(allocation, gPCodeBlockCount << 2);
     load_index_count = 0;
@@ -388,8 +386,6 @@ void VectorArraysToRegs_ComputeInOutBits(void)
     } while (changed);
 }
 
-/* Instruction records inspected for counting. */
-/* Pointer at the beginning of a ten-byte table entry. */
 #pragma auto_inline off
 int fn_0052d1e0(int valueIndex, int entryIndex)
 {
@@ -419,7 +415,7 @@ int fn_0052d1e0(int valueIndex, int entryIndex)
 static void ClearRec(struct AggregateRecord *r, long n)
 {
     int i;
-    ((char *)r)[8] = (char)(((char *)r)[8] & 254);
+    r->flag = 0;
     i = 0;
     while (i < n) {
         r->slots[i] = 0;

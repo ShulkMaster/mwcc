@@ -309,7 +309,6 @@ void IroCSE_RewriteStatementExpressions(Statement *stmt)
     IroVars_CheckTimedLongjmp();
 }
 
-/* As collect_expression_var_refs_and_flags, for a candidate common subexpression (stopping at the first side effect). */
 void fn_0044f6a0(IROLinear *e, SInt32 flag)
 {
     if (e->rtype != NULL && CParser_IsVolatile(e->rtype, e->nodeflags & 3)) {
@@ -395,8 +394,6 @@ void fn_0044f6a0(IROLinear *e, SInt32 flag)
     }
 }
 
-/* Notes the variables E reads (data_00552b88) and whether it has side effects (data_00587630) or reads memory
-   through an unknown address (data_00587e58). */
 void collect_expression_var_refs_and_flags(IROLinear *e, SInt32 flag)
 {
     int i;
@@ -505,7 +502,6 @@ void set_global_if_zero_value_and_flag(IROLinear *type, int value)
         data_005870f8 = 1U;
 }
 
-/* Records EXPRESSION (in block VALUE) as a candidate common subexpression when it is one. */
 void fn_0044f230(IROLinear *expression, IRONode *value)
 {
     IROExpr *entry;
@@ -591,7 +587,6 @@ void IroCSE_BuildLoopExprList(void)
     }
 }
 
-/* Removes ENTRY from the candidates. */
 void IroCSE_RemoveExpr(IROExpr *entry)
 {
     IROExpr *previous;
@@ -618,7 +613,6 @@ void IroCSE_RemoveExpr(IROExpr *entry)
 
 #define SETBIT(n) IroBitVect_SetBit((n), killed_exprs)
 
-/* The expressions NODE kills: their bits in killed_exprs. */
 void mark_dependent_exprs(IROLinear *node)
 {
     IROExpr *object;
@@ -731,7 +725,6 @@ void IroCSE_ComputeAvailableExpressions(void)
     } while (changed);
 }
 
-/* Replaces the operand TARGET with a load of OBJECT (inserted before REFERENCE). */
 void IroCSE_ReplaceReference(IROLinear *target, Object *object, IROLinear *reference)
 {
     IROLinear *node;
@@ -824,7 +817,6 @@ void IroCSE_ReplaceReference(IROLinear *target, Object *object, IROLinear *refer
     IroDump_Print("Oh, oh, did not find reference to replace\n");
 }
 
-/* Makes the node using FROM as an operand use TO instead. */
 void fn_0044e560(IROLinear *from, IROLinear *to)
 {
     int pass;
@@ -914,12 +906,10 @@ void fn_0044e560(IROLinear *from, IROLinear *to)
     IroDump_Print("Oh, oh, did not find reference to replace\n");
 }
 
-/* Makes EXPRESSION's temporary. */
 #if VERSION < VERSION_GC_1_3
 #include "IroGetTemp.inc"
 #endif
 
-/* The assignment of PAIR's temporary to PAIR's expression, inserted before the expression. */
 IROLinear *IroCSE_CreateTempAssignment(IROExpr *pair)
 {
     IROLinear *value;
@@ -954,14 +944,13 @@ IROLinear *IroCSE_CreateTempAssignment(IROExpr *pair)
     return assignment;
 }
 
-/* Evaluates REPLACEMENT's expression into a new temporary where it stands. */
 void create_replacement_temp_assignment(IROExpr *replacement)
 {
     IROLinear *reference;
     IROLinear *conversion;
     IROLinear *assignment;
 
-#if VERSION >= VERSION_GC_1_3
+#if VERSION >= VERSION_GC_1_1
     IRO_GetTemp(replacement);
 #else
     replacement->temp = create_temp_object(replacement->linear->rtype);
@@ -998,7 +987,6 @@ IROLinear *fn_0044e360(IROLinear *type, unsigned int clearBit)
     return type;
 }
 
-/* (IroUtil_VisitLinearTree visitors) */
 IROLinear *fn_0044e340(IROLinear *node, unsigned int clearBit)
 {
     if (clearBit != 0U) {
@@ -1007,8 +995,6 @@ IROLinear *fn_0044e340(IROLinear *node, unsigned int clearBit)
     return node;
 }
 
-/* Makes GROUP's temporary: assigned where the expressions repeating it are evaluated in common (an enclosing
-   expression they all share), or at the expression itself (create_replacement_temp_assignment). */
 void move_common_sub(IROExpr *group)
 {
     IROExpr *child;
@@ -1064,12 +1050,7 @@ void move_common_sub(IROExpr *group)
     } else {
         IroDump_Print("Moving common sub from node %d to %d\n", group->linear->index, nodes[splitIndex]->index);
         splitNode = IroUtil_GetLinearRangeStart(nodes[splitIndex]);
-#if VERSION >= VERSION_GC_1_3
         IRO_GetTemp(group);
-#else
-        group->temp = create_temp_object(group->linear->rtype);
-        fn_0044ba70(group->temp, 1, 1);
-#endif
         IroCSE_ReplaceReference(group->linear, group->temp, group->linear);
         IroUtil_MoveExprBefore(group, splitNode);
         node = IrOptimizer_NewLinear(IROLinearOp2Arg);

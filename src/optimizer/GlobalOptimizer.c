@@ -32,6 +32,7 @@
 #define LIST_STAGE_LATE(function, stage)
 #define LIST_CHANGES_EARLY(function, changed, stage) COptimizer_DumpIfChanged(function, changed, stage)
 #define LIST_CHANGES_LATE(function, changed, stage)
+#define PEEPHOLE_FORWARD(function, stage) COptimizer_RunPeepholeForward(function, stage)
 #else
 #define VALUE_NUMBERING(function, mode) ValueNumbering_PerformValueNumbering(mode)
 #define COPY_PROPAGATION(function, mode) COpt_CopyPropagation(mode)
@@ -41,6 +42,7 @@
 #define LIST_STAGE_LATE(function, stage) LIST_STAGE(function, stage)
 #define LIST_CHANGES_EARLY(function, changed, stage)
 #define LIST_CHANGES_LATE(function, changed, stage) COptimizer_DumpIfChanged(function, changed, stage)
+#define PEEPHOLE_FORWARD(function, stage)
 #endif
 
 int gCodeMotionChanged;
@@ -83,9 +85,7 @@ static inline void COptimizer_RunPeepholeForward(Object *function, const char *s
 
 void COptimizer_Level3(Object *function)
 {
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD");
-#endif
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD");
     VALUE_NUMBERING(function, 0);
     COptimizer_DumpIfChanged(function, gValueNumberingChanged, "AFTER VALUE NUMBERING");
     COptimizer_RunCopyPropagation(function, 0);
@@ -132,9 +132,7 @@ void COptimizer_Level3(Object *function)
         COptimizer_RunAddPropagation(function);
     }
 
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD 2");
-#endif
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD 2");
     VALUE_NUMBERING(function, 1);
     if (gValueNumberingChanged) {
         LIST_STAGE_EARLY(function, "AFTER VALUE NUMBERING 2");
@@ -145,9 +143,7 @@ void COptimizer_Level3(Object *function)
 
 void COptimizer_Level4(Object *function)
 {
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD");
-#endif
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD");
     VALUE_NUMBERING(function, 0);
     COptimizer_DumpIfChanged(function, gValueNumberingChanged, "AFTER VALUE NUMBERING");
     COptimizer_RunCopyPropagation(function, 0);
@@ -213,9 +209,7 @@ void COptimizer_Level4(Object *function)
         }
     }
 
-#if VERSION >= VERSION_GC_2_7
-    COptimizer_RunPeepholeForward(function, "AFTER PEEPHOLE FORWARD 2");
-#endif
+    PEEPHOLE_FORWARD(function, "AFTER PEEPHOLE FORWARD 2");
     VALUE_NUMBERING(function, 1);
     if (gValueNumberingChanged) {
         LIST_STAGE_EARLY(function, "AFTER VALUE NUMBERING 2");

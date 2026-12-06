@@ -32,7 +32,6 @@
 #include "compiler/PCodeUtilities.h"
 #include "compiler/Registers.h"
 #include "compiler/Switch.h"
-/* 12-byte table entry: byte tag plus a 2-byte aligned payload. */
 
 static void ConvertToMove(CodeMotionCandidate *node)
 {
@@ -134,7 +133,7 @@ void add_code_motion_search(Loop *block, SInt16 reg, SInt32 increment)
         node = node->next;
     }
 
-    node = (CMRegisterNode *)oalloc(sizeof(CMRegisterNode));
+    node = oalloc(sizeof(CMRegisterNode));
     node->next = block->codeMotionSearches;
     block->codeMotionSearches = node;
     node->loop = block;
@@ -146,7 +145,7 @@ void add_code_motion_search(Loop *block, SInt16 reg, SInt32 increment)
     for (defs = code_motion_register_definition_heads[reg]; defs != NULL; defs = defs->next) {
         def = code_motion_entries[defs->entry_index].instruction;
         if (block->memberblocks[def->block->index >> 5] & (1 << def->block->index)) {
-            ref = (CodeMotionRef *)oalloc(sizeof(CodeMotionRef));
+            ref = oalloc(sizeof(CodeMotionRef));
             ref->next = node->refs;
             node->refs = ref;
             ref->def = def;
@@ -343,7 +342,7 @@ SInt32 check_strength_reduction_use(CMRegisterNode *info, SInt32 useIndex, SInt3
 void add_code_motion_candidate(CMRegisterNode *list, PCodeInstruction *attributes, SInt32 argumentValue,
                                short firstValue, short secondValue, Loop *thirdValue)
 {
-    CodeMotionCandidate *record = (CodeMotionCandidate *)oalloc(0x20);
+    CodeMotionCandidate *record = oalloc(0x20);
     record->next = list->candidates;
     list->candidates = record;
     record->owner = list;
@@ -385,7 +384,7 @@ void collect_code_motion_candidates(Loop *context)
                 value18 = result18;
                 value14 = result14;
                 record = cm_entries[candidate->entry_index].instruction;
-                link = (CodeMotionCandidate *)oalloc(32);
+                link = oalloc(32);
                 link->next = entry->candidates;
                 entry->candidates = link;
                 link->owner = entry;

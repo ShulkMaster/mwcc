@@ -47,21 +47,10 @@ static int has_volatile_type(IROLinear *p);
 static int is_call_or_assignment(IROLinear *p);
 static Boolean IRO_NodeKind(IROLinear *n);
 
-static inline void PrintUseDefValue(char *format, BitVector *value)
-{
-    IroDump_PrintBitSet(format, value);
-}
-
-static inline int ReverseEqual(BitVector *out, BitVector *reaching)
-{
-    return IroBitVect_AreEqual(reaching, out);
-}
-
-/* Records a definition of VAR by LINEAR (null: on entry), at the end of the global list and the front of VAR's. */
 static inline void AddUse(IRONode *node, IROLinear *linear, VarRecord *var)
 {
     IROUse *use;
-    use = (IROUse *)oalloc(sizeof(IROUse));
+    use = oalloc(sizeof(IROUse));
     use->index = data_00580624++;
     use->node = node;
     use->linear = linear;
@@ -212,7 +201,6 @@ void build_use_def_records(void)
         create_def_record(entry, NULL, 1);
 }
 
-/* (IroVars_VisitExceptionOperands visitor at a call) the object's reaching definitions are used there. */
 void mark_var_used_at_call(Object *obj)
 {
     IRODef *u;
@@ -229,8 +217,6 @@ void mark_var_used_at_call(Object *obj)
     }
 }
 
-/* The amount a propagated definition adds: the step of an increment (scaled for a pointer) or the constant of
-   an add or subtract. */
 CInt64 get_update_delta(IROLinear *node)
 {
     CInt64 r;
@@ -275,8 +261,6 @@ CInt64 get_update_delta(IROLinear *node)
     return r;
 }
 
-/* Adds VALUE (of TYPE) to the use EXPRESSION: folds it into the constant of an enclosing increment or constant
-   add or subtract, or wraps EXPRESSION in a new add. */
 void add_constant_to_next_use(IROLinear *expression, CInt64 value, Type *type)
 {
     IROLinear *node = IroUtil_FindNextUse(expression);
@@ -414,8 +398,6 @@ Boolean propagate_inc_dec(void)
     return removed;
 }
 
-/* a definition worth propagating: an increment (0..2) or a constant add or subtract (0x22, 0x23) of a variable
-   that is not a bit field */
 static Boolean IRO_NodeKind(IROLinear *n)
 {
     switch (n->type) {
@@ -509,7 +491,7 @@ SInt32 IRO_UseDef(UInt8 eliminateUnused, UInt8 simplifyUses)
             (void)((SInt32 (*)(BitVector *, BitVector *))IroBitVect_CopyBitVector)(block->in, reachingDefs);
             (void)((SInt32 (*)(BitVector *, BitVector *))IroBitVect_Subtract)(block->kill, reachingDefs);
             IroBitVect_Or(block->gen, reachingDefs);
-            if (ReverseEqual(block->out, reachingDefs))
+            if (IroBitVect_AreEqual(reachingDefs, block->out))
                 continue;
             IroBitVect_CopyBitVector(reachingDefs, block->out);
             changed = 1;
@@ -624,7 +606,6 @@ IROLinear *GetOperand(IROLinear *e)
     return NULL;
 }
 
-/* The variable operand a use or definition (an assignment or an increment through an address) refers to. */
 IROLinear *GetAssigned(IROLinear *node)
 {
     if (node == NULL)
@@ -706,10 +687,10 @@ void split_variable_range(VarRecord *entry)
     Object *definitionReference;
     Object *object;
     IroDump_Print("Splitting range for variable: %d\n", entry->index);
-    PrintUseDefValue("Def set: ", data_00587f70);
-    PrintUseDefValue("Use set: ", connected_defs_and_uses_bits);
-    PrintUseDefValue("All defs: ", data_0058711c);
-    PrintUseDefValue("All uses: ", data_00587174);
+    IroDump_PrintBitSet("Def set: ", data_00587f70);
+    IroDump_PrintBitSet("Use set: ", connected_defs_and_uses_bits);
+    IroDump_PrintBitSet("All defs: ", data_0058711c);
+    IroDump_PrintBitSet("All uses: ", data_00587174);
     object = create_temp_object(entry->object->type);
     for (use = entry->defs; use != NULL; use = use->varnext) {
         UInt32 wordIndex = use->index >> 5;
