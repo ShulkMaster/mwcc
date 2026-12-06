@@ -19,6 +19,7 @@
   "_CBrowse_RestoreScope": "0x00514230",
   "_CBrowse_WriteNameLineRange": "0x513e00",
   "_CClass_AdjustBasePointer": "0x0052e190",
+  "_CClass_DefaultConstructorCall": "0x0052ed80",
   "_CClass_FindBasePath": "0x52e300",
   "_CClass_Init": "0x0052f650",
   "_CClass_OverridesBaseMember": "0x52dd20",

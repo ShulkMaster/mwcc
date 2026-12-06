@@ -43,6 +43,7 @@
 #define USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor) ((staticInit) == 0 && (dtor) == NULL)
 #define ARRAY_DTOR_TYPE ((Type *)arrayDtorType)
 #define AUTO_OBJECT_RETURNS_ARRAY(type) ((type)->type == TYPEARRAY)
+#define INITIALIZER_EXPRESSION() assignment_expression()
 #else
 #define ASSERT_LINE(old, current) (old)
 #define INIT_POINTER_SIZE stunsignedlong.size
@@ -56,6 +57,7 @@
 #define USES_CONSTRUCT_CLASS_ARRAY(staticInit, dtor) 0
 #define ARRAY_DTOR_TYPE ((Type *)&data_0055d5e8)
 #define AUTO_OBJECT_RETURNS_ARRAY(type) 0
+#define INITIALIZER_EXPRESSION() conv_assignment_expression()
 #endif
 
 struct InitInfo *cinit_state;
@@ -316,11 +318,7 @@ ENode *parse_initializer_expression(ENode *node)
             break;
         }
     }
-#if VERSION >= VERSION_GC_1_3
-    node = assignment_expression();
-#else
-    node = conv_assignment_expression();
-#endif
+    node = INITIALIZER_EXPRESSION();
     CPrep_ResetBufferedTokenPosition();
     return node;
 }
@@ -2089,7 +2087,7 @@ ENode *fn_004d0ae0(Object *obj, Type *type, UInt32 qual, void (*contextOffset)(T
             if (type->type == TYPEARRAY)
                 CError_ReportError(ERR_ILLEGAL_INITIALIZATION);
             tk = CPrepTokenizer_GetNextToken();
-            result = ASSIGNMENT_PROMOTION(conv_assignment_expression(), type, qual, 1);
+            result = ASSIGNMENT_PROMOTION(INITIALIZER_EXPRESSION(), type, qual, 1);
             if (tk != ')')
                 CError_ReportErrorAndUpdateToken(ERR_RPAREN_EXPECTED);
             else

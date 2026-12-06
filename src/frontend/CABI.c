@@ -13,6 +13,7 @@
 #include "compiler/CExpr.h"
 #include "compiler/CExpr2.h"
 #include "compiler/CFunc.h"
+#include "compiler/CInit.h"
 #include "compiler/CMachine.h"
 #include "compiler/CMangler.h"
 #include "compiler/CObjC.h"
@@ -38,6 +39,8 @@ static Object *CABI_ThisArg(void);
     (cabi_pathroot.next = NULL, cabi_pathroot.type = TYPE(tclass), cabi_pathcur = &cabi_pathroot)
 #define BASE_PATH_CAST(expr) CClass_AccessPathCast(&cabi_pathroot, (expr), 0)
 #define DEALLOCATION_TAKES_SIZE(func, withSize) (withSize)
+#define ASSIGNMENT_NEEDS_CALL(tclass) (!CClass_IsTrivialCopyAssignClass(tclass))
+#define COPY_REGION_ALIGN(type) CMach_GetTypeAlign(type)
 #define ASSIGNS_BY_BLOCK_COPY(tclass)                                                                                  \
     ((tclass)->mode == CLASS_MODE_UNION || (copts.block_assign && CClass_IsTrivialCopyAssignClass(tclass)))
 #else
@@ -48,6 +51,8 @@ static Object *CABI_ThisArg(void);
 #define ASSIGNS_BY_BLOCK_COPY(tclass) 0
 #define DEALLOCATION_TAKES_SIZE(func, withSize)                                                                        \
     (TYPE_FUNC((func)->type)->args != NULL && TYPE_FUNC((func)->type)->args->next != NULL)
+#define ASSIGNMENT_NEEDS_CALL(tclass) CClass_AssignmentOperator(tclass)
+#define COPY_REGION_ALIGN(type) 4
 #endif
 
 static inline void CABI_ApplyClassFlags(Object *obj, UInt8 flags)
@@ -942,9 +947,14 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
     ClassList *base;
     ObjMemberVar *member;
     CtorChain *initializer;
+#if VERSION >= VERSION_GC_1_3
+    Object *destructor;
+    Boolean errorflag;
+#else
     ENode *args;
     ENode *constructorRef;
     ENode *destructorRef;
+#endif
     Type *type;
     VTable *vtable;
 
@@ -992,17 +1002,31 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                     if (initializer) {
                         current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                         current->expr = initializer->objexpr;
-                    } else if (CClass_Constructor(virtualBase->base)) {
-                        if ((function = CClass_DefaultConstructor(virtualBase->base))) {
-                            args = NULL;
-                            if (virtualBase->base->flags & CLASS_HAS_VBASES)
-                                args = intconstnode(TYPE(&stsignedshort), 0);
+                    } else {
+#if VERSION >= VERSION_GC_1_3
+                        expr = CClass_DefaultConstructorCall(virtualBase->base, tclass,
+                                                             CABI_MakeThisExpr(NULL, virtualBase->offset), 0, 1, 1,
+                                                             &errorflag);
+                        if (expr) {
                             current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
-                            current->expr =
-                                funccallexpr(function, CABI_MakeThisExpr(NULL, virtualBase->offset), args, NULL, NULL);
-                        } else {
-                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, virtualBase->base->classname->name);
+                            current->expr = expr;
+                        } else if (errorflag) {
+                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, tclass, 0, virtualBase->base, 0);
                         }
+#else
+                        if (CClass_Constructor(virtualBase->base)) {
+                            if ((function = CClass_DefaultConstructor(virtualBase->base))) {
+                                args = NULL;
+                                if (virtualBase->base->flags & CLASS_HAS_VBASES)
+                                    args = intconstnode(TYPE(&stsignedshort), 0);
+                                current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                                current->expr = funccallexpr(function, CABI_MakeThisExpr(NULL, virtualBase->offset),
+                                                             args, NULL, NULL);
+                            } else {
+                                CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, virtualBase->base->classname->name);
+                            }
+                        }
+#endif
                     }
                 } else {
                     current = callback(current, tclass, virtualBase->base, virtualBase->offset, 1);
@@ -1025,17 +1049,30 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                     if (initializer) {
                         current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
                         current->expr = initializer->objexpr;
-                    } else if (CClass_Constructor(base->base)) {
-                        if ((function = CClass_DefaultConstructor(base->base))) {
-                            args = NULL;
-                            if (base->base->flags & CLASS_HAS_VBASES)
-                                args = intconstnode(TYPE(&stsignedshort), 0);
+                    } else {
+#if VERSION >= VERSION_GC_1_3
+                        expr = CClass_DefaultConstructorCall(base->base, tclass, CABI_MakeThisExpr(NULL, base->offset),
+                                                             0, 1, 0, &errorflag);
+                        if (expr) {
                             current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
-                            current->expr =
-                                funccallexpr(function, CABI_MakeThisExpr(NULL, base->offset), args, NULL, NULL);
-                        } else {
-                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, base->base->classname->name);
+                            current->expr = expr;
+                        } else if (errorflag) {
+                            CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, tclass, 0, base->base, 0);
                         }
+#else
+                        if (CClass_Constructor(base->base)) {
+                            if ((function = CClass_DefaultConstructor(base->base))) {
+                                args = NULL;
+                                if (base->base->flags & CLASS_HAS_VBASES)
+                                    args = intconstnode(TYPE(&stsignedshort), 0);
+                                current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                                current->expr =
+                                    funccallexpr(function, CABI_MakeThisExpr(NULL, base->offset), args, NULL, NULL);
+                            } else {
+                                CError_ReportError(ERR_CANNOT_CONSTRUCT_BASE_CLASS, base->base->classname->name);
+                            }
+                        }
+#endif
                     }
                 } else {
                     current = callback(current, tclass, base->base, base->offset, 1);
@@ -1058,8 +1095,13 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
     if (!callback) {
         for (member = tclass->ivars; member; member = member->next) {
             for (initializer = ctor_chain; initializer; initializer = initializer->next) {
-                if (initializer->what == INIT_MEMBER && initializer->u.membervar == member)
+                if (initializer->what == INIT_MEMBER && initializer->u.membervar == member) {
+#if VERSION >= VERSION_GC_1_3
+                    if (member->type->type == TYPEARRAY)
+                        initializer = NULL;
+#endif
                     break;
+                }
             }
             if (initializer) {
                 current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
@@ -1070,7 +1112,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                             type = TYPE_POINTER(type)->target;
                         } while (type->type == TYPEARRAY);
                         if (type->type == TYPECLASS && (function = CClass_Destructor(TYPE_CLASS(type)))) {
-                            CError_ASSERT(1529, type->size);
+                            CError_ASSERT(ASSERT_LINE(1529, 1560), type->size);
                             CExcept_RegisterMemberArray(current, CABI_ThisArg(), member->offset, function,
                                                         member->type->size / type->size, type->size);
                         }
@@ -1087,6 +1129,22 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                             type = TYPE_POINTER(type)->target;
                         } while (type->type == TYPEARRAY);
                         if (type->type == TYPECLASS && CClass_Constructor(TYPE_CLASS(type))) {
+#if VERSION >= VERSION_GC_1_3
+                            if ((function = CClass_DefaultConstructor(TYPE_CLASS(type))) ||
+                                (function = CClass_DummyDefaultConstructor(TYPE_CLASS(type)))) {
+                                destructor = CClass_Destructor(TYPE_CLASS(type));
+                                if (destructor)
+                                    destructor = CABI_GetDestructorObject(destructor, 1);
+                                current = CInit_ConstructClassArray(current, TYPE_CLASS(type), function, destructor,
+                                                                    CABI_MakeThisExpr(tclass, member->offset),
+                                                                    member->type->size / type->size);
+                                if (destructor)
+                                    CExcept_RegisterMemberArray(current, CABI_ThisArg(), member->offset, destructor,
+                                                                member->type->size / type->size, type->size);
+                            } else {
+                                CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, tclass, 0, member->name->name);
+                            }
+#else
                             if ((function = CClass_DefaultConstructor(TYPE_CLASS(type)))) {
                                 CError_ASSERT(1558, type->size);
                                 constructorRef = create_objectrefnode(function);
@@ -1105,9 +1163,27 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                             } else {
                                 CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, member->name->name);
                             }
+#endif
                         }
                         break;
                     case TYPECLASS:
+#if VERSION >= VERSION_GC_1_3
+                        expr = CClass_DefaultConstructorCall(
+                            TYPE_CLASS(type), NULL, CABI_MakeThisExpr(tclass, member->offset), 1, 1, 0, &errorflag);
+                        if (expr) {
+                            current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                            current->expr = expr;
+                        } else if (errorflag) {
+                            CError_ReportError(ERR_CANNOT_CONSTRUCT_DIRECT_MEMBER, tclass, 0, member->name->name);
+                        }
+                        if ((function = CClass_Destructor(TYPE_CLASS(type)))) {
+                            if (!expr) {
+                                current = CFunc_InsertAfterStatement(ST_EXPRESSION, current);
+                                current->expr = nullnode();
+                            }
+                            CExcept_RegisterMember(current, CABI_ThisArg(), member->offset, function, NULL, 1);
+                        }
+#else
                         if (CClass_Constructor(TYPE_CLASS(type))) {
                             if ((function = CClass_DefaultConstructor(TYPE_CLASS(type)))) {
                                 args = NULL;
@@ -1122,6 +1198,7 @@ void CABI_InsertConstructorInitialization(Object *obj, Statement *stmt, TypeClas
                             if ((function = CClass_Destructor(TYPE_CLASS(type))))
                                 CExcept_RegisterMember(current, CABI_ThisArg(), member->offset, function, NULL, 1);
                         }
+#endif
                         break;
                 }
             }
@@ -1174,11 +1251,12 @@ void CABI_GenerateClassFunction(TypeClass *cl, Object *func)
     copts.filesyminfo = savesym;
 }
 
-#if VERSION >= VERSION_GC_1_3
 static inline ENode *CABI_AssignObject(TypeClass *tclass, ENode *expr1, ENode *expr2)
 {
     Object *assignfunc;
+#if VERSION >= VERSION_GC_1_3
     FuncArg *arg;
+#endif
 
     assignfunc = CClass_AssignmentOperator(tclass);
     if (!assignfunc) {
@@ -1187,14 +1265,17 @@ static inline ENode *CABI_AssignObject(TypeClass *tclass, ENode *expr1, ENode *e
         return makediadicnode(expr1, expr2, EASS);
     }
 
+#if VERSION >= VERSION_GC_1_3
     CError_ASSERT(1731,
                   IS_TYPE_FUNC(assignfunc->type) && (arg = TYPE_FUNC(assignfunc->type)->args) && (arg = arg->next));
 
     expr2 = argumentpromotion(expr2, arg->type, arg->qual, 1);
     return funccallexpr(assignfunc, expr1, expr2, NULL, NULL);
+#else
+    return funccallexpr(assignfunc, expr1, getnodeaddress(expr2, 0), NULL, NULL);
+#endif
 }
 
-#endif
 OffsetEntry *fn_0050bf30(OffsetEntry *list, Type *type, SInt32 offset, Boolean flag)
 {
     OffsetEntry *e;
@@ -1273,6 +1354,11 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
     SInt32 i;
     SInt32 count;
     SInt32 off;
+#if VERSION >= VERSION_GC_1_3
+    ENode *startExpr;
+    ENode *endExpr;
+    Boolean isFlagNotSet;
+#endif
 
     if (baseclass) {
         if (baseclass->flags & CLASS_EMPTY) {
@@ -1291,20 +1377,26 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
             args->node = src;
             stmt->expr = CExpr_ConstructObject(TYPE(baseclass), CABI_MakeThisExpr(NULL, offset), args, 1, 0, 0, 0, 1);
         } else {
-            this_expr = CClass_DirectBasePointerCast(CABI_MakeThisExpr(NULL, 0), tclass, baseclass);
-            if (!(func = CClass_AssignmentOperator(baseclass))) {
-                this_expr = makemonadicnode(this_expr, EINDIRECT);
-                this_expr->rtype = TYPE(baseclass);
-                expr = makediadicnode(this_expr, src, EASS);
-            } else {
-                expr = funccallexpr(func, this_expr, getnodeaddress(src, 0), NULL, NULL);
-            }
-            stmt->expr = expr;
+            stmt->expr = CABI_AssignObject(
+                baseclass, CClass_DirectBasePointerCast(CABI_MakeThisExpr(NULL, 0), tclass, baseclass), src);
         }
     } else {
+#if VERSION >= VERSION_GC_1_3
+        isFlagNotSet = !flag;
+#endif
         for (ivar = tclass->ivars, regions = NULL; ivar; ivar = ivar->next) {
             if (ivar->name == vtable_name)
                 continue;
+
+#if VERSION >= VERSION_GC_1_3
+            if (isFlagNotSet) {
+                if (CParser_IsConst(ivar->type, ivar->qual) ||
+                    (ivar->type->type == TYPEPOINTER && (TYPE_POINTER(ivar->type)->qual & Q_REFERENCE)) != 0) {
+                    CError_ReportError(ERR_IMPLICIT_COPY_ASSIGNMENT_CONST_OR_REFERENCE_MEMBER, tclass, 0);
+                    isFlagNotSet = 0;
+                }
+            }
+#endif
 
             switch ((SInt8)(type = ivar->type)->type) {
                 case TYPEARRAY:
@@ -1321,7 +1413,7 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
                             break;
                         }
                     } else {
-                        if (CClass_AssignmentOperator(TYPE_CLASS(type))) {
+                        if (ASSIGNMENT_NEEDS_CALL(TYPE_CLASS(type))) {
                             regions = fn_0050bf30(regions, ivar->type, ivar->offset, 0);
                             break;
                         }
@@ -1354,32 +1446,43 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
                         continue;
 
                     count = regions->type->size / type->size;
-                    for (i = 0, off = regions->start; i < count; i++, off += type->size) {
-                        src = CABI_SourceArg(tclass, flag);
-                        src->rtype = type;
-                        if (!canadd(src->data.monadic, off)) {
-                            src->data.monadic =
-                                makediadicnode(src->data.monadic, intconstnode(TYPE(&stunsignedlong), off), EADD);
-                            optimizecomm(src->data.monadic);
+#if VERSION >= VERSION_GC_1_3
+                    if (count > 4) {
+                        startExpr = CABI_MakeThisExpr(tclass, regions->start);
+                        endExpr = CABI_MakeThisExpr(tclass, regions->start + regions->type->size);
+                        expr = CABI_SourceArg(tclass, flag)->data.monadic;
+                        if (!canadd(expr, regions->start)) {
+                            expr = makediadicnode(expr, intconstnode(TYPE(&stunsignedlong), regions->start), EADD);
+                            optimizecomm(expr);
                         }
 
-                        stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
-                        if (flag) {
-                            args = lalloc(sizeof(ENodeList));
-                            memclrw(args, sizeof(ENodeList));
-                            args->node = src;
-                            stmt->expr =
-                                CExpr_ConstructObject(type, CABI_MakeThisExpr(tclass, off), args, 1, 1, 0, 1, 1);
-                        } else {
-                            this_expr = CABI_MakeThisExpr(tclass, off);
-                            if (!(func = CClass_AssignmentOperator(TYPE_CLASS(type)))) {
-                                this_expr = makemonadicnode(this_expr, EINDIRECT);
-                                this_expr->rtype = type;
-                                expr = makediadicnode(this_expr, src, EASS);
-                            } else {
-                                expr = funccallexpr(func, this_expr, getnodeaddress(src, 0), NULL, NULL);
+                        cabi_loop_class = TYPE_CLASS(type);
+                        cabi_loop_construct = flag;
+                        stmt = CFunc_GenerateLoop(stmt, CDecl_NewPointerType(type), startExpr, endExpr,
+                                                  intconstnode(TYPE(&stunsignedlong), type->size), expr,
+                                                  CABI_ClassInitLoopCallBack);
+                    } else
+#endif
+                    {
+                        for (i = 0, off = regions->start; i < count; i++, off += type->size) {
+                            src = CABI_SourceArg(tclass, flag);
+                            src->rtype = type;
+                            if (!canadd(src->data.monadic, off)) {
+                                src->data.monadic =
+                                    makediadicnode(src->data.monadic, intconstnode(TYPE(&stunsignedlong), off), EADD);
+                                optimizecomm(src->data.monadic);
                             }
-                            stmt->expr = expr;
+
+                            stmt = CFunc_InsertAfterStatement(ST_EXPRESSION, stmt);
+                            if (flag) {
+                                args = lalloc(sizeof(ENodeList));
+                                memclrw(args, sizeof(ENodeList));
+                                args->node = src;
+                                stmt->expr =
+                                    CExpr_ConstructObject(type, CABI_MakeThisExpr(tclass, off), args, 1, 1, 0, 1, 1);
+                            } else {
+                                stmt->expr = CABI_AssignObject(TYPE_CLASS(type), CABI_MakeThisExpr(tclass, off), src);
+                            }
                         }
                     }
 
@@ -1418,7 +1521,7 @@ Statement *make_baseclass_and_ivars_copy_statements(Statement *stmt, TypeClass *
                                          getnodeaddress(src, 0), intconstnode(TYPE(&stunsignedlong), type->size), NULL);
                         continue;
                     }
-                    type = CDecl_NewStructType(type->size, 4);
+                    type = CDecl_NewStructType(type->size, COPY_REGION_ALIGN(type));
                     src->rtype = type;
                 }
                 this_expr = makemonadicnode(CABI_MakeThisExpr(tclass, regions->start), EINDIRECT);

@@ -164,6 +164,8 @@ extern Object *CClass_AssignmentOperator(TypeClass *theclass);
 extern Object *CClass_DefaultConstructor(TypeClass *cls);
 #if VERSION >= VERSION_GC_1_3
 extern Object *CClass_DummyDefaultConstructor(TypeClass *cls);
+extern ENode *CClass_DefaultConstructorCall(TypeClass *tclass, TypeClass *derived, ENode *objexpr, SInt32 varg,
+                                            Boolean checkAccess, Boolean virtualBase, Boolean *errorflag);
 #endif
 extern Boolean CClass_IsEmpty(register TypeClass *type);
 extern UInt8 CClass_GetOverrideKind(TypeFunc *a, TypeFunc *b, Boolean errorflag);

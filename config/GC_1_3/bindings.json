@@ -375,6 +375,7 @@
   "_CBrowse_WriteRelatedRecord": "0x005122e0",
   "_CClass_CheckBaseAccess": "0x0052ad20",
   "_CClass_CheckOverrides": "0x0052b250",
+  "_CClass_DefaultConstructorCall": "0x0052d340",
   "_CDecl_AddThisPointerArgument": "0x0053a250",
   "_CDecl_GetFunctionObject": "0x00537b80",
   "_CDecl_ParseClass": "0x00531e80",

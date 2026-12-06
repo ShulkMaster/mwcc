@@ -15728,7 +15728,7 @@
     "source": "src/frontend/CFunc.c"
   },
   {
-    "name": "fn_004f3920",
+    "name": "CFunc_GenerateLoop",
     "address": "0x004f3920",
     "size": 1534
   },
@@ -19263,7 +19263,7 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052ed80",
+    "name": "CClass_DefaultConstructorCall",
     "address": "0x0052ed80",
     "size": 606
   },
