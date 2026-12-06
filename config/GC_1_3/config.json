@@ -154,6 +154,7 @@
     "src/driver/MemUtils.c",
     "src/backend/CMachine.c",
     "src/frontend/CPrepTokenizer.c",
-    "src/frontend/CInit.c"
+    "src/frontend/CInit.c",
+    "src/backend/SpillCode.c"
   ]
 }

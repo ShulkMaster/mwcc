@@ -9830,10 +9830,9 @@
     "size": 334
   },
   {
-    "name": "init_register_owner_lists",
+    "name": "fn_0046d850",
     "address": "0x0046d850",
-    "size": 1374,
-    "source": "src/backend/Scheduler.c"
+    "size": 1374
   },
   {
     "name": "fn_0046ddb0",
@@ -11084,10 +11083,9 @@
     "size": 549
   },
   {
-    "name": "fn_004cd650",
+    "name": "fn_0049ea80",
     "address": "0x0049ea80",
-    "size": 537,
-    "source": "src/backend/Scheduler.c"
+    "size": 537
   },
   {
     "name": "fn_0049eca0",
@@ -16043,10 +16041,9 @@
     "source": "src/backend/InstrSelection.c"
   },
   {
-    "name": "Scheduler_Schedule",
+    "name": "check_dynamic_aligned_frame",
     "address": "0x004f80e0",
-    "size": 465,
-    "source": "src/backend/Scheduler.c"
+    "size": 465
   },
   {
     "name": "fn_004aabb0",
@@ -16111,7 +16108,7 @@
     "size": 220
   },
   {
-    "name": "fn_004f9ce0",
+    "name": "assign_local_memory",
     "address": "0x004f9ce0",
     "size": 529
   },
@@ -16799,57 +16796,67 @@
     "size": 309
   },
   {
-    "name": "fn_00507ac0",
+    "name": "default_uses_vpermute_unit",
     "address": "0x00507ac0",
-    "size": 3
+    "size": 3,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507ad0",
+    "name": "uses_vpermute_unit",
     "address": "0x00507ad0",
-    "size": 58
+    "size": 58,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507b10",
+    "name": "is_dependent",
     "address": "0x00507b10",
-    "size": 119
+    "size": 119,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507b90",
+    "name": "Scheduler_Schedule",
     "address": "0x00507b90",
-    "size": 258
+    "size": 258,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507ca0",
+    "name": "scheduleblock",
     "address": "0x00507ca0",
-    "size": 462
+    "size": 462,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507e70",
+    "name": "selectinstruction",
     "address": "0x00507e70",
-    "size": 318
+    "size": 318,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00507fb0",
+    "name": "findsuccessors",
     "address": "0x00507fb0",
-    "size": 585
+    "size": 585,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_00508200",
+    "name": "serialize_store",
     "address": "0x00508200",
-    "size": 176
+    "size": 176,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_005082b0",
+    "name": "serializeregister",
     "address": "0x005082b0",
-    "size": 235
+    "size": 235,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "fn_005083a0",
+    "name": "addsuccessor",
     "address": "0x005083a0",
-    "size": 204
+    "size": 204,
+    "source": "src/backend/Scheduler.c"
   },
   {
-    "name": "add_memory_dependencies",
+    "name": "initresources",
     "address": "0x00508470",
     "size": 185,
     "source": "src/backend/Scheduler.c"
@@ -17345,7 +17352,7 @@
     "size": 36
   },
   {
-    "name": "fn_00511be0",
+    "name": "may_alias",
     "address": "0x00511be0",
     "size": 24
   },
@@ -17355,7 +17362,7 @@
     "size": 571
   },
   {
-    "name": "fn_00511e40",
+    "name": "gather_alias_info",
     "address": "0x00511e40",
     "size": 692
   },
@@ -23510,30 +23517,35 @@
   {
     "name": "assign_spill_locations",
     "address": "0x0057d0c0",
-    "size": 310
+    "size": 310,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "spillcall",
     "address": "0x0057d200",
-    "size": 173
+    "size": 173,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "spillcopy",
     "address": "0x0057d2b0",
-    "size": 272
+    "size": 272,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "spillinstruction",
     "address": "0x0057d3c0",
-    "size": 477
+    "size": 477,
+    "source": "src/backend/SpillCode.c"
   },
   {
-    "name": "fn_0057d5a0",
+    "name": "insert_store_spilled_register",
     "address": "0x0057d5a0",
-    "size": 648
+    "size": 648,
+    "source": "src/backend/SpillCode.c"
   },
   {
-    "name": "SpillCode_RewriteSpilledRegisterMove",
+    "name": "insert_load_spilled_register",
     "address": "0x0057d830",
     "size": 767,
     "source": "src/backend/SpillCode.c"
@@ -23541,7 +23553,8 @@
   {
     "name": "estimatespillcosts",
     "address": "0x0057db30",
-    "size": 273
+    "size": 273,
+    "source": "src/backend/SpillCode.c"
   },
   {
     "name": "fn_0057dc50",

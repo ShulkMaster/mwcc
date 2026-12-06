@@ -49,7 +49,7 @@ extern void StackFrameEABI_GeneratePrologueEpilogue(PCodeBlock *block, int arg2,
 extern void StackFrameEABI_MergePrologueEpilogue(PCodeBlock *blk, char flag);
 #if VERSION >= VERSION_GC_1_3
 extern Boolean can_add_displ_to_local(Object *obj, SInt32 offset);
-extern short local_base_register(Object *obj);
+extern int local_base_register(Object *obj);
 extern Boolean local_is_16bit_offset(Object *obj);
 #endif
 extern SInt32 stack_frame_size;
@@ -87,6 +87,9 @@ extern unsigned int data_005880cc;
 extern unsigned long data_00587e40;
 extern void StackFrame_CheckAltivec(void);
 extern void check_dynamic_aligned_frame(void);
+#if VERSION >= VERSION_GC_1_3
+extern void assign_local_memory(Object *obj);
+#endif
 extern void fn_004a9c70(void);
 extern int fn_004a9f70(int value);
 extern unsigned int fn_004a9f90(void);

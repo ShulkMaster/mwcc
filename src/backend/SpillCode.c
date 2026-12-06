@@ -17,7 +17,458 @@
 #include "compiler/Operands.h"
 #include "compiler/PCode.h"
 #include "compiler/PCodeUtilities.h"
+#include "version.h"
+#if VERSION >= VERSION_GC_1_3
+#include "compiler/PPCError.h"
+#include "compiler/RegisterInfo.h"
+#include "compiler/Registers.h"
+#include "compiler/StackFrameEABI.h"
 
+#if VERSION >= VERSION_GC_2_7
+#define ASSERT_LINE(v13, current) (current)
+#else
+#define ASSERT_LINE(v13, current) (v13)
+#endif
+
+#define IS_PAIRED_SINGLE(ty) ((ty)->type == TYPEFLOAT && TYPE_INTEGRAL(ty)->integral == IT_19)
+
+short spill_fpr_address_register;
+short spill_address_register;
+int last_unused_vreg_before_spilling;
+
+void estimatespillcosts(void)
+{
+    PCodeBlock *block;
+    PCodeInstruction *instr;
+    InterferenceNode *node;
+    PCodeArg *op;
+    int i;
+    int weight;
+
+    for (block = gPCodeBlocks; block; block = block->next) {
+        if (copts.optimizesize)
+            weight = 1;
+        else
+            weight = block->execution_weight;
+
+        for (instr = block->instructions; instr; instr = instr->next) {
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_READ_ANY_REGISTER(op, coloring_class)) {
+                    node = gInterferenceGraph[op->data.reg.reg];
+                    if (node->definition || copts.optimizesize)
+                        node->spill_cost += weight;
+                    else
+                        node->spill_cost += weight * 2;
+                }
+                op++;
+            }
+
+            op = instr->operandData.args;
+            i = instr->operand_count;
+            while (i--) {
+                if (PC_OP_IS_WRITE_ANY_REGISTER(op, coloring_class)) {
+                    node = gInterferenceGraph[op->data.reg.reg];
+                    if (node->definition || (instr->flags & fIsArgInit))
+                        node->spill_cost -= weight;
+                    else
+                        node->spill_cost += weight;
+                }
+                op++;
+            }
+        }
+    }
+}
+
+static inline Object *makespilltemporary(Type *type)
+{
+    Object *obj = lalloc(sizeof(Object));
+    memclrw(obj, sizeof(Object));
+
+    obj->otype = OT_OBJECT;
+    obj->access = ACCESSPUBLIC;
+    obj->datatype = DLOCAL;
+    obj->type = type;
+    obj->name = CParser_GetUniqueName();
+    obj->u.var.info = CPrep_AllocateVarInfo();
+    obj->u.var.uid = 0;
+
+    return obj;
+}
+
+static inline PCodeInstruction *rematerialize_spilled_register(short reg, InterferenceNode *node)
+{
+    PCodeInstruction *instr = PCode_CloneInstruction(node->definition);
+
+    CError_ASSERT(ASSERT_LINE(128, 130), instr->operandData.args[0].kind == PCOp_REGISTER);
+
+    instr->operandData.args[0].data.reg.reg = reg;
+    return instr;
+}
+
+static void insert_load_spilled_register(PCodeInstruction *instr, short reg, InterferenceNode *node)
+{
+    Type *type;
+    UInt16 opcode;
+    Object *object;
+    PCodeInstruction *newInstr;
+    PCodeInstruction *newInstr2;
+    SInt32 offset;
+    Operand operand;
+
+    type = node->object->type;
+    switch (coloring_class) {
+        case RegClass_CRFIELD:
+        case RegClass_GPR:
+            switch (type->size) {
+                case 1:
+                    opcode = PC_LBZ;
+                    break;
+                case 2:
+                    opcode = is_unsigned(type) ? PC_LHZ : PC_LHA;
+                    break;
+                case 4:
+                    opcode = PC_LWZ;
+                    break;
+                case 8:
+                    opcode = PC_LWZ;
+                    break;
+                default:
+                    CError_FATAL(ASSERT_LINE(185, 187));
+            }
+
+            memclrw(&operand, sizeof(Operand));
+            operand.kind = OpndType_Symbol;
+            operand.object = node->object;
+            CError_ASSERT(ASSERT_LINE(225, 227), node->object->datatype == DLOCAL);
+
+            Operands_Normalize(&operand);
+
+            CError_ASSERT(ASSERT_LINE(236, 238), operand.kind == OpndType_GPR_ImmOffset);
+
+            if (node->flags & Interference_FirstOfPair)
+                offset = low_offset;
+            else if (node->flags & Interference_SecondOfPair)
+                offset = high_offset;
+            else
+                offset = 0;
+            PCode_InsertInstructionBefore(instr,
+                                          PCodeUtilities_CreateInstruction(opcode, reg, operand.reg, operand.object,
+                                                                           operand.displacement + offset));
+            break;
+
+        case RegClass_FPR:
+            CError_ASSERT(ASSERT_LINE(255, 257), node->object->datatype == DLOCAL);
+
+            if ((node->flags & 0x800) && IS_PAIRED_SINGLE(node->object->type)) {
+                opcode = fn_004ea530(node->object, 0, 1);
+                if (opcode == PC_PSQ_L) {
+                    PCode_InsertInstructionBefore(
+                        instr, PCodeUtilities_CreateInstruction(opcode, reg, local_base_register(node->object),
+                                                                node->object, 0, 0, 0x390));
+                } else {
+                    newInstr = PCodeUtilities_CreateInstruction(PC_ADDI, spill_fpr_address_register,
+                                                                local_base_register(node->object), node->object, 0);
+                    newInstr2 = PCodeUtilities_CreateInstruction(opcode, reg, 0, spill_fpr_address_register, 0, 0x390);
+                    PCode_InsertInstructionBefore(instr, newInstr);
+                    PCode_InsertInstructionAfter(newInstr, newInstr2);
+                }
+            } else {
+                if (node->flags & Interference_FirstOfPair)
+                    offset = low_offset;
+                else if (node->flags & Interference_SecondOfPair)
+                    offset = high_offset;
+                else
+                    offset = 0;
+
+                object = node->object;
+                PCode_InsertInstructionBefore(
+                    instr, PCodeUtilities_CreateInstruction((type->size == 8) ? PC_LFD : PC_LFS, reg,
+                                                            local_base_register(object), object, offset));
+            }
+            break;
+
+        case RegClass_VR:
+            CError_ASSERT(ASSERT_LINE(302, 304), node->object->datatype == DLOCAL);
+
+            object = node->object;
+            newInstr = PCodeUtilities_CreateInstruction(PC_ADDI, spill_address_register, local_base_register(object),
+                                                        object, 0);
+            newInstr2 = PCodeUtilities_CreateInstruction(PC_LVX, reg, 0, spill_address_register);
+            PCode_InsertInstructionBefore(instr, newInstr);
+            PCode_InsertInstructionAfter(newInstr, newInstr2);
+            break;
+
+        default:
+            CError_FATAL(ASSERT_LINE(315, 317));
+    }
+}
+
+static void insert_store_spilled_register(PCodeInstruction *instr, Boolean flag, short reg, InterferenceNode *node)
+{
+    Object *object;
+    UInt16 opcode;
+    SInt32 offset;
+    PCodeInstruction *newInstr2;
+    PCodeInstruction *newInstr;
+    Type *type;
+
+    object = node->object;
+    type = object->type;
+
+    switch (coloring_class) {
+        case RegClass_CRFIELD:
+        case RegClass_GPR:
+            switch (type->size) {
+                case 1:
+                    opcode = PC_STB;
+                    break;
+                case 2:
+                    opcode = PC_STH;
+                    break;
+                case 4:
+                    opcode = PC_STW;
+                    break;
+                case 8:
+                    opcode = PC_STW;
+                    break;
+                default:
+                    CError_FATAL(ASSERT_LINE(370, 372));
+            }
+
+            if (node->flags & Interference_FirstOfPair)
+                offset = low_offset;
+            else if (node->flags & Interference_SecondOfPair)
+                offset = high_offset;
+            else
+                offset = 0;
+
+            newInstr = PCodeUtilities_CreateInstruction(opcode, reg, local_base_register(object), object, offset);
+            if (flag)
+                PCode_InsertInstructionBefore(instr, newInstr);
+            else
+                PCode_InsertInstructionAfter(instr, newInstr);
+            break;
+
+        case RegClass_FPR:
+            if ((node->flags & 0x800) && IS_PAIRED_SINGLE(object->type)) {
+                opcode = fn_004ea530(object, 0, 0);
+                if (opcode == PC_PSQ_ST) {
+                    newInstr = PCodeUtilities_CreateInstruction(opcode, reg, local_base_register(node->object),
+                                                                node->object, 0, 0, 0x390);
+                    if (flag)
+                        PCode_InsertInstructionBefore(instr, newInstr);
+                    else
+                        PCode_InsertInstructionAfter(instr, newInstr);
+                } else {
+                    newInstr = PCodeUtilities_CreateInstruction(PC_ADDI, spill_fpr_address_register,
+                                                                local_base_register(node->object), node->object, 0);
+                    newInstr2 = PCodeUtilities_CreateInstruction(opcode, reg, 0, spill_fpr_address_register, 0, 0x390);
+                    if (flag)
+                        PCode_InsertInstructionBefore(instr, newInstr);
+                    else
+                        PCode_InsertInstructionAfter(instr, newInstr);
+                    PCode_InsertInstructionBefore(instr, newInstr);
+                    PCode_InsertInstructionAfter(newInstr, newInstr2);
+                }
+            } else {
+                newInstr = PCodeUtilities_CreateInstruction((type->size == 8) ? PC_STFD : PC_STFS, reg,
+                                                            local_base_register(object), object, 0);
+                if (flag)
+                    PCode_InsertInstructionBefore(instr, newInstr);
+                else
+                    PCode_InsertInstructionAfter(instr, newInstr);
+            }
+            break;
+
+        case RegClass_VR:
+            newInstr = PCodeUtilities_CreateInstruction(PC_ADDI, spill_address_register, local_base_register(object),
+                                                        object, 0);
+            newInstr2 = PCodeUtilities_CreateInstruction(PC_STVX, reg, 0, spill_address_register);
+            if (flag)
+                PCode_InsertInstructionBefore(instr, newInstr);
+            else
+                PCode_InsertInstructionAfter(instr, newInstr);
+            PCode_InsertInstructionAfter(newInstr, newInstr2);
+            break;
+
+        default:
+            CError_FATAL(ASSERT_LINE(489, 491));
+    }
+}
+
+void spillinstruction(PCodeBlock *block, PCodeInstruction *instr)
+{
+    int reg;
+    int reg2;
+    int regs;
+    InterferenceNode *node;
+    PCodeArg *op;
+    int i;
+    PCodeArg *op2;
+    int j;
+    int readCounter;
+    int writeCounter;
+    Boolean flag;
+
+    regs = used_virtual_registers[coloring_class];
+    flag = 0;
+    for (i = 0, op = instr->operandData.args; i < instr->operand_count; i++, op++) {
+        CError_ASSERT(ASSERT_LINE(525, 528), instr->block != NULL);
+
+        if (PC_OP_IS_ANY_REGISTER(op, coloring_class) && (reg = op->data.reg.reg) < regs &&
+            ((node = gInterferenceGraph[reg])->flags & Interference_Spilled)) {
+            reg2 = used_virtual_registers[coloring_class]++;
+#if VERSION >= VERSION_GC_2_7
+            if (reg2 > 0x7fff)
+                PPCError_FatalError(219);
+#endif
+            readCounter = 0;
+            writeCounter = 0;
+
+            for (j = i, op2 = op; j < instr->operand_count; j++, op2++) {
+                if (PC_OP_IS_ANY_REGISTER(op2, coloring_class) && op2->data.reg.reg == reg) {
+                    if (op2->data.reg.effect & PCodeOperand_Use)
+                        readCounter++;
+                    if (op2->data.reg.effect & PCodeOperand_Definition)
+                        writeCounter++;
+                    op2->data.reg.reg = reg2;
+                    op2->data.reg.effect |= 0x40;
+                }
+            }
+
+            if (readCounter) {
+                if (node->definition)
+                    PCode_InsertInstructionBefore(instr, rematerialize_spilled_register(reg2, node));
+                else
+                    insert_load_spilled_register(instr, reg2, node);
+            }
+
+            if (writeCounter) {
+                if (node->definition || (instr->flags & fIsArgInit))
+                    flag = 1;
+                else
+                    insert_store_spilled_register(instr, 0, reg2, node);
+            }
+        }
+    }
+
+    if (flag)
+        PCode_UnlinkInstruction(instr);
+}
+
+void spillcopy(PCodeBlock *block, PCodeInstruction *instr)
+{
+    InterferenceNode *node1;
+    InterferenceNode *node2;
+    int reg;
+
+    node1 = gInterferenceGraph[instr->operandData.args[1].data.reg.reg];
+    node2 = gInterferenceGraph[instr->operandData.args[0].data.reg.reg];
+
+    if (node1->flags & Interference_Spilled) {
+        if (node2->flags & Interference_Spilled) {
+            reg = used_virtual_registers[coloring_class]++;
+#if VERSION >= VERSION_GC_2_7
+            if (reg > 0x7fff)
+                PPCError_FatalError(219);
+#endif
+            if (node1->definition)
+                PCode_InsertInstructionBefore(instr, rematerialize_spilled_register(reg, node1));
+            else
+                insert_load_spilled_register(instr, reg, node1);
+            insert_store_spilled_register(instr, 1, reg, node2);
+        } else {
+            if (node1->definition)
+                PCode_InsertInstructionBefore(
+                    instr, rematerialize_spilled_register(instr->operandData.args[0].data.reg.reg, node1));
+            else
+                insert_load_spilled_register(instr, instr->operandData.args[0].data.reg.reg, node1);
+        }
+    } else {
+        insert_store_spilled_register(instr, 1, instr->operandData.args[1].data.reg.reg, node2);
+    }
+
+    PCode_UnlinkInstruction(instr);
+}
+
+void spillcall(PCodeBlock *block, PCodeInstruction *instr)
+{
+    PCodeArg *opSrc;
+    PCodeArg *opDst;
+    int opCount;
+    int volatileCount;
+    int i;
+
+    opCount = instr->operand_count;
+    volatileCount = branch_count_volatiles();
+
+    opDst = instr->operandData.args + volatileCount;
+    opSrc = instr->operandData.args + volatileCount;
+    for (i = volatileCount; i < opCount; i++) {
+        if (PC_OP_IS_ANY_REGISTER(opSrc, coloring_class) && opSrc->data.reg.reg >= n_real_registers[coloring_class] &&
+            (gInterferenceGraph[opSrc->data.reg.reg]->flags & Interference_Spilled)) {
+            instr->operand_count--;
+        } else {
+            *opDst = *opSrc;
+            opDst++;
+        }
+        opSrc++;
+    }
+
+    spillinstruction(block, instr);
+}
+
+void assign_spill_locations(void)
+{
+    UInt32 i;
+    InterferenceNode *node;
+    Type *type;
+
+    last_unused_vreg_before_spilling = used_virtual_registers[coloring_class];
+    for (i = n_real_registers[coloring_class]; i < last_unused_vreg_before_spilling; i++) {
+        node = gInterferenceGraph[i];
+        if (node->flags & Interference_Coalesced)
+            continue;
+        if (!(node->flags & Interference_Spilled))
+            continue;
+
+        if (!node->object) {
+            switch (coloring_class) {
+                case RegClass_GPR:
+                    type = TYPE(&stunsignedlong);
+                    break;
+                case RegClass_CRFIELD:
+                    type = TYPE(&stunsignedlong);
+                    break;
+                case RegClass_FPR:
+                    if (node->flags & 0x800)
+                        type = TYPE(&stvec2x32float);
+                    else
+                        type = TYPE(&stdouble);
+                    break;
+                case RegClass_VR:
+                    type = TYPE(&stvectorunsignedchar);
+                    break;
+                default:
+                    CError_FATAL(ASSERT_LINE(733, 743));
+            }
+
+            node->object = makespilltemporary(type);
+        }
+
+        if (node->object->datatype == DLOCAL && !(((VarInfoGC27 *)node->object->u.var.info)->flags & 1))
+            assign_local_memory(node->object);
+
+        if (node->flags & Interference_SecondOfPair)
+            Registers_GetInfoGC27(node->object)->regHi = 0;
+        else
+            Registers_GetInfoGC27(node->object)->reg = 0;
+    }
+}
+
+#else
 short spill_address_register = 0;
 
 static void EmitSpill(PCodeInstruction *op, InterferenceNode *node, short reg, int opcode);
@@ -459,3 +910,4 @@ static void EmitSpill(PCodeInstruction *op, InterferenceNode *node, short reg, i
     PCode_InsertInstructionBefore(op, t1);
     PCode_InsertInstructionAfter(t1, t2);
 }
+#endif

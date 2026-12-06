@@ -34,6 +34,9 @@ union PCodeOperandValue {
 #define PCOp_VR 9
 #if VERSION >= VERSION_GC_1_3
 #define PCOp_REGISTER 0
+#define PCOp_SYSREG 1
+#define PCOp_IMMEDIATEOPERAND 2
+#define PCOp_MEMORYOPERAND 3
 #define PCOp_PLACEHOLDEROPERAND 6
 #endif
 
@@ -586,6 +589,9 @@ struct PCodeLabelDifference {
 #define fIsConst 0x40
 #define fIsVolatile 0x80
 #define fSideEffects 0x100
+#define fIsArgInit 0x8000
+#define fPCodeFlag20000 0x20000
+#define fPCodeFlag40000 0x40000
 #define fOverflow 0x800000
 #define fLink 0x1000000
 #define fUpdatesPtr 0x2000000

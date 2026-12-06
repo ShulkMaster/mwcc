@@ -252,6 +252,7 @@ typedef struct TemplateAction TemplateAction;
 typedef struct DepRecord DepRecord;
 typedef struct DependencyCollection DependencyCollection;
 typedef struct DependencyEntry DependencyEntry;
+typedef struct DGNodeList DGNodeList;
 typedef struct Deps Deps;
 typedef struct DiagnosticSourcePosition DiagnosticSourcePosition;
 typedef struct DirectorySearch DirectorySearch;

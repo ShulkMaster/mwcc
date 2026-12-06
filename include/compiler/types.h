@@ -363,6 +363,9 @@ extern TypeIntegral stfloat;
 extern TypeIntegral stshortdouble;
 extern TypeIntegral stdouble;
 extern TypeIntegral stlongdouble;
+#if VERSION >= VERSION_GC_1_3
+extern TypeIntegral stvec2x32float;
+#endif
 extern TypeStruct stvectorunsignedchar;
 extern TypeStruct stvectorsignedchar;
 extern TypeStruct stvectorboolchar;

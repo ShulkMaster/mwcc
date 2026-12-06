@@ -19,7 +19,11 @@ struct PCodeOpcodeDescriptor {
     const char *operand_format;
     unsigned char operand_count;
     unsigned char rank;
+#if VERSION >= VERSION_GC_1_3
+    UInt32 flags;
+#else
     unsigned short flags;
+#endif
     SInt32 encoding;
 };
 #pragma pack(pop)

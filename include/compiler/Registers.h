@@ -29,6 +29,7 @@ struct VarInfo {
 };
 #pragma options align = reset
 #if VERSION >= VERSION_GC_1_3
+enum { Register0 = 0, Register2 = 2, Register13 = 13 };
 enum VarInfoFlags { VarInfoFlag_HasRegister = 0x02, VarInfoFlag_RegisterPair = 0x04 };
 #pragma options align = mac68k
 struct VarInfoGC27 {

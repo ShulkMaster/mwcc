@@ -11,12 +11,18 @@
 struct MachineInfo machine821 = {
     1,
     0,
+#if VERSION >= VERSION_GC_1_3
+    0,
+#endif
     (SInt32 (*)(void *))get_instruction_cost,
     reset_spill_state,
     (SInt32 (*)(void *))fn_005308b0,
     (void (*)(void *))fn_00530830,
     fn_00530660,
     (SInt32 (*)(void *))get_instruction_opcode_table_entry,
+#if VERSION >= VERSION_GC_1_3
+    default_uses_vpermute_unit,
+#endif
 };
 
 static MachineOpcodeInfo data_00578e50[302] = {
