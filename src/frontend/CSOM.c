@@ -1918,7 +1918,7 @@ ENode *CSOM_CreateMemberAccessExpr(BClassList *classList, ObjMemberVar *request,
             }
         }
         CClass_CheckBaseAccess(classList,
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
                                NULL,
 #endif
                                request->access);

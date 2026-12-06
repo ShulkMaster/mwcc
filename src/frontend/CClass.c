@@ -2011,7 +2011,7 @@ Boolean check_base_path_access(BClassList *cl, UInt8 acc)
     return 0;
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void CClass_CheckBaseAccess(BClassList *bases, Object *object, char access)
 #else
 void CClass_CheckBaseAccess(BClassList *bases, char access)
@@ -2021,7 +2021,7 @@ void CClass_CheckBaseAccess(BClassList *bases, char access)
 
     result = check_base_path_access(bases, access);
     if (result == '\0') {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (bases && object)
             CError_ReportError(381, bases->type, 0, object);
         else

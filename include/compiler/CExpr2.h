@@ -63,7 +63,11 @@ struct MemberCallArguments {
 extern ENode *intconstnode(Type *valueType, SInt32 value);
 extern ENode *makemonadicnode(ENode *expr, UInt8 type);
 extern ENode *create_objectnode(Object *object);
+#if VERSION >= VERSION_GC_1_3
+extern ENode *build_array_allocation_expression(Type *type, UInt32 qual, ENodeList *placement, char global);
+#else
 extern ENode *build_array_allocation_expression(Type *type, ENodeList *placement, char global);
+#endif
 extern ENode *make_class_member_or_global_call(Type *type, ENodeList *args, char global, Boolean flag);
 extern void parse_pointer_and_array_declarator(Type **type, char allowNonconstant);
 extern ENode *CExpr_ConstructObject(Type *type, ENode *ptr, ENodeList *arguments, Boolean keepResult,
@@ -104,7 +108,7 @@ extern void build_convertible_bases_tree(ConIterator *self);
 extern SInt32 check_standard_conversion(ENode *node, Type *ty, Boolean convert, Boolean checkAccess);
 extern ENode *CExpr_ConvertToBool(ENode *node, Boolean flag);
 extern SInt32 match_overloaded_function_pointer(NameSpaceObjectList *list, void *arg2, Type *type, UInt8 flag);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern ENode *CExpr_GetClassAccessNode(BClassList *scope, BClassList *baseList, ENode *node, Object *object,
                                        UInt8 access, Boolean checkAccess);
 #define GET_CLASS_ACCESS_NODE(scope, path, node, object, access, check)                                                \
@@ -164,8 +168,14 @@ extern ENode *CExpr_GenericFuncCall(BClassList *scope, ENode *instance, Boolean 
 extern SInt16 user_assign_check(ENode *operand, Type *targetType, UInt32 targetQual, Boolean diagnose,
                                 Boolean allowExplicit, Boolean conversionMode);
 extern ENode *CExpr_LValue(ENode *expr, Boolean checkConst, Boolean reportError);
-extern void build_destructor_aware_call(ENode *expression, Type *type, Boolean skipLookup);
+extern ENode *build_destructor_aware_call(ENode *expression, Type *type, Boolean skipLookup);
+#if VERSION >= VERSION_GC_1_3
+extern ENode *make_call_with_optional_size_arg(Object *func, ENode *arg, Type *argtype, Boolean includeSize);
+#define MAKE_DELETE_CALL(func, arg, argtype, includeSize) make_call_with_optional_size_arg(func, arg, argtype, includeSize)
+#else
 extern ENode *make_call_with_optional_size_arg(Object *func, ENode *arg, Type *argtype);
+#define MAKE_DELETE_CALL(func, arg, argtype, includeSize) make_call_with_optional_size_arg(func, arg, argtype)
+#endif
 extern ENode *scannew(char global);
 extern struct Object *array_allocation_runtime_function;
 extern Boolean (*data_00587fd8)(int value, struct Object *object);
@@ -174,7 +184,7 @@ extern struct ENode *converted_expr;
 extern UInt8 data_0058850e;
 extern UInt8 data_0058852b;
 extern struct ENode *scandelete(char mode);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void fn_0054ed30(ObjectList *list, void *context, ENodeList *objects, ArgMatch *state, ENode *mode,
                         char exclude);
 extern Boolean fn_0054d5b0(short token, ENode *left, ENode *right, BinaryOperatorResult *out);

@@ -8,6 +8,7 @@ typedef char *va_list;
 
 
 #define va_start(ap, parm) (ap = (va_list)((long)(&(parm)) + ((((long)(&(parm) + 1) - (long)(&(parm))) + 3) / 4 * 4)))
+#define va_arg(ap, type) (*(type *)(((ap) += 4) - 4))
 #define va_end(ap)
 
 #endif

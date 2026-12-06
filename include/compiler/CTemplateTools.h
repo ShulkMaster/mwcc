@@ -71,7 +71,7 @@ extern struct TemplClass *fn_00516b50(TemplateLookupContext *context, struct Tem
 extern Boolean CTemplateTools_MatchTypeAndCheckBoundSlots(Object *obj, Type *name, void *arg3);
 extern Boolean CTemplTool_IsSameTemplateType(TypeClass *type, TypeTemplDep *templateType);
 extern Type *CTemplTool_ResolveMemberSelfRefs(struct TemplClass *tclass, Type *type, UInt32 *qualifiers);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Boolean IsTemplDep(ENode *expr);
 extern ENode *CTemplTool_DeduceDefaultArg(Object *function, ENode *expression);
 #endif

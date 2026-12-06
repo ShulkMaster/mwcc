@@ -11447,74 +11447,88 @@
     "size": 181
   },
   {
-    "name": "fn_004b4ba0",
+    "name": "scandelete",
     "address": "0x004b4ba0",
-    "size": 993
+    "size": 993,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b4f90",
+    "name": "build_destructor_aware_call",
     "address": "0x004b4f90",
-    "size": 589
+    "size": 589,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b51e0",
+    "name": "scannew",
     "address": "0x004b51e0",
-    "size": 1727
+    "size": 1727,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b58a0",
+    "name": "CExpr_NewClass",
     "address": "0x004b58a0",
-    "size": 367
+    "size": 367,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b5a10",
+    "name": "build_array_allocation_expression",
     "address": "0x004b5a10",
-    "size": 2421
+    "size": 2421,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6390",
+    "name": "CExpr_NewExceptionSafeAlloc",
     "address": "0x004b6390",
-    "size": 427
+    "size": 427,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6540",
+    "name": "make_class_member_or_global_call",
     "address": "0x004b6540",
-    "size": 246
+    "size": 246,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6640",
+    "name": "parse_pointer_and_array_declarator",
     "address": "0x004b6640",
-    "size": 419
+    "size": 419,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b67f0",
+    "name": "fn_0046cea0",
     "address": "0x004b67f0",
-    "size": 108
+    "size": 108,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6860",
+    "name": "CExpr_PlacementDeleteCall",
     "address": "0x004b6860",
-    "size": 302
+    "size": 302,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6990",
+    "name": "CExpr_CopyPlacementNewArg",
     "address": "0x004b6990",
-    "size": 147
+    "size": 147,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6a30",
+    "name": "make_call_with_optional_size_arg",
     "address": "0x004b6a30",
-    "size": 205
+    "size": 205,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6b00",
+    "name": "CExpr_ConstructObject",
     "address": "0x004b6b00",
-    "size": 957
+    "size": 957,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6ec0",
+    "name": "CExpr_CheckOperator",
     "address": "0x004b6ec0",
-    "size": 1543
+    "size": 1543,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_CheckOperatorConversion",
@@ -11523,14 +11537,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7af0",
+    "name": "select_operator_operand_types",
     "address": "0x004b7af0",
-    "size": 554
+    "size": 554,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7d20",
+    "name": "try_class_conversion_to_kind",
     "address": "0x004b7d20",
-    "size": 567
+    "size": 567,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "convert_class_binary_operands",
@@ -11539,9 +11555,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b81e0",
+    "name": "CExpr_MakeFunctionCall",
     "address": "0x004b81e0",
-    "size": 1167
+    "size": 1167,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "convert_memberfunc_to_setconst_or_objref",
@@ -11550,19 +11567,22 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b8760",
+    "name": "CExpr_GenericPtmfCall",
     "address": "0x004b8760",
-    "size": 234
+    "size": 234,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b8850",
+    "name": "CExpr_GenericFuncCall",
     "address": "0x004b8850",
-    "size": 1320
+    "size": 1320,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b8d80",
+    "name": "CExpr_VarArgPromotion",
     "address": "0x004b8d80",
-    "size": 351
+    "size": 351,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "has_indirect_class_objref",
@@ -11577,9 +11597,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b9160",
+    "name": "make_funccall_with_dexprs",
     "address": "0x004b9160",
-    "size": 292
+    "size": 292,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004b9290",
@@ -11587,9 +11608,10 @@
     "size": 112
   },
   {
-    "name": "fn_004b9300",
+    "name": "CExpr_FuncArgMatch",
     "address": "0x004b9300",
-    "size": 375
+    "size": 375,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_GetFuncMatchArgs",
@@ -11616,14 +11638,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b99e0",
+    "name": "get_address_of_temp_copy",
     "address": "0x004b99e0",
-    "size": 493
+    "size": 493,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b9bd0",
+    "name": "CExpr_CheckArithmConversion",
     "address": "0x004b9bd0",
-    "size": 595
+    "size": 595,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_ConvertToIntegral",
@@ -11638,9 +11662,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004ba100",
+    "name": "user_assign_check",
     "address": "0x004ba100",
-    "size": 1978
+    "size": 1978,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_ConversionIteratorNext",
@@ -11649,9 +11674,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004baa10",
+    "name": "InitLookup",
     "address": "0x004baa10",
-    "size": 63
+    "size": 63,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "build_convertible_bases_tree",
@@ -11660,9 +11686,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004baac0",
+    "name": "check_standard_conversion",
     "address": "0x004baac0",
-    "size": 1612
+    "size": 1612,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_ConvertToBool",
@@ -11671,24 +11698,28 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bb350",
+    "name": "match_overloaded_function_pointer",
     "address": "0x004bb350",
-    "size": 554
+    "size": 554,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bb580",
+    "name": "CExpr_GetClassAccessNode",
     "address": "0x004bb580",
-    "size": 459
+    "size": 459,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bb750",
+    "name": "CExpr_ClassPointerCast",
     "address": "0x004bb750",
-    "size": 795
+    "size": 795,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bba70",
+    "name": "check_member_pointer_conversion",
     "address": "0x004bba70",
-    "size": 282
+    "size": 282,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "compare_short_arrays_lexicographically",
@@ -11697,9 +11728,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bbc50",
+    "name": "CExpr_MatchAssign",
     "address": "0x004bbc50",
-    "size": 196
+    "size": 196,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_MatchCV",
@@ -11708,24 +11740,28 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bbdc0",
+    "name": "init_comparison_values",
     "address": "0x004bbdc0",
-    "size": 178
+    "size": 178,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bbe80",
+    "name": "CExpr_FuncCallSix",
     "address": "0x004bbe80",
-    "size": 217
+    "size": 217,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bbf60",
+    "name": "funccallexpr",
     "address": "0x004bbf60",
-    "size": 211
+    "size": 211,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc040",
+    "name": "CExpr_AdjustFunctionCall",
     "address": "0x004bc040",
-    "size": 303
+    "size": 303,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_IsTempConstruction",
@@ -11758,14 +11794,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc4a0",
+    "name": "CExpr_LValue",
     "address": "0x004bc4a0",
-    "size": 1230
+    "size": 1230,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bc970",
+    "name": "CExpr_IsLValue",
     "address": "0x004bc970",
-    "size": 277
+    "size": 277,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_TempModifyExpr",
@@ -11780,14 +11818,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bcdd0",
+    "name": "CExpr_ArithmeticConversion",
     "address": "0x004bcdd0",
-    "size": 708
+    "size": 708,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bd0a0",
+    "name": "promote",
     "address": "0x004bd0a0",
-    "size": 367
+    "size": 367,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_IntConstConvert",
@@ -11802,9 +11842,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bd330",
+    "name": "CExpr_GetETEMPCopy",
     "address": "0x004bd330",
-    "size": 385
+    "size": 385,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_NewETEMPNode",
@@ -11813,9 +11854,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bd510",
+    "name": "CExpr_AllBitsSet",
     "address": "0x004bd510",
-    "size": 148
+    "size": 148,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "CExpr_IsOne",
@@ -11842,9 +11884,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bd820",
+    "name": "makediadicnode",
     "address": "0x004bd820",
-    "size": 97
+    "size": 97,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "makemonadicnode",
@@ -11895,19 +11938,22 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bda00",
+    "name": "CExpr_AliasTransform",
     "address": "0x004bda00",
-    "size": 188
+    "size": 188,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bdac0",
+    "name": "CExpr_SearchExprTree",
     "address": "0x004bdac0",
-    "size": 262
+    "size": 262,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bdbd0",
+    "name": "fn_004743d0",
     "address": "0x004bdbd0",
-    "size": 260
+    "size": 260,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004bdce0",
@@ -13238,9 +13284,10 @@
     "size": 288
   },
   {
-    "name": "fn_004d5ee0",
+    "name": "add_using_declaration",
     "address": "0x004d5ee0",
-    "size": 897
+    "size": 897,
+    "source": "src/frontend/CScope.c"
   },
   {
     "name": "CScope_ParseMemberName",
@@ -13327,24 +13374,28 @@
     "source": "src/frontend/CScope.c"
   },
   {
-    "name": "fn_004d6cb0",
+    "name": "CScope_ParseElaborateName",
     "address": "0x004d6cb0",
-    "size": 778
+    "size": 778,
+    "source": "src/frontend/CScope.c"
   },
   {
-    "name": "fn_004d6fc0",
+    "name": "CScope_ParseQualifiedNameSpace",
     "address": "0x004d6fc0",
-    "size": 1228
+    "size": 1228,
+    "source": "src/frontend/CScope.c"
   },
   {
-    "name": "fn_004d7490",
+    "name": "CScope_ParseDeclName",
     "address": "0x004d7490",
-    "size": 1079
+    "size": 1079,
+    "source": "src/frontend/CScope.c"
   },
   {
-    "name": "fn_004d78d0",
+    "name": "CScope_ParseExprName",
     "address": "0x004d78d0",
-    "size": 938
+    "size": 938,
+    "source": "src/frontend/CScope.c"
   },
   {
     "name": "parse_name_in_namespace",
@@ -17274,9 +17325,10 @@
     "source": "src/frontend/CSOM.c"
   },
   {
-    "name": "fn_005216d0",
+    "name": "CSOM_CreateMemberAccessExpr",
     "address": "0x005216d0",
-    "size": 489
+    "size": 489,
+    "source": "src/frontend/CSOM.c"
   },
   {
     "name": "create_glue_objectrefnode",
@@ -17850,9 +17902,10 @@
     "source": "src/frontend/CClass.c"
   },
   {
-    "name": "fn_0052ad20",
+    "name": "CClass_CheckBaseAccess",
     "address": "0x0052ad20",
-    "size": 78
+    "size": 78,
+    "source": "src/frontend/CClass.c"
   },
   {
     "name": "check_base_path_access",
@@ -18396,7 +18449,7 @@
     "source": "src/frontend/CTemplateNew.c"
   },
   {
-    "name": "fn_00531090",
+    "name": "CTempl_ParseTemplTemplParam",
     "address": "0x00531090",
     "size": 68
   },

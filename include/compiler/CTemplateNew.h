@@ -52,7 +52,7 @@ extern void skip_balanced_angle_tokens(void);
 extern SInt32 source_line;
 extern char template_recordbrowseinfo;
 extern TemplArg *parse_template_arguments(struct TemplClass **classType, TemplArg **result);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern Type *CTempl_ParseTemplTemplParam(struct TypeTemplDep *param);
 #endif
 

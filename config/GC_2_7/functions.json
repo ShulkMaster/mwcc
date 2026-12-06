@@ -12041,9 +12041,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b6a70",
+    "name": "CExpr_NewClass",
     "address": "0x004b6a70",
-    "size": 367
+    "size": 367,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "build_array_allocation_expression",
@@ -12052,9 +12053,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7560",
+    "name": "CExpr_NewExceptionSafeAlloc",
     "address": "0x004b7560",
-    "size": 427
+    "size": 427,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "make_class_member_or_global_call",
@@ -12063,10 +12065,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "check_function_return_type",
+    "name": "parse_pointer_and_array_declarator",
     "address": "0x004b7810",
     "size": 419,
-    "source": "src/frontend/CDecl.c"
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_0046cea0",
@@ -12075,14 +12077,16 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7a30",
+    "name": "CExpr_PlacementDeleteCall",
     "address": "0x004b7a30",
-    "size": 302
+    "size": 302,
+    "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004b7b60",
+    "name": "CExpr_CopyPlacementNewArg",
     "address": "0x004b7b60",
-    "size": 147
+    "size": 147,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "make_call_with_optional_size_arg",
@@ -12246,9 +12250,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004bbbe0",
+    "name": "InitLookup",
     "address": "0x004bbbe0",
-    "size": 63
+    "size": 63,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "build_convertible_bases_tree",
@@ -12521,9 +12526,10 @@
     "source": "src/frontend/CExpr2.c"
   },
   {
-    "name": "fn_004beda0",
+    "name": "fn_004743d0",
     "address": "0x004beda0",
-    "size": 260
+    "size": 260,
+    "source": "src/frontend/CExpr2.c"
   },
   {
     "name": "fn_004beeb0",

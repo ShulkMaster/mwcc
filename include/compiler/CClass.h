@@ -119,7 +119,7 @@ extern BClassList *CClass_GetBasePath(TypeClass *type, TypeClass *target, SInt16
 extern BClassList *find_target_base_path(TypeClass *cls, TypeClass *target, SInt32 offset, SInt16 level);
 extern SInt16 CClass_GetBasePathLevel(void);
 extern void fn_004eb810(void);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void CClass_CheckBaseAccess(BClassList *bases, Object *object, char access);
 #define CHECK_BASE_ACCESS(bases, object, access) CClass_CheckBaseAccess(bases, object, access)
 #else
