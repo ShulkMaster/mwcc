@@ -20,9 +20,11 @@
 #include "compiler/DWARF.h"
 #include "compiler/FuncLevelAsmPPC.h"
 #include "compiler/IrOptimizer.h"
+#include "compiler/IroPointerAnalysis.h"
 #include "compiler/ObjGen_PPC_EABI.h"
 #include "compiler/Registers.h"
 #include "compiler/StackFrameEABI.h"
+#include "driver/CLDependencies.h"
 #include "driver/CLDropinCallbacks_V10.h"
 #include "driver/CLPluginRequests.h"
 #include "driver/COSToolsCLT.h"
@@ -40,7 +42,7 @@
 #include <stdio.h>
 #include <stddef.h>
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 #define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective(1)
 #else
 #define EMIT_FILE_LINE_DIRECTIVE() CPreprocess_EmitLineDirective()
@@ -535,7 +537,7 @@ typedef enum { CPrep_DidPush, CPrep_DidPop } CPrep_DidFlag;
         data_005884fd = saved;                                                                                         \
     } while (0)
 
-static void LogName(const unsigned char *name);
+static void LogName(const unsigned char *name, Boolean fatal);
 static void pop_macro_expansion_state(void);
 static void CPrep_PushState(Macro *macro);
 static void CPrep_Fatal(void);
@@ -1087,6 +1089,10 @@ int initialize_preprocessor(void)
     macro_expansion_depth = if_depth = 0;
     data_005875f8 = NULL;
     data_0057f9ca = NULL;
+#if VERSION >= VERSION_GC_1_3
+    CLT_filesp = &current_file_index;
+    CLT_filestack = (CWFileSpec * (*)[]) data_0057f94a;
+#endif
     data_0057f9dc = func_errors = anyerrors = 0;
     concatenating_string_tokens = 0;
     data_00587708 = CError_LongJump;
@@ -1130,9 +1136,11 @@ int initialize_preprocessor(void)
     }
     data_0058702f = 1;
     f87_enabled = (copts.dollar_identifiers > 0);
+#if VERSION < VERSION_GC_1_3
     if (copts.filesyminfo) {
         DWARF_Init();
     }
+#endif
     fn_0048b500();
     return 0;
 }
@@ -1195,13 +1203,13 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
         memcpy(nameBuf, name + 1, name[0]);
         nameBuf[name[0]] = 0;
         if (CWPluginsPrivate_CallSignatureCallback(CPrep_CurrentCompilationUnit()->context, nameBuf, &input) != 0) {
-            LogName(name);
+            LogName(name, 0);
             return 0;
         }
         if ((skip != 0 || data_0057f9d3 != 0) && input.callbackState != 0)
             return 1;
         node.textfile = input.output;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         node.nameNode = fn_00441850(&input.output, &node.fileModDate);
 #endif
         if (input.fileReference != NULL) {
@@ -1214,18 +1222,18 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
                 CPrec_LoadPrecompiledHeader(0, (unsigned char *)input.fileReference);
                 return 1;
             } else {
-                LogName(name);
+                LogName(name, 0);
                 return 0;
             }
         } else {
             COS_FileGetFSSpecInfo(&node.textfile, &volume, &directory, resolvedName);
             if (COS_FileOpen(&node.textfile, &id) != 0) {
-                LogName(name);
+                LogName(name, 0);
                 return 0;
             }
             if (COS_FileGetType(&node.textfile, &type) != 0 || COS_FileGetSize(id, &offset) != 0) {
                 COS_FileClose(id);
-                LogName(name);
+                LogName(name, 0);
                 return 0;
             }
             if (type == copts.precompiledHeaderFileTypes[0]) {
@@ -1239,7 +1247,7 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
                     if (COS_FileRead(id, handle, offset) != 0) {
                         COS_FileClose(id);
                         CWPluginsPrivate_CallContextArgumentCallback(CPrep_CurrentCompilationUnit()->context, mapping);
-                        LogName(name);
+                        LogName(name, 0);
                         return 0;
                     }
                     COS_FileClose(id);
@@ -1253,14 +1261,16 @@ unsigned char fn_004401b0(unsigned char *name, unsigned char mode, unsigned char
                 return 1;
             }
             COS_FileClose(id);
-            LogName(name);
+            LogName(name, 0);
             return 0;
         }
     } else {
         if (CPrep_CurrentCompilationUnit()->mainFileOffset == 0) {
             COS_FileGetFSSpecInfo(&CPrep_CurrentCompilationUnit()->mainFile, &volume, &directory, resolvedName);
-            LogName(resolvedName);
+            LogName(resolvedName, 1);
+#if VERSION < VERSION_GC_1_3
             CError_DispatchAndLongJump();
+#endif
             return 0;
         }
         node.textfile = CPrep_CurrentCompilationUnit()->mainFile;
@@ -1327,7 +1337,7 @@ void CPrep_SetBufferedTokenPosition(SInt32 *count)
 
 #pragma sym reset
 
-static void LogName(const unsigned char *name)
+static void LogName(const unsigned char *name, Boolean fatal)
 {
     short n;
     n = (short)name[0];
@@ -1335,9 +1345,16 @@ static void LogName(const unsigned char *name)
         n = 63;
     memcpy(file_cannot_opened_name, (const void *)(name + 1), n);
     file_cannot_opened_name[n] = 0;
+#if VERSION >= VERSION_GC_1_3
+    CError_ResetErrorSkip();
+#endif
     if (currentPFile != NULL) {
         data_0057f9dc = 1;
         CError_ReportError(ERR_FILE_CANNOT_OPENED, file_cannot_opened_name);
+#if VERSION >= VERSION_GC_1_3
+        if (fatal)
+            longjmp(error_jmp_buf, 1);
+#endif
     } else {
         CError_DispatchAndLongJump();
     }
@@ -1802,7 +1819,7 @@ void CPrep_GetTokenLocation(TStreamElement *token, CPrepFileInfo **file, SInt32 
     if (!tok && buffered_tokens < bufferedTokenPosition)
         tok = bufferedTokenPosition - 1;
     if (tok && !tok->tokenfile)
-        CError_FATAL(1714);
+        CError_FATAL(ASSERT_LINE(1714, 1455, 1463));
     if (data_0057f9dc || !tok) {
         if (!currentPFile)
             CError_DispatchAndLongJump();
@@ -1822,35 +1839,34 @@ void CPrep_GetTokenLocation(TStreamElement *token, CPrepFileInfo **file, SInt32 
         if (CWPluginsPrivate_ValidateAndCallCallback(((CPrepCU *)cprep_cu)->context, (int)pf, (int)&loaded,
                                                      (int)&auxlong, (int)&auxshort)) {
             COS_FileGetFSSpecInfo(&pf->textfile, NULL, NULL, name);
-            c = name[0];
-            if (c > 63)
-                c = 63;
-            memcpy(file_cannot_opened_name, name + 1, c);
-            file_cannot_opened_name[c] = 0;
-            if (currentPFile) {
-                data_0057f9dc = 1;
-                CError_ReportError(ERR_FILE_CANNOT_OPENED, file_cannot_opened_name);
-            } else
-                CError_DispatchAndLongJump();
+            LogName(name, 1);
+#if VERSION < VERSION_GC_1_3
             CError_DispatchAndLongJump();
+#endif
             base = NULL;
         } else
             base = loaded;
         release = 1;
     } else
         release = 0;
-    if (!data_0057f9dd) {
-        for (n = 1, j = 0; j < offset; j++)
+#if VERSION < VERSION_GC_1_3
+    if (!data_0057f9dd)
+#endif
+    {
+        for (j = 0, n = 1; j < offset; j++)
             if (base[j] == 13)
                 n++;
         *line = n;
-    } else
+    }
+#if VERSION < VERSION_GC_1_3
+    else
         *line = lineno = data_00587ef0;
+#endif
     c = fn_0043f860(end = base + offset);
     *column = c;
     if (!token && macro_expansion_depth == 1) {
-        cursor = (char *)token_start;
         start = macro_text_start;
+        cursor = (char *)token_start;
     } else {
         start = base;
         cursor = end;
@@ -2081,8 +2097,10 @@ UInt8 CPrep_Compile(CPrepCU *cu)
     TStreamElement optionData;
     UInt8 result;
     CompilerLinkerOptions *optionSnapshot;
-    CPrepCU *currentCU;
 
+#if VERSION >= VERSION_GC_1_3
+    CInt64_Init();
+#endif
     data_0057fce0 = 0x80;
     data_00588515 = 0;
     data_00588516 = 0;
@@ -2105,9 +2123,19 @@ UInt8 CPrep_Compile(CPrepCU *cu)
     copts.array_new_delete = 1;
     copts.syspath_once = 1;
     copts.arg_dep_lookup = 1;
+#if VERSION >= VERSION_GC_2_7
+    copts.warn_uninitializedvar = 1;
+#endif
     copts.longlong_prepeval = copts.longlong = 1;
     copts.vbase_ctor_offset = 1;
     copts.vbase_abi_v2 = 1;
+#if VERSION >= VERSION_GC_1_3
+    copts.optEH = 1;
+    copts.optEH2 = 0;
+    if (copts.cplusplus)
+        copts.const_strings = 1;
+    copts.inline_bottom_up = 1;
+#endif
 
     if (CompilerTools_InitHeaps(CError_LongJump) != 0) {
         releaseheaps();
@@ -2118,10 +2146,12 @@ UInt8 CPrep_Compile(CPrepCU *cu)
             InitNameHash();
             initialize_preprocessor();
             CParser_Setup();
-            currentCU = (CPrepCU *)cprep_cu;
-            CException_ResetPrecompiledState(currentCU->precompiling);
+            CException_ResetPrecompiledState(((CPrepCU *)cprep_cu)->precompiling);
             CSOM_NoOp();
             fn_0048b3f0();
+#if VERSION >= VERSION_GC_1_3
+            PointerAnalysis_Setup();
+#endif
             CBrowse_InitBrowseData(cu);
             fn_004401b0(NULL, 1, 0);
             if (*copts.f54 != 0)
@@ -2166,11 +2196,9 @@ UInt8 CPrep_Compile(CPrepCU *cu)
             }
 
             if (cu->preprocessOnly != 0) {
-                currentCU = (CPrepCU *)cprep_cu;
-                currentCU->objectBuffer = (SInt32)data_00586da8.handle;
+                ((CPrepCU *)cprep_cu)->objectBuffer = (SInt32)data_00586da8.handle;
                 data_00586da8.handle = NULL;
-                currentCU = (CPrepCU *)cprep_cu;
-                currentCU->browseBuffer = 0;
+                ((CPrepCU *)cprep_cu)->browseBuffer = 0;
             }
         } else {
             CPrep_CallCompilerCallback(cu->context, line_count);
@@ -2181,6 +2209,9 @@ UInt8 CPrep_Compile(CPrepCU *cu)
         fn_004e67a0();
         fn_0048b2e0();
         fn_0048b2d0();
+#if VERSION >= VERSION_GC_1_3
+        PointerAnalysis_Cleanup();
+#endif
         pop_files_and_release_heaps_and_lists();
         CBrowse_FreeLists(cu);
     }
@@ -2188,8 +2219,7 @@ UInt8 CPrep_Compile(CPrepCU *cu)
     cu->lineCount = line_count;
     if (data_00588516 != 0) {
         CompilerGetCString(7, error_message_buffer);
-        currentCU = (CPrepCU *)cprep_cu;
-        CWPluginsPrivate_InvokeMessageCallback(currentCU->context, NULL, error_message_buffer, NULL, 2, 0);
+        CWPluginsPrivate_InvokeMessageCallback(((CPrepCU *)cprep_cu)->context, NULL, error_message_buffer, NULL, 2, 0);
     }
     return result;
 }
@@ -2819,7 +2849,12 @@ void undefine_macro(void)
         return;
     }
     key = data_00587fa0;
-    for (link = macro_bucket_link(key), entry = *link; entry; link = &entry->next, entry = *link) {
+#if VERSION >= VERSION_GC_1_3
+    link = &macro_buckets[key->hashval];
+#else
+    link = macro_bucket_link(key);
+#endif
+    for (entry = *link; entry; link = &entry->next, entry = *link) {
         if (entry->name == key) {
             *link = entry->next;
             macrocheck = 1;
@@ -4078,6 +4113,12 @@ void parse_optimization_level_pragma(void)
         if (n == -1) {
             SInt32 v = intconst_lo;
             if (v >= 0 && v <= 4) {
+#if VERSION >= VERSION_GC_1_3
+                if (copts.limit_optimization_level && v > 1) {
+                    CPrep_Warning(0x181);
+                    v = 1;
+                }
+#endif
                 CPrep_SaveAndSetOption(OPT_OFFSET(deleteDeadInstructions), v);
                 IrOptimizer_SetDeleteDeadInstructionsFlags();
                 CodeGen_SetIROptimizationEnabled();
@@ -5298,6 +5339,12 @@ void skip_inactive_if_blocks(void)
 
                     switch (tok) {
                         case 0:
+#if VERSION >= VERSION_GC_1_3
+                            if (macro_expansion_depth > 0) {
+                                CPrep_PopMacro();
+                                continue;
+                            }
+#endif
 #define EOF_PREFIX()                                                                                                   \
     if (macro_expansion_depth > 0 || currentTextPosition >= textend) {                                                 \
         if (current_file_index > 0) {                                                                                  \

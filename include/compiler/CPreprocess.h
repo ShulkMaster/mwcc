@@ -16,7 +16,7 @@ struct NameBuf {
 extern void CPreprocess_OutputPreprocessedText(void);
 extern void append_escaped_text(const UInt8 *text, UInt16 n);
 extern void output_escaped_wide_chars(UInt16 *data, SInt16 count);
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 extern void CPreprocess_EmitLineDirective(char emitNewline);
 #else
 extern void CPreprocess_EmitLineDirective(void);

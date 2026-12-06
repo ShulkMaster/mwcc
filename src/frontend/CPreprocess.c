@@ -24,7 +24,7 @@ void fn_004d6ed0(void)
     }
 }
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
 void CPreprocess_EmitLineDirective(char emitNewline)
 #else
 void CPreprocess_EmitLineDirective(void)
@@ -41,6 +41,9 @@ void CPreprocess_EmitLineDirective(void)
         if (data_00586da8.list.size > 0 && ((data_00588470 != 0 && emitNewline) ||
                                             (*data_00586da8.list.data)[data_00586da8.list.size - 1] != "\r\n"[1]))
             AppendGListName(&data_00586da8.list, "\r\n");
+#elif VERSION >= VERSION_GC_1_3
+        if (data_00588470 != 0 && emitNewline && data_00586da8.list.size > 0)
+            AppendGListName(&data_00586da8.list, "\r\n");
 #else
         if (data_00588470 != 0 && data_00586da8.list.size > 0)
             AppendGListName(&data_00586da8.list, "\r\n");
@@ -53,7 +56,7 @@ void CPreprocess_EmitLineDirective(void)
         AppendGListData(&data_00586da8.list, buffer, length);
 
         if (copts.fullpath_prepdump != 0) {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (currentPFile->nameNode != NULL) {
                 AppendGListData(&data_00586da8.list, currentPFile->nameNode->name,
                                 strlen(currentPFile->nameNode->name));
@@ -66,7 +69,7 @@ void CPreprocess_EmitLineDirective(void)
             AppendGListData(&data_00586da8.list, buffer, strlen(buffer));
 #endif
         } else {
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
             if (currentPFile->nameNode != NULL) {
                 char *name = currentPFile->nameNode->name + strlen(currentPFile->nameNode->name);
                 while (name > currentPFile->nameNode->name && !strchr("/\\:", name[-1]))
@@ -85,7 +88,7 @@ void CPreprocess_EmitLineDirective(void)
         length = sprintf(buffer, "\"\t/* stack depth %ld */", current_file_index);
         AppendGListData(&data_00586da8.list, buffer, length);
 
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
         if (copts.line_prepdump && emitNewline)
             fn_004d6ed0();
 #else

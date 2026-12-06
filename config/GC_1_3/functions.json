@@ -16700,9 +16700,10 @@
     "source": "src/frontend/CPreprocess.c"
   },
   {
-    "name": "fn_00514530",
+    "name": "CPreprocess_EmitLineDirective",
     "address": "0x00514530",
-    "size": 572
+    "size": 572,
+    "source": "src/frontend/CPreprocess.c"
   },
   {
     "name": "fn_004d6ed0",
