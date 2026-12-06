@@ -17592,14 +17592,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_005166e0",
+    "name": "patch_buffered_token_locations",
     "address": "0x005166e0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_005167c0",
+    "name": "apply_object_patches",
     "address": "0x005167c0",
-    "size": 196
+    "size": 196,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "apply_relocations",
@@ -17655,9 +17657,10 @@
     "size": 439
   },
   {
-    "name": "fn_005182b0",
+    "name": "serialize_pending_object_class_list",
     "address": "0x005182b0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_pending_buffers",
@@ -17666,9 +17669,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_005185a0",
+    "name": "write_csomrefnode_list",
     "address": "0x005185a0",
-    "size": 223
+    "size": 223,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_namespace_usings_and_hash",
@@ -17689,14 +17693,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00518e30",
+    "name": "write_namespace_object_list",
     "address": "0x00518e30",
-    "size": 546
+    "size": 546,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519060",
+    "name": "dispatch_obj_by_otype",
     "address": "0x00519060",
-    "size": 397
+    "size": 397,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_object",
@@ -17721,14 +17727,16 @@
     "size": 292
   },
   {
-    "name": "fn_00519c60",
+    "name": "write_enum_const",
     "address": "0x00519c60",
-    "size": 620
+    "size": 620,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_00519ed0",
+    "name": "serialize_cprec_rec",
     "address": "0x00519ed0",
-    "size": 257
+    "size": 257,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "fn_00519fe0",
@@ -17742,9 +17750,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051a400",
+    "name": "write_precompiled_expression_record",
     "address": "0x0051a400",
-    "size": 145
+    "size": 145,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_enode",
@@ -17753,9 +17762,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051aa60",
+    "name": "write_member_func_ref",
     "address": "0x0051aa60",
-    "size": 200
+    "size": 200,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_cpsi_list",
@@ -17776,9 +17786,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051b600",
+    "name": "write_template_function",
     "address": "0x0051b600",
-    "size": 721
+    "size": 721,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_template_class_declarations",
@@ -17846,9 +17857,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051ca10",
+    "name": "write_crec",
     "address": "0x0051ca10",
-    "size": 625
+    "size": 625,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_methrec",
@@ -17857,14 +17869,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051cf30",
+    "name": "write_hash_entry",
     "address": "0x0051cf30",
-    "size": 609
+    "size": 609,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051d1a0",
+    "name": "write_selector_methods",
     "address": "0x0051d1a0",
-    "size": 557
+    "size": 557,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "write_objc_parameter_nodes",
@@ -17885,9 +17899,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051d6c0",
+    "name": "write_prec_type_entries",
     "address": "0x0051d6c0",
-    "size": 199
+    "size": 199,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_entry_list",
@@ -17914,24 +17929,28 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051dcf0",
+    "name": "append_member_pointer_type",
     "address": "0x0051dcf0",
-    "size": 219
+    "size": 219,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051ddd0",
+    "name": "copy_type_func",
     "address": "0x0051ddd0",
-    "size": 313
+    "size": 313,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051df10",
+    "name": "write_func_args",
     "address": "0x0051df10",
-    "size": 563
+    "size": 563,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051e150",
+    "name": "write_except_spec_list",
     "address": "0x0051e150",
-    "size": 210
+    "size": 210,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "append_type_struct",
@@ -17940,9 +17959,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051e3e0",
+    "name": "serialize_type_bitfield",
     "address": "0x0051e3e0",
-    "size": 195
+    "size": 195,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "append_type_enum",
@@ -17963,9 +17983,10 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051e9d0",
+    "name": "write_bclass_list",
     "address": "0x0051e9d0",
-    "size": 372
+    "size": 372,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "serialize_macros",
@@ -18016,14 +18037,16 @@
     "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051faa0",
+    "name": "add_written_type_entry",
     "address": "0x0051faa0",
-    "size": 90
+    "size": 90,
+    "source": "src/frontend/CPrec.c"
   },
   {
-    "name": "fn_0051fb00",
+    "name": "fn_004e0680",
     "address": "0x0051fb00",
-    "size": 93
+    "size": 93,
+    "source": "src/frontend/CPrec.c"
   },
   {
     "name": "CException_HashType",

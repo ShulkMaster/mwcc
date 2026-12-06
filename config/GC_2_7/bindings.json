@@ -11,6 +11,7 @@
   "_CABI_GetSizeTType": "0x55c4e0",
   "_CABI_GetVTableOffset": "0x0055c050",
   "_CABI_MakeDefaultDestructor": "0x557cc0",
+  "_CABI_MakeThisExpr": "0x0055b780",
   "_CABI_ReverseBitField": "0x55c440",
   "_CBrowse_FlushAndRestoreMemberList": "0x513f40",
   "_CBrowse_RecordClassLocation": "0x00513420",

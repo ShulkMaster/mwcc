@@ -25,7 +25,7 @@ struct CInlineInfo {
     struct CInlineVar *localinfo;
     UInt16 nstmts;
     struct IStmtRec *stmtinfo;
-#if VERSION >= VERSION_GC_2_7
+#if VERSION >= VERSION_GC_1_3
     UInt8 field_0x12[0x74];
 #endif
     FileOffsetInfo fileinfo;
